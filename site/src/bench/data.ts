@@ -126,7 +126,7 @@ export const STYLE: Record<string, { color: string; shape: Shape; short: string 
   "git-worktree": { color: "#80868a", shape: "square", short: "git worktree" },
   worktrunk: { color: "var(--blue)", shape: "triangle", short: "worktrunk" },
   gtr: { color: "var(--red)", shape: "diamond", short: "gtr" },
-  wtp: { color: "#a87d12", shape: "down", short: "wtp" },
+  wtp: { color: "var(--amber-mark)", shape: "down", short: "wtp" },
   rift: { color: "var(--violet)", shape: "cross", short: "rift" },
 };
 

@@ -9,7 +9,8 @@
       content="clove gives every git worktree its dependencies, dev shell and local files, as a copy-on-write clone of one warm golden image. Run parallel coding agents like Claude Code and Codex, each in its own worktree. About a second on a big monorepo, down from about 70 seconds. macOS and Linux."
     />
     <link rel="canonical" href="https://clove.fast/" />
-    <meta name="theme-color" content="#f6f7f4" />
+    <meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17191c" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:title" content="clove: git worktrees ready in a second, for parallel coding agents" />
@@ -37,6 +38,11 @@
     <script>
       // Reveals start hidden only when JS runs; without it the page shows as is.
       document.documentElement.classList.add("js");
+      // A theme picked with the header's switch; otherwise the system's.
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
     </script>
   </head>
   <body>

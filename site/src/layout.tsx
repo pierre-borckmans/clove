@@ -48,6 +48,33 @@ export function GithubLink({ label = "github" }: { label?: string }) {
   );
 }
 
+/** Light or dark, once JS runs. Shows the mode it switches to. */
+function ThemeSwitch() {
+  return (
+    <button
+      type="button"
+      data-theme-switch
+      hidden
+      aria-label="Dark mode"
+      aria-pressed="false"
+      className="theme-switch -mr-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-ink-2 hover:text-ink"
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
+      </svg>
+    </button>
+  );
+}
+
 /** The header. `head` names the page as a ref, the way git names HEAD. */
 export function Nav({ wide = false, head = "main" }: { wide?: boolean; head?: string }) {
   return (
@@ -64,10 +91,11 @@ export function Nav({ wide = false, head = "main" }: { wide?: boolean; head?: st
           </a>
           <span className="ref text-[0.75rem] text-ink max-sm:hidden">HEAD → {head}</span>
         </div>
-        <div className="flex items-center gap-5 font-mono text-[0.85rem] sm:gap-7">
+        <div className="flex items-center gap-4 font-mono text-[0.85rem] sm:gap-7">
           <DocsLink />
           <BenchLink />
           <GithubLink />
+          <ThemeSwitch />
         </div>
       </nav>
     </header>

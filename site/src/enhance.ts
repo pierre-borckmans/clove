@@ -170,7 +170,30 @@ function casts() {
   io.observe(frame);
 }
 
+/** The header's light/dark switch. It stores an explicit choice; until then
+ * the page follows the system. */
+function themeSwitch() {
+  const root = document.documentElement;
+  const dark = window.matchMedia("(prefers-color-scheme: dark)");
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : dark.matches);
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-theme-switch]")) {
+    b.hidden = false;
+    const sync = () => b.setAttribute("aria-pressed", String(isDark()));
+    sync();
+    dark.addEventListener("change", sync);
+    b.addEventListener("click", () => {
+      const next = isDark() ? "light" : "dark";
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem("theme", next);
+      } catch {}
+      sync();
+    });
+  }
+}
+
 export function enhance() {
+  themeSwitch();
   videoDialog();
   casts();
   tocSpy();

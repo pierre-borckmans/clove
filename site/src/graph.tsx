@@ -130,7 +130,7 @@ function Recipe() {
     <figure className="recipe term" aria-live="polite">
       <figcaption className="term-bar">
         <span className="min-w-0 truncate">
-          <span className="text-[#c9cec6]">❯ </span>
+          <span className="text-[var(--on-ink-dim)]">❯ </span>
           clove new <Who pick={(l) => (l.free ? "--spare" : l.branch)} />
         </span>
         <button type="button" data-replay hidden className="replay-btn">
@@ -232,7 +232,7 @@ export function Hero() {
           </span>
           <span className="block text-[0.85rem] leading-[1.5] text-ink-2">
             per worktree, vs git worktree add plus setup on a 36k-file monorepo.{" "}
-            <span className="text-link underline decoration-[rgba(43,108,176,0.4)] group-hover:decoration-current">
+            <span className="text-link underline decoration-[color-mix(in_srgb,var(--link)_40%,transparent)] group-hover:decoration-current">
               benchmarks →
             </span>
           </span>

@@ -315,7 +315,7 @@ export function Bar({
   h?: number;
 }) {
   return (
-    <div className="fill overflow-hidden bg-[rgba(21,24,27,0.07)]" style={{ height: h, ...d(at) }}>
+    <div className="fill overflow-hidden bg-[var(--track)]" style={{ height: h, ...d(at) }}>
       <i style={{ "--w": `${w}%`, background: color } as CSSProperties} />
     </div>
   );
@@ -376,7 +376,7 @@ function Clock() {
         viewBox="-70 -70 140 140"
         aria-hidden="true"
       >
-        <circle r={r} fill="none" stroke="rgba(21,24,27,0.08)" strokeWidth={14} />
+        <circle r={r} fill="none" stroke="var(--track)" strokeWidth={14} />
         {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
           <line
             key={deg}
@@ -456,7 +456,7 @@ function Disk() {
         viewBox="-70 -70 140 140"
         aria-hidden="true"
       >
-        <circle r={r} fill="none" stroke="rgba(21,24,27,0.08)" strokeWidth={14} />
+        <circle r={r} fill="none" stroke="var(--track)" strokeWidth={14} />
         {arc(0, used, "var(--rule-2)", 0, true)}
         {[0, 1, 2, 3].map((i) =>
           arc(used + i * per, per, i === 3 ? "var(--red-t)" : "var(--red)", 500 + i * 420),

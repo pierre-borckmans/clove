@@ -24,7 +24,58 @@
   --tx: 22px;
   --tw: 5px;
   --gutter: 46px;
+  --track: var(--track);
+  --on-ink-dim: var(--on-ink-dim);
+  --amber-mark: #a87d12;
   color-scheme: light;
+}
+/* Dark: the same graph on graphite. The page follows the system unless the
+   header's switch picked a side (data-theme on <html>). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --track: rgba(232, 234, 230, 0.1);
+    --on-ink-dim: #4b5157;
+    --amber-mark: #d8ac35;
+    --paper: #17191c;
+    --sheet: #1f2226;
+    --ink: #e6e8e3;
+    --ink-2: #c2c7c1;
+    --muted: #9ca29d;
+    --dim: #8d948f;
+    --rule: #2e3338;
+    --rule-2: #4a5056;
+    --red: #ec6d65;
+    --blue: #5a9be3;
+    --amber: #d8ac35;
+    --violet: #b383d8;
+    --red-t: #f08a83;
+    --amber-t: #e3bd55;
+    --ok: #5cbf88;
+    --link: #7ab3f0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --track: rgba(232, 234, 230, 0.1);
+  --on-ink-dim: #4b5157;
+  --amber-mark: #d8ac35;
+  --paper: #17191c;
+  --sheet: #1f2226;
+  --ink: #e6e8e3;
+  --ink-2: #c2c7c1;
+  --muted: #9ca29d;
+  --dim: #8d948f;
+  --rule: #2e3338;
+  --rule-2: #4a5056;
+  --red: #ec6d65;
+  --blue: #5a9be3;
+  --amber: #d8ac35;
+  --violet: #b383d8;
+  --red-t: #f08a83;
+  --amber-t: #e3bd55;
+  --ok: #5cbf88;
+  --link: #7ab3f0;
+  color-scheme: dark;
 }
 @media (min-width: 1024px) {
   :root {
@@ -95,7 +146,7 @@ body {
 }
 
 ::selection {
-  background: rgba(43, 108, 176, 0.2);
+  background: color-mix(in srgb, var(--link) 22%, transparent);
   color: var(--ink);
 }
 
@@ -123,7 +174,7 @@ a {
 .link {
   color: var(--link);
   text-decoration: underline;
-  text-decoration-color: rgba(43, 108, 176, 0.4);
+  text-decoration-color: color-mix(in srgb, var(--link) 40%, transparent);
 }
 .link:hover {
   text-decoration-color: currentColor;
@@ -313,7 +364,7 @@ body {
 }
 
 ::selection {
-  background: rgba(43, 108, 176, 0.2);
+  background: color-mix(in srgb, var(--link) 22%, transparent);
   color: var(--ink);
 }
 
@@ -341,7 +392,7 @@ a {
 .link {
   color: var(--link);
   text-decoration: underline;
-  text-decoration-color: rgba(43, 108, 176, 0.4);
+  text-decoration-color: color-mix(in srgb, var(--link) 40%, transparent);
 }
 .link:hover {
   text-decoration-color: currentColor;
@@ -818,7 +869,7 @@ html {
     flex: none;
     min-height: 28px;
     padding: 0 0.6rem;
-    border: 1px solid rgba(246, 247, 244, 0.45);
+    border: 1px solid color-mix(in srgb, var(--paper) 45%, transparent);
     border-radius: 3px;
     background: none;
     color: var(--paper);
@@ -907,7 +958,7 @@ html {
     transition: background-color 0.15s;
   }
   .cmd button:hover {
-    background: #2a2f34;
+    background: color-mix(in srgb, var(--ink) 85%, var(--paper));
   }
   .cmd button:focus-visible {
     outline-offset: -5px;
@@ -1077,7 +1128,7 @@ html {
   .doc a {
     color: var(--link);
     text-decoration: underline;
-    text-decoration-color: rgba(43, 108, 176, 0.4);
+    text-decoration-color: color-mix(in srgb, var(--link) 40%, transparent);
   }
   .doc a:hover {
     text-decoration-color: currentColor;
@@ -1234,7 +1285,7 @@ html {
     background: var(--ink);
     font-family: var(--font-mono);
     font-size: 0.75rem;
-    color: #c9cec6;
+    color: var(--on-ink-dim);
   }
   .doc .code-head button {
     font: inherit;
@@ -1585,9 +1636,9 @@ html {
   .cast-tab {
     min-height: 32px;
     padding: 0 0.6rem;
-    border: 1px solid rgba(246, 247, 244, 0.35);
+    border: 1px solid color-mix(in srgb, var(--paper) 35%, transparent);
     border-radius: 3px;
-    color: #c9cec6;
+    color: var(--on-ink-dim);
     background: none;
   }
   .cast-tab:hover {
@@ -1690,7 +1741,7 @@ html {
     top: 0;
     bottom: 0;
     border-radius: 2px;
-    background: rgba(21, 24, 27, 0.045);
+    background: var(--track);
   }
   .track .dot {
     position: absolute;
@@ -1817,7 +1868,7 @@ html {
     border-radius: 2px;
   }
   .bench-tip .tip-row.on {
-    background: rgba(21, 24, 27, 0.07);
+    background: var(--track);
     color: var(--ink-2);
   }
   .bench-tip .tip-name {
@@ -1837,7 +1888,7 @@ html {
     display: block;
     height: 8px;
     border-radius: 1px;
-    background: rgba(21, 24, 27, 0.06);
+    background: var(--track);
   }
   .bench-tip .tip-med {
     position: absolute;
@@ -1921,22 +1972,22 @@ html {
   min-width: 100%;
 }
 .ap-player.asciinema-player-theme-clove {
-  --term-color-foreground: #15181b;
-  --term-color-background: #fcfcfa;
-  --term-color-0: #15181b;
-  --term-color-1: #b9362f;
-  --term-color-2: #2f7d52;
-  --term-color-3: #7d600a;
-  --term-color-4: #2b6cb0;
-  --term-color-5: #8a4fb3;
-  --term-color-6: #1f6f78;
-  --term-color-7: #5b6267;
-  --term-color-8: #6b7176;
-  --term-color-9: #b9362f;
-  --term-color-10: #2f7d52;
-  --term-color-11: #7d600a;
-  --term-color-12: #2b6cb0;
-  --term-color-13: #8a4fb3;
-  --term-color-14: #1f6f78;
-  --term-color-15: #393f44;
+  --term-color-foreground: var(--ink);
+  --term-color-background: var(--sheet);
+  --term-color-0: var(--ink);
+  --term-color-1: var(--red-t);
+  --term-color-2: var(--ok);
+  --term-color-3: var(--amber-t);
+  --term-color-4: var(--blue);
+  --term-color-5: var(--violet);
+  --term-color-6: var(--link);
+  --term-color-7: var(--muted);
+  --term-color-8: var(--dim);
+  --term-color-9: var(--red-t);
+  --term-color-10: var(--ok);
+  --term-color-11: var(--amber-t);
+  --term-color-12: var(--blue);
+  --term-color-13: var(--violet);
+  --term-color-14: var(--link);
+  --term-color-15: var(--ink-2);
 }

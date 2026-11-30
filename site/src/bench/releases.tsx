@@ -69,7 +69,7 @@ type Metric = { id: string; title: string; unit: string; series: Series[] };
 
 function metrics(w: Workload): Metric[] {
   const hasMoved = w.releases.some((r) => r.moved);
-  const cold = { color: "#a87d12", shape: "circle" as const };
+  const cold = { color: "var(--amber-mark)", shape: "circle" as const };
   const spare = { color: "var(--ink)", shape: "ring" as const };
   return [
     {
