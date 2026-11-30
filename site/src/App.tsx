@@ -508,24 +508,17 @@ function TrunkRef({ children }: { children: ReactNode }) {
 }
 
 /** Where the page turns from the problem to clove: the trunk crosses the
- * screen and runs down the right side from here. */
+ * page through a clove commit and runs down the right side from here. */
 function Crossing() {
   return (
     <div className="crossing">
-      <svg
-        className="crossing-line draw"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M0 0 C0 58, 100 42, 100 100"
-          fill="none"
-          stroke="var(--ink)"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <h2 className="crossing-label m-0">clove solves all of this.</h2>
+      <span className="crossing-elbow-l" aria-hidden="true" />
+      <span className="crossing-run" aria-hidden="true" />
+      <span className="crossing-elbow-r" aria-hidden="true" />
+      <span className="crossing-node" aria-hidden="true">
+        <Mark size={40} />
+      </span>
+      <h2 className="crossing-label m-0">What clove does about it.</h2>
     </div>
   );
 }

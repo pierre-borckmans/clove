@@ -358,41 +358,85 @@ html {
     background: var(--ink);
   }
 
-  /* The crossing: the trunk sweeps from the left edge to the right. */
+  /* The crossing: the trunk turns, runs across the page through a clove
+     commit, and turns down the right side. Square elbows with round
+     corners, like the hero's forks. */
   .crossing {
+    --r: 28px;
+    --y: 56px;
     position: relative;
-    height: 240px;
+    height: 200px;
+  }
+  .crossing-elbow-l,
+  .crossing-run,
+  .crossing-elbow-r {
+    position: absolute;
+    border: 0 solid var(--ink);
+  }
+  .crossing-elbow-l {
+    left: calc(var(--tx) - var(--tw) / 2);
+    top: 0;
+    width: var(--r);
+    height: calc(var(--y) + var(--tw));
+    border-left-width: var(--tw);
+    border-bottom-width: var(--tw);
+    border-bottom-left-radius: var(--r);
+  }
+  .crossing-run {
+    left: calc(var(--tx) - var(--tw) / 2 + var(--r));
+    right: calc(var(--tx) - var(--tw) / 2 + var(--r));
+    top: var(--y);
+    height: var(--tw);
+    background: var(--ink);
+  }
+  .crossing-elbow-r {
+    right: calc(var(--tx) - var(--tw) / 2);
+    top: var(--y);
+    bottom: 0;
+    width: var(--r);
+    border-top-width: var(--tw);
+    border-right-width: var(--tw);
+    border-top-right-radius: var(--r);
+  }
+  .crossing-node {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--y) + var(--tw) / 2);
     display: grid;
     place-items: center;
-  }
-  .crossing-line {
-    position: absolute;
-    top: 0;
-    left: var(--tx);
-    right: var(--tx);
-    width: calc(100% - 2 * var(--tx));
-    height: 100%;
-    overflow: visible;
-  }
-  .crossing-line path {
-    stroke-width: var(--tw);
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: var(--tw) solid var(--ink);
+    transform: translate(-50%, -50%);
   }
   .crossing-label {
-    position: relative;
-    padding: 0.3rem 1rem;
-    background: var(--paper);
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--y) + 56px);
+    padding: 0 var(--gutter);
     font-size: 2rem;
     line-height: 1.1;
     font-weight: 700;
     letter-spacing: -0.025em;
     text-align: center;
+    text-wrap: balance;
   }
-  @media (min-width: 640px) {
+  @media (min-width: 1024px) {
     .crossing {
-      height: 320px;
+      --r: 48px;
+      --y: 80px;
+      height: 250px;
+    }
+    .crossing-node {
+      width: 88px;
+      height: 88px;
     }
     .crossing-label {
-      font-size: 3.4rem;
+      top: calc(var(--y) + 72px);
+      font-size: 3.2rem;
     }
   }
   .wrap {
@@ -765,9 +809,6 @@ html {
     box-shadow:
       0 0 0 4px var(--paper),
       0 0 0 7px var(--c);
-  }
-  .fork[data-sel] .recipe .term-bar {
-    background: var(--ink);
   }
 
   /* The recipe: what the selected clone ran and what it skipped. */
