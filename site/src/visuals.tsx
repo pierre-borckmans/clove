@@ -40,16 +40,20 @@ export function Kicker({ children, color }: { children: ReactNode; color?: strin
   );
 }
 
+/** A terminal window. With `wrap`, long lines wrap on a phone instead of
+ * scrolling sideways (for prose-like output, not tables). */
 export function Term({
   title,
   children,
   className = "",
   style,
+  wrap = false,
 }: {
   title: string;
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
+  wrap?: boolean;
 }) {
   return (
     <figure className={`term m-0 ${className}`} style={style}>
@@ -57,12 +61,14 @@ export function Term({
         <span className="h-2.5 w-2.5 rounded-full bg-[#e8806f]/70" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#e3c95e]/70" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#7cc49b]/70" />
-        <span className="flex-1 truncate text-center font-mono text-[0.72rem] text-dim">
+        <span className="flex-1 truncate text-center font-mono text-[0.8rem] text-muted">
           {title}
         </span>
         <span className="w-12" />
       </div>
-      <div className="overflow-x-auto overflow-y-hidden px-5 py-4 font-mono text-[0.78rem] leading-[1.75] whitespace-pre sm:text-[0.86rem]">
+      <div
+        className={`overflow-x-auto overflow-y-hidden px-5 py-4 font-mono text-[0.78rem] leading-[1.75] whitespace-pre sm:text-[0.86rem] ${wrap ? "max-sm:whitespace-pre-wrap max-sm:[overflow-wrap:anywhere]" : ""}`}
+      >
         {children}
       </div>
     </figure>
@@ -113,7 +119,7 @@ export function Clash() {
         {card(2)}
       </div>
       <div className="core glass glow-red px-6 py-6 font-mono">
-        <div className="text-[0.75rem] text-dim">~/src/mono · the only checkout</div>
+        <div className="text-[0.84rem] text-muted">~/src/mono · the only checkout</div>
         <div className="mt-3 text-[1.6rem]">
           <span className="text-muted">HEAD → </span>
           <span className="text-red">fix/race</span>
@@ -154,7 +160,7 @@ export function Worktrees() {
         >
           "Duh. I'm not a <span className="text-bottle">caveman</span>."
         </div>
-        <Term title="~/src/mono">
+        <Term title="~/src/mono" wrap>
           <L at={200}>
             <Prompt cmd="git" args="worktree add ../feat-login -b feat/login" />
           </L>
@@ -201,7 +207,7 @@ export function Empty() {
   ];
   return (
     <div className="grid items-center gap-6 lg:grid-cols-[1.5fr_1fr]">
-      <Term title="~/src/feat-login" className="glow-red">
+      <Term title="~/src/feat-login" className="glow-red" wrap>
         <L>
           <Prompt cmd="make" args="dev" />
         </L>
@@ -214,7 +220,7 @@ export function Empty() {
         <L at={600} c="var(--red)">
           protoc: command not found
         </L>
-        <L at={1200} c="var(--dim)">
+        <L at={1200} c="var(--muted)">
           · a tumbleweed rolls by
         </L>
       </Term>
@@ -225,7 +231,7 @@ export function Empty() {
               <span className="text-red">✗ </span>
               <span className="line-through decoration-red/70">{label}</span>
             </div>
-            <div className="mt-1 pl-6 font-mono text-[0.78rem] text-muted">{hint}</div>
+            <div className="mt-1 pl-6 font-mono text-[0.84rem] text-muted">{hint}</div>
           </div>
         ))}
       </div>
@@ -236,22 +242,24 @@ export function Empty() {
 /* ---------------------------------------------------------------- hacks */
 
 export function Hacks() {
-  const rows: [string, string, string, string][] = [
-    ["say", "This worktree has no dependencies. Setting it up first.", "", ""],
-    ["run", "pnpm install                          31s", "REINSTALL", "var(--peel)"],
-    ["run", "direnv allow && nix develop           41s", "REINSTALL", "var(--peel)"],
-    ["err", "can't run lint here: eslint isn't installed", "GAVE UP", "var(--red)"],
-    ["err", "can't regenerate the protos here: buf not on PATH", "GAVE UP", "var(--red)"],
-    ["run", "cd ../mono && make proto && cp -r gen ../feat-login/", "HACK", "var(--red)"],
-    ["run", "ln -s ../mono/node_modules node_modules", "HACK", "var(--red)"],
+  // kind, text, time, tag, tag colour
+  const rows: [string, string, string, string, string][] = [
+    ["say", "This worktree has no dependencies. Setting it up first.", "", "", ""],
+    ["run", "pnpm install", "31s", "REINSTALL", "var(--peel)"],
+    ["run", "direnv allow && nix develop", "41s", "REINSTALL", "var(--peel)"],
+    ["err", "can't run lint here: eslint isn't installed", "", "GAVE UP", "var(--red)"],
+    ["err", "can't regenerate the protos here: buf not on PATH", "", "GAVE UP", "var(--red)"],
+    ["run", "cd ../mono && make proto && cp -r gen ../feat-login/", "", "HACK", "var(--red)"],
+    ["run", "ln -s ../mono/node_modules node_modules", "", "HACK", "var(--red)"],
   ];
   const mark = { say: "●", run: "❯", err: "✗" } as const;
   return (
-    <Term title="claude · feat/login">
-      {rows.map(([kind, text, tag, col], i) => (
+    <Term title="claude · feat/login" wrap>
+      {rows.map(([kind, text, time, tag, col], i) => (
         <L key={text} at={i * 160}>
-          <div className="flex items-center justify-between gap-6">
+          <div className="flex items-baseline gap-x-4">
             <span
+              className="min-w-0 flex-1 pl-[2ch] -indent-[2ch]"
               style={{
                 color:
                   kind === "err" ? "var(--red)" : kind === "say" ? "var(--ink)" : "var(--muted)",
@@ -259,9 +267,10 @@ export function Hacks() {
             >
               {mark[kind as keyof typeof mark]} {text}
             </span>
+            {time && <span className="shrink-0 text-ink-2">{time}</span>}
             {tag && (
               <span
-                className="rounded border px-2 text-[0.65rem] tracking-widest"
+                className="shrink-0 rounded border px-2 text-[0.76rem] tracking-widest"
                 style={{ color: col, borderColor: col }}
               >
                 {tag}
@@ -310,7 +319,7 @@ export function Cost() {
           <div key={label} data-reveal style={d(i * 200)}>
             <div className="mb-2 flex justify-between text-muted">
               <span>{label}</span>
-              <span className="text-dim">{s}s</span>
+              <span className="text-ink-2">{s}s</span>
             </div>
             <Bar w={w} color="var(--peel)" at={200 + i * 400} />
           </div>
@@ -664,7 +673,7 @@ export function Golden() {
         <Wires ys={[26, 94, 162, 230]} />
       </div>
       <div className="relative grid gap-4">
-        <p data-reveal style={d(WIRE_AT)} className="kicker absolute -top-9 left-0 !text-[0.68rem]">
+        <p data-reveal style={d(WIRE_AT)} className="kicker lg:absolute lg:-top-9 lg:left-0">
           copy-on-write clones
         </p>
         {clones.map((cl, i) => (
@@ -706,7 +715,7 @@ export function Detect() {
             <div className="text-[1.05rem]">
               <span className="text-bottle">✓</span> {n}
             </div>
-            <div className="text-[0.7rem] text-muted">{kind}</div>
+            <div className="text-[0.76rem] text-muted">{kind}</div>
           </div>
         ))}
       </div>
@@ -814,7 +823,7 @@ function Pool({
         <span className="font-mono text-[0.8rem] tracking-widest text-bottle">{fs}</span>
       </div>
       <div className="glass px-5 py-5">
-        <div className="mb-3 font-mono text-[0.75rem] text-dim">{caption}</div>
+        <div className="mb-3 font-mono text-[0.84rem] text-muted">{caption}</div>
         <div
           className="glass px-4 py-3 font-mono"
           style={{ borderColor: "rgba(227,201,94,0.35)", background: "rgba(227,201,94,0.06)" }}
@@ -844,7 +853,7 @@ function Pool({
               className="glass px-3 py-2.5 font-mono"
             >
               <div className="truncate text-[0.85rem]">{n}</div>
-              <div className="text-[0.68rem] text-muted">{cloneSub}</div>
+              <div className="text-[0.76rem] text-muted">{cloneSub}</div>
             </div>
           ))}
         </div>
@@ -853,7 +862,7 @@ function Pool({
         {chips.map((c) => (
           <span
             key={c}
-            className="rounded-full border border-bottle/40 bg-bottle/10 px-3 py-1 font-mono text-[0.75rem] text-bottle"
+            className="rounded-full border border-bottle/40 bg-bottle/10 px-3 py-1 font-mono text-[0.84rem] text-bottle"
           >
             {c}
           </span>
@@ -902,10 +911,10 @@ export function Race() {
         <L at={300}>{"  ✓ clone image    0.00s"}</L>
         <L at={400}>{"  ✓ mount          0.70s"}</L>
         <L at={500}>{"  ✓ checkout       0.21s"}</L>
-        <L at={600} c="var(--dim)">
+        <L at={600} c="var(--muted)">
           {"  · setup direnv   unchanged"}
         </L>
-        <L at={700} c="var(--dim)">
+        <L at={700} c="var(--muted)">
           {"  · setup pnpm     unchanged"}
         </L>
         <L at={1000} c="var(--bottle)">
@@ -923,7 +932,7 @@ export function Race() {
           <span className="text-bottle">1.0s · 6 MB</span>
         </div>
         <Bar w={1.4} color="var(--bottle)" at={300} h={12} />
-        <div className="mt-6 font-serif text-[1.9rem]">
+        <div className="mt-6 font-serif text-[1.9rem] text-balance">
           <i className="text-bottle">70×</i> faster, <i className="text-bottle">500×</i> less disk
         </div>
         <div className="mt-2 flex gap-6 text-[0.82rem] text-muted">
@@ -937,27 +946,47 @@ export function Race() {
 
 /* ---------------------------------------------------------------- shots */
 
+/** Pixel sizes of the screenshots in public/shots, so they reserve their space. */
+const SHOT_SIZES: Record<string, [number, number]> = {
+  "app-repo": [2880, 1800],
+  "app-sessions": [2880, 1800],
+  "tui-main": [2576, 1136],
+};
+
+/** A screenshot in a window frame. `shot` names a PNG in public/shots with a
+ * WebP next to it; the PNGs stay for the README, which links them. */
 export function Window({
   title,
-  src,
+  shot,
   alt,
   className = "",
 }: {
   title: string;
-  src: string;
+  shot: string;
   alt: string;
   className?: string;
 }) {
+  const [width, height] = SHOT_SIZES[shot] ?? [];
   return (
     <figure data-reveal className={`term m-0 ${className}`}>
       <div className="flex items-center gap-2 border-b border-rule px-4 py-3">
         <span className="h-2.5 w-2.5 rounded-full bg-[#e8806f]/70" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#e3c95e]/70" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#7cc49b]/70" />
-        <span className="flex-1 text-center font-mono text-[0.72rem] text-dim">{title}</span>
+        <span className="flex-1 text-center font-mono text-[0.8rem] text-muted">{title}</span>
         <span className="w-12" />
       </div>
-      <img src={src} alt={alt} loading="lazy" className="block w-full" />
+      <picture>
+        <source srcSet={`/shots/${shot}.webp`} type="image/webp" />
+        <img
+          src={`/shots/${shot}.png`}
+          alt={alt}
+          width={width}
+          height={height}
+          loading="lazy"
+          className="block h-auto w-full"
+        />
+      </picture>
     </figure>
   );
 }

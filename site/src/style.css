@@ -54,6 +54,21 @@ body {
   background: rgba(124, 196, 155, 0.3);
 }
 
+/* Keyboard focus in the brand green, on every page. */
+:focus-visible {
+  outline: 2px solid var(--bottle);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+
 /* The video's backdrop: drifting light, a dot grid, grain, a vignette. Fixed
    behind the page; it never moves with scroll. */
 .backdrop {
@@ -160,10 +175,26 @@ body {
 }
 .kicker::before {
   content: "";
+  flex: none;
   width: 1.6rem;
   height: 1px;
   background: currentColor;
   opacity: 0.7;
+}
+/* On a phone, less tracking so a kicker fits on one line. A tail that
+   doesn't fit wraps under the text, not under the rule. */
+.kicker {
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
+}
+@media (max-width: 640px) {
+  .kicker {
+    letter-spacing: 0.2em;
+  }
+  .kicker-tail {
+    flex-basis: 100%;
+    padding-left: 2.4rem;
+  }
 }
 
 /* Floating navs drop in once the top nav has scrolled away. */
@@ -818,24 +849,42 @@ html:not(.js) .spark {
   transform: translateY(-50%);
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   color: var(--muted);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
 }
-.rail:hover .rail-label {
-  opacity: 0.7;
+.rail:hover .rail-label,
+.rail:focus-within .rail-label {
+  opacity: 0.85;
 }
-.rail:hover .rail-dot.active .rail-label {
+.rail:hover .rail-dot.active .rail-label,
+.rail:focus-within .rail-dot.active .rail-label,
+.rail:focus-within .rail-dot:focus-visible .rail-label {
   opacity: 1;
   color: var(--ink);
+}
+/* Where the margin has room, the current section's name stays in view. */
+@media (min-width: 1440px) {
+  .rail-dot.active .rail-label {
+    opacity: 0.85;
+  }
+}
+/* A bigger target than the dot itself. */
+.rail-dot::before {
+  content: "";
+  position: absolute;
+  inset: -6px -10px;
 }
 .rail-dot:hover {
   background: rgba(233, 238, 232, 0.45);
 }
 .rail-dot.active:hover {
   background: var(--bottle);
+}
+.rail-dot:focus-visible {
+  outline-offset: 4px;
 }
 
 /* The intro video overlay. */
@@ -920,13 +969,23 @@ html:not(.js) .spark {
 }
 
 /* Recorded CLI clips (casts.tsx). */
+/* The box is the player's size before it loads (21 rows of 14px text, 12px
+   on a phone; see enhance.ts), so nothing moves when it does. */
 .cast-screen {
-  min-height: 12rem;
+  min-height: calc(412px + 1.5rem);
+  padding: 0.75rem 0.5rem;
   overflow-x: auto;
   overflow-y: hidden;
 }
-.cast-screen:empty {
-  aspect-ratio: 16 / 7;
+.cast-screen div.ap-wrapper {
+  justify-content: flex-start;
+  width: max-content;
+  min-width: 100%;
+}
+@media (max-width: 640px) {
+  .cast-screen {
+    min-height: calc(354px + 1.5rem);
+  }
 }
 .cast-tab {
   color: var(--muted);
@@ -1272,4 +1331,22 @@ html:not(.js) .spark {
       margin-top: 0;
     }
   }
+}
+
+/* On a phone, the top nav's links drop their icons so all three fit. */
+@media (max-width: 480px) {
+  .top-links .link-icon {
+    display: none;
+  }
+}
+
+/* The capsule links stay small to look at, but take a 44px tap. */
+.corner-nav .capsule a {
+  position: relative;
+  min-height: 0;
+}
+.corner-nav .capsule a::after {
+  content: "";
+  position: absolute;
+  inset: -14px -8px;
 }

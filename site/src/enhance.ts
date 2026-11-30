@@ -125,6 +125,9 @@ function videoDialog() {
   });
 }
 
+const CAST_COLS = 90;
+const CAST_ROWS = 21;
+
 /** The recorded CLI clips: loads the player the first time the frame comes
  * into view, then swaps clips from the tabs. */
 function casts() {
@@ -150,10 +153,13 @@ function casts() {
       autoPlay: !still,
       loop: !still,
       idleTimeLimit: 2,
-      // On a phone, 100 columns fit to width are unreadable: keep the text
-      // size and scroll sideways instead.
-      fit: narrow ? false : "width",
-      terminalFontSize: "12px",
+      // Every clip in the same box, sized to the longest one (21 lines, 88
+      // columns), so switching tabs never moves the page. The text keeps its
+      // size; on a phone it scrolls sideways.
+      cols: CAST_COLS,
+      rows: CAST_ROWS,
+      fit: false,
+      terminalFontSize: narrow ? "12px" : "14px",
       theme: "clove",
       terminalFontFamily: "var(--font-mono)",
       poster: still ? "npt:0:6" : undefined,

@@ -17,20 +17,28 @@ export function Casts() {
           <span className="h-2.5 w-2.5 rounded-full bg-[#e3c95e]/70" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#7cc49b]/70" />
         </span>
-        <span className="font-mono text-[0.72rem] text-dim">clove · command line</span>
-        <span data-cast-tabs hidden className="ml-auto flex flex-wrap gap-1">
+        <span className="font-mono text-[0.8rem] text-muted">clove · command line</span>
+        <span
+          data-cast-tabs
+          hidden
+          className="ml-auto flex flex-wrap gap-1 max-sm:grid max-sm:basis-full max-sm:grid-cols-2"
+        >
           {CASTS.map((c, i) => (
             <button
               key={c.id}
               type="button"
               data-cast={c.id}
               aria-pressed={i === 0}
-              className="cast-tab cursor-pointer rounded px-2 py-1 font-mono text-[0.72rem]"
+              className="cast-tab cursor-pointer rounded px-2 py-1 font-mono text-[0.72rem] max-sm:min-h-[44px] max-sm:px-3"
             >
               {c.label}
             </button>
           ))}
         </span>
+        <figcaption className="basis-full text-[0.9rem] leading-[1.5] text-muted">
+          Recorded on Linux with btrfs and a small demo repo, so a clone takes milliseconds. The
+          1.0s at the top of the page is Railway's monorepo, about 36k files, on macOS.
+        </figcaption>
       </div>
       <div data-cast-screen className="cast-screen">
         <noscript>
@@ -41,10 +49,6 @@ export function Casts() {
           />
         </noscript>
       </div>
-      <figcaption className="border-t border-rule px-4 py-3 font-mono text-[0.72rem] leading-[1.7] text-dim">
-        Recorded on Linux (btrfs) with a small demo repo. On macOS, a cold clone of a big monorepo
-        takes about a second.
-      </figcaption>
     </figure>
   );
 }

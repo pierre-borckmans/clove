@@ -69,7 +69,12 @@ function Hero() {
   return (
     <header className="mx-auto max-w-[76rem] px-5 pt-14 pb-10 sm:px-8 sm:pt-24">
       <div data-reveal>
-        <Kicker>copy-on-write git worktrees · macOS and Linux</Kicker>
+        <Kicker>
+          copy-on-write git worktrees
+          <span className="kicker-tail">
+            <span className="max-sm:hidden">· </span>macOS and Linux
+          </span>
+        </Kicker>
       </div>
       <h1
         data-reveal
@@ -86,13 +91,21 @@ function Hero() {
         Dependencies, dev shell and local files: already there in every new git worktree. For you,
         and every agent you run.
       </p>
+      <p
+        data-reveal
+        style={{ "--d": "200ms" } as React.CSSProperties}
+        className="mt-5 font-mono text-[0.86rem] text-muted sm:hidden"
+      >
+        <span className="text-bottle">● 1.0s</span> per new worktree, down from{" "}
+        <span className="text-peel">72s</span>
+      </p>
       <div
         data-reveal
         style={{ "--d": "240ms" } as React.CSSProperties}
         className="mt-9 flex max-w-[50rem] flex-wrap items-center gap-3"
       >
-        <div className="min-w-[20rem] flex-1">
-          <CopyCommand cmd={INSTALL} />
+        <div className="min-w-[min(20rem,100%)] flex-1">
+          <CopyCommand cmd={INSTALL} wrap />
         </div>
         <WatchButton />
       </div>
@@ -101,6 +114,16 @@ function Hero() {
       </div>
       <div data-reveal style={{ "--d": "300ms" } as React.CSSProperties} className="mt-14">
         <Race />
+        <p className="mt-5 max-w-[46rem] text-[1rem] leading-[1.55] text-muted">
+          Measured on Railway's monorepo, about 36k files, on macOS. The{" "}
+          <a
+            className="text-bottle underline decoration-bottle/40 underline-offset-4"
+            href="/benchmarks/"
+          >
+            benchmarks
+          </a>{" "}
+          add 12 public repos and 4 other worktree tools, on macOS and Linux.
+        </p>
       </div>
     </header>
   );
@@ -122,13 +145,13 @@ function Surfaces() {
       <div className="grid gap-6">
         <Window
           title="clove · full-screen terminal UI"
-          src="/shots/tui-main.png"
+          shot="tui-main"
           alt="The clove terminal UI listing clones with their branch, changes, age and size"
         />
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <Window
             title="clove · desktop app"
-            src="/shots/app-repo.png"
+            shot="app-repo"
             alt="The clove desktop app showing a repository's golden image and clones"
           />
           <Term title="~/src/mono">
@@ -196,92 +219,47 @@ function Feature({
   );
 }
 
+/** The rest of the day, kept short: a heading, a sentence and where to read more. */
+const MORE: { cmd: string; title: ReactNode; copy: ReactNode; href: string }[] = [
+  {
+    cmd: "clove update",
+    title: <>Up to date, with {em("your agent")} resolving the conflicts.</>,
+    copy: "Rebases a clone onto the latest base and reruns only the setup steps that changed. Rebase conflicts go to Claude, Codex or any command you set.",
+    href: "/docs/commands/#updating-a-clone",
+  },
+  {
+    cmd: "clove prune · restore",
+    title: <>Merged pull requests, {em("cleaned up.")}</>,
+    copy: "Clones whose PR merged, squash merges included, are pruned by hand or on their own. A removed clone waits 7 days in the trash, and clove restore brings it back with its uncommitted files and checkpoints.",
+    href: "/docs/cleanup/",
+  },
+  {
+    cmd: "clove checkpoint · rewind · fork",
+    title: (
+      <>
+        Save a clone {"mid\u2011work"}, {em("rewind or fork it.")}
+      </>
+    ),
+    copy: "A checkpoint freezes a clone with its uncommitted and ignored files in about 0.05s. Rewind takes about 1.5s, and fork starts new clones from it.",
+    href: "/docs/commands/#commands",
+  },
+  {
+    cmd: "clove ps",
+    title: <>What runs in a clone, {em("stopped before it goes.")}</>,
+    copy: "Shells, dev servers, editors and agents in a clone, with their ports. Removing the clone stops them first.",
+    href: "/docs/commands/#processes-using-a-clone",
+  },
+  {
+    cmd: "clove env · teardown",
+    title: <>Every clone {em("on its own ports.")}</>,
+    copy: "Each clone has a port offset no other clone has and a CLOVE_ID that survives renames. A step's teardown stops what its setup started.",
+    href: "/docs/configuration/#clone-identity-and-teardown",
+  },
+];
+
 function Features() {
   return (
     <section id="features" className="mx-auto max-w-[76rem] px-5 py-16 sm:px-8">
-      <Feature
-        kicker="clove update"
-        title={<>Up to date, with {em("your agent")} resolving the conflicts.</>}
-        copy="Rebases a clone onto the latest base and reruns only the setup steps that changed. When the rebase stops on conflicts, your coding agent resolves them in the clone, from the CLI, the TUI or the app. Claude by default; Codex, or any command, through update.resolver."
-      >
-        <Window
-          title="clove · update"
-          src="/shots/tui-conflict.png"
-          alt="The clove TUI offering to resolve rebase conflicts with Claude"
-        />
-      </Feature>
-      <Feature
-        flip
-        kicker="clove prune · clove restore"
-        title={<>Merged pull requests, {em("cleaned up.")}</>}
-        copy="Clones whose pull request merged, squash merges included, are pruned by hand or automatically. A removed clone waits in the trash for 7 days, and clove restore brings it back with its uncommitted and ignored files and its checkpoints. A history keeps every removal, with the command to get the branch back."
-      >
-        <Window
-          title="clove · trash"
-          src="/shots/app-trash.png"
-          alt="The clove app's trash: an auto-pruned clone and one an agent removed, each with a Restore button"
-        />
-      </Feature>
-      <Feature
-        kicker="clove prs"
-        title={<>Pull requests that need you, {em("and your agents.")}</>}
-        copy="Failing checks, requested changes, open review threads and conflicts show on the clone in the TUI and the app. clove prs lists them with the agent session that owns each clone. Claude Code and Pi are told on their next prompt or tool call, and once more when the PR is merged or closed."
-      >
-        <Term title="~/src/mono">
-          <L>
-            <Prompt cmd="clove" args="prs" />
-          </L>
-          <L at={250} c="var(--muted)">
-            {"CLONE                      PR     NEEDS                    AGENT"}
-          </L>
-          <L at={350}>
-            {"fix-cache-stampede         #1441  "}
-            <span style={{ color: "var(--red)" }}>● CI failing in rust-linux</span>
-            {"  ✻ claude 3c1f9a02"}
-          </L>
-          <L at={450}>
-            {"feat-onboarding-checklist  #1450  "}
-            <span style={{ color: "var(--muted)" }}>-</span>
-            {"                        ✻ claude 7be04d11 "}
-            <span style={{ color: "var(--bottle)" }}>●</span>
-          </L>
-          <L at={550}>
-            {"chore-bump-vite            #1428  "}
-            <span style={{ color: "var(--bottle)" }}>merged</span>
-            {"                   -"}
-          </L>
-        </Term>
-      </Feature>
-      <Feature
-        flip
-        kicker="clove checkpoint · rewind · fork"
-        title={<>Save a clone mid-work, {em("rewind or fork it.")}</>}
-        copy="A checkpoint freezes a clone, uncommitted and ignored files included, in about 0.05s. clove rewind puts it back in about 1.5s, and clove fork starts new clones from it, so two agents can try two ideas from the same point."
-      >
-        <Term title="~/src/mono">
-          <L>
-            <Prompt cmd="clove" args="checkpoint feat-login before-refactor" />
-          </L>
-          <L at={250} c="var(--bottle)">
-            ● feat-login@before-refactor saved in 0.05s
-          </L>
-          <L at={600}>
-            <Prompt cmd="clove" args="fork feat-login feat-login-hooks" />
-          </L>
-          <L at={850} c="var(--bottle)">
-            ● feat-login-hooks feat/login-hooks ready in 0.8s
-          </L>
-          <L at={1200}>
-            <Prompt cmd="clove" args="rewind feat-login before-refactor" />
-          </L>
-          <L at={1450} c="var(--bottle)">
-            ● feat-login@before-refactor restored in 1.4s
-          </L>
-          <L at={1550} c="var(--muted)">
-            {"  · undo with `clove rewind feat-login before-rewind`"}
-          </L>
-        </Term>
-      </Feature>
       <Feature
         kicker="clove agents install"
         title={<>Your {em("agents")} reach for clove on their own.</>}
@@ -313,7 +291,7 @@ function Features() {
       >
         <Window
           title="clove · agent sessions"
-          src="/shots/app-sessions.png"
+          shot="app-sessions"
           alt="The clove app's sessions page: a clone's agent sessions on the left, a conversation on the right"
         />
       </Feature>
@@ -347,50 +325,112 @@ function Features() {
       </Feature>
       <Feature
         flip
-        kicker="clove ps"
-        title={<>What runs in a clone, {em("stopped before it goes.")}</>}
-        copy="Shells, dev servers, editors and agents working in a clone, with the app they run under and their ports. Removing a clone stops them first; helpers like git's fsmonitor are stopped on their own."
+        kicker="clove prs"
+        title={<>Pull requests that need you, {em("and your agents.")}</>}
+        copy="Failing checks, requested changes, open review threads and conflicts show on the clone in the TUI and the app. clove prs lists them with the agent session that owns each clone. Claude Code and Pi are told on their next prompt or tool call, and once more when the PR is merged or closed."
       >
         <Term title="~/src/mono">
           <L>
-            <Prompt cmd="clove" args="ps feat-login" />
+            <Prompt cmd="clove" args="prs" />
           </L>
-          <L at={250}>feat-login</L>
-          <L at={350} c="var(--muted)">
-            {"  PID    PROGRAM                 RUNS IN   PORTS  AGE"}
+          <L at={250} c="var(--muted)">
+            {"CLONE                      PR     NEEDS                    AGENT"}
           </L>
-          <L at={450}>{"  41208  zsh                     Ghostty          2h"}</L>
-          <L at={550}>{"  41377  node (vite)             Ghostty   5173   2h"}</L>
-          <L at={650}>{"  52110  claude                  Ghostty          40m"}</L>
-          <L at={750} c="var(--muted)">
-            {"  38841  git fsmonitor (helper)  no app           3d"}
+          <L at={350}>
+            {"fix-cache-stampede         #1441  "}
+            <span style={{ color: "var(--red)" }}>● CI failing in rust-linux</span>
+            {"  ✻ claude 3c1f9a02"}
           </L>
-        </Term>
-      </Feature>
-      <Feature
-        kicker="clove env · teardown"
-        title={<>Every clone {em("on its own ports.")}</>}
-        copy="Setup steps, clove run and your shell know which clone they're in: CLOVE_CLONE, CLOVE_BRANCH, a port offset no other clone has, and a CLOVE_ID that survives renames. A step's teardown stops what its setup started before the clone goes."
-      >
-        <Term title="~/src/mono.clove/feat-login/mono">
-          <L>
-            <Prompt cmd="clove" args="env" />
+          <L at={450}>
+            {"feat-onboarding-checklist  #1450  "}
+            <span style={{ color: "var(--muted)" }}>-</span>
+            {"                        ✻ claude 7be04d11 "}
+            <span style={{ color: "var(--bottle)" }}>●</span>
           </L>
-          <L at={250}>{"export CLOVE_CLONE='feat-login'"}</L>
-          <L at={300}>{"export CLOVE_ID='3fa2c91b'"}</L>
-          <L at={350}>{"export CLOVE_PORT_OFFSET='20'"}</L>
-          <L at={600}>
-            <Prompt cmd="clove" args="rm feat-login" />
-          </L>
-          <L at={850} c="var(--muted)">
-            {"  teardown services  docker compose -p clove-3fa2c91b down -v"}
-          </L>
-          <L at={1050} c="var(--bottle)">
-            ✓ removed feat-login
+          <L at={550}>
+            {"chore-bump-vite            #1428  "}
+            <span style={{ color: "var(--bottle)" }}>merged</span>
+            {"                   -"}
           </L>
         </Term>
       </Feature>
+      <div className="mt-16 grid gap-x-10 gap-y-12 border-t border-rule pt-14 sm:grid-cols-2 lg:grid-cols-3">
+        <div data-reveal>
+          <h3 className="text-[2.1rem] leading-[1.1] font-normal tracking-[-0.015em]">
+            And the {em("rest of the day.")}
+          </h3>
+          <p className="mt-4 text-[1.1rem] leading-[1.55] text-ink-2">
+            Every one of these is in the CLI, the TUI and the app.
+          </p>
+        </div>
+        {MORE.map(({ cmd, title, copy, href }, i) => (
+          <div key={cmd} data-reveal style={{ "--d": `${(i + 1) * 60}ms` } as React.CSSProperties}>
+            <p className="font-mono text-[0.8rem] text-bottle">{cmd}</p>
+            <h3 className="mt-2 text-[1.35rem] leading-[1.25] font-normal tracking-[-0.01em]">
+              {title}
+            </h3>
+            <p className="mt-2 text-[1rem] leading-[1.55] text-ink-2">{copy}</p>
+            <a
+              href={href}
+              aria-label={`${cmd} in the docs`}
+              className="mt-2 inline-flex min-h-[44px] items-center font-mono text-[0.8rem] text-bottle"
+            >
+              in the docs →
+            </a>
+          </div>
+        ))}
+      </div>
     </section>
+  );
+}
+
+/** What clove doesn't do yet, from docs/limits.md. */
+const LIMITS: [string, string][] = [
+  ["No Windows.", "clove runs on macOS and Linux."],
+  [
+    "Linux needs btrfs and loop devices.",
+    "Clones live in a btrfs image mounted through a loop device, so the kernel needs both.",
+  ],
+  [
+    "Rust on macOS rebuilds some crates.",
+    "Build outputs point into the golden image, so cargo rebuilds some crates in a clone.",
+  ],
+  [
+    "clove init costs more than one worktree.",
+    "It runs your full setup once to build the golden image. For a single worktree, git worktree add is cheaper.",
+  ],
+];
+
+function Limits() {
+  return (
+    <Beat
+      id="limits"
+      kicker="limits"
+      kickerColor="var(--peel)"
+      title={<>What it {em("doesn't do yet.")}</>}
+    >
+      <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+        {LIMITS.map(([head, body], i) => (
+          <div
+            key={head}
+            data-reveal
+            style={{ "--d": `${i * 60}ms` } as React.CSSProperties}
+            className="border-t border-rule pt-5"
+          >
+            <h3 className="text-[1.35rem] leading-[1.25] font-normal tracking-[-0.01em]">
+              <span className="text-peel">✗</span> {head}
+            </h3>
+            <p className="mt-2 text-[1rem] leading-[1.55] text-ink-2">{body}</p>
+          </div>
+        ))}
+      </div>
+      <a
+        href="/docs/limits/"
+        className="mt-6 inline-flex min-h-[44px] items-center font-mono text-[0.85rem] text-bottle"
+      >
+        every known limit, in the docs →
+      </a>
+    </Beat>
   );
 }
 
@@ -444,32 +484,32 @@ function PriorArt() {
       title={<>Built on git and {em("your file system.")}</>}
       copy="git and the file system do the heavy lifting. Other tools cover parts of this too, and some do them better."
     >
-      <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
+      <div className="grid gap-10">
         <div>
-          <p className="mb-3 font-mono text-[0.75rem] text-muted">built on</p>
-          <div className="grid gap-3">
+          <p className="mb-3 font-mono text-[0.8rem] text-muted">built on</p>
+          <div className="grid gap-3 sm:grid-cols-3">
             {BUILT_ON.map(([name, what, href]) => (
               <a key={name} href={href} className="glass block px-5 py-3 no-underline">
                 <div className="font-mono text-[1rem] text-ink">
                   <span className="text-bottle">✓</span> {name}
                 </div>
-                <div className="text-[0.85rem] text-muted">{what}</div>
+                <div className="text-[0.9rem] text-muted">{what}</div>
               </a>
             ))}
           </div>
         </div>
         <div>
-          <p className="mb-3 font-mono text-[0.75rem] text-muted">alongside</p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <p className="mb-3 font-mono text-[0.8rem] text-muted">alongside</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ALONGSIDE.map(([name, what, href]) => (
               <a key={name} href={href} className="glass block px-5 py-3 no-underline">
                 <div className="font-mono text-[1rem] text-ink">{name}</div>
-                <div className="text-[0.85rem] leading-[1.45] text-ink-2">{what}</div>
+                <div className="text-[0.9rem] leading-[1.45] text-ink-2">{what}</div>
               </a>
             ))}
             <a
               href="/docs/#prior-art"
-              className="flex items-center px-5 py-3 font-mono text-[0.85rem] text-bottle"
+              className="flex min-h-[44px] items-center px-5 py-3 font-mono text-[0.85rem] text-bottle"
             >
               the full list, with what each does better →
             </a>
@@ -501,7 +541,7 @@ function Outro() {
         style={{ "--d": "200ms" } as React.CSSProperties}
         className="mx-auto mt-10 max-w-[34rem] text-left"
       >
-        <CopyCommand cmd={INSTALL} />
+        <CopyCommand cmd={INSTALL} wrap />
         <div className="mt-3">
           <InstallOptions />
         </div>
@@ -534,10 +574,11 @@ const RAIL: [string, string][] = [
   ["internals", "under the hood"],
   ["surfaces", "three ways in"],
   ["features", "features"],
+  ["limits", "limits"],
   ["prior-art", "prior art"],
 ];
 
-/** A quiet rail of dots: where you are on the page. Labels show on hover. */
+/** A quiet rail of dots: where you are on the page. Labels show on hover and keyboard focus. */
 function Rail() {
   return (
     <nav className="rail" aria-label="Sections">
@@ -599,7 +640,19 @@ export function App() {
           kicker="every new worktree"
           kickerColor="var(--peel)"
           title="Over a minute and gigabytes of disk, each time."
-          copy="Measured on a monorepo with ~35k files, ~4.5k npm packages and a nix flake dev shell. Your laptop fan has opinions."
+          copy={
+            <>
+              Measured on Railway's monorepo: about 36k files, ~4.5k npm packages and a nix flake
+              dev shell. Your laptop fan has opinions. The{" "}
+              <a
+                className="text-bottle underline decoration-bottle/40 underline-offset-4"
+                href="/benchmarks/"
+              >
+                benchmarks
+              </a>{" "}
+              run the same comparison on 12 public repos.
+            </>
+          }
         >
           <Cost />
         </Beat>
@@ -607,7 +660,7 @@ export function App() {
           id="golden"
           kicker="how it works"
           title={<>One golden image. {em("Copy‑on‑write")} clones of it.</>}
-          copy="The golden image is one worktree of your base branch, with everything installed and warmed, and kept fresh as the base moves. Each new worktree is a clone of it that shares every block until it changes, registered as a regular git worktree."
+          copy="The golden image is a ready copy of your repo: one worktree of your base branch with everything installed and warmed, kept fresh as the base moves. Each new worktree is a clone of it that shares every block until it changes, registered as a regular git worktree."
         >
           <Golden />
         </Beat>
@@ -623,7 +676,7 @@ export function App() {
           id="fresh"
           kicker="always warm"
           title={<>Stays warm {em("on its own.")}</>}
-          copy="Each time you fetch or pull, a background service checks the golden image. If a step's inputs changed on the base, it builds the next generation, rerunning only those steps. Existing clones keep working, untouched."
+          copy="Each time you fetch or pull, a background service checks the golden image. If a step's inputs changed on the base, it builds the next generation of the image, rerunning only those steps. Existing clones keep working, untouched."
         >
           <Fresh />
         </Beat>
@@ -637,6 +690,7 @@ export function App() {
         </Beat>
         <Surfaces />
         <Features />
+        <Limits />
         <PriorArt />
       </main>
       <Outro />

@@ -28,11 +28,11 @@ function IconLink({
 }) {
   return (
     <a
-      className="inline-flex items-center gap-2 leading-none text-muted transition-colors hover:text-ink"
+      className="inline-flex min-h-[44px] items-center gap-2 leading-none text-muted transition-colors hover:text-ink"
       href={href}
     >
       {/* Martian Mono sits low in its line box; nudge the icon to its glyphs' centre. */}
-      <span className="flex translate-y-[1px] opacity-80">{icon}</span>
+      <span className="link-icon flex translate-y-[1px] opacity-80">{icon}</span>
       {children}
     </a>
   );
@@ -68,14 +68,14 @@ export function Nav({ wide = false }: { wide?: boolean }) {
       <header>
         <nav
           data-topnav
-          className={`mx-auto flex items-center justify-between px-5 py-6 sm:px-8 ${wide ? "max-w-[84rem]" : "max-w-[76rem]"}`}
+          className={`mx-auto flex items-center justify-between px-5 py-4 sm:px-8 sm:py-5 ${wide ? "max-w-[84rem]" : "max-w-[76rem]"}`}
         >
           <a href="/" className="flex items-center gap-2.5 text-[1.6rem] text-ink no-underline">
             <Mark size={30} /> clove
           </a>
-          <div className="flex items-center gap-5 font-mono text-[0.8rem] sm:gap-7">
+          <div className="top-links flex items-center gap-5 font-mono text-[0.8rem] sm:gap-7">
             <DocsLink />
-            <BenchLink label="bench" />
+            <BenchLink />
             <GithubLink />
           </div>
         </nav>
@@ -97,7 +97,7 @@ function CornerNav() {
       </a>
       <div className="capsule flex items-center gap-4 font-mono text-[0.72rem]">
         <DocsLink />
-        <BenchLink label="bench" />
+        <BenchLink />
         <GithubLink />
       </div>
     </nav>
@@ -110,7 +110,7 @@ export function FooterLinks() {
       <GithubLink label="github.com/pierre-borckmans/clove" />
       <DocsLink />
       <BenchLink />
-      <span className="text-dim">MIT</span>
+      <span className="flex items-center text-muted">MIT</span>
     </div>
   );
 }
