@@ -1,13 +1,20 @@
 export const REPO = "https://github.com/pierre-borckmans/clove";
 export const INSTALL = "brew install pierre-borckmans/tap/clove";
 
+/** A short hash for a section, the same on every build. */
+export function hashOf(id: string): string {
+  let h = 0x811c9dc5;
+  for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, "0").slice(0, 7);
+}
+
 /** The other ways in, under the brew command. */
 export function InstallOptions() {
   return (
-    <p className="font-mono text-[0.86rem] leading-[1.8] text-muted">
-      or <code className="raw text-ink-2">npm i -g @pborck/clove</code> · the desktop app, Linux
-      packages and more:{" "}
-      <a className="text-bottle" href="/docs/#install">
+    <p className="font-mono text-[0.85rem] leading-[1.8] text-muted">
+      or <code className="text-ink">npm i -g @pborck/clove</code> · the desktop app, Linux packages
+      and more:{" "}
+      <a className="link" href="/docs/#install">
         all install options
       </a>
     </p>
@@ -26,14 +33,12 @@ export function CopyCommand({
   className?: string;
 }) {
   return (
-    <div
-      className={`flex min-h-[44px] items-stretch overflow-hidden rounded-md border border-rule bg-[rgba(11,16,13,0.85)] font-mono backdrop-blur text-[0.8rem] ${className}`}
-    >
-      <span className="select-none py-3 pr-2 pl-4 text-bottle" aria-hidden="true">
+    <div className={`cmd text-[0.85rem] sm:text-[0.95rem] ${className}`}>
+      <span className="select-none py-3 pr-2 pl-4 text-muted" aria-hidden="true">
         $
       </span>
       <code
-        className={`raw min-w-0 flex-1 py-3 pr-4 ${wrap ? "[overflow-wrap:anywhere]" : "overflow-x-auto whitespace-nowrap"}`}
+        className={`min-w-0 flex-1 self-center py-3 pr-4 ${wrap ? "[overflow-wrap:anywhere]" : "overflow-x-auto whitespace-nowrap"}`}
       >
         {wrap
           ? cmd.split(/(\/| )/).map((part, i) =>
@@ -53,12 +58,7 @@ export function CopyCommand({
             )
           : cmd}
       </code>
-      <button
-        type="button"
-        data-copy={cmd}
-        hidden
-        className="w-[5.2rem] shrink-0 cursor-pointer border-l border-rule text-center text-muted hover:text-ink"
-      >
+      <button type="button" data-copy={cmd} hidden>
         copy
       </button>
     </div>

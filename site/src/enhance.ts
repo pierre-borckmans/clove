@@ -1,7 +1,8 @@
 // Progressive enhancement for the prerendered page: copy buttons and the
-// reveal-on-enter animations. Without it, the page shows everything, still.
+// reveal-on-enter animations, the hero graph. Without it, the page shows everything, still.
 
 import { benchTooltips } from "./bench/tooltip";
+import { forkGraph } from "./fork-live";
 
 function copyButtons() {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
@@ -22,7 +23,7 @@ function copyButtons() {
  * it reads scroll position, never sets it. */
 function reveals() {
   const els = document.querySelectorAll<HTMLElement>(
-    "[data-reveal], .draw, .fill, .clash, .chips, .gauge",
+    "[data-reveal], .commit, .draw, .fill, .clash, .chips, .gauge",
   );
   if (!("IntersectionObserver" in window)) {
     for (const el of els) el.classList.add("in");
@@ -36,19 +37,9 @@ function reveals() {
         io.unobserve(e.target);
       }
     },
-    { rootMargin: "0px 0px -12% 0px", threshold: 0.15 },
+    { threshold: 0 },
   );
   for (const el of els) io.observe(el);
-}
-
-/** Marks the page `scrolled` once the top nav is out of view, which brings in
- * the corner capsules. Reads scroll position, never sets it. */
-function navState() {
-  const top = document.querySelector("[data-topnav]");
-  if (!top || !("IntersectionObserver" in window)) return;
-  new IntersectionObserver(([e]) =>
-    document.documentElement.classList.toggle("scrolled", !e.isIntersecting),
-  ).observe(top);
 }
 
 /** Highlights the docs section being read in "on this page". Reads the
@@ -185,6 +176,6 @@ export function enhance() {
   tocSpy();
   copyButtons();
   reveals();
-  navState();
+  forkGraph();
   benchTooltips();
 }

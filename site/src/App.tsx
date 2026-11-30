@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Casts } from "./casts";
-import { CopyCommand, INSTALL, InstallOptions } from "./components";
-import { Backdrop, FooterLinks, Nav } from "./layout";
-import { VideoDialog, WatchButton } from "./video";
+import { CopyCommand, hashOf, INSTALL, InstallOptions } from "./components";
+import { Hero } from "./graph";
+import { FooterLinks, Nav } from "./layout";
+import { VideoDialog } from "./video";
 import {
   Clash,
   Cost,
@@ -12,7 +13,6 @@ import {
   Golden,
   Hacks,
   Internals,
-  Kicker,
   L,
   Mark,
   Prompt,
@@ -22,118 +22,44 @@ import {
   Worktrees,
 } from "./visuals";
 
-function Beat({
+/** A section as a commit on the trunk: its dot, its hash, its heading. */
+export function Commit({
   id,
-  kicker,
   title,
   children,
   copy,
-  kickerColor,
+  className = "",
 }: {
   id: string;
-  kicker: string;
   title: ReactNode;
   copy?: ReactNode;
-  children: ReactNode;
-  kickerColor?: string;
+  children?: ReactNode;
+  className?: string;
 }) {
   return (
-    <section id={id} className="mx-auto max-w-[76rem] px-5 py-20 sm:px-8 sm:py-28">
-      <div data-reveal>
-        <Kicker color={kickerColor}>{kicker}</Kicker>
-      </div>
-      <h2
-        data-reveal
-        style={{ "--d": "80ms" } as React.CSSProperties}
-        className="mt-4 max-w-[22ch] text-[2.3rem] leading-[1.05] font-normal tracking-[-0.02em] text-balance sm:text-[3.4rem]"
-      >
+    <section id={id} className={`commit py-16 sm:py-24 ${className}`}>
+      <h2 className="commit-head m-0 max-w-[24ch] text-[2rem] leading-[1.08] font-bold tracking-[-0.025em] sm:text-[2.9rem]">
+        <span className="hash" aria-hidden="true">
+          {hashOf(id)}
+        </span>
         {title}
       </h2>
       {copy && (
-        <p
-          data-reveal
-          style={{ "--d": "160ms" } as React.CSSProperties}
-          className="mt-5 max-w-[40rem] text-[1.2rem] leading-[1.55] text-ink-2"
-        >
+        <p className="mt-5 mb-0 max-w-[40rem] text-[1.1rem] leading-[1.6] text-ink-2 sm:text-[1.2rem]">
           {copy}
         </p>
       )}
-      <div className="mt-12">{children}</div>
+      {children && <div className="mt-10 sm:mt-12">{children}</div>}
     </section>
   );
 }
 
-const em = (s: string) => <i className="text-bottle">{s}</i>;
-
-function Hero() {
-  return (
-    <header className="mx-auto max-w-[76rem] px-5 pt-14 pb-10 sm:px-8 sm:pt-24">
-      <div data-reveal>
-        <Kicker>
-          copy-on-write git worktrees
-          <span className="kicker-tail">
-            <span className="max-sm:hidden">· </span>macOS and Linux
-          </span>
-        </Kicker>
-      </div>
-      <h1
-        data-reveal
-        style={{ "--d": "80ms" } as React.CSSProperties}
-        className="mt-6 max-w-[14ch] text-[3.4rem] leading-[0.98] font-normal tracking-[-0.03em] sm:text-[5.6rem]"
-      >
-        Worktrees, {em("ready in a second.")}
-      </h1>
-      <p
-        data-reveal
-        style={{ "--d": "160ms" } as React.CSSProperties}
-        className="mt-7 max-w-[38rem] text-[1.3rem] leading-[1.5] text-ink-2"
-      >
-        Dependencies, dev shell and local files: already there in every new git worktree. For you,
-        and every agent you run.
-      </p>
-      <p
-        data-reveal
-        style={{ "--d": "200ms" } as React.CSSProperties}
-        className="mt-5 font-mono text-[0.86rem] text-muted sm:hidden"
-      >
-        <span className="text-bottle">● 1.0s</span> per new worktree, down from{" "}
-        <span className="text-peel">72s</span>
-      </p>
-      <div
-        data-reveal
-        style={{ "--d": "240ms" } as React.CSSProperties}
-        className="mt-9 flex max-w-[50rem] flex-wrap items-center gap-3"
-      >
-        <div className="min-w-[min(20rem,100%)] flex-1">
-          <CopyCommand cmd={INSTALL} wrap />
-        </div>
-        <WatchButton />
-      </div>
-      <div data-reveal style={{ "--d": "270ms" } as React.CSSProperties} className="mt-4">
-        <InstallOptions />
-      </div>
-      <div data-reveal style={{ "--d": "300ms" } as React.CSSProperties} className="mt-14">
-        <Race />
-        <p className="mt-5 max-w-[46rem] text-[1rem] leading-[1.55] text-muted">
-          Measured on Railway's monorepo, about 36k files, on macOS. The{" "}
-          <a
-            className="text-bottle underline decoration-bottle/40 underline-offset-4"
-            href="/benchmarks/"
-          >
-            benchmarks
-          </a>{" "}
-          add 12 public repos and 4 other worktree tools, on macOS and Linux.
-        </p>
-      </div>
-    </header>
-  );
-}
+const em = (s: string) => s;
 
 function Surfaces() {
   return (
-    <Beat
+    <Commit
       id="surfaces"
-      kicker="three ways in"
       title={<>Command line, terminal UI, {em("desktop app.")}</>}
       copy={
         <>
@@ -148,7 +74,7 @@ function Surfaces() {
           shot="tui-main"
           alt="The clove terminal UI listing clones with their branch, changes, age and size"
         />
-        <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
           <Window
             title="clove · desktop app"
             shot="app-repo"
@@ -167,55 +93,50 @@ function Surfaces() {
             <L at={800}>
               <Prompt cmd="clove" args="new pr:1441 -x claude" />
             </L>
-            <L at={1100} c="var(--bottle)">
+            <L at={1100} c="var(--ok)">
               ● pr-1441 ready in 0.9s · starting claude
             </L>
           </Term>
         </div>
         <Casts />
       </div>
-    </Beat>
+    </Commit>
   );
 }
 
 function Feature({
-  kicker,
+  id,
+  cmd,
   title,
   copy,
   children,
-  flip = false,
 }: {
-  kicker: string;
+  id: string;
+  cmd: string;
   title: ReactNode;
   copy: string;
   children: ReactNode;
-  flip?: boolean;
 }) {
   return (
-    <div
-      className={`grid items-center gap-10 py-10 ${flip ? "lg:grid-cols-[1.4fr_1fr]" : "lg:grid-cols-[1fr_1.4fr]"}`}
-    >
-      <div className={`min-w-0 ${flip ? "lg:order-2" : ""}`}>
-        <div data-reveal>
-          <Kicker>{kicker}</Kicker>
+    <section id={id} className="commit py-10 sm:py-14">
+      <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-12">
+        <div className="min-w-0">
+          <h2 className="commit-head m-0 text-[1.75rem] leading-[1.12] font-bold tracking-[-0.02em] sm:text-[2.1rem]">
+            <span className="hash" aria-hidden="true">
+              {hashOf(id)}
+            </span>
+            {title}
+          </h2>
+          <p className="mt-4 mb-0 text-[1.05rem] leading-[1.6] text-ink-2 sm:text-[1.1rem]">
+            {copy}
+          </p>
+          <p className="mt-4 mb-0">
+            <span className="ref text-[0.85rem] text-ink">{cmd}</span>
+          </p>
         </div>
-        <h3
-          data-reveal
-          style={{ "--d": "80ms" } as React.CSSProperties}
-          className="mt-4 text-[2.1rem] leading-[1.1] font-normal tracking-[-0.015em]"
-        >
-          {title}
-        </h3>
-        <p
-          data-reveal
-          style={{ "--d": "160ms" } as React.CSSProperties}
-          className="mt-4 text-[1.1rem] leading-[1.55] text-ink-2"
-        >
-          {copy}
-        </p>
+        <div className="min-w-0">{children}</div>
       </div>
-      <div className={`min-w-0 ${flip ? "lg:order-1" : ""}`}>{children}</div>
-    </div>
+    </section>
   );
 }
 
@@ -259,34 +180,35 @@ const MORE: { cmd: string; title: ReactNode; copy: ReactNode; href: string }[] =
 
 function Features() {
   return (
-    <section id="features" className="mx-auto max-w-[76rem] px-5 py-16 sm:px-8">
+    <div id="features">
       <Feature
-        kicker="clove agents install"
-        title={<>Your {em("agents")} reach for clove on their own.</>}
+        id="agents"
+        cmd="clove agents install"
+        title="Your agents reach for clove on their own."
         copy="One command teaches Claude Code, Codex, OpenCode and Pi to use clones. In repos clove manages, Claude Code and OpenCode use clones for their own worktrees, and OpenCode and Pi get clove_new, clove_list and clove_remove tools. After a clove upgrade, what it installed is brought up to date on the next run."
       >
         <Term title="~/src/mono">
           <L>
             <Prompt cmd="clove" args="agents install" />
           </L>
-          <L at={250} c="var(--bottle)">
+          <L at={250} c="var(--ok)">
             ✓ Claude Code worktree hooks
           </L>
-          <L at={400} c="var(--bottle)">
+          <L at={400} c="var(--ok)">
             ✓ Codex instructions
           </L>
-          <L at={550} c="var(--bottle)">
+          <L at={550} c="var(--ok)">
             ✓ OpenCode plugin
           </L>
-          <L at={700} c="var(--bottle)">
+          <L at={700} c="var(--ok)">
             ✓ Pi extension
           </L>
         </Term>
       </Feature>
       <Feature
-        flip
-        kicker="clove sessions"
-        title={<>Every agent session, {em("linked to its clone.")}</>}
+        id="sessions"
+        cmd="clove sessions"
+        title="Every agent session, linked to its clone."
         copy="clove reads Claude Code, Codex, pi and Antigravity logs on your machine, and shows which sessions made or worked in each clone. Read one as a conversation, follow a live one as the agent writes, or resume it in a terminal. Nothing leaves your machine."
       >
         <Window
@@ -296,8 +218,9 @@ function Features() {
         />
       </Feature>
       <Feature
-        kicker="clove suggest"
-        title={<>Setup steps, {em("learned from your agents.")}</>}
+        id="suggest"
+        cmd="clove suggest"
+        title="Setup steps, learned from your agents."
         copy="Agents in fresh clones keep building workspace packages, generating clients and installing stray projects by hand. clove reads their sessions, finds the fixes that showed up in more than one clone, and turns each into an [[add_step]] with its evidence. Ask an agent to tune clove and it tests them in a throwaway clone first."
       >
         <Term title="~/src/mono">
@@ -318,15 +241,15 @@ function Features() {
           <L at={950} c="var(--muted)">
             {"   ran ×4 pnpm --filter '@acme/api^...' build"}
           </L>
-          <L at={1150} c="var(--bottle)">
+          <L at={1150} c="var(--ok)">
             {'   [[add_step]] name = "build-api-deps" ...'}
           </L>
         </Term>
       </Feature>
       <Feature
-        flip
-        kicker="clove prs"
-        title={<>Pull requests that need you, {em("and your agents.")}</>}
+        id="prs"
+        cmd="clove prs"
+        title="Pull requests that need you, and your agents."
         copy="Failing checks, requested changes, open review threads and conflicts show on the clone in the TUI and the app. clove prs lists them with the agent session that owns each clone. Claude Code and Pi are told on their next prompt or tool call, and once more when the PR is merged or closed."
       >
         <Term title="~/src/mono">
@@ -338,49 +261,47 @@ function Features() {
           </L>
           <L at={350}>
             {"fix-cache-stampede         #1441  "}
-            <span style={{ color: "var(--red)" }}>● CI failing in rust-linux</span>
+            <span style={{ color: "var(--red-t)" }}>● CI failing in rust-linux</span>
             {"  ✻ claude 3c1f9a02"}
           </L>
           <L at={450}>
             {"feat-onboarding-checklist  #1450  "}
             <span style={{ color: "var(--muted)" }}>-</span>
             {"                        ✻ claude 7be04d11 "}
-            <span style={{ color: "var(--bottle)" }}>●</span>
+            <span style={{ color: "var(--ok)" }}>●</span>
           </L>
           <L at={550}>
             {"chore-bump-vite            #1428  "}
-            <span style={{ color: "var(--bottle)" }}>merged</span>
+            <span style={{ color: "var(--ok)" }}>merged</span>
             {"                   -"}
           </L>
         </Term>
       </Feature>
-      <div className="mt-16 grid gap-x-10 gap-y-12 border-t border-rule pt-14 sm:grid-cols-2 lg:grid-cols-3">
-        <div data-reveal>
-          <h3 className="text-[2.1rem] leading-[1.1] font-normal tracking-[-0.015em]">
-            And the {em("rest of the day.")}
-          </h3>
-          <p className="mt-4 text-[1.1rem] leading-[1.55] text-ink-2">
-            Every one of these is in the CLI, the TUI and the app.
-          </p>
-        </div>
-        {MORE.map(({ cmd, title, copy, href }, i) => (
-          <div key={cmd} data-reveal style={{ "--d": `${(i + 1) * 60}ms` } as React.CSSProperties}>
-            <p className="font-mono text-[0.8rem] text-bottle">{cmd}</p>
-            <h3 className="mt-2 text-[1.35rem] leading-[1.25] font-normal tracking-[-0.01em]">
-              {title}
-            </h3>
-            <p className="mt-2 text-[1rem] leading-[1.55] text-ink-2">{copy}</p>
-            <a
-              href={href}
-              aria-label={`${cmd} in the docs`}
-              className="mt-2 inline-flex min-h-[44px] items-center font-mono text-[0.8rem] text-bottle"
-            >
-              in the docs →
-            </a>
-          </div>
-        ))}
-      </div>
-    </section>
+      <Commit
+        id="rest-of-day"
+        title="And the rest of the day."
+        copy="Every one of these is in the CLI, the TUI and the app."
+      >
+        <ul className="m-0 grid list-none gap-x-10 gap-y-2 p-0 md:grid-cols-2">
+          {MORE.map(({ cmd, title, copy, href }) => (
+            <li key={cmd} className="border-t-[1.5px] border-ink pt-4 pb-4">
+              <h3 className="m-0 text-[1.3rem] leading-[1.25] font-bold tracking-[-0.01em]">
+                {title}
+              </h3>
+              <p className="mt-2 mb-0 text-[1rem] leading-[1.6] text-ink-2">{copy}</p>
+              <a
+                href={href}
+                aria-label={`${cmd} in the docs`}
+                className="mt-1 inline-flex min-h-[44px] items-center gap-3 font-mono text-[0.85rem] text-ink no-underline hover:underline"
+              >
+                <span className="ref text-[0.95em]">{cmd}</span>
+                <span className="text-link">in the docs →</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Commit>
+    </div>
   );
 }
 
@@ -403,34 +324,24 @@ const LIMITS: [string, string][] = [
 
 function Limits() {
   return (
-    <Beat
-      id="limits"
-      kicker="limits"
-      kickerColor="var(--peel)"
-      title={<>What it {em("doesn't do yet.")}</>}
-    >
-      <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
-        {LIMITS.map(([head, body], i) => (
-          <div
-            key={head}
-            data-reveal
-            style={{ "--d": `${i * 60}ms` } as React.CSSProperties}
-            className="border-t border-rule pt-5"
-          >
-            <h3 className="text-[1.35rem] leading-[1.25] font-normal tracking-[-0.01em]">
-              <span className="text-peel">✗</span> {head}
+    <Commit id="limits" title="What it doesn't do yet.">
+      <ul className="m-0 grid list-none gap-x-10 p-0 sm:grid-cols-2">
+        {LIMITS.map(([head, body]) => (
+          <li key={head} className="border-t-[1.5px] border-ink pt-4 pb-6">
+            <h3 className="m-0 text-[1.3rem] leading-[1.25] font-bold tracking-[-0.01em]">
+              <span className="text-red">✗</span> {head}
             </h3>
-            <p className="mt-2 text-[1rem] leading-[1.55] text-ink-2">{body}</p>
-          </div>
+            <p className="mt-2 mb-0 text-[1rem] leading-[1.6] text-ink-2">{body}</p>
+          </li>
         ))}
-      </div>
+      </ul>
       <a
         href="/docs/limits/"
-        className="mt-6 inline-flex min-h-[44px] items-center font-mono text-[0.85rem] text-bottle"
+        className="link inline-flex min-h-[44px] items-center font-mono text-[0.9rem]"
       >
         every known limit, in the docs →
       </a>
-    </Beat>
+    </Commit>
   );
 }
 
@@ -478,91 +389,91 @@ const ALONGSIDE: [string, string, string][] = [
 
 function PriorArt() {
   return (
-    <Beat
+    <Commit
       id="prior-art"
-      kicker="built on, and alongside"
-      title={<>Built on git and {em("your file system.")}</>}
+      title="Built on git and your file system."
       copy="git and the file system do the heavy lifting. Other tools cover parts of this too, and some do them better."
     >
       <div className="grid gap-10">
         <div>
-          <p className="mb-3 font-mono text-[0.8rem] text-muted">built on</p>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <h3 className="m-0 mb-3 font-mono text-[0.85rem] font-semibold text-ink">built on</h3>
+          <ul className="m-0 grid list-none gap-x-6 p-0 sm:grid-cols-3">
             {BUILT_ON.map(([name, what, href]) => (
-              <a key={name} href={href} className="glass block px-5 py-3 no-underline">
-                <div className="font-mono text-[1rem] text-ink">
-                  <span className="text-bottle">✓</span> {name}
-                </div>
-                <div className="text-[0.9rem] text-muted">{what}</div>
-              </a>
+              <li key={name} className="border-t-[1.5px] border-ink">
+                <a href={href} className="block py-3 text-ink no-underline hover:underline">
+                  <span className="font-mono text-[1rem] font-semibold">
+                    <span className="text-ok">✓</span> {name}
+                  </span>
+                  <span className="block text-[0.95rem] text-ink-2">{what}</span>
+                </a>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
         <div>
-          <p className="mb-3 font-mono text-[0.8rem] text-muted">alongside</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <h3 className="m-0 mb-3 font-mono text-[0.85rem] font-semibold text-ink">alongside</h3>
+          <ul className="m-0 grid list-none gap-x-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {ALONGSIDE.map(([name, what, href]) => (
-              <a key={name} href={href} className="glass block px-5 py-3 no-underline">
-                <div className="font-mono text-[1rem] text-ink">{name}</div>
-                <div className="text-[0.9rem] leading-[1.45] text-ink-2">{what}</div>
-              </a>
+              <li key={name} className="border-t border-rule-2">
+                <a href={href} className="block py-3 text-ink no-underline hover:underline">
+                  <span className="font-mono text-[1rem] font-semibold">{name}</span>
+                  <span className="block text-[0.95rem] leading-[1.5] text-ink-2">{what}</span>
+                </a>
+              </li>
             ))}
-            <a
-              href="/docs/#prior-art"
-              className="flex min-h-[44px] items-center px-5 py-3 font-mono text-[0.85rem] text-bottle"
-            >
-              the full list, with what each does better →
-            </a>
-          </div>
+            <li className="border-t border-rule-2">
+              <a
+                href="/docs/#prior-art"
+                className="link flex min-h-[44px] items-center py-3 font-mono text-[0.9rem]"
+              >
+                the full list, with what each does better →
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
-    </Beat>
+    </Commit>
   );
 }
 
+/** The last commit: HEAD, where the trunk ends. */
 function Outro() {
   return (
-    <footer className="mx-auto max-w-[76rem] px-5 pt-24 pb-16 text-center sm:px-8">
-      <div
-        data-reveal
-        className="flex items-center justify-center gap-4 text-[4rem] tracking-[-0.03em] sm:text-[6rem]"
+    <section
+      id="install"
+      className="commit head-commit pt-16 pb-20 sm:pt-24"
+      aria-labelledby="outro-title"
+    >
+      <h2
+        id="outro-title"
+        className="commit-head m-0 flex flex-wrap items-center gap-x-4 gap-y-2 text-[3.4rem] leading-none font-bold tracking-[-0.04em] sm:text-[5rem]"
       >
-        <Mark size={90} /> clove
-      </div>
-      <p
-        data-reveal
-        style={{ "--d": "100ms" } as React.CSSProperties}
-        className="mt-2 text-[1.6rem] text-muted"
-      >
-        Worktrees, {em("ready in a second.")}
+        <span className="hash" aria-hidden="true">
+          {hashOf("install")}
+        </span>
+        <Mark size={64} /> clove
+        <span className="ref ref-fill self-center text-[0.9rem] tracking-normal">HEAD → main</span>
+      </h2>
+      <p className="mt-4 mb-0 text-[1.5rem] font-medium text-ink-2">
+        Worktrees, ready in a second.
       </p>
-      <div
-        data-reveal
-        style={{ "--d": "200ms" } as React.CSSProperties}
-        className="mx-auto mt-10 max-w-[34rem] text-left"
-      >
+      <div className="mt-8 max-w-[36rem]">
         <CopyCommand cmd={INSTALL} wrap />
         <div className="mt-3">
           <InstallOptions />
         </div>
       </div>
-      <div
-        data-reveal
-        style={{ "--d": "260ms" } as React.CSSProperties}
-        className="mt-5 flex justify-center gap-2 font-mono text-[0.8rem] text-muted"
-      >
-        <span className="rounded-full border border-rule px-3 py-1">macOS</span>
-        <span className="rounded-full border border-rule px-3 py-1">Linux</span>
-      </div>
-      <div className="mt-16">
-        <FooterLinks />
-      </div>
-    </footer>
+      <p className="mt-5 mb-0 flex gap-2 font-mono text-[0.85rem]">
+        <span className="ref text-ink">macOS</span>
+        <span className="ref text-ink">Linux</span>
+      </p>
+    </section>
   );
 }
 
 /** The landing page's sections, for the rail on the right. */
 const RAIL: [string, string][] = [
+  ["race", "the numbers"],
   ["clash", "the problem"],
   ["worktrees", "worktrees"],
   ["empty", "but empty"],
@@ -573,12 +484,13 @@ const RAIL: [string, string][] = [
   ["fresh", "always warm"],
   ["internals", "under the hood"],
   ["surfaces", "three ways in"],
-  ["features", "features"],
+  ["agents", "features"],
   ["limits", "limits"],
   ["prior-art", "prior art"],
 ];
 
-/** A quiet rail of dots: where you are on the page. Labels show on hover and keyboard focus. */
+/** The page's commits, small, on the right edge: where you are. Labels show
+ * on hover and keyboard focus, and for the current one where there's room. */
 function Rail() {
   return (
     <nav className="rail" aria-label="Sections">
@@ -594,106 +506,111 @@ function Rail() {
 export function App() {
   return (
     <>
-      <Backdrop />
       <Nav />
-      <Hero />
       <Rail />
       <VideoDialog />
-      <main>
-        <Beat
-          id="clash"
-          kicker="the problem"
-          kickerColor="var(--red)"
-          title={<>A few agents, {em("one checkout.")}</>}
-          copy="Every agent works on its own branch. In one checkout, one switches branches under another, and your login fix lands on another agent's branch."
-        >
-          <Clash />
-        </Beat>
-        <Beat
-          id="worktrees"
-          kicker="the fix git already has"
-          title={<>One worktree per branch, {em("one folder each.")}</>}
-          copy="git worktree add gives every branch its own folder, all sharing one repository. Each agent works in its own, and nobody switches branches under anyone. A new one takes about a second."
-        >
-          <Worktrees />
-        </Beat>
-        <Beat
-          id="empty"
-          kicker="but"
-          kickerColor="var(--red)"
-          title="git worktree add starts empty."
-          copy="A fresh worktree has the tracked files and nothing else: no dependencies, no dev shell, and none of your local files."
-        >
-          <Empty />
-        </Beat>
-        <Beat
-          id="hacks"
-          kicker="so your agent improvises"
-          kickerColor="var(--peel)"
-          title={<>Reinstall everything, or {em("hack around it.")}</>}
-          copy="It reinstalls in every worktree, or gives up and reaches back into your main checkout. And the next agent rediscovers all of it, from scratch."
-        >
-          <Hacks />
-        </Beat>
-        <Beat
-          id="cost"
-          kicker="every new worktree"
-          kickerColor="var(--peel)"
-          title="Over a minute and gigabytes of disk, each time."
-          copy={
-            <>
-              Measured on Railway's monorepo: about 36k files, ~4.5k npm packages and a nix flake
-              dev shell. Your laptop fan has opinions. The{" "}
-              <a
-                className="text-bottle underline decoration-bottle/40 underline-offset-4"
-                href="/benchmarks/"
-              >
-                benchmarks
-              </a>{" "}
-              run the same comparison on 12 public repos.
-            </>
-          }
-        >
-          <Cost />
-        </Beat>
-        <Beat
-          id="golden"
-          kicker="how it works"
-          title={<>One golden image. {em("Copy‑on‑write")} clones of it.</>}
-          copy="The golden image is a ready copy of your repo: one worktree of your base branch with everything installed and warmed, kept fresh as the base moves. Each new worktree is a clone of it that shares every block until it changes, registered as a regular git worktree."
-        >
-          <Golden />
-        </Beat>
-        <Beat
-          id="detect"
-          kicker="detected, then configurable"
-          title={<>Your toolchain, {em("found on its own.")}</>}
-          copy="mise, direnv and nix, pnpm, bun, yarn, npm, deno, uv, Poetry, PDM, Bundler, Composer, Go, Gradle, Maven, .NET, Dart and Flutter, Mix, SwiftPM, CocoaPods, Zig and cargo, plus your local files like .env. Anything else is a step in .clove.toml, shared with your team."
-        >
-          <Detect />
-        </Beat>
-        <Beat
-          id="fresh"
-          kicker="always warm"
-          title={<>Stays warm {em("on its own.")}</>}
-          copy="Each time you fetch or pull, a background service checks the golden image. If a step's inputs changed on the base, it builds the next generation of the image, rerunning only those steps. Existing clones keep working, untouched."
-        >
-          <Fresh />
-        </Beat>
-        <Beat
-          id="internals"
-          kicker="under the hood"
-          title={<>What your file system {em("already does well.")}</>}
-          copy="On macOS, each clone is an APFS disk image copied whole by a single clonefile call. On Linux, it's a btrfs snapshot, taken in a few milliseconds."
-        >
-          <Internals />
-        </Beat>
-        <Surfaces />
-        <Features />
-        <Limits />
-        <PriorArt />
+      <main className="wrap">
+        <div className="history">
+          <Hero />
+          <div>
+            <Commit
+              id="race"
+              title="clove new, next to git worktree add."
+              copy={
+                <>
+                  Measured on a monorepo of about 36k files, on macOS. The{" "}
+                  <a className="link" href="/benchmarks/">
+                    benchmarks
+                  </a>{" "}
+                  add 12 public repos and 4 other worktree tools, on macOS and Linux.
+                </>
+              }
+            >
+              <Race />
+            </Commit>
+            <Commit
+              id="clash"
+              title={<>A few agents, {em("one checkout.")}</>}
+              copy="Every agent works on its own branch. In one checkout, one switches branches under another, and your login fix lands on another agent's branch."
+            >
+              <Clash />
+            </Commit>
+            <Commit
+              id="worktrees"
+              title={<>One worktree per branch, {em("one folder each.")}</>}
+              copy="git worktree add gives every branch its own folder, all sharing one repository. Each agent works in its own, and nobody switches branches under anyone. A new one takes about a second."
+            >
+              <Worktrees />
+            </Commit>
+            <Commit
+              id="empty"
+              title="git worktree add starts empty."
+              copy="A fresh worktree has the tracked files and nothing else: no dependencies, no dev shell, and none of your local files."
+            >
+              <Empty />
+            </Commit>
+            <Commit
+              id="hacks"
+              title={<>Reinstall everything, or {em("hack around it.")}</>}
+              copy="It reinstalls in every worktree, or gives up and reaches back into your main checkout. And the next agent rediscovers all of it, from scratch."
+            >
+              <Hacks />
+            </Commit>
+            <Commit
+              id="cost"
+              title="Over a minute and gigabytes of disk, each time."
+              copy={
+                <>
+                  Measured on a large monorepo: about 36k files, ~4.5k npm packages and a nix flake
+                  dev shell. Your laptop fan has opinions. The{" "}
+                  <a className="link" href="/benchmarks/">
+                    benchmarks
+                  </a>{" "}
+                  run the same comparison on 12 public repos.
+                </>
+              }
+            >
+              <Cost />
+            </Commit>
+            <Commit
+              id="golden"
+              title={<>One golden image. {em("Copy‑on‑write")} clones of it.</>}
+              copy="The golden image is a ready copy of your repo: one worktree of your base branch with everything installed and warmed, kept fresh as the base moves. Each new worktree is a clone of it that shares every block until it changes, registered as a regular git worktree."
+            >
+              <Golden />
+            </Commit>
+            <Commit
+              id="detect"
+              title={<>Your toolchain, {em("found on its own.")}</>}
+              copy="mise, direnv and nix, pnpm, bun, yarn, npm, deno, uv, Poetry, PDM, Bundler, Composer, Go, Gradle, Maven, .NET, Dart and Flutter, Mix, SwiftPM, CocoaPods, Zig and cargo, plus your local files like .env. Anything else is a step in .clove.toml, shared with your team."
+            >
+              <Detect />
+            </Commit>
+            <Commit
+              id="fresh"
+              title={<>Stays warm {em("on its own.")}</>}
+              copy="Each time you fetch or pull, a background service checks the golden image. If a step's inputs changed on the base, it builds the next generation of the image, rerunning only those steps. Existing clones keep working, untouched."
+            >
+              <Fresh />
+            </Commit>
+            <Commit
+              id="internals"
+              title={<>What your file system {em("already does well.")}</>}
+              copy="On macOS, each clone is an APFS disk image copied whole by a single clonefile call. On Linux, it's a btrfs snapshot, taken in a few milliseconds."
+            >
+              <Internals />
+            </Commit>
+            <Surfaces />
+            <Features />
+            <Limits />
+            <PriorArt />
+          </div>
+          <Outro />
+        </div>
       </main>
-      <Outro />
+      <footer className="pt-6 pb-14">
+        <FooterLinks />
+      </footer>
     </>
   );
 }

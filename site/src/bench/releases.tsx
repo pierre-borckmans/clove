@@ -69,8 +69,8 @@ type Metric = { id: string; title: string; unit: string; series: Series[] };
 
 function metrics(w: Workload): Metric[] {
   const hasMoved = w.releases.some((r) => r.moved);
-  const cold = { color: "var(--peel)", shape: "circle" as const };
-  const spare = { color: "var(--bottle)", shape: "ring" as const };
+  const cold = { color: "#a87d12", shape: "circle" as const };
+  const spare = { color: "var(--ink)", shape: "ring" as const };
   return [
     {
       id: "new",
@@ -84,7 +84,7 @@ function metrics(w: Workload): Metric[] {
               {
                 id: "moved",
                 label: "base moved",
-                color: "#9085e9",
+                color: "var(--violet)",
                 shape: "diamond" as const,
                 get: (r: Release) => r.moved?.new,
               },
@@ -255,7 +255,7 @@ function Panel({
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <span className="font-mono text-[0.78rem] text-ink">{m.title}</span>
         {first && last && first !== last && (
-          <span className="font-mono text-[0.7rem] text-muted">
+          <span className="font-mono text-[0.76rem] text-muted">
             {main.label}: v{first.version} {fmt(main.get(first)?.median ?? 0)}, v{last.version}{" "}
             {fmt(main.get(last)?.median ?? 0)}
           </span>
@@ -268,7 +268,7 @@ function Panel({
           {ticks.map((t) => (
             <div key={t} className="absolute inset-x-0" style={{ top: `${y(t)}%` }}>
               <span className="absolute inset-x-0 h-px bg-rule" />
-              <span className="absolute right-full mr-2 -translate-y-1/2 whitespace-nowrap font-mono text-[0.6rem] text-dim">
+              <span className="absolute right-full mr-2 -translate-y-1/2 whitespace-nowrap font-mono text-[0.68rem] text-dim">
                 {fmt(t)}
               </span>
             </div>
@@ -318,7 +318,7 @@ function Panel({
             return (
               <span
                 key={i}
-                className="pointer-events-none absolute -top-[1.35rem] z-[3] flex h-4 min-w-4 -translate-x-1/2 items-center justify-center rounded-full border border-ink-2/40 bg-paper font-mono text-[0.55rem] text-ink-2"
+                className="pointer-events-none absolute -top-[1.35rem] z-[3] flex h-4 min-w-4 -translate-x-1/2 items-center justify-center rounded-full border border-ink-2/40 bg-paper font-mono text-[0.62rem] text-ink-2"
                 style={{ left: `${px}%` }}
                 aria-hidden="true"
               >
@@ -338,7 +338,7 @@ function Panel({
             return (
               <div
                 key={r.version}
-                className="absolute inset-y-0 cursor-crosshair rounded-md outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-bottle/60"
+                className="absolute inset-y-0 cursor-crosshair rounded-md outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-blue"
                 style={{ left: `${x(i) - w / 2}%`, width: `${w}%` }}
                 role="img"
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: focus opens the release's tooltip
@@ -376,7 +376,7 @@ function Panel({
               return (
                 <span
                   key={r.version}
-                  className={`absolute top-1 whitespace-nowrap font-mono text-[0.6rem] text-muted ${narrow ? "" : "hidden sm:block"} ${wide ? "" : "sm:hidden"}`}
+                  className={`absolute top-1 whitespace-nowrap font-mono text-[0.68rem] text-muted ${narrow ? "" : "hidden sm:block"} ${wide ? "" : "sm:hidden"}`}
                   style={{
                     left: `${px}%`,
                     transform: `translateX(${px > 97 ? "-100%" : px < 3 ? "0" : "-50%"})`,
@@ -390,7 +390,7 @@ function Panel({
         )}
       </div>
       {groups.length ? (
-        <ol className="m-0 mt-1 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 font-mono text-[0.66rem] text-muted">
+        <ol className="m-0 mt-1 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 font-mono text-[0.74rem] text-muted">
           {groups.map(([i, cs], k) => (
             <li key={i}>
               <span className="text-ink-2">
@@ -487,7 +487,7 @@ function Legend({ ms }: { ms: Metric[] }) {
   for (const m of ms) for (const s of m.series) if (!seen.has(s.label)) seen.set(s.label, s);
   const shown = [...seen.values()].filter((s) => !["cold clone", "spare clone"].includes(s.label));
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[0.68rem] text-muted">
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[0.75rem] text-muted">
       {shown.map((s) => (
         <span key={s.label} className="inline-flex items-center gap-1.5">
           <Marker shape={s.shape} color={s.color} size={10} />
@@ -524,7 +524,7 @@ function WorkloadChart({
   return (
     <figure
       data-reveal={bare ? undefined : true}
-      className={bare ? "m-0" : "glass m-0 px-4 py-5 sm:px-6"}
+      className={bare ? "m-0" : "panel m-0 px-4 py-5 sm:px-6"}
     >
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
         <span className="font-mono text-[0.8rem] text-ink">{title}</span>
@@ -576,7 +576,7 @@ function summary(rs: Release[]): string {
 export function Releases() {
   const main = workloads.mono ?? workloads.small;
   if (!main?.releases.length) {
-    return <p className="glass px-5 py-4 text-ink-2">No releases benchmarked yet.</p>;
+    return <p className="panel px-5 py-4 text-ink-2">No releases benchmarked yet.</p>;
   }
   const small = workloads.mono ? workloads.small : undefined;
   const m = main.method;
@@ -592,7 +592,7 @@ export function Releases() {
         }
       />
       {small?.releases.length ? (
-        <details data-reveal style={d(120)} className="setup glass px-4 py-4 sm:px-6">
+        <details data-reveal style={d(120)} className="setup panel px-4 py-4 sm:px-6">
           <summary className="cursor-pointer font-mono text-[0.78rem] text-ink-2">
             the small repo ({small.method.files.toLocaleString("en-US")} tracked files,{" "}
             {small.method.ignored.toLocaleString("en-US")} ignored, no uv)

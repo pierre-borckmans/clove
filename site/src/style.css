@@ -1,63 +1,108 @@
 @import "tailwindcss";
 
-/* One dark palette, the video's. */
+/* The commit graph: cool paper, ink lines, one colour per agent lane. The
+   lane colours are structure (rails, dots, marks); text set in a lane colour
+   uses its -t shade, which holds 4.5:1 on paper and on the sheet. */
 :root {
-  --paper: #0d110f;
-  --paper-2: #141a16;
-  --ink: #e9eee8;
-  --ink-2: #bcc6bf;
-  --muted: #8d978f;
-  --dim: #5f6a63;
-  --rule: rgba(228, 234, 227, 0.09);
-  --bottle: #7cc49b;
-  --peel: #e3c95e;
-  --red: #e8806f;
-  --term: #0b100d;
-  color-scheme: dark;
+  --paper: #f6f7f4;
+  --sheet: #fcfcfa;
+  --ink: #15181b;
+  --ink-2: #393f44;
+  --muted: #5b6267;
+  --dim: #6b7176;
+  --rule: #d9ddd6;
+  --rule-2: #b9beb6;
+  --red: #d6453d;
+  --blue: #2b6cb0;
+  --amber: #c99a1f;
+  --violet: #8a4fb3;
+  --red-t: #b9362f;
+  --amber-t: #7d600a;
+  --ok: #2f7d52;
+  --link: #2b6cb0;
+  /* Where the trunk runs, from the content box's left edge, and how thick. */
+  --tx: 22px;
+  --tw: 5px;
+  --gutter: 46px;
+  color-scheme: light;
+}
+@media (min-width: 1024px) {
+  :root {
+    --tx: 56px;
+    --tw: 8px;
+    --gutter: 9.5rem;
+  }
+}
+
+/* Reading pages keep the trunk but give the text more room. */
+.reading {
+  --tx: 8px;
+  --tw: 3px;
+  --gutter: 28px;
+}
+@media (min-width: 1024px) {
+  .reading {
+    --tx: 20px;
+    --tw: 5px;
+    --gutter: 4.5rem;
+  }
+  .reading .commit-head .hash {
+    position: static;
+    display: block;
+    margin: 0 0 0.3rem;
+  }
 }
 
 @theme {
-  --font-serif: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --color-paper: var(--paper);
-  --color-paper-2: var(--paper-2);
+  --color-sheet: var(--sheet);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
   --color-dim: var(--dim);
   --color-rule: var(--rule);
-  --color-bottle: var(--bottle);
-  --color-peel: var(--peel);
-  --color-red: var(--red);
-  --color-term: var(--term);
+  --color-rule-2: var(--rule-2);
+  --color-red: var(--red-t);
+  --color-blue: var(--blue);
+  --color-amber: var(--amber-t);
+  --color-violet: var(--violet);
+  --color-ok: var(--ok);
+  --color-link: var(--link);
 }
 
 html {
-  /* Anchor jumps land below the sticky header. */
   scroll-padding-top: 5rem;
-  /* IBM Plex and Martian Mono run large; everything is set a touch smaller. */
-  font-size: 95%;
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+/* Numbers line up in columns wherever they're compared. */
+.font-mono,
+.recipe,
+.cmd {
+  font-variant-numeric: tabular-nums;
 }
 
 body {
   margin: 0;
+  background: var(--paper);
   /* clip, not hidden: hidden would make body a scroll container and break the sticky header. */
   overflow-x: clip;
 }
 
 ::selection {
-  background: rgba(124, 196, 155, 0.3);
+  background: rgba(43, 108, 176, 0.2);
+  color: var(--ink);
 }
 
-/* Keyboard focus in the brand green, on every page. */
 :focus-visible {
-  outline: 2px solid var(--bottle);
+  outline: 2px solid var(--blue);
   outline-offset: 3px;
+  border-radius: 2px;
 }
 
 h1,
@@ -65,1288 +110,1833 @@ h2,
 h3 {
   text-wrap: balance;
 }
-p {
+p,
+figcaption,
+li {
   text-wrap: pretty;
 }
 
-/* The video's backdrop: drifting light, a dot grid, grain, a vignette. Fixed
-   behind the page; it never moves with scroll. */
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-/* Soft light as radial gradients: a big blur() filter gets rasterised at low
-   resolution by the browser and looks blocky. */
-.backdrop .blob {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(circle closest-side, var(--c) 0%, transparent 100%);
-}
-.backdrop .b1 {
-  left: -30vw;
-  top: -45vw;
-  width: 95vw;
-  height: 95vw;
-  --c: rgba(47, 107, 76, 0.5);
-  animation: drift 38s ease-in-out infinite alternate;
-}
-.backdrop .b2 {
-  right: -25vw;
-  bottom: -40vw;
-  width: 80vw;
-  height: 80vw;
-  --c: rgba(227, 201, 94, 0.1);
-  animation: drift 46s ease-in-out infinite alternate-reverse;
-}
-.backdrop .b3 {
-  left: 25vw;
-  top: 0;
-  width: 60vw;
-  height: 60vw;
-  --c: rgba(124, 196, 155, 0.1);
-  animation: drift 52s ease-in-out infinite alternate;
-}
-.backdrop .grid {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(233, 238, 232, 0.06) 1px, transparent 1px);
-  background-size: 34px 34px;
-  mask-image: radial-gradient(ellipse at 50% 40%, black 25%, transparent 80%);
-}
-/* Grain also dithers the gradients, so dark tones don't band. */
-.backdrop .grain {
-  position: absolute;
-  inset: 0;
-  opacity: 0.14;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
-.backdrop .vignette {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.5) 100%);
-}
-@keyframes drift {
-  to {
-    transform: translate(8vw, 6vh) scale(1.08);
-  }
-}
-
-/* Glass panels and terminals, as in the video. */
-.glass {
-  background: rgba(233, 238, 232, 0.035);
-  border: 1px solid var(--rule);
-  border-radius: 18px;
-  backdrop-filter: blur(14px);
-  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.6);
-}
-.term {
-  background: rgba(11, 16, 13, 0.92);
-  border: 1px solid var(--rule);
-  border-radius: 16px;
-  box-shadow: 0 40px 100px -40px rgba(0, 0, 0, 0.7);
-  overflow: hidden;
-}
-.glow-green {
-  border-color: rgba(124, 196, 155, 0.5);
-  box-shadow:
-    0 0 32px rgba(124, 196, 155, 0.18),
-    0 30px 80px -30px rgba(0, 0, 0, 0.6);
-}
-.glow-red {
-  border-color: rgba(232, 128, 111, 0.5);
-  box-shadow:
-    0 0 40px rgba(232, 128, 111, 0.16),
-    0 30px 80px -30px rgba(0, 0, 0, 0.6);
-}
-
-.kicker {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--bottle);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.8rem;
-}
-.kicker::before {
-  content: "";
-  flex: none;
-  width: 1.6rem;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.7;
-}
-/* On a phone, less tracking so a kicker fits on one line. A tail that
-   doesn't fit wraps under the text, not under the rule. */
-.kicker {
-  flex-wrap: wrap;
-  row-gap: 0.35rem;
-}
-@media (max-width: 640px) {
-  .kicker {
-    letter-spacing: 0.2em;
-  }
-  .kicker-tail {
-    flex-basis: 100%;
-    padding-left: 2.4rem;
-  }
-}
-
-/* Floating navs drop in once the top nav has scrolled away. */
-.float-nav {
-  position: fixed;
-  z-index: 50;
-  opacity: 0;
-  transition:
-    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.3s;
-}
-.scrolled .float-nav {
-  opacity: 1;
-}
-.float-nav a,
-.float-nav button {
-  display: flex;
-  align-items: center;
-  transition: color 0.15s;
-}
-
-/* "corners": two small capsules, nothing between them, lined up with the
-   page's content edges (76rem wide, 2rem gutters) rather than the window's. */
-.corner-nav {
-  --edge: max(12px, calc((100vw - 76rem) / 2 + 2rem - 14px));
-  top: 14px;
-  left: var(--edge);
-  right: var(--edge);
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-  transform: translateY(-160%);
-}
-.scrolled .corner-nav {
-  transform: none;
-}
-.corner-nav .capsule {
-  pointer-events: auto;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: rgba(13, 17, 15, 0.7);
-  backdrop-filter: blur(10px);
-}
-/* The veil: a band that fades from the page colour at the top to nothing,
-   with a blur that fades the same way, so there's no edge. */
-.nav-veil {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 49;
-  height: 84px;
-  pointer-events: none;
-  background: linear-gradient(
-    rgba(13, 17, 15, 0.92),
-    rgba(13, 17, 15, 0.6) 45%,
-    rgba(13, 17, 15, 0)
-  );
-  backdrop-filter: blur(8px);
-  mask-image: linear-gradient(black 40%, transparent);
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-.scrolled .nav-veil {
-  opacity: 1;
-}
-/* On the veil, the capsules need less of their own background. */
-.scrolled .corner-nav .capsule {
-  background: rgba(13, 17, 15, 0.35);
-}
-
-/* Below the content's full width: the links become icons only. */
-@media (max-width: 1100px) {
-  .corner-nav .capsule a {
-    font-size: 0;
-    gap: 0;
-  }
-  .corner-nav .capsule a span {
-    font-size: 0.72rem;
-  }
-}
-@media (max-width: 640px) {
-  .corner-nav {
-    top: 10px;
-  }
-  .corner-nav .capsule {
-    padding: 6px 11px;
-  }
-}
-
-/* Scroll reveals. Only once JS has marked the page: without it, everything
-   simply shows. Each element plays once, when it enters the viewport; the
-   scroll itself is never touched. */
-.js [data-reveal] {
-  opacity: 0;
-  transform: translateY(22px);
-  transition:
-    opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
-  transition-delay: var(--d, 0ms);
-}
-.js [data-reveal].in {
-  opacity: 1;
-  transform: none;
-}
-
-/* Lines that draw themselves (SVG paths with pathLength="1"). */
-.js .draw path.wire {
-  /* A gap longer than the path: at offset 1 nothing shows, not even the
-     round cap of a zero-length dash at the far end. */
-  stroke-dasharray: 1 2;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset var(--dur, 1.1s) cubic-bezier(0.3, 0.7, 0.2, 1);
-  transition-delay: var(--d, 0ms);
-}
-.js .draw.in path.wire {
-  stroke-dashoffset: 0;
-}
-
-/* Sparks travel each wire once it's drawn, starting at its beginning. */
-.spark {
-  opacity: 0;
-}
-html:not(.js) .spark {
-  opacity: 1;
-  animation: run 1.4s linear infinite;
-}
-.js .draw.in .spark {
-  opacity: 1;
-  transition: opacity 0.2s var(--spark, 1.2s);
-  animation: run 1.4s linear var(--spark, 1.2s) infinite;
-}
-
-/* Bars that fill (width set inline as --w). */
-.js .fill > i {
-  width: 0;
-  transition: width 1.4s cubic-bezier(0.3, 0.7, 0.2, 1);
-  transition-delay: var(--d, 0ms);
-}
-.fill > i {
-  display: block;
-  height: 100%;
-  width: var(--w);
-  border-radius: inherit;
-}
-.js .fill.in > i {
-  width: var(--w);
-}
-
-/* Chips that light up in turn. */
-.js .chip-lit {
-  opacity: 0.35;
-  border-color: var(--rule);
-  box-shadow: none;
-  transition:
-    opacity 0.5s,
-    border-color 0.5s,
-    box-shadow 0.5s;
-  transition-delay: var(--d, 0ms);
-}
-.js .in .chip-lit,
-.js .chip-lit.in {
-  opacity: 1;
-  border-color: rgba(124, 196, 155, 0.5);
-  box-shadow: 0 0 28px rgba(124, 196, 155, 0.14);
-}
-
-/* The clash: the shared checkout shakes once, then goes red. */
-.js .clash .core {
-  transition:
-    border-color 0.4s 0.9s,
-    box-shadow 0.4s 0.9s;
-}
-.js .clash.in .core {
-  animation: shake 0.5s 0.9s;
-}
-.js .clash:not(.in) .core {
-  border-color: var(--rule);
-  box-shadow: none;
-}
-@keyframes shake {
-  20%,
-  60% {
-    transform: translateX(-6px);
-  }
-  40%,
-  80% {
-    transform: translateX(6px);
-  }
-}
-
-/* The mark: the leaf breathes. */
-.leaf {
-  transform-origin: 53px 51px;
-  animation: sway 6s ease-in-out infinite;
-}
-@keyframes sway {
-  50% {
-    transform: rotate(5deg);
-    filter: drop-shadow(0 0 6px rgba(124, 196, 155, 0.6));
-  }
-}
-
-.pulse {
-  animation: pulse 2.4s ease-in-out infinite;
-}
-@keyframes pulse {
-  50% {
-    opacity: 0.45;
-  }
-}
-
-/* Disk ring segments grow in turn (dasharray set as --seg). */
-.gauge .seg {
-  stroke-dasharray: var(--seg);
-}
-.js .gauge .seg {
-  stroke-dasharray: 0 1;
-  transition: stroke-dasharray 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
-  transition-delay: var(--d, 0ms);
-}
-.js .gauge.in .seg {
-  stroke-dasharray: var(--seg);
-}
-
-/* The stopwatch hand laps past a minute (to --rot). */
-.gauge .hand {
-  transform: rotate(var(--rot));
-}
-.js .gauge .hand {
-  transform: rotate(0deg);
-  transition: transform 2.2s cubic-bezier(0.4, 0.1, 0.2, 1) 0.3s;
-}
-.js .gauge.in .hand {
-  transform: rotate(var(--rot));
-}
-
-/* The fan idles, then spins up once its section is in view. */
-.fan .blades {
-  animation: spin 3s linear infinite;
-}
-.js .in .fan .blades,
-.js .fan.in .blades {
-  animation-duration: 0.45s;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every animation */
-    animation: none !important;
-    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every transition */
-    transition: none !important;
-  }
-  .js [data-reveal] {
-    opacity: 1;
-    transform: none;
-  }
-  .js .draw path.wire {
-    stroke-dashoffset: 0;
-  }
-  .js .fill > i {
-    width: var(--w);
-  }
-  .js .gauge .seg {
-    stroke-dasharray: var(--seg);
-  }
-  .js .gauge .hand {
-    transform: rotate(var(--rot));
-  }
-  .js .chip-lit {
-    opacity: 1;
-  }
-  .spark {
-    display: none;
-  }
-}
-
-/* A bright dot running along a wire (a near-zero dash with a round cap). */
-@keyframes run {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Docs: the repo's Markdown, set in the site's type. */
-.doc {
-  font-size: 1.05rem;
-  line-height: 1.6;
-  color: var(--ink-2);
-  max-width: 46rem;
-}
-.doc > * + * {
-  margin-top: 1.1em;
-}
-.doc h2,
-.doc h3 {
-  position: relative;
-  color: var(--ink);
-  font-weight: 400;
-  letter-spacing: -0.01em;
-}
-.doc h2 {
-  margin-top: 2.6em;
-  font-size: 2rem;
-  line-height: 1.15;
-}
-.doc h3 {
-  margin-top: 2em;
-  font-size: 1.45rem;
-}
-.doc .anchor {
-  position: absolute;
-  left: -1.1em;
-  color: var(--dim);
-  opacity: 0;
-  text-decoration: none;
-  transition: opacity 0.15s;
-}
-.doc h2:hover .anchor,
-.doc h3:hover .anchor {
-  opacity: 1;
-}
-.doc a {
-  color: var(--bottle);
-  text-decoration: underline;
-  text-decoration-color: rgba(124, 196, 155, 0.35);
+a {
   text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
 }
-.doc a:hover {
+.link {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: rgba(43, 108, 176, 0.4);
+}
+.link:hover {
   text-decoration-color: currentColor;
 }
-.doc strong {
-  color: var(--ink);
-  font-weight: 600;
+
+html {
+  scrollbar-color: var(--rule-2) var(--paper);
 }
-/* Lists read as rows: a thin rule, the bold lead-in as a title, the text under it. */
-.doc ul {
-  list-style: none;
-  padding: 0;
-}
-.doc ul > li {
-  padding: 0.15rem 0 0.15rem 1.1rem;
-  border-left: 2px solid rgba(124, 196, 155, 0.3);
-}
-.doc ul > li + li {
-  margin-top: 1rem;
-}
-.doc ol {
-  list-style: decimal;
-  padding-left: 1.4em;
-}
-.doc ol > li + li {
-  margin-top: 0.5em;
-}
-.doc ol > li::marker {
-  color: var(--bottle);
-  font-family: var(--font-mono);
-  font-size: 0.85em;
-}
-.doc .lead {
-  display: block;
-  margin-bottom: 0.15rem;
-  color: var(--ink);
-  font-weight: 600;
-}
-.doc a.more {
-  margin-left: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  white-space: nowrap;
-  text-decoration: none;
-  color: var(--bottle);
-  opacity: 0.85;
-}
-.doc a.more:hover {
-  opacity: 1;
-}
-.doc :not(pre) > code {
-  font-family: var(--font-mono);
-  font-size: 0.74em;
-  white-space: nowrap;
-  padding: 0.1em 0.35em;
-  border-radius: 6px;
-  background: rgba(233, 238, 232, 0.07);
-  border: 1px solid var(--rule);
-  color: var(--ink);
-}
-.doc pre {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  line-height: 1.7;
-  padding: 1.1rem 1.3rem;
-  border-radius: 14px;
-  background: rgba(11, 16, 13, 0.92);
-  border: 1px solid var(--rule);
-  overflow-x: auto;
-  overflow-y: hidden;
-  color: var(--ink);
-}
-.doc table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.95rem;
-}
-/* On a phone, wide tables scroll on their own and long paths break, so the
-   page doesn't scroll sideways. */
-@media (max-width: 760px) {
-  .doc table {
+
+@layer components {
+  /* ------------------------------------------------------------ graph parts */
+
+  /* A ref label, boxed in mono: HEAD → main, a tag, an agent on its lane. */
+  .ref {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.05em 0.45em;
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .ref-fill {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  /* A hash prefix: the short id each commit on the trunk carries. */
+  .hash {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--dim);
+  }
+
+  /* A flat sheet on the paper: what used to be a card. */
+  .panel {
+    background: var(--sheet);
+    border: 1px solid var(--rule-2);
+    border-radius: 4px;
+  }
+
+  /* A terminal: real output on a sheet, in an ink frame. */
+  .term {
+    background: var(--sheet);
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .term-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.9rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  /* ------------------------------------------------------------ header */
+
+  .site-head {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .site-head a {
+    text-decoration: none;
+  }
+
+  /* ------------------------------------------------------------ the trunk */
+
+  /* One heavy ink line down the page, at --tx inside the content box. Every
+   section is a commit on it. */
+  .history {
+    position: relative;
+  }
+  .history::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--tx) - var(--tw) / 2);
+    width: var(--tw);
+    background: var(--ink);
+  }
+  .wrap {
+    max-width: 84rem;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+  @media (min-width: 640px) {
+    .wrap {
+      padding: 0 2rem;
+    }
+  }
+
+  /* A section: its commit dot on the trunk, its hash beside it, the heading. */
+  .commit {
+    position: relative;
+    padding-left: var(--gutter);
+  }
+  .commit-head {
+    position: relative;
+  }
+  .commit-head::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--tx) - var(--gutter) - 9px);
+    top: 0.32em;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 4px solid var(--ink);
+    box-sizing: border-box;
+  }
+  @media (min-width: 1024px) {
+    .commit-head::before {
+      left: calc(var(--tx) - var(--gutter) - 14px);
+      width: 28px;
+      height: 28px;
+      border-width: 6px;
+      top: 0.18em;
+    }
+    .reading .commit-head::before {
+      left: calc(var(--tx) - var(--gutter) - 10px);
+      width: 20px;
+      height: 20px;
+      border-width: 5px;
+    }
+  }
+  .commit-head .hash {
+    position: static;
     display: block;
-    overflow-x: auto;
+    margin: 0 0 0.3rem;
+  }
+}
+
+@theme {
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-dim: var(--dim);
+  --color-rule: var(--rule);
+  --color-rule-2: var(--rule-2);
+  --color-red: var(--red-t);
+  --color-blue: var(--blue);
+  --color-amber: var(--amber-t);
+  --color-violet: var(--violet);
+  --color-ok: var(--ok);
+  --color-link: var(--link);
+}
+
+html {
+  scroll-padding-top: 5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+/* Numbers line up in columns wherever they're compared. */
+.font-mono,
+.recipe,
+.cmd {
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  /* clip, not hidden: hidden would make body a scroll container and break the sticky header. */
+  overflow-x: clip;
+}
+
+::selection {
+  background: rgba(43, 108, 176, 0.2);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p,
+figcaption,
+li {
+  text-wrap: pretty;
+}
+
+a {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.link {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: rgba(43, 108, 176, 0.4);
+}
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+html {
+  scrollbar-color: var(--rule-2) var(--paper);
+}
+
+@layer components {
+  /* ------------------------------------------------------------ graph parts */
+
+  /* A ref label, boxed in mono: HEAD → main, a tag, an agent on its lane. */
+  .ref {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.05em 0.45em;
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .ref-fill {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  /* A hash prefix: the short id each commit on the trunk carries. */
+  .hash {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--dim);
+  }
+
+  /* A flat sheet on the paper: what used to be a card. */
+  .panel {
+    background: var(--sheet);
+    border: 1px solid var(--rule-2);
+    border-radius: 4px;
+  }
+
+  /* A terminal: real output on a sheet, in an ink frame. */
+  .term {
+    background: var(--sheet);
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .term-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.9rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  /* ------------------------------------------------------------ header */
+
+  .site-head {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .site-head a {
+    text-decoration: none;
+  }
+
+  /* ------------------------------------------------------------ the trunk */
+
+  /* One heavy ink line down the page, at --tx inside the content box. Every
+   section is a commit on it. */
+  .history {
+    position: relative;
+  }
+  .history::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--tx) - var(--tw) / 2);
+    width: var(--tw);
+    background: var(--ink);
+  }
+  .wrap {
+    max-width: 84rem;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+  @media (min-width: 640px) {
+    .wrap {
+      padding: 0 2rem;
+    }
+  }
+
+  /* A section: its commit dot on the trunk, its hash beside it, the heading. */
+  .commit {
+    position: relative;
+    padding-left: var(--gutter);
+  }
+  .commit-dot {
+    position: absolute;
+    left: calc(var(--tx) - 9px);
+    top: 0.55em;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 4px solid var(--ink);
+    box-sizing: border-box;
+  }
+  @media (min-width: 1024px) {
+    .commit-dot {
+      left: calc(var(--tx) - 14px);
+      width: 28px;
+      height: 28px;
+      border-width: 6px;
+      top: 0.32em;
+    }
+  }
+  .commit-head .hash {
+    display: inline-block;
+    margin-right: 0.6rem;
+    vertical-align: 0.5em;
+  }
+  @media (min-width: 1024px) {
+    .commit-head .hash {
+      position: absolute;
+      right: calc(100% + 1.5rem);
+      top: 0.85em;
+      margin: 0;
+      vertical-align: baseline;
+    }
+  }
+
+  /* The last commit is HEAD: a filled dot, and the trunk stops there. */
+  .head-commit::after {
+    content: "";
+    position: absolute;
+    left: calc(var(--tx) - 12px);
+    width: 24px;
+    top: calc(4rem + 34px);
+    bottom: 0;
+    background: var(--paper);
+  }
+  @media (min-width: 640px) {
+    .head-commit::after {
+      top: calc(6rem + 44px);
+    }
+  }
+  .head-commit .commit-head::before,
+  .js .head-commit.in .commit-head::before {
+    background: var(--ink);
+  }
+
+  /* Sections commit onto the trunk as they enter: the dot lands, its hash
+     follows. Everything rests in its final state; the motion only plays
+     once JS marks a commit .in, so captures and no-JS readers see it all. */
+  .js .commit.in .commit-head::before {
+    animation: land 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .js .commit.in .commit-head .hash {
+    animation: fade-in 0.4s 0.25s both;
+  }
+  @keyframes land {
+    from {
+      transform: scale(0.2);
+      background-color: var(--ink);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* ------------------------------------------------------------ hero fork graph */
+
+  .fork {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fork-graph {
+    position: relative;
+  }
+  .hero-copy,
+  .fork > .recipe {
+    margin-left: var(--gutter);
+  }
+  .fork-svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .fork-svg path {
+    fill: none;
+    stroke-linecap: round;
+    transition: opacity 0.25s;
+  }
+  .golden-node {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 6px solid var(--ink);
+    box-sizing: border-box;
+  }
+  .golden-label {
+    position: absolute;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    line-height: 1.35;
+  }
+
+  .lane {
+    position: absolute;
+    display: block;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: opacity 0.25s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .lane:focus-visible {
+    outline-offset: 2px;
+  }
+  .lane-rail {
+    position: absolute;
+    background: var(--c);
+  }
+  .lane[data-free] .lane-rail {
+    background: none;
+    border: 0 dashed var(--rule-2);
+  }
+  .lane-tip {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 0 4px var(--paper);
+    transition: box-shadow 0.2s;
+  }
+  .lane[data-free] .lane-tip {
+    background: var(--paper);
+    border: 3px dashed var(--dim);
+    box-sizing: border-box;
+  }
+  .lane-label {
+    position: absolute;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    white-space: nowrap;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+  .lane-label .ref {
+    color: var(--ct);
+    background: var(--paper);
+    font-weight: 650;
+  }
+  .lane[data-free] .lane-label {
+    color: var(--muted);
+  }
+
+  /* Desktop: the trunk runs down, lanes fork right and run down beside it,
+   labels set along them; the recipe sits under the lanes. */
+  @media (min-width: 1024px) {
+    .fork {
+      grid-template-columns: 460px minmax(0, 1fr);
+      grid-template-areas: "g c";
+    }
+    .fork-graph {
+      grid-area: g;
+      height: 820px;
+    }
+    .hero-copy {
+      grid-area: c;
+      margin-left: 0;
+      padding: 104px 0 48px 3rem;
+    }
+    .fork > .recipe {
+      grid-area: g;
+      align-self: end;
+      margin: 0 0 14px calc(var(--tx) + 34px);
+      position: relative;
+    }
+    .fork-m {
+      display: none;
+    }
+    .golden-node {
+      left: calc(var(--tx) - 20px);
+      top: 64px;
+      width: 40px;
+      height: 40px;
+      border-width: 8px;
+    }
+    .golden-label {
+      left: calc(var(--tx) + 34px);
+      top: 62px;
+    }
+    .lane {
+      left: var(--x);
+      top: 214px;
+      height: 286px;
+      width: 46px;
+      margin-left: -23px;
+    }
+    .lane-rail {
+      left: 20px;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+    }
+    .lane[data-free] .lane-rail {
+      border-left-width: 4px;
+      left: 21px;
+      width: 0;
+    }
+    .lane-tip {
+      left: 12px;
+      top: 24px;
+    }
+    .lane-label {
+      left: 32px;
+      top: 56px;
+      writing-mode: vertical-rl;
+    }
+    .lane-label .ref {
+      padding: 0.45em 0.05em;
+    }
+  }
+
+  /* Phone and tablet: the golden node at the top of the trunk, the lanes
+   running across under it, one row each; the recipe follows the copy. */
+  @media (max-width: 1023.98px) {
+    .fork-graph {
+      height: 284px;
+    }
+    .fork-d {
+      display: none;
+    }
+    .hero-copy {
+      padding-top: 0.75rem;
+    }
+    .fork > .recipe {
+      margin-top: 2.5rem;
+      max-width: 30rem;
+    }
+    .golden-node {
+      left: calc(var(--tx) - 14px);
+      top: 14px;
+      width: 28px;
+      height: 28px;
+      border-width: 6px;
+    }
+    .golden-label {
+      left: calc(var(--tx) + 24px);
+      top: 8px;
+    }
+    .lane {
+      left: calc(var(--tx) + 34px);
+      right: 0;
+      top: var(--y);
+      height: 44px;
+    }
+    .lane-rail {
+      left: 0;
+      right: 0;
+      top: 20px;
+      height: 5px;
+    }
+    .lane[data-free] .lane-rail {
+      border-top-width: 3px;
+      height: 0;
+      top: 21px;
+    }
+    .lane-tip {
+      left: 4px;
+      top: 11px;
+    }
+    .lane-label {
+      left: 34px;
+      top: 10px;
+      padding: 0 0.5em 0 0.4em;
+      background: var(--paper);
+    }
+  }
+
+  /* One lane isolated: the rest of the graph steps back. */
+  .fork[data-sel] .lane:not(.on),
+  .fork[data-sel] .fork-svg path[data-lane]:not(.on) {
+    opacity: 0.16;
+  }
+  .fork[data-sel] .lane.on .lane-tip {
+    box-shadow:
+      0 0 0 4px var(--paper),
+      0 0 0 7px var(--c);
+  }
+  .fork[data-sel] .recipe .term-bar {
+    background: var(--ink);
+  }
+
+  /* The recipe: what the selected clone ran and what it skipped. */
+  .recipe {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+  .recipe .term-bar {
+    justify-content: space-between;
+  }
+  .recipe-body {
+    padding: 0.55rem 0.9rem 0.7rem;
+  }
+  .recipe .row {
+    display: grid;
+    grid-template-columns: 1.6ch minmax(0, 1fr) auto;
+    column-gap: 0.8ch;
+  }
+  .recipe .row > :last-child {
+    text-align: right;
+  }
+  .recipe .skip-head {
+    margin-top: 0.3rem;
+    padding-top: 0.3rem;
+    border-top: 1px dashed var(--rule-2);
+    color: var(--muted);
+  }
+  .recipe [data-who] {
+    display: none;
+  }
+  .recipe [data-who=""] {
+    display: inline;
+  }
+  .fork[data-sel] .recipe [data-who=""] {
+    display: none;
+  }
+  .fork[data-sel="claude"] .recipe [data-who="claude"],
+  .fork[data-sel="codex"] .recipe [data-who="codex"],
+  .fork[data-sel="cursor"] .recipe [data-who="cursor"],
+  .fork[data-sel="pi"] .recipe [data-who="pi"],
+  .fork[data-sel="spare"] .recipe [data-who="spare"] {
+    display: inline;
+  }
+  .recipe .spare-only {
+    display: none;
+  }
+  .fork[data-sel="spare"] .recipe .spare-only {
+    display: block;
+  }
+  .fork[data-sel="spare"] .recipe .run-only {
+    display: none;
+  }
+  .replay-btn {
+    flex: none;
+    min-height: 28px;
+    padding: 0 0.6rem;
+    border: 1px solid rgba(246, 247, 244, 0.45);
+    border-radius: 3px;
+    background: none;
+    color: var(--paper);
+    font: inherit;
+    cursor: pointer;
+    position: relative;
+  }
+  .replay-btn::after {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+  }
+  .replay-btn:hover {
+    border-color: var(--paper);
+  }
+  .replay-btn:focus-visible {
+    outline-color: var(--paper);
+  }
+
+  /* The replay: lanes draw out of the trunk at one instant and the recorded
+   output lands at its own times. Armed only with JS and motion allowed;
+   otherwise the final graph shows as prerendered. */
+  @media (prefers-reduced-motion: no-preference) {
+    .js .fork:not(.play) .fork-svg path:not([data-lane="spare"]) {
+      stroke-dasharray: 1 2;
+      stroke-dashoffset: 1;
+    }
+    .js .fork:not(.play) .fork-svg path[data-lane="spare"] {
+      opacity: 0;
+    }
+    .js .fork:not(.play) .lane-rail {
+      transform: scaleY(0);
+      transform-origin: top;
+    }
+    .js .fork:not(.play) .lane-tip,
+    .js .fork:not(.play) .lane-label,
+    .js .fork:not(.play) [data-at] {
+      opacity: 0;
+    }
+    .js .fork.play .fork-svg path {
+      transition:
+        stroke-dashoffset 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
+        opacity 0.3s;
+    }
+    .js .fork.play .lane-rail {
+      transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s;
+    }
+    .js .fork.play .lane-tip,
+    .js .fork.play .lane-label {
+      transition:
+        opacity 0.3s 0.9s,
+        box-shadow 0.2s;
+    }
+    .js .fork.play [data-at] {
+      transition: opacity 0.15s var(--at, 0ms);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 1023.98px) {
+    .js .fork:not(.play) .lane-rail {
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+  }
+
+  /* ------------------------------------------------------------ copy commands */
+
+  .cmd {
+    display: flex;
+    align-items: stretch;
+    min-height: 48px;
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    background: var(--sheet);
+    font-family: var(--font-mono);
+    overflow: hidden;
+  }
+  .cmd button {
+    flex: none;
+    min-width: 4.6rem;
+    border: 0;
+    background: var(--ink);
+    color: var(--paper);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .cmd button:hover {
+    background: #2a2f34;
+  }
+  .cmd button:focus-visible {
+    outline-offset: -5px;
+    outline-color: var(--paper);
+  }
+
+  /* ------------------------------------------------------------ reveals */
+
+  /* Terminal lines and a few marks land when their section enters. Each
+     rests in its final state and plays from its start only once marked .in,
+     so nothing is hidden without JS or before it scrolls into view. */
+  .js [data-reveal].in {
+    animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  /* Lines that draw themselves (SVG paths with pathLength="1"). */
+  .draw path.wire {
+    stroke-dasharray: 1 2;
+  }
+  .js .draw.in path.wire {
+    animation: draw var(--dur, 0.6s) cubic-bezier(0.3, 0.7, 0.2, 1) var(--d, 0ms) both;
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  /* Bars that fill (width set inline as --w). */
+  .fill > i {
+    display: block;
+    height: 100%;
+    width: var(--w);
+  }
+  .js .fill.in > i {
+    animation: grow 1.2s cubic-bezier(0.3, 0.7, 0.2, 1) var(--d, 0ms) both;
+  }
+  @keyframes grow {
+    from {
+      width: 0;
+    }
+  }
+
+  /* Refs that light up in turn. */
+  .js .in .chip-lit,
+  .js .chip-lit.in {
+    animation: lit 0.4s var(--d, 0ms) both;
+  }
+  @keyframes lit {
+    from {
+      opacity: 0.3;
+    }
+  }
+
+  /* The clash: the shared checkout shakes once. */
+  .js .clash.in .core {
+    animation: shake 0.5s 0.9s;
+  }
+  @keyframes shake {
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
+
+  /* Disk ring segments grow in turn (dasharray set as --seg); the stopwatch
+     hand laps past a minute (to --rot). */
+  .gauge .seg {
+    stroke-dasharray: var(--seg);
+  }
+  .js .gauge.in .seg {
+    animation: seg 0.7s cubic-bezier(0.3, 0.7, 0.2, 1) var(--d, 0ms) both;
+  }
+  @keyframes seg {
+    from {
+      stroke-dasharray: 0 1;
+    }
+  }
+  .gauge .hand {
+    transform: rotate(var(--rot));
+  }
+  .js .gauge.in .hand {
+    animation: lap 2.2s cubic-bezier(0.4, 0.1, 0.2, 1) 0.3s both;
+  }
+  @keyframes lap {
+    from {
+      transform: rotate(0deg);
+    }
+  }
+
+  /* The fan idles, then spins up once its section is in view. */
+  .fan .blades {
+    animation: spin 3s linear infinite;
+  }
+  .js .in .fan .blades,
+  .js .fan.in .blades {
+    animation-duration: 0.45s;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every animation */
+      animation: none !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every transition */
+      transition: none !important;
+    }
+  }
+
+  /* ------------------------------------------------------------ docs */
+
+  .doc {
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: var(--ink-2);
+    max-width: 46rem;
+  }
+  .doc > * + * {
+    margin-top: 1.1em;
+  }
+  .doc h2,
+  .doc h3 {
+    position: relative;
+    color: var(--ink);
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+  .doc h2 {
+    margin-top: 2.4em;
+    padding-top: 0.9em;
+    border-top: 1px solid var(--rule);
+    font-size: 1.8rem;
+    line-height: 1.15;
+  }
+  .doc h3 {
+    margin-top: 1.9em;
+    font-size: 1.3rem;
+  }
+  .doc .anchor {
+    position: absolute;
+    left: -1.1em;
+    color: var(--dim);
+    opacity: 0;
+    text-decoration: none;
+    transition: opacity 0.15s;
+  }
+  .doc h2:hover .anchor,
+  .doc h3:hover .anchor {
+    opacity: 1;
+  }
+  .doc a {
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-color: rgba(43, 108, 176, 0.4);
+  }
+  .doc a:hover {
+    text-decoration-color: currentColor;
+  }
+  .doc strong {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  /* Lists read as commits on a short rail: a dot, the bold lead-in, the text. */
+  .doc ul {
+    list-style: none;
+    padding: 0;
+  }
+  .doc ul > li {
+    position: relative;
+    padding: 0.1rem 0 0.1rem 1.5rem;
+  }
+  .doc ul > li::before {
+    content: "";
+    position: absolute;
+    left: 0.2rem;
+    top: 0.62em;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    box-sizing: border-box;
+  }
+  .doc ul > li + li {
+    margin-top: 0.85rem;
+  }
+  .doc ol {
+    list-style: decimal;
+    padding-left: 1.4em;
+  }
+  .doc ol > li + li {
+    margin-top: 0.5em;
+  }
+  .doc ol > li::marker {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+  .doc .lead {
+    display: block;
+    margin-bottom: 0.1rem;
+    color: var(--ink);
+    font-weight: 650;
+  }
+  .doc a.more {
+    margin-left: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    text-decoration: none;
   }
   .doc :not(pre) > code {
-    white-space: normal;
+    font-family: var(--font-mono);
+    font-size: 0.82em;
     overflow-wrap: anywhere;
+    padding: 0.05em 0.35em;
+    border-radius: 3px;
+    background: var(--sheet);
+    border: 1px solid var(--rule-2);
+    color: var(--ink);
   }
-}
-.doc th,
-.doc td {
-  text-align: left;
-  padding: 0.6rem 0.8rem;
-  border-bottom: 1px solid var(--rule);
-}
-.doc th {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--muted);
-}
-.doc blockquote {
-  margin-left: 0;
-  padding-left: 1rem;
-  border-left: 2px solid var(--bottle);
-  color: var(--muted);
-}
-.doc li > p {
-  margin: 0;
-}
-.doc li > p + p {
-  margin-top: 0.4rem;
-}
-/* Nested lists: no second rule, just small dots under the parent row. */
-.doc ul ul {
-  margin-top: 0.4rem;
-}
-.doc ul ul > li {
-  position: relative;
-  border-left: 0;
-  padding: 0 0 0 1rem;
-}
-.doc ul ul > li::before {
-  content: "";
-  position: absolute;
-  left: 0.15rem;
-  top: 0.72em;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--bottle);
-  opacity: 0.7;
-}
-.doc ul ul > li + li {
-  margin-top: 0.15rem;
-}
-
-/* "On this page": the section being read. */
-.toc-link {
-  position: relative;
-  display: block;
-  padding-left: 0.8rem;
-  transition: color 0.2s;
-}
-.toc-link::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.15em;
-  bottom: 0.15em;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--bottle);
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-.toc-link.active {
-  color: var(--ink);
-}
-.toc-link.active::before {
-  opacity: 1;
-}
-
-/* Docs code: a slim header with the language and a copy button. */
-.doc .code {
-  margin: 1.3em 0 0;
-  border-radius: 14px;
-  border: 1px solid var(--rule);
-  background: rgba(11, 16, 13, 0.92);
-  overflow: hidden;
-}
-.doc .code-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.45rem 0.9rem 0.45rem 1.2rem;
-  border-bottom: 1px solid var(--rule);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  color: var(--dim);
-}
-.doc .code-head button {
-  font: inherit;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.doc .code-head button:hover {
-  color: var(--ink);
-}
-.doc .code pre {
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-.t-dim {
-  color: var(--dim);
-}
-.t-cmd {
-  color: var(--bottle);
-}
-.t-flag {
-  color: var(--peel);
-}
-.t-key {
-  color: var(--bottle);
-}
-.t-str {
-  color: var(--peel);
-}
-.t-num {
-  color: var(--red);
-}
-.t-ok {
-  color: var(--ink);
-}
-
-/* Command references: command on the left, what it does on the right. */
-.doc .cmdref {
-  margin-top: 1.3em;
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  background: rgba(11, 16, 13, 0.6);
-  padding: 0.4rem 1.2rem 0.9rem;
-}
-.doc .cmdref-sec {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  margin: 1.6rem 0 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: var(--bottle);
-}
-.doc .cmdref-sec:first-child {
-  margin-top: 0.7rem;
-}
-.doc .cmdref-sec::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, rgba(124, 196, 155, 0.35), transparent);
-}
-.doc .cmdref-row {
-  display: grid;
-  grid-template-columns: 19.5rem 1fr;
-  align-items: baseline;
-  gap: 0.2rem 1.4rem;
-  padding: 0.3rem 0;
-  font-size: 0.95rem;
-  line-height: 1.45;
-}
-/* Each command in a soft chip, no border. */
-.doc .cmdref-row > code {
-  justify-self: start;
-  background: rgba(233, 238, 232, 0.06);
-  border: 0;
-  border-radius: 7px;
-  padding: 0.22rem 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--ink);
-  white-space: nowrap;
-}
-.doc .cmdref-row > span {
-  color: var(--ink-2);
-}
-@media (max-width: 760px) {
-  .doc .cmdref-row {
-    grid-template-columns: 1fr;
+  .doc pre {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.7;
+    padding: 1rem 1.2rem;
+    border-radius: 4px;
+    background: var(--sheet);
+    border: 1.5px solid var(--ink);
+    overflow-x: auto;
+    overflow-y: hidden;
+    color: var(--ink);
   }
-}
+  .doc table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  @media (max-width: 760px) {
+    .doc table {
+      display: block;
+      overflow-x: auto;
+    }
+    .doc :not(pre) > code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+  .doc th,
+  .doc td {
+    text-align: left;
+    padding: 0.55rem 0.8rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .doc th {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink);
+    border-bottom: 1.5px solid var(--ink);
+  }
+  .doc blockquote {
+    margin-left: 0;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--rule-2);
+    border-radius: 4px;
+    background: var(--sheet);
+    color: var(--ink-2);
+  }
+  .doc li > p {
+    margin: 0;
+  }
+  .doc li > p + p {
+    margin-top: 0.4rem;
+  }
+  .doc ul ul {
+    margin-top: 0.4rem;
+  }
+  .doc ul ul > li {
+    padding-left: 1.1rem;
+  }
+  .doc ul ul > li::before {
+    width: 6px;
+    height: 6px;
+    border: 0;
+    background: var(--dim);
+    top: 0.7em;
+  }
+  .doc ul ul > li + li {
+    margin-top: 0.15rem;
+  }
 
-/* The landing page's section rail: faint dots, the current one a short pill. */
-.rail {
-  position: fixed;
-  right: 22px;
-  top: 50%;
-  z-index: 40;
-  display: none;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 11px;
-  transform: translateY(-50%);
-}
-@media (min-width: 1280px) {
-  .rail {
+  /* Docs code: an ink bar with the language and a copy button. */
+  .doc .code {
+    margin: 1.3em 0 0;
+    border-radius: 4px;
+    border: 1.5px solid var(--ink);
+    background: var(--sheet);
+    overflow: hidden;
+  }
+  .doc .code-head {
     display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.2rem 0.4rem 0.2rem 1rem;
+    background: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: #c9cec6;
   }
-}
-.rail-dot {
-  position: relative;
-  display: block;
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(233, 238, 232, 0.16);
-  transition:
-    height 0.3s,
-    background 0.3s;
-}
-.rail-dot.active {
-  height: 16px;
-  background: var(--bottle);
-}
-.rail-label {
-  position: absolute;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--muted);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s;
-}
-.rail:hover .rail-label,
-.rail:focus-within .rail-label {
-  opacity: 0.85;
-}
-.rail:hover .rail-dot.active .rail-label,
-.rail:focus-within .rail-dot.active .rail-label,
-.rail:focus-within .rail-dot:focus-visible .rail-label {
-  opacity: 1;
-  color: var(--ink);
-}
-/* Where the margin has room, the current section's name stays in view. */
-@media (min-width: 1440px) {
+  .doc .code-head button {
+    font: inherit;
+    min-height: 32px;
+    padding: 0 0.6rem;
+    color: var(--paper);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    position: relative;
+  }
+  .doc .code-head button::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+  .doc .code-head button:focus-visible {
+    outline-color: var(--paper);
+  }
+  .doc .code pre {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .t-dim {
+    color: var(--dim);
+  }
+  .t-cmd {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .t-flag {
+    color: var(--violet);
+  }
+  .t-key {
+    color: var(--blue);
+  }
+  .t-str {
+    color: var(--amber-t);
+  }
+  .t-num {
+    color: var(--red-t);
+  }
+  .t-ok {
+    color: var(--ok);
+  }
+
+  /* Command references: command on the left, what it does on the right. */
+  .doc .cmdref {
+    margin-top: 1.3em;
+    border: 1px solid var(--rule-2);
+    border-radius: 4px;
+    background: var(--sheet);
+    padding: 0.4rem 1.2rem 0.9rem;
+  }
+  .doc .cmdref-sec {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin: 1.5rem 0 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .doc .cmdref-sec:first-child {
+    margin-top: 0.7rem;
+  }
+  .doc .cmdref-sec::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+  .doc .cmdref-row {
+    display: grid;
+    grid-template-columns: 19.5rem 1fr;
+    align-items: baseline;
+    gap: 0.2rem 1.4rem;
+    padding: 0.3rem 0;
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+  .doc .cmdref-row > code {
+    justify-self: start;
+    white-space: nowrap;
+  }
+  .doc .cmdref-row > span {
+    color: var(--ink-2);
+  }
+  @media (max-width: 760px) {
+    .doc .cmdref-row {
+      grid-template-columns: 1fr;
+    }
+    .doc .cmdref-row > code {
+      white-space: normal;
+    }
+  }
+
+  /* Docs navigation: the pages as commits on a short trunk, the open one HEAD. */
+  .doc-nav {
+    position: relative;
+  }
+  .doc-nav::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 0.9rem;
+    bottom: 0.9rem;
+    width: 3px;
+    background: var(--ink);
+  }
+  .doc-nav a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    padding-left: 1.75rem;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .doc-nav a::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 3px solid var(--ink);
+    background: var(--paper);
+    box-sizing: border-box;
+  }
+  .doc-nav a:hover {
+    color: var(--ink);
+  }
+  .doc-nav a[aria-current="page"] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .doc-nav a[aria-current="page"]::before {
+    background: var(--ink);
+  }
+
+  /* "On this page": the section being read. */
+  .toc-link {
+    position: relative;
+    display: block;
+    padding-left: 0.9rem;
+    transition: color 0.2s;
+  }
+  .toc-link::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ink);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .toc-link.active {
+    color: var(--ink);
+  }
+  .toc-link.active::before {
+    opacity: 1;
+  }
+
+  /* ------------------------------------------------------------ section rail */
+
+  /* The landing page's sections as a small graph on the right edge. */
+  .rail {
+    position: fixed;
+    right: 22px;
+    top: 50%;
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    transform: translateY(-50%);
+  }
+  .rail::before {
+    content: "";
+    position: absolute;
+    right: 5px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: var(--rule-2);
+  }
+  @media (min-width: 1280px) {
+    .rail {
+      display: flex;
+    }
+  }
+  .rail-dot {
+    position: relative;
+    display: block;
+    width: 12px;
+    height: 12px;
+    margin: 2px 0;
+    border-radius: 50%;
+    border: 2px solid var(--rule-2);
+    background: var(--paper);
+    box-sizing: border-box;
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+  .rail-dot.active {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+  .rail-label {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    padding: 0 0.3rem;
+    background: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .rail:hover .rail-label,
+  .rail:focus-within .rail-label {
+    opacity: 1;
+  }
   .rail-dot.active .rail-label {
-    opacity: 0.85;
+    color: var(--ink);
   }
-}
-/* A bigger target than the dot itself. */
-.rail-dot::before {
-  content: "";
-  position: absolute;
-  inset: -6px -10px;
-}
-.rail-dot:hover {
-  background: rgba(233, 238, 232, 0.45);
-}
-.rail-dot.active:hover {
-  background: var(--bottle);
-}
-.rail-dot:focus-visible {
-  outline-offset: 4px;
-}
+  @media (min-width: 1500px) {
+    .rail-dot.active .rail-label {
+      opacity: 1;
+    }
+  }
+  /* A 44px target around a 12px dot. */
+  .rail-dot::before {
+    content: "";
+    position: absolute;
+    inset: -6px -16px;
+  }
+  .rail-dot:hover {
+    border-color: var(--ink);
+  }
 
-/* The intro video overlay. */
-.video-dialog {
-  /* Tailwind's reset zeroes margins; auto is what centres a modal dialog. */
-  margin: auto;
-  /* As wide as fits: 92% of the width, or 16:9 of what the height allows. */
-  width: min(1100px, 92vw, calc((88vh - 3rem) * 16 / 9));
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  overflow: visible;
-}
-.video-dialog::backdrop {
-  background: rgba(5, 8, 6, 0.8);
-  backdrop-filter: blur(6px);
-}
-.video-dialog[open] {
-  animation: video-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.video-dialog[open]::backdrop {
-  animation: backdrop-in 0.35s ease-out;
-}
-/* Closing plays the opening backwards, then the dialog actually closes. */
-.video-dialog.closing {
-  animation: video-out 0.25s cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-.video-dialog.closing::backdrop {
-  animation: backdrop-out 0.25s ease-in forwards;
-}
-@keyframes video-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
-}
-@keyframes video-out {
-  to {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
-}
-@keyframes backdrop-in {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes backdrop-out {
-  to {
-    opacity: 0;
-  }
-}
-.video-frame {
-  overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid var(--rule);
-  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
-  background: #000;
-}
-.video-frame video {
-  display: block;
-  width: 100%;
-}
-.video-close {
-  position: absolute;
-  top: -2.6rem;
-  right: 0;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 999px;
-  border: 1px solid var(--rule);
-  background: rgba(13, 17, 15, 0.8);
-  color: var(--ink-2);
-  font-size: 1.1rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.video-close:hover {
-  color: var(--ink);
-}
+  /* ------------------------------------------------------------ video overlay */
 
-/* Recorded CLI clips (casts.tsx). */
-/* The box is the player's size before it loads (21 rows of 14px text, 12px
+  .video-dialog {
+    margin: auto;
+    width: min(1100px, 92vw, calc((88vh - 3rem) * 16 / 9));
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .video-dialog::backdrop {
+    background: rgba(21, 24, 27, 0.82);
+  }
+  .video-dialog[open] {
+    animation: video-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .video-dialog[open]::backdrop {
+    animation: backdrop-in 0.3s ease-out;
+  }
+  .video-dialog.closing {
+    animation: video-out 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  .video-dialog.closing::backdrop {
+    animation: backdrop-out 0.22s ease-in forwards;
+  }
+  @keyframes video-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes video-out {
+    to {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes backdrop-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes backdrop-out {
+    to {
+      opacity: 0;
+    }
+  }
+  .video-frame {
+    overflow: hidden;
+    border-radius: 4px;
+    border: 2px solid var(--paper);
+    background: #000;
+  }
+  .video-frame video {
+    display: block;
+    width: 100%;
+  }
+  .video-close {
+    position: absolute;
+    top: -3.25rem;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    border: 1.5px solid var(--paper);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .video-close:focus-visible {
+    outline-color: var(--paper);
+  }
+
+  /* ------------------------------------------------------------ recorded casts */
+
+  /* The box is the player's size before it loads (21 rows of 14px text, 12px
    on a phone; see enhance.ts), so nothing moves when it does. */
-.cast-screen {
-  min-height: calc(412px + 1.5rem);
-  padding: 0.75rem 0.5rem;
-  overflow-x: auto;
-  overflow-y: hidden;
+  .cast-screen {
+    min-height: calc(412px + 1.5rem);
+    padding: 0.75rem 0.5rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: var(--sheet);
+  }
+
+  @media (max-width: 640px) {
+    .cast-screen {
+      min-height: calc(354px + 1.5rem);
+    }
+  }
+  .cast-tab {
+    min-height: 32px;
+    padding: 0 0.6rem;
+    border: 1px solid rgba(246, 247, 244, 0.35);
+    border-radius: 3px;
+    color: #c9cec6;
+    background: none;
+  }
+  .cast-tab:hover {
+    color: var(--paper);
+    border-color: var(--paper);
+  }
+  .cast-tab[aria-pressed="true"] {
+    background: var(--paper);
+    border-color: var(--paper);
+    color: var(--ink);
+  }
+  .cast-tab:focus-visible {
+    outline-color: var(--paper);
+  }
+
+  /* ------------------------------------------------------------ benchmarks */
+
+  /* The macOS/Linux switch. Two radios at the top of the page, and every
+   switch on it is a pair of labels for them. The radios are fixed, so
+   clicking a label far down never scrolls back up to focus them. Without
+   :has(), both platforms show. */
+  .os-radio {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .bench:has(#os-macos:checked) [data-os="linux"],
+  .bench:has(#os-linux:checked) [data-os="macos"] {
+    display: none;
+  }
+  .os-switch {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--sheet);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    overflow: hidden;
+  }
+  .os-switch label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 40px;
+    padding: 0 0.95rem;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition:
+      color 0.15s,
+      background-color 0.15s;
+  }
+  .os-switch label + label {
+    border-left: 1.5px solid var(--ink);
+  }
+  .os-switch label:hover {
+    color: var(--ink);
+    background: var(--paper);
+  }
+  .bench:has(#os-macos:checked) .os-switch label[for="os-macos"],
+  .bench:has(#os-linux:checked) .os-switch label[for="os-linux"] {
+    color: var(--paper);
+    background: var(--ink);
+  }
+  .bench:has(#os-macos:focus-visible) .os-switch label[for="os-macos"],
+  .bench:has(#os-linux:focus-visible) .os-switch label[for="os-linux"] {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  /* A dot plot row. Marks sit at a percentage of a log axis. */
+  .track {
+    position: relative;
+    height: 2.1rem;
+  }
+  .track::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: var(--rule);
+  }
+  .track .gridline {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--rule);
+  }
+  .track .noise {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 2px;
+    background: rgba(21, 24, 27, 0.045);
+  }
+  .track .dot {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    padding: 3px;
+    transform: translate(-50%, -50%);
+  }
+  .track .dot-clove {
+    z-index: 1;
+  }
+  .js .dotplot [data-reveal].in .dot {
+    animation: fade-in 0.5s 0.25s both;
+  }
+
+  /* A median bar with the middle half of the runs as a whisker. */
+  .spread {
+    position: relative;
+    display: block;
+    height: 10px;
+    min-width: 3rem;
+  }
+  .spread .bar {
+    position: absolute;
+    left: 0;
+    top: 2px;
+    height: 6px;
+    min-width: 2px;
+    border-radius: 0 2px 2px 0;
+  }
+  .spread .whisker {
+    position: absolute;
+    top: 4.5px;
+    height: 1px;
+    min-width: 1px;
+    background: var(--ink-2);
+    opacity: 0.8;
+  }
+  .spread .whisker::before,
+  .spread .whisker::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    width: 1px;
+    height: 7px;
+    background: inherit;
+  }
+  .spread .whisker::before {
+    left: 0;
+  }
+  .spread .whisker::after {
+    right: 0;
+  }
+  .setup summary {
+    list-style: none;
+  }
+  .setup summary::-webkit-details-marker {
+    display: none;
+  }
+  .setup summary::before {
+    content: "+ ";
+  }
+  .setup[open] summary::before {
+    content: "- ";
+  }
+
+  /* The dot plots' tooltip (bench/tooltip.ts). */
+  .track[data-tip-track] {
+    cursor: crosshair;
+    border-radius: 2px;
+  }
+  .track[data-tip-track]:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .track .dot svg {
+    transition: transform 0.15s;
+  }
+  .track .dot.on {
+    z-index: 2;
+  }
+  .track .dot.on svg {
+    transform: scale(1.45);
+  }
+  .bench-tip {
+    position: fixed;
+    z-index: 60;
+    width: max-content;
+    padding: 0.55rem 0.75rem 0.6rem;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--sheet);
+    box-shadow: 0 10px 24px -12px rgba(21, 24, 27, 0.35);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .bench-tip[hidden] {
+    display: none;
+  }
+  .bench-tip .tip-head {
+    margin: 0 0 0.35rem;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .bench-tip .tip-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: 10px auto 5.5rem auto;
+    column-gap: 0.5rem;
+    row-gap: 1px;
+  }
+  .bench-tip .tip-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding: 0.12rem 0.35rem;
+    margin: 0 -0.35rem;
+    border-radius: 2px;
+  }
+  .bench-tip .tip-row.on {
+    background: rgba(21, 24, 27, 0.07);
+    color: var(--ink-2);
+  }
+  .bench-tip .tip-name {
+    white-space: nowrap;
+  }
+  .bench-tip .tip-val {
+    text-align: right;
+    white-space: nowrap;
+    color: var(--ink-2);
+  }
+  .bench-tip .tip-off .tip-val {
+    grid-column: 3 / 5;
+    color: var(--dim);
+  }
+  .bench-tip .tip-bar {
+    position: relative;
+    display: block;
+    height: 8px;
+    border-radius: 1px;
+    background: rgba(21, 24, 27, 0.06);
+  }
+  .bench-tip .tip-med {
+    position: absolute;
+    left: 0;
+    top: 2px;
+    height: 4px;
+    min-width: 2px;
+    border-radius: 0 1px 1px 0;
+  }
+  .bench-tip .tip-whisk {
+    position: absolute;
+    top: 3.5px;
+    height: 1px;
+    min-width: 1px;
+    background: var(--ink);
+    opacity: 0.75;
+  }
+  .bench-tip .tip-foot {
+    margin: 0.4rem 0 0;
+    font-size: 0.66rem;
+    color: var(--dim);
+  }
+  .bench-tip .tip-row.on .tip-val,
+  .bench-tip .tip-row.on .tip-name {
+    color: var(--ink);
+  }
+  .bench-tip .tip-sub {
+    display: none;
+    grid-column: 2 / 5;
+    color: var(--dim);
+  }
+  .bench-tip .tip-row.on .tip-sub {
+    display: block;
+  }
+
+  /* Repo cards. Side by side, every card in a row is as tall as the tallest,
+   with "what setup runs" at the bottom. With subgrid (and :has, which hides
+   the other platform's parts), each part is a shared row: header,
+   description, chips, table, facts, notes, setup line up across the row, and
+   an opened setup grows only its own row. */
+  .repo-card > .setup {
+    margin-top: 1rem;
+  }
+  @media (min-width: 64rem) {
+    .repo-card {
+      display: flex;
+      flex-direction: column;
+    }
+    .repo-card > .setup {
+      margin-top: auto;
+      padding-top: 1rem;
+    }
+  }
+  @supports (grid-template-rows: subgrid) and selector(:has(*)) {
+    @media (min-width: 64rem) {
+      .repo-grid {
+        row-gap: 0;
+      }
+      .repo-card {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 7;
+        row-gap: 0;
+        margin-bottom: 1rem;
+      }
+      .repo-card .os-block {
+        display: contents;
+      }
+      .repo-card > .setup {
+        margin-top: 0;
+      }
+    }
+  }
 }
+
+/* The asciinema player's own stylesheet is unlayered; these sit outside the
+   layer so they win over it. */
 .cast-screen div.ap-wrapper {
   justify-content: flex-start;
   width: max-content;
   min-width: 100%;
 }
-@media (max-width: 640px) {
-  .cast-screen {
-    min-height: calc(354px + 1.5rem);
-  }
-}
-.cast-tab {
-  color: var(--muted);
-}
-.cast-tab:hover {
-  color: var(--ink);
-}
-.cast-tab[aria-pressed="true"] {
-  background: rgba(124, 196, 155, 0.12);
-  color: var(--bottle);
-}
 .ap-player.asciinema-player-theme-clove {
-  --term-color-foreground: var(--ink);
-  --term-color-background: var(--term);
-  --term-color-0: #1b231e;
-  --term-color-1: #e8806f;
-  --term-color-2: #7cc49b;
-  --term-color-3: #e3c95e;
-  --term-color-4: #8fb4d0;
-  --term-color-5: #c9a3d6;
-  --term-color-6: #86c8c2;
-  --term-color-7: #bcc6bf;
-  --term-color-8: #5f6a63;
-  --term-color-9: #f09a8b;
-  --term-color-10: #9ad6b3;
-  --term-color-11: #ecd77f;
-  --term-color-12: #a9c7df;
-  --term-color-13: #d7b8e2;
-  --term-color-14: #a1d7d2;
-  --term-color-15: #e9eee8;
-}
-
-/* Benchmarks: the macOS/Linux switch. Two radios at the top of the page, and
-   every switch on it is a pair of labels for them. The radios are fixed, so
-   clicking a label far down never scrolls back up to focus them. Without
-   :has(), both platforms show. */
-.os-radio {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-.bench:has(#os-macos:checked) [data-os="linux"],
-.bench:has(#os-linux:checked) [data-os="macos"] {
-  display: none;
-}
-.os-switch {
-  display: inline-flex;
-  gap: 2px;
-  margin: 0;
-  padding: 3px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: rgba(13, 17, 15, 0.6);
-  backdrop-filter: blur(10px);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-}
-.os-switch label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.45rem 0.95rem;
-  border-radius: 999px;
-  color: var(--muted);
-  cursor: pointer;
-  transition:
-    color 0.15s,
-    background-color 0.15s;
-}
-.os-switch label:hover {
-  color: var(--ink);
-}
-.bench:has(#os-macos:checked) .os-switch label[for="os-macos"],
-.bench:has(#os-linux:checked) .os-switch label[for="os-linux"] {
-  color: var(--ink);
-  background: rgba(124, 196, 155, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(124, 196, 155, 0.45);
-}
-.bench:has(#os-macos:focus-visible) .os-switch label[for="os-macos"],
-.bench:has(#os-linux:focus-visible) .os-switch label[for="os-linux"] {
-  outline: 2px solid var(--bottle);
-  outline-offset: 2px;
-}
-
-/* Benchmarks: a dot plot row. Marks sit at a percentage of a log axis. */
-.track {
-  position: relative;
-  height: 2.1rem;
-}
-.track::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: var(--rule);
-}
-.track .gridline {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: rgba(228, 234, 227, 0.07);
-}
-.track .noise {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: 4px;
-  background: repeating-linear-gradient(
-    135deg,
-    rgba(228, 234, 227, 0.035) 0 4px,
-    transparent 4px 8px
-  );
-}
-.track .dot {
-  position: absolute;
-  top: 50%;
-  display: flex;
-  padding: 3px;
-  transform: translate(-50%, -50%);
-}
-.track .dot-clove {
-  z-index: 1;
-  filter: drop-shadow(0 0 6px rgba(124, 196, 155, 0.55));
-}
-.js .dotplot [data-reveal] .dot {
-  opacity: 0;
-  transition: opacity 0.5s 0.25s;
-}
-.js .dotplot [data-reveal].in .dot {
-  opacity: 1;
-}
-
-/* Benchmarks: a median bar with the middle half of the runs as a whisker. */
-.spread {
-  position: relative;
-  display: block;
-  height: 10px;
-  min-width: 3rem;
-}
-.spread .bar {
-  position: absolute;
-  left: 0;
-  top: 2px;
-  height: 6px;
-  min-width: 2px;
-  border-radius: 0 3px 3px 0;
-}
-.spread .whisker {
-  position: absolute;
-  top: 4.5px;
-  height: 1px;
-  min-width: 1px;
-  background: var(--ink-2);
-  opacity: 0.8;
-}
-.spread .whisker::before,
-.spread .whisker::after {
-  content: "";
-  position: absolute;
-  top: -3px;
-  width: 1px;
-  height: 7px;
-  background: inherit;
-}
-.spread .whisker::before {
-  left: 0;
-}
-.spread .whisker::after {
-  right: 0;
-}
-.setup summary {
-  list-style: none;
-}
-.setup summary::-webkit-details-marker {
-  display: none;
-}
-.setup summary::before {
-  content: "+ ";
-}
-.setup[open] summary::before {
-  content: "- ";
-}
-
-/* Benchmarks: the dot plots' tooltip (bench/tooltip.ts). */
-.track[data-tip-track] {
-  cursor: crosshair;
-  border-radius: 6px;
-}
-.track[data-tip-track]:focus-visible {
-  outline: 1px solid rgba(124, 196, 155, 0.6);
-  outline-offset: 2px;
-}
-.track .dot svg {
-  transition: transform 0.15s;
-}
-.track .dot.on {
-  z-index: 2;
-}
-.track .dot.on svg {
-  transform: scale(1.45);
-}
-.bench-tip {
-  position: fixed;
-  z-index: 60;
-  width: max-content;
-  padding: 0.55rem 0.7rem 0.6rem;
-  border: 1px solid rgba(228, 234, 227, 0.14);
-  border-radius: 10px;
-  background: rgba(13, 17, 15, 0.94);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  line-height: 1.45;
-  color: var(--muted);
-  pointer-events: none;
-}
-.bench-tip[hidden] {
-  display: none;
-}
-.bench-tip .tip-head {
-  margin: 0 0 0.35rem;
-  color: var(--dim);
-}
-.bench-tip .tip-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: 10px auto 5.5rem auto;
-  column-gap: 0.5rem;
-  row-gap: 1px;
-}
-.bench-tip .tip-row {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  padding: 0.12rem 0.35rem;
-  margin: 0 -0.35rem;
-  border-radius: 5px;
-}
-.bench-tip .tip-row.on {
-  background: rgba(124, 196, 155, 0.12);
-  color: var(--ink-2);
-}
-.bench-tip .tip-name {
-  white-space: nowrap;
-}
-.bench-tip .tip-val {
-  text-align: right;
-  white-space: nowrap;
-  color: var(--ink-2);
-}
-.bench-tip .tip-off .tip-val {
-  grid-column: 3 / 5;
-  color: var(--dim);
-}
-.bench-tip .tip-bar {
-  position: relative;
-  display: block;
-  height: 8px;
-  border-radius: 2px;
-  background: rgba(228, 234, 227, 0.05);
-}
-.bench-tip .tip-med {
-  position: absolute;
-  left: 0;
-  top: 2px;
-  height: 4px;
-  min-width: 2px;
-  border-radius: 0 2px 2px 0;
-  opacity: 0.85;
-}
-.bench-tip .tip-whisk {
-  position: absolute;
-  top: 3.5px;
-  height: 1px;
-  min-width: 1px;
-  background: var(--ink);
-  opacity: 0.75;
-}
-.bench-tip .tip-foot {
-  margin: 0.4rem 0 0;
-  font-size: 0.58rem;
-  color: var(--dim);
-}
-.bench-tip .tip-row.on .tip-val,
-.bench-tip .tip-row.on .tip-name {
-  color: var(--ink);
-}
-.bench-tip .tip-sub {
-  display: none;
-  grid-column: 2 / 5;
-  color: var(--dim);
-}
-.bench-tip .tip-row.on .tip-sub {
-  display: block;
-}
-
-/* Benchmarks: repo cards. Side by side, every card in a row is as tall as
-   the tallest, with "what setup runs" at the bottom. With subgrid (and :has,
-   which hides the other platform's parts), each part is a shared row:
-   header, description, chips, table, facts, notes, setup line up across
-   the row, and an opened setup grows only its own row. */
-.repo-card > .setup {
-  margin-top: 1rem;
-}
-@media (min-width: 64rem) {
-  .repo-card {
-    display: flex;
-    flex-direction: column;
-  }
-  .repo-card > .setup {
-    margin-top: auto;
-    padding-top: 1rem;
-  }
-}
-@supports (grid-template-rows: subgrid) and selector(:has(*)) {
-  @media (min-width: 64rem) {
-    .repo-grid {
-      row-gap: 0;
-    }
-    .repo-card {
-      display: grid;
-      grid-template-rows: subgrid;
-      grid-row: span 7;
-      row-gap: 0;
-      margin-bottom: 1rem;
-    }
-    .repo-card .os-block {
-      display: contents;
-    }
-    .repo-card > .setup {
-      margin-top: 0;
-    }
-  }
-}
-
-/* On a phone, the top nav's links drop their icons so all three fit. */
-@media (max-width: 480px) {
-  .top-links .link-icon {
-    display: none;
-  }
-}
-
-/* The capsule links stay small to look at, but take a 44px tap. */
-.corner-nav .capsule a {
-  position: relative;
-  min-height: 0;
-}
-.corner-nav .capsule a::after {
-  content: "";
-  position: absolute;
-  inset: -14px -8px;
+  --term-color-foreground: #15181b;
+  --term-color-background: #fcfcfa;
+  --term-color-0: #15181b;
+  --term-color-1: #b9362f;
+  --term-color-2: #2f7d52;
+  --term-color-3: #7d600a;
+  --term-color-4: #2b6cb0;
+  --term-color-5: #8a4fb3;
+  --term-color-6: #1f6f78;
+  --term-color-7: #5b6267;
+  --term-color-8: #6b7176;
+  --term-color-9: #b9362f;
+  --term-color-10: #2f7d52;
+  --term-color-11: #7d600a;
+  --term-color-12: #2b6cb0;
+  --term-color-13: #8a4fb3;
+  --term-color-14: #1f6f78;
+  --term-color-15: #393f44;
 }

@@ -7,14 +7,14 @@ const READY = true;
 const SRC = "/video/clove-intro.mp4";
 const CAPTIONS = "/video/clove-intro.vtt";
 const POSTER = "/video/poster.jpg";
-const LENGTH = "2:56";
+const LENGTH = "3:37";
 
 const WATCH_CLASS =
-  "inline-flex min-h-[44px] cursor-pointer items-center gap-3 rounded-md border border-rule bg-[rgba(233,238,232,0.04)] px-4 py-3 font-mono text-[0.8rem] text-ink-2 no-underline transition-colors hover:border-bottle/50 hover:text-ink";
+  "inline-flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[4px] border-[1.5px] border-ink bg-transparent px-4 py-2 font-mono text-[0.85rem] text-ink no-underline transition-colors hover:bg-sheet";
 
 function PlayIcon() {
   return (
-    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-bottle">
+    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink">
       {/* A triangle's visual centre sits left of its box centre; nudge it right. */}
       <svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true" style={{ marginLeft: 2 }}>
         <path
@@ -32,12 +32,12 @@ export function WatchButton() {
     <>
       <button type="button" data-watch hidden className={WATCH_CLASS}>
         <PlayIcon />
-        Watch the intro <span className="text-ink-2">· {LENGTH}</span>
+        Watch the intro <span className="text-muted">· {LENGTH}</span>
       </button>
       <noscript>
         <a href={SRC} className={WATCH_CLASS}>
           <PlayIcon />
-          Watch the intro <span className="text-ink-2">· {LENGTH}</span>
+          Watch the intro <span className="text-muted">· {LENGTH}</span>
         </a>
       </noscript>
     </>
@@ -56,7 +56,7 @@ export function VideoDialog() {
         ) : (
           <div className="relative">
             <img src={POSTER} alt="" className="block w-full" />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(0,0,0,0.75)] to-transparent px-6 pt-16 pb-5 font-mono text-[0.85rem] text-ink-2">
+            <div className="absolute inset-x-0 bottom-0 bg-ink px-6 py-4 font-mono text-[0.85rem] text-paper">
               The intro video lands here soon.
             </div>
           </div>

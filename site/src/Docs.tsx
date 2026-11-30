@@ -1,5 +1,5 @@
 import { REPO } from "./components";
-import { Backdrop, FooterLinks, Nav } from "./layout";
+import { FooterLinks, Nav } from "./layout";
 import type { DocPage } from "./pages";
 import { pages } from "./pages";
 
@@ -7,19 +7,16 @@ const href = (slug: string) => (slug ? `/docs/${slug}/` : "/docs/");
 
 function Sidebar({ current }: { current: string }) {
   return (
-    <nav aria-label="Docs" className="font-mono text-[0.82rem]">
-      <p className="kicker mb-4 !text-[0.66rem]">docs</p>
-      <ul className="m-0 grid list-none gap-1 p-0">
+    <nav aria-label="Docs" className="font-mono text-[0.85rem]">
+      <p className="m-0 mb-2 text-[0.8rem] font-semibold text-ink">docs</p>
+      <ul className="doc-nav m-0 grid list-none p-0">
         {pages.map((p) => {
           const on = p.slug === current;
           return (
             <li key={p.slug}>
-              <a
-                href={href(p.slug)}
-                aria-current={on ? "page" : undefined}
-                className={`block rounded-md border px-3 py-1.5 transition-colors ${on ? "border-bottle/40 bg-bottle/10 text-ink" : "border-transparent text-muted hover:text-ink"}`}
-              >
+              <a href={href(p.slug)} aria-current={on ? "page" : undefined}>
                 {p.label}
+                {on && <span className="ref ref-fill ml-2 text-[0.7rem]">HEAD</span>}
               </a>
             </li>
           );
@@ -35,11 +32,11 @@ function OnThisPage({ page }: { page: DocPage }) {
   return (
     <aside className="hidden font-mono text-[0.75rem] xl:block">
       <div className="sticky top-20">
-        <p className="mb-3 text-dim">on this page</p>
+        <p className="mb-3 font-semibold text-ink">on this page</p>
         <ul className="m-0 grid list-none gap-2 p-0">
           {hs.map((h) => (
             <li key={h.id}>
-              <a href={`#${h.id}`} data-toc={h.id} className="toc-link text-muted hover:text-ink">
+              <a href={`#${h.id}`} data-toc={h.id} className="toc-link text-ink-2 hover:text-ink">
                 {h.text}
               </a>
             </li>
@@ -57,32 +54,40 @@ export function Docs({ page }: { page: DocPage }) {
   const source = page.slug ? `docs/${page.slug}.md` : "README.md";
   return (
     <>
-      <Backdrop />
-      <Nav wide />
-      <div className="mx-auto grid max-w-[84rem] gap-10 px-5 pt-6 pb-24 sm:px-8 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_12rem]">
+      <Nav wide head={page.slug ? `docs/${page.slug}` : "docs"} />
+      <div className="mx-auto grid max-w-[90rem] gap-10 px-4 pt-8 pb-24 sm:px-8 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_12rem]">
         <div className="lg:sticky lg:top-20 lg:self-start">
           <Sidebar current={page.slug} />
         </div>
         <main className="min-w-0">
-          <h1 className="m-0 text-[2.8rem] leading-[1.05] font-normal tracking-[-0.02em] sm:text-[3.6rem]">
+          <h1 className="m-0 text-[2.5rem] leading-[1.05] font-bold tracking-[-0.03em] sm:text-[3.3rem]">
             {page.title}
           </h1>
           {/* Rendered from the repo's own Markdown at build time. */}
           {/* biome-ignore lint/security/noDangerouslySetInnerHtml: our own docs, rendered at build time */}
           <article className="doc mt-8" dangerouslySetInnerHTML={{ __html: page.html }} />
-          <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-6 font-mono text-[0.8rem]">
+          <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t-[1.5px] border-ink pt-4 font-mono text-[0.85rem]">
             {prev ? (
-              <a className="text-muted hover:text-ink" href={href(prev.slug)}>
+              <a
+                className="inline-flex min-h-[44px] items-center text-ink-2 hover:text-ink"
+                href={href(prev.slug)}
+              >
                 ← {prev.label}
               </a>
             ) : (
               <span />
             )}
-            <a className="text-dim hover:text-ink" href={`${REPO}/edit/main/${source}`}>
+            <a
+              className="inline-flex min-h-[44px] items-center text-muted hover:text-ink"
+              href={`${REPO}/edit/main/${source}`}
+            >
               edit this page
             </a>
             {next ? (
-              <a className="text-muted hover:text-ink" href={href(next.slug)}>
+              <a
+                className="inline-flex min-h-[44px] items-center text-ink-2 hover:text-ink"
+                href={href(next.slug)}
+              >
                 {next.label} →
               </a>
             ) : (
