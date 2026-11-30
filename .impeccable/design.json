@@ -1,0 +1,678 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T22:00:00Z",
+  "title": "Design System: clove.fast",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "oklch(97.5% 0.004 122)",
+        "cssVar": "--paper",
+        "dark": "#17191c",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242423",
+          "#3f403e",
+          "#5d5e5c",
+          "#7d7e7b",
+          "#9e9f9c",
+          "#c4c4c2",
+          "#eeefed"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "oklch(99.1% 0.003 106)",
+        "cssVar": "--sheet",
+        "dark": "#1f2226",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242423",
+          "#40403f",
+          "#5e5e5c",
+          "#7d7d7c",
+          "#9e9e9d",
+          "#c4c4c3",
+          "#eeeeed"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Trunk Ink",
+        "canonical": "oklch(20.7% 0.008 248)",
+        "cssVar": "--ink",
+        "dark": "#e6e8e3",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222426",
+          "#3d4043",
+          "#5b5e61",
+          "#7a7e81",
+          "#9b9fa2",
+          "#c2c4c7",
+          "#eceff1"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "oklch(36.4% 0.012 243)",
+        "cssVar": "--ink-2",
+        "dark": "#c2c7c1",
+        "tonalRamp": [
+          "#090b0d",
+          "#212427",
+          "#3c4044",
+          "#595e63",
+          "#787e84",
+          "#9a9fa4",
+          "#c0c5c9",
+          "#ebeff2"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "oklch(49.2% 0.012 239)",
+        "cssVar": "--muted",
+        "dark": "#9ca29d",
+        "tonalRamp": [
+          "#090c0d",
+          "#212527",
+          "#3b4044",
+          "#585f63",
+          "#777e83",
+          "#999fa4",
+          "#c0c5c9",
+          "#ebeff2"
+        ]
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Dim",
+        "canonical": "oklch(54.5% 0.011 243)",
+        "cssVar": "--dim",
+        "dark": "#8d948f",
+        "tonalRamp": [
+          "#090b0d",
+          "#212427",
+          "#3c4044",
+          "#595e63",
+          "#787e83",
+          "#9a9fa3",
+          "#c0c5c8",
+          "#eceff2"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "oklch(89.2% 0.010 131)",
+        "cssVar": "--rule",
+        "dark": "#2e3338",
+        "tonalRamp": [
+          "#0a0c09",
+          "#232521",
+          "#3e413c",
+          "#5c5f59",
+          "#7b7e78",
+          "#9c9f9a",
+          "#c2c5c0",
+          "#edefec"
+        ]
+      },
+      "rule-2": {
+        "role": "neutral",
+        "displayName": "Rule 2",
+        "canonical": "oklch(79.5% 0.012 133)",
+        "cssVar": "--rule-2",
+        "dark": "#4a5056",
+        "tonalRamp": [
+          "#0a0c09",
+          "#222521",
+          "#3e413c",
+          "#5b5f59",
+          "#7a7f78",
+          "#9ca09a",
+          "#c2c5c0",
+          "#edefeb"
+        ]
+      },
+      "lane-red": {
+        "role": "secondary",
+        "displayName": "Claude Red",
+        "canonical": "oklch(59.5% 0.183 27)",
+        "cssVar": "--red",
+        "dark": "#d06a62",
+        "tonalRamp": [
+          "#260000",
+          "#4e0000",
+          "#790d0e",
+          "#a72622",
+          "#d04840",
+          "#ec766a",
+          "#ffa599",
+          "#ffd8ce"
+        ]
+      },
+      "lane-red-text": {
+        "role": "secondary",
+        "displayName": "Red Text",
+        "canonical": "oklch(52.9% 0.169 28)",
+        "cssVar": "--red-t",
+        "dark": "#e48f88",
+        "tonalRamp": [
+          "#240000",
+          "#4b0002",
+          "#761613",
+          "#a32e28",
+          "#cb4f45",
+          "#e77a6e",
+          "#ffa89c",
+          "#ffdad0"
+        ]
+      },
+      "lane-blue": {
+        "role": "secondary",
+        "displayName": "Codex Blue",
+        "canonical": "oklch(52.4% 0.126 252)",
+        "cssVar": "--blue",
+        "dark": "#6c98c9",
+        "tonalRamp": [
+          "#000a24",
+          "#002449",
+          "#104171",
+          "#265f9c",
+          "#4480c2",
+          "#6fa2dc",
+          "#9ec8f9",
+          "#d1f2ff"
+        ]
+      },
+      "lane-amber": {
+        "role": "secondary",
+        "displayName": "Cursor Amber",
+        "canonical": "oklch(71.2% 0.138 85)",
+        "cssVar": "--amber",
+        "dark": "#c8a24a",
+        "tonalRamp": [
+          "#180700",
+          "#371e00",
+          "#593900",
+          "#7d5600",
+          "#a07500",
+          "#be9944",
+          "#dfc07f",
+          "#ffecbb"
+        ]
+      },
+      "lane-amber-text": {
+        "role": "secondary",
+        "displayName": "Amber Text",
+        "canonical": "oklch(50.5% 0.100 87)",
+        "cssVar": "--amber-t",
+        "dark": "#d8b765",
+        "tonalRamp": [
+          "#140900",
+          "#312100",
+          "#513c00",
+          "#745a12",
+          "#957933",
+          "#b49c62",
+          "#d6c294",
+          "#fdedca"
+        ]
+      },
+      "lane-violet": {
+        "role": "secondary",
+        "displayName": "Pi Violet",
+        "canonical": "oklch(54.1% 0.159 309)",
+        "cssVar": "--violet",
+        "dark": "#a585c4",
+        "tonalRamp": [
+          "#150023",
+          "#321047",
+          "#53286f",
+          "#76419a",
+          "#9860c0",
+          "#b687da",
+          "#d8b2f7",
+          "#fee1ff"
+        ]
+      },
+      "ok": {
+        "role": "neutral",
+        "displayName": "OK Green",
+        "canonical": "oklch(53.0% 0.103 156)",
+        "cssVar": "--ok",
+        "dark": "#5cbf88",
+        "tonalRamp": [
+          "#001103",
+          "#002d16",
+          "#114c2d",
+          "#276d47",
+          "#478e65",
+          "#73ae89",
+          "#a1d2b2",
+          "#d4f9e1"
+        ]
+      },
+      "link": {
+        "role": "neutral",
+        "displayName": "Link",
+        "canonical": "oklch(52.4% 0.126 252)",
+        "cssVar": "--link",
+        "dark": "#8ab3e0",
+        "tonalRamp": [
+          "#000a24",
+          "#002449",
+          "#104171",
+          "#265f9c",
+          "#4480c2",
+          "#6fa2dc",
+          "#9ec8f9",
+          "#d1f2ff"
+        ]
+      },
+      "frame": {
+        "role": "neutral",
+        "displayName": "Frame",
+        "canonical": "oklch(20.7% 0.008 248)",
+        "cssVar": "--frame",
+        "dark": "#0d0f11",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222426",
+          "#3d4043",
+          "#5b5e61",
+          "#7a7e81",
+          "#9b9fa2",
+          "#c2c4c7",
+          "#eceff1"
+        ]
+      },
+      "on-frame": {
+        "role": "neutral",
+        "displayName": "On Frame",
+        "canonical": "oklch(97.5% 0.004 122)",
+        "cssVar": "--on-frame",
+        "dark": "#e6e8e3",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242423",
+          "#3f403e",
+          "#5d5e5c",
+          "#7d7e7b",
+          "#9e9f9c",
+          "#c4c4c2",
+          "#eeefed"
+        ]
+      },
+      "on-frame-dim": {
+        "role": "neutral",
+        "displayName": "On Frame Dim",
+        "canonical": "oklch(84.5% 0.012 133)",
+        "cssVar": "--on-frame-dim",
+        "dark": "#9ca29d",
+        "tonalRamp": [
+          "#0a0c09",
+          "#232521",
+          "#3e413c",
+          "#5b5f59",
+          "#7a7f78",
+          "#9ca09a",
+          "#c2c5c0",
+          "#edefeb"
+        ]
+      },
+      "tool-git": {
+        "role": "tertiary",
+        "displayName": "Worktree Grey",
+        "canonical": "oklch(61.6% 0.009 237)",
+        "cssVar": "--tool-git",
+        "dark": "#8d948f",
+        "tonalRamp": [
+          "#090b0d",
+          "#212427",
+          "#3c4043",
+          "#595e62",
+          "#787e82",
+          "#9a9fa3",
+          "#c0c5c8",
+          "#eceff1"
+        ]
+      },
+      "tool-worktrunk": {
+        "role": "tertiary",
+        "displayName": "Worktrunk Teal",
+        "canonical": "oklch(55.1% 0.077 203)",
+        "cssVar": "--tool-worktrunk",
+        "dark": "#5fb0b5",
+        "tonalRamp": [
+          "#000f12",
+          "#002b2e",
+          "#09494e",
+          "#21696f",
+          "#418a91",
+          "#6faab0",
+          "#9eced3",
+          "#d2f7fa"
+        ]
+      },
+      "tool-gtr": {
+        "role": "tertiary",
+        "displayName": "gtr Umber",
+        "canonical": "oklch(54.2% 0.063 62)",
+        "cssVar": "--tool-gtr",
+        "dark": "#b8916f",
+        "tonalRamp": [
+          "#140801",
+          "#321f0e",
+          "#523a24",
+          "#75563b",
+          "#987658",
+          "#b6987e",
+          "#d8bfa9",
+          "#feeada"
+        ]
+      },
+      "tool-wtp": {
+        "role": "tertiary",
+        "displayName": "wtp Olive",
+        "canonical": "oklch(57.3% 0.106 117)",
+        "cssVar": "--tool-wtp",
+        "dark": "#a3ae5a",
+        "tonalRamp": [
+          "#0a0d00",
+          "#222800",
+          "#3d4505",
+          "#5a641a",
+          "#79853a",
+          "#9aa667",
+          "#c0cb97",
+          "#ebf4cc"
+        ]
+      },
+      "tool-rift": {
+        "role": "tertiary",
+        "displayName": "rift Slate",
+        "canonical": "oklch(52.8% 0.066 267)",
+        "cssVar": "--tool-rift",
+        "dark": "#8d9ccc",
+        "tonalRamp": [
+          "#060a19",
+          "#1b2338",
+          "#343f5b",
+          "#4e5d80",
+          "#6d7ca3",
+          "#909ec1",
+          "#b8c4e1",
+          "#e5eeff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Every page title (hero, /benchmarks/, docs), held to 15ch, on one clamp from 1024px; 2.2rem below."
+      },
+      "statement": {
+        "displayName": "Statement",
+        "purpose": "Claim-like section headings (18ch) and the two part heads, \"The problem.\" and the crossing label, left-aligned; 2.5rem on phones. Outro wordmark is the one step above: 5rem (3.4rem phone) at -0.04em."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Ordinary section headings on every page (24ch); 2rem on phones."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and feature headings."
+      },
+      "body-lead": {
+        "displayName": "Body lead",
+        "purpose": "Paragraph under a section heading, Ink 2, max 40rem; 1.1rem on phones."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Docs prose, max 40rem. Docs article h2 (1.8rem) and h3 (1.3rem) stay at reading scale, 650 weight."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Mono refs, nav links, captions, table cells; tabular figures."
+      },
+      "label-sm": {
+        "displayName": "Label small",
+        "purpose": "Mono table headers, tooltip heads, command-reference group heads."
+      }
+    },
+    "shadows": [
+      {
+        "name": "knockout",
+        "value": "0 0 0 4px var(--paper)",
+        "purpose": "Solid paper ring so a dot reads in front of the line it sits on."
+      },
+      {
+        "name": "lane-selected",
+        "value": "0 0 0 4px var(--paper), 0 0 0 7px var(--c)",
+        "purpose": "The tip of an isolated lane."
+      },
+      {
+        "name": "tooltip-lift",
+        "value": "0 10px 24px -12px rgba(21, 24, 27, 0.35)",
+        "purpose": "The benchmark tooltip, the only floating element."
+      }
+    ],
+    "motion": [
+      {
+        "name": "commit-land",
+        "value": "0.5s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "A section's commit dot lands on the trunk as it enters (scale 0.2 to 1)."
+      },
+      {
+        "name": "lane-draw",
+        "value": "0.8s cubic-bezier(0.3, 0.7, 0.2, 1), stagger 60ms",
+        "purpose": "Hero lanes draw out of the trunk once; drawn wires use the same curve."
+      },
+      {
+        "name": "lane-rail",
+        "value": "0.65s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s",
+        "purpose": "Phone/tablet lane rails grow from the trunk."
+      },
+      {
+        "name": "rise",
+        "value": "0.45s cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "Terminal lines and marks land 8px up as their section enters."
+      },
+      {
+        "name": "fill",
+        "value": "1.2s cubic-bezier(0.3, 0.7, 0.2, 1)",
+        "purpose": "Bars fill to their width."
+      },
+      {
+        "name": "isolate",
+        "value": "opacity 0.25s",
+        "purpose": "Unselected lanes step back to 0.16 opacity."
+      },
+      {
+        "name": "hover",
+        "value": "0.15s",
+        "purpose": "Colour and background changes on links, buttons, switches."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "All animation and transition removed; every element rests in its final state without JS."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "nav-icons",
+        "value": "480px"
+      },
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "docs-stack",
+        "value": "760px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ],
+    "darkMode": {
+      "ground": "#17191c",
+      "selector": "@media (prefers-color-scheme: dark) :root:not([data-theme=light]), and :root[data-theme=dark]",
+      "notes": "Each colorMeta entry carries its dark value. Frame stays dark ink (#0d0f11); the frame line becomes #3a4046; track becomes rgba(232,234,230,0.1)."
+    }
+  },
+  "components": [
+    {
+      "name": "Ref",
+      "kind": "chip",
+      "refersTo": "ref",
+      "description": "Boxed mono label naming a ref: HEAD, a branch, a generation, a platform.",
+      "html": "<span class=\"ds-ref\">HEAD → main</span> <span class=\"ds-ref ds-ref-fill\">HEAD</span> <span class=\"ds-ref\">gen 15</span>",
+      "css": ".ds-ref{display:inline-flex;align-items:center;gap:.35em;padding:.05em .45em;border:1.5px solid currentColor;border-radius:3px;font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);font-size:.85rem;line-height:1.35;white-space:nowrap;color:var(--ink,#15181b)} .ds-ref-fill{background:var(--ink,#15181b);border-color:var(--ink,#15181b);color:var(--paper,#f6f7f4)}"
+    },
+    {
+      "name": "Copy Command",
+      "kind": "button",
+      "refersTo": "copy-command",
+      "description": "The primary action: the install command with a copy button in an ink frame.",
+      "html": "<div class=\"ds-cmd\"><span class=\"ds-cmd-p\">$</span><code class=\"ds-cmd-c\">brew install pierre-borckmans/tap/clove</code><button class=\"ds-cmd-b\" type=\"button\">copy</button></div>",
+      "css": ".ds-cmd{display:flex;align-items:stretch;min-height:48px;border:2px solid var(--frame-line,#15181b);border-radius:4px;background:var(--sheet,#fcfcfa);font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);font-size:.95rem;overflow:hidden;font-variant-numeric:tabular-nums} .ds-cmd-p{padding:12px 8px 12px 16px;color:var(--muted,#5b6267)} .ds-cmd-c{flex:1;align-self:center;padding:12px 16px 12px 0;color:var(--ink,#15181b);white-space:nowrap;overflow-x:auto} .ds-cmd-b{flex:none;min-width:4.6rem;border:0;background:var(--frame,#15181b);color:var(--on-frame,#f6f7f4);font:inherit;font-weight:600;cursor:pointer;transition:background-color .15s} .ds-cmd-b:hover{background:color-mix(in srgb,var(--frame,#15181b) 85%,var(--on-frame,#f6f7f4))} .ds-cmd-b:focus-visible{outline:2px solid var(--on-frame,#f6f7f4);outline-offset:-5px}"
+    },
+    {
+      "name": "Terminal",
+      "kind": "card",
+      "refersTo": "term-bar",
+      "description": "Real output on a sheet under a dark ink title bar, in both themes.",
+      "html": "<div class=\"ds-term\"><div class=\"ds-term-bar\">~/src/mono</div><div class=\"ds-term-body\"><div><span class=\"ds-dim\">❯</span> <b>clove</b> new <span class=\"ds-flag\">--agent</span> claude</div><div class=\"ds-ok\">ready in 0.9s</div></div></div>",
+      "css": ".ds-term{background:var(--sheet,#fcfcfa);border:1.5px solid var(--frame-line,#15181b);border-radius:4px;overflow:hidden;font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);font-size:.8rem;line-height:1.6;color:var(--ink,#15181b)} .ds-term-bar{display:flex;align-items:center;min-height:2.25rem;padding:.35rem .9rem;background:var(--frame,#15181b);color:var(--on-frame,#f6f7f4)} .ds-term-body{padding:.55rem .9rem .7rem} .ds-dim{color:var(--dim,#6b7176)} .ds-flag{color:var(--violet,#8a4fb3)} .ds-ok{color:var(--ok,#2f7d52)}"
+    },
+    {
+      "name": "Commit Section",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "A section as a commit: a ring dot on the ink trunk at the heading's first line.",
+      "html": "<section class=\"ds-commit\"><h2 class=\"ds-commit-h\">One golden image. Copy-on-write clones of it.</h2><p class=\"ds-lead\">Each clone is a regular git worktree.</p></section>",
+      "css": ".ds-commit{position:relative;padding:24px 0 24px 46px;background:var(--paper,#f6f7f4);color:var(--ink,#15181b)} .ds-commit::before{content:'';position:absolute;left:20px;top:0;bottom:0;width:5px;background:var(--ink,#15181b)} .ds-commit-h{position:relative;margin:0;font-family:'Schibsted Grotesk',ui-sans-serif,system-ui,sans-serif;font-size:2rem;line-height:1.08;font-weight:700;letter-spacing:-.025em;max-width:24ch} .ds-commit-h::before{content:'';position:absolute;left:-33px;top:.32em;width:18px;height:18px;border-radius:50%;background:var(--paper,#f6f7f4);border:4px solid var(--ink,#15181b);box-sizing:border-box} .ds-lead{margin:1.25rem 0 0;font-family:'Schibsted Grotesk',ui-sans-serif,sans-serif;font-size:1.1rem;line-height:1.6;color:var(--ink-2,#393f44)}"
+    },
+    {
+      "name": "Agent Lanes",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Lanes forking off the trunk, one colour each; the free spare is dashed.",
+      "html": "<div class=\"ds-lanes\"><div class=\"ds-lane\" style=\"--c:var(--red,#d6453d);--ct:var(--red-t,#b9362f)\"><i></i><span class=\"ds-lref\">claude</span> feat/login · 1.0s</div><div class=\"ds-lane\" style=\"--c:var(--blue,#2b6cb0);--ct:var(--blue,#2b6cb0)\"><i></i><span class=\"ds-lref\">codex</span> fix/race · 1.0s</div><div class=\"ds-lane ds-free\"><i></i><span class=\"ds-lref\">spare</span> free</div></div>",
+      "css": ".ds-lanes{display:grid;gap:10px;padding:8px 0;background:var(--paper,#f6f7f4);font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);font-size:.82rem;color:var(--ink,#15181b)} .ds-lane{position:relative;display:flex;align-items:center;gap:.5em;padding-left:34px;min-height:44px;cursor:pointer;transition:opacity .25s} .ds-lane::before{content:'';position:absolute;left:0;right:0;top:20px;height:5px;background:var(--c)} .ds-lane i{position:absolute;left:4px;top:11px;width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px var(--paper,#f6f7f4)} .ds-lane:hover i{box-shadow:0 0 0 4px var(--paper,#f6f7f4),0 0 0 7px var(--c)} .ds-lref{position:relative;padding:.05em .45em;border:1.5px solid currentColor;border-radius:3px;background:var(--paper,#f6f7f4);color:var(--ct);font-weight:650} .ds-free{color:var(--muted,#5b6267)} .ds-free::before{background:none;height:0;top:21px;border-top:3px dashed var(--rule-2,#b9beb6)} .ds-free i{background:var(--paper,#f6f7f4);border:3px dashed var(--dim,#6b7176);box-sizing:border-box} .ds-free .ds-lref{color:var(--muted,#5b6267)}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "A flat sheet on paper; heavier ink borders when the box is a commit.",
+      "html": "<div class=\"ds-panel\"><b>golden image</b> <span class=\"ds-ref2\">gen 15</span><div class=\"ds-row\">pnpm · unchanged · reused</div></div>",
+      "css": ".ds-panel{background:var(--sheet,#fcfcfa);border:3px solid var(--ink,#15181b);border-radius:4px;padding:24px;color:var(--ink,#15181b);font-family:'Schibsted Grotesk',ui-sans-serif,sans-serif;font-size:1.3rem;font-weight:700;letter-spacing:-.01em} .ds-ref2{margin-left:8px;padding:.05em .45em;border:1.5px solid currentColor;border-radius:3px;font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);font-size:.8rem;font-weight:400;letter-spacing:0} .ds-row{margin-top:12px;font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);font-size:.8rem;font-weight:400;color:var(--ink-2,#393f44);letter-spacing:0}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Sticky paper header: mark, wordmark, the page as HEAD, mono links.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-brand\" href=\"#\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 100 100\"><path d=\"M73.04 29.26 A31 31 0 1 0 73.04 70.74\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"12\" stroke-linecap=\"round\"/></svg>clove</a><span class=\"ds-nref\">HEAD → main</span><span class=\"ds-sp\"></span><a class=\"ds-nl\" href=\"#\">docs</a><a class=\"ds-nl\" href=\"#\">benchmarks</a><a class=\"ds-nl\" href=\"#\">github</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:16px;min-height:60px;padding:0 16px;background:var(--paper,#f6f7f4);border-bottom:1px solid var(--rule,#d9ddd6)} .ds-brand{display:flex;align-items:center;gap:8px;font-family:'Schibsted Grotesk',ui-sans-serif,sans-serif;font-size:1.3rem;font-weight:700;letter-spacing:-.02em;color:var(--ink,#15181b);text-decoration:none} .ds-nref{padding:.05em .45em;border:1.5px solid currentColor;border-radius:3px;font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);font-size:.75rem;color:var(--ink,#15181b)} .ds-sp{flex:1} .ds-nl{display:inline-flex;align-items:center;min-height:44px;font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);font-size:.85rem;color:var(--ink-2,#393f44);text-decoration:none;text-underline-offset:3px;transition:color .15s} .ds-nl:hover{color:var(--ink,#15181b);text-decoration:underline} .ds-nl:focus-visible{outline:2px solid var(--blue,#2b6cb0);outline-offset:3px;border-radius:2px}"
+    },
+    {
+      "name": "OS Switch",
+      "kind": "chip",
+      "refersTo": "os-switch-on",
+      "description": "Two joined labels in an ink box; the chosen platform fills ink.",
+      "html": "<div class=\"ds-os\"><button class=\"ds-os-on\" type=\"button\">macOS</button><button type=\"button\">Linux</button></div>",
+      "css": ".ds-os{display:inline-flex;border:1.5px solid var(--ink,#15181b);border-radius:4px;background:var(--sheet,#fcfcfa);overflow:hidden} .ds-os button{min-height:40px;padding:0 .95rem;border:0;background:none;font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);font-size:.8rem;color:var(--ink-2,#393f44);cursor:pointer;transition:color .15s,background-color .15s} .ds-os button+button{border-left:1.5px solid var(--ink,#15181b)} .ds-os button:hover{color:var(--ink,#15181b);background:var(--paper,#f6f7f4)} .ds-os .ds-os-on,.ds-os .ds-os-on:hover{color:var(--paper,#f6f7f4);background:var(--ink,#15181b)} .ds-os button:focus-visible{outline:2px solid var(--blue,#2b6cb0);outline-offset:-4px}"
+    },
+    {
+      "name": "Play Mark",
+      "kind": "custom",
+      "refersTo": "play-mark",
+      "description": "A drawn triangle in a filled disc: ink on the page, On Frame in a terminal title bar. Never a glyph.",
+      "html": "<span class=\"ds-play\"><svg width=\"9\" height=\"10\" viewBox=\"0 0 9 10\" aria-hidden=\"true\"><path d=\"M0.5 0.8v8.4a0.6 0.6 0 0 0 0.9 0.5l7-4.2a0.6 0.6 0 0 0 0-1L1.4 0.3a0.6 0.6 0 0 0-0.9 0.5z\"/></svg></span> <span class=\"ds-play-bar\"><span class=\"ds-play ds-play-frame\"><svg width=\"9\" height=\"10\" viewBox=\"0 0 9 10\" aria-hidden=\"true\"><path d=\"M0.5 0.8v8.4a0.6 0.6 0 0 0 0.9 0.5l7-4.2a0.6 0.6 0 0 0 0-1L1.4 0.3a0.6 0.6 0 0 0-0.9 0.5z\"/></svg></span>play</span>",
+      "css": ".ds-play{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--ink,#15181b);vertical-align:middle} .ds-play svg{margin-left:2px;fill:var(--paper,#f6f7f4)} .ds-play-bar{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;background:var(--frame,#15181b);color:var(--on-frame,#f6f7f4);font-family:var(--font-mono,'JetBrains Mono',ui-monospace,monospace);font-size:.78rem;border-radius:3px} .ds-play-frame{width:18px;height:18px;background:var(--on-frame,#f6f7f4)} .ds-play-frame svg{fill:var(--frame,#15181b)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Commit Graph",
+    "overview": "Every page is a git history. A heavy ink trunk runs down the page and each section is a commit on it: a ring-shaped dot lands on the trunk at the heading's first line, and the last section is HEAD, a filled dot where the trunk stops. Agents are lanes forking off that trunk, one colour each, and the colour is structure (rails, dots, marks) before it is ever text. On the landing page the trunk runs down the left through the problem, turns, crosses the page through a node holding the clove mark, and runs down the right through what clove does. The benchmarks and docs pages keep a single trunk on the left.\n\nThe ground is a cool paper with flat sheets laid on it; there is no gloss, no gradient, no glow. Terminals are real output, set in a frame whose title bar is dark ink in both themes. Grotesk headlines are big and tight; everything that is a ref, a number, a path or a command is set in mono with tabular figures. Density is moderate on the landing page and higher on /benchmarks/, where dot plots and spread bars carry the numbers.\n\nDark mode is the same graph on graphite, with every lane muted and no glow anywhere. The ink tokens flip to a warm off-white, so the trunk becomes a light line on a dark ground.",
+    "keyCharacteristics": [
+      "One ink trunk per page, sections as commit dots on it, HEAD as the filled last dot.",
+      "Four agent lane colours (red, blue, amber, violet) used as structure; text in a lane colour uses its accessible `-text` shade.",
+      "Boxed mono refs (HEAD → main, a branch, gen 15, macOS) are the label system.",
+      "Flat sheets with ink borders; stroke weight, not shadow, says how important a box is.",
+      "Terminal title bars stay dark ink in light and dark mode.",
+      "No commit hashes in the site's own graph: commits are dots. Hashes appear only where git itself prints them (terminal output, the golden image's base ref)."
+    ],
+    "rules": [
+      {
+        "name": "The Lanes Are Structure Rule",
+        "body": "A lane colour draws rails, tips, dots and marks. When a lane colour must be text, it uses its `-text` shade (red and amber) so it holds 4.5:1 on paper and sheet; blue and violet already do.",
+        "section": "colors"
+      },
+      {
+        "name": "The Trunk Is Ink Rule",
+        "body": "clove is always ink: the trunk, the clove dots on every benchmark chart, the filled refs. No lane colour and no tool colour ever stands in for clove.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Palettes Rule",
+        "body": "Rival tools on /benchmarks/ take only the tool palette (grey, teal, umber, olive, slate), never a lane colour and never the failure red. Agents take only the lane palette.",
+        "section": "colors"
+      },
+      {
+        "name": "The Graphite Rule",
+        "body": "Dark mode is graphite (#17191c), not near-black, with every lane desaturated and lightened. No glow, no bloom, no neon edge in either theme.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono Means Machine Rule",
+        "body": "Anything a terminal, git or a benchmark would print (a branch, a ref, a time, a size, a command, a path) is mono with `tabular-nums`. Prose and headings are never mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tight Statement Rule",
+        "body": "Headings are 700 weight with negative tracking (-0.01em to -0.04em, tighter as they grow) and `text-wrap: balance`; body uses `text-wrap: pretty`.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Ramp Rule",
+        "body": "A heading takes a step from the ramp (display, statement, headline, title) and never a size of its own. Only the outro wordmark sits above statement, and only docs article headings sit below it at reading scale.",
+        "section": "typography"
+      },
+      {
+        "name": "The Stroke Weight Rule",
+        "body": "Importance is a thicker ink border, never a shadow. The one drop shadow belongs to the floating benchmark tooltip.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** run one ink trunk down every page and make each section a commit dot on it, with the last one filled as HEAD.",
+      "**Do** keep lane colours as structure and switch to `-text` shades (#b9362f, #7d600a) when red or amber must be read.",
+      "**Do** draw clove in ink on every chart and give each rival tool both its tool colour and its own mark shape.",
+      "**Do** take every heading size from the ramp: display clamp for page titles, 4.4rem statement, 2.9rem headline, 1.3rem title.",
+      "**Do** set refs, numbers, paths and commands in JetBrains Mono with tabular figures, and show numbers as deltas against `git worktree add` where they are compared.",
+      "**Do** keep terminal title bars in Frame ink in both themes and show only real output inside them.",
+      "**Do** say importance with a heavier ink border (1px, 1.5px, 2px, 3px), not a shadow.",
+      "**Do** let every animated element rest in its final state without JS and under reduced motion."
+    ],
+    "donts": [
+      "**Don't** show commit hashes in the site's own graph; commits are dots. Real git output keeps its real hashes (`HEAD is now at c9483ee`).",
+      "**Don't** use a lane colour for a rival tool, or a tool colour for an agent.",
+      "**Don't** add glows, neon edges or a near-black ground in dark mode; dark is graphite with muted lanes.",
+      "**Don't** use gradients, glass, or drop shadows on sheets; the one shadow belongs to the floating tooltip.",
+      "**Don't** round corners past 4px on sheets, terminals or buttons; roundness is for dots and the trunk's elbows."
+    ]
+  }
+}
