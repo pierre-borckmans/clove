@@ -80,7 +80,7 @@ export function ToolKey({ id, className = "" }: { id: string; className?: string
 
 export function Legend({ ids }: { ids: string[] }) {
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-2 p-0 font-mono text-[0.76rem] text-muted">
+    <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-2 p-0 font-mono text-[0.8rem] text-muted">
       {ids.map((id) => (
         <li key={id}>
           <ToolKey id={id} className={id === "clove" ? "text-ink" : ""} />
@@ -169,7 +169,7 @@ function Grid({ axis }: { axis: Axis }) {
 
 function AxisLabels({ axis, top = false }: { axis: Axis; top?: boolean }) {
   return (
-    <div className="relative h-5 font-mono text-[0.7rem] text-dim" aria-hidden="true">
+    <div className="relative h-5 font-mono text-[0.75rem] text-dim" aria-hidden="true">
       {axis.ticks.map((t, i) => (
         <span
           key={t.v}
@@ -240,7 +240,7 @@ export function DotPlot({
           >
             <a
               href={`#repo-${run.repo.id}`}
-              className="inline-flex min-w-0 items-center gap-2 font-mono text-[0.78rem] text-ink-2 no-underline hover:text-ink"
+              className="inline-flex min-w-0 items-center gap-2 font-mono text-[0.8rem] text-ink-2 no-underline hover:text-ink"
             >
               <span className="flex w-4 shrink-0 justify-center text-ink-2">
                 <RepoMark id={run.repo.id} size={14} />
@@ -280,7 +280,7 @@ export function DotPlot({
               ) : (
                 <div className="track">
                   <Grid axis={axis} />
-                  <span className="absolute inset-0 flex items-center pl-3 font-mono text-[0.75rem] text-dim">
+                  <span className="absolute inset-0 flex items-center pl-3 font-mono text-[0.8rem] text-dim">
                     {missingText(run)}
                   </span>
                 </div>
@@ -417,7 +417,7 @@ function RowSummary({ run, metric, axis }: { run: RepoRun; metric: Metric; axis:
   const c = run.cells.clove;
   if (c.kind !== "ok" || !c.r[metric]) {
     return (
-      <span className="text-right font-mono text-[0.76rem] text-dim sm:text-left">
+      <span className="text-right font-mono text-[0.8rem] text-dim sm:text-left">
         {Object.values(run.cells).some((x) => x.kind === "ok") ? "no clove run yet" : ""}
       </span>
     );
@@ -434,7 +434,7 @@ function RowSummary({ run, metric, axis }: { run: RepoRun; metric: Metric; axis:
   else if (git !== null && metric === "ready_s") note = <span>{times(git / v)} vs worktree</span>;
   else if (git !== null && metric === "disk_bytes") note = <span>worktree {axis.fmt(git)}</span>;
   return (
-    <span className="flex items-baseline justify-end gap-2 font-mono text-[0.76rem] whitespace-nowrap text-muted sm:justify-start">
+    <span className="flex items-baseline justify-end gap-2 font-mono text-[0.8rem] whitespace-nowrap text-muted sm:justify-start">
       <span className="text-[0.8rem] font-semibold text-ink">{axis.fmt(v)}</span>
       {note}
     </span>

@@ -31,7 +31,7 @@ import {
 import { Releases } from "./bench/releases";
 import { RepoCards } from "./bench/repos";
 import { Mark } from "./brand-icons";
-import { hashOf, REPO } from "./components";
+import { REPO } from "./components";
 import { FooterLinks, Nav } from "./layout";
 
 const code = (s: string) => <code className="font-mono text-[0.88em] text-ink">{s}</code>;
@@ -55,25 +55,18 @@ function values(metric: "ready_s" | "disk_bytes", ids: string[]) {
 
 /* ---------------------------------------------------------------- hero */
 
-function Stat({
-  big,
-  label,
-  sub,
-  i,
-}: {
-  big: ReactNode;
-  label: ReactNode;
-  sub: ReactNode;
-  i: number;
-}) {
+/** One row of the ledger: what is compared, the delta, and its caveat. */
+function Row({ what, delta, note }: { what: ReactNode; delta: ReactNode; note: ReactNode }) {
   return (
-    <div className="min-w-0 border-t-[3px] border-ink pt-4" data-i={i}>
-      <div className="font-mono text-[2.3rem] leading-none font-bold tracking-[-0.03em] text-ink sm:text-[2.7rem]">
-        {big}
-      </div>
-      <div className="mt-3 text-[1rem] leading-[1.35] font-semibold text-ink">{label}</div>
-      <div className="mt-2 font-mono text-[0.76rem] leading-[1.6] text-muted">{sub}</div>
-    </div>
+    <tr className="border-b border-rule align-baseline">
+      <th scope="row" className="py-3 pr-6 text-left text-[1rem] leading-[1.35] font-semibold">
+        {what}
+      </th>
+      <td className="py-3 pr-6 text-right font-mono text-[1.25rem] font-bold whitespace-nowrap text-ink tabular-nums">
+        {delta}
+      </td>
+      <td className="py-3 font-mono text-[0.8rem] leading-[1.6] text-muted">{note}</td>
+    </tr>
   );
 }
 
@@ -92,41 +85,41 @@ function HeroStats({ os, s }: { os: Os; s: Summary }) {
   return (
     <div data-os={os}>
       {s.repos ? (
-        <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat
-            i={0}
-            big={s.vsWorktree ? times(s.vsWorktree) : "-"}
-            label={<>faster than {code("git worktree add")} plus setup</>}
-            sub={`median over ${s.repos} repos${s.vsWorktreeSpare ? `; ${times(s.vsWorktreeSpare)} with a spare clone ready` : ""}`}
-          />
-          <Stat
-            i={1}
-            big={s.vsBest ? times(s.vsBest) : "-"}
-            label="faster than the fastest other tool"
-            sub={`whichever tool was fastest on each repo, median over ${s.compared} repos`}
-          />
-          <Stat
-            i={2}
-            big={s.diskClove !== null ? bytes(s.diskClove) : "-"}
-            label="new disk per worktree"
-            sub={`median over ${s.diskRepos} repos, against ${s.diskWorktree !== null ? bytes(s.diskWorktree) : "-"} for git worktree plus setup. Under 20 MB on ${s.diskSmall} of ${s.diskRepos}.`}
-          />
-          <Stat
-            i={3}
-            big={
-              <>
-                {s.cloveFastest}
-                <span className="text-[0.55em] text-muted"> of {s.compared}</span>
-              </>
-            }
-            label="repos where clove is the fastest"
-            sub={exceptions(s)}
-          />
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[34rem] border-collapse border-t-[3px] border-ink">
+            <caption className="sr-only">clove against git worktree add plus setup</caption>
+            <tbody>
+              <Row
+                what={<>Δ time vs {code("git worktree add")} plus setup</>}
+                delta={s.vsWorktree ? `${times(s.vsWorktree)} faster` : "-"}
+                note={`median over ${s.repos} repos${s.vsWorktreeSpare ? `; ${times(s.vsWorktreeSpare)} with a spare clone ready` : ""}`}
+              />
+              <Row
+                what={<>Δ disk per worktree vs {code("git worktree add")}</>}
+                delta={
+                  s.diskClove !== null && s.diskWorktree !== null
+                    ? `−${bytes(Math.max(s.diskWorktree - s.diskClove, 0))}`
+                    : "-"
+                }
+                note={`${s.diskClove !== null ? bytes(s.diskClove) : "-"} against ${s.diskWorktree !== null ? bytes(s.diskWorktree) : "-"}, median over ${s.diskRepos} repos. Under 20 MB on ${s.diskSmall} of ${s.diskRepos}.`}
+              />
+              <Row
+                what="Δ time vs the fastest other tool"
+                delta={s.vsBest ? `${times(s.vsBest)} faster` : "-"}
+                note={`whichever tool was fastest on each repo, median over ${s.compared} repos`}
+              />
+              <Row
+                what="repos where clove is the fastest"
+                delta={`${s.cloveFastest} of ${s.compared}`}
+                note={exceptions(s)}
+              />
+            </tbody>
+          </table>
         </div>
       ) : (
         <p className="panel px-5 py-4 text-ink-2">No {OS_LABEL[os]} results yet.</p>
       )}
-      <p className="mt-4 mb-0 font-mono text-[0.75rem] leading-[1.7] text-dim">
+      <p className="mt-4 mb-0 font-mono text-[0.8rem] leading-[1.7] text-dim">
         {machines.map((m) => machineLine(m)).join("; ")}
         {host ? `, on one ${host}` : ""}. clove {cloveVersion()}, spare off unless it says so.
         {s.repos < s.total
@@ -149,7 +142,7 @@ function Pending() {
   }).filter((l): l is string => !!l);
   if (!lines.length) return null;
   return (
-    <p className="mt-4 mb-0 max-w-[44rem] panel px-3 py-2 text-[0.95rem] leading-[1.5] text-ink-2">
+    <p className="mt-4 mb-0 max-w-[38rem] border-t border-rule pt-2 text-[0.95rem] leading-[1.5] text-ink-2">
       {lines.join(" ")}
     </p>
   );
@@ -173,11 +166,8 @@ function Section({
   return (
     <section id={id} className="commit py-12 sm:py-16">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-        <div className="min-w-0 max-w-[44rem]">
+        <div className="min-w-0 max-w-[38rem]">
           <h2 className="commit-head m-0 text-[1.8rem] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[2.3rem]">
-            <span className="hash" aria-hidden="true">
-              {hashOf(id)}
-            </span>
             {title}
           </h2>
           <div className="mt-4 text-[1.05rem] leading-[1.6] text-ink-2">{copy}</div>
@@ -203,7 +193,7 @@ function PlotCard({
   return (
     <figure data-reveal className="panel m-0 min-w-0 px-4 py-5 sm:px-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <figcaption className="font-mono text-[0.78rem] text-ink">{title}</figcaption>
+        <figcaption className="font-mono text-[0.8rem] text-ink">{title}</figcaption>
         {OSES.map((os) => (
           <div key={os} data-os={os}>
             <Legend ids={idsFor(os, ids)} />
@@ -292,7 +282,7 @@ function Contenders() {
                 <MarkerFor id={t.id} />
                 {t.label}
               </a>
-              {v && <span className="font-mono text-[0.74rem] text-dim">{v}</span>}
+              {v && <span className="font-mono text-[0.75rem] text-dim">{v}</span>}
             </div>
             <p className="mt-2 mb-0 text-[0.92rem] leading-[1.5] text-ink-2">{ABOUT[t.id]}</p>
             <span className="sr-only">{s.short}</span>
@@ -332,12 +322,12 @@ function CrossCheck() {
               <Mark name={os} size={14} />
               {m.runner}
             </p>
-            <p className="mt-1 mb-0 font-mono text-[0.72rem] leading-[1.6] text-dim">
+            <p className="mt-1 mb-0 font-mono text-[0.75rem] leading-[1.6] text-dim">
               {m.cpu}, {m.cpus} CPUs, {m.mem_gb} GB, {m.fs}
             </p>
-            <table className="mt-4 w-full border-collapse font-mono text-[0.72rem]">
+            <table className="mt-4 w-full border-collapse font-mono text-[0.75rem]">
               <thead>
-                <tr className="text-left text-[0.7rem] text-dim">
+                <tr className="text-left text-[0.75rem] text-dim">
                   <th className="pb-1.5 font-normal">repo</th>
                   <th className="pb-1.5 text-right font-normal">worktree</th>
                   <th className="pb-1.5 text-right font-normal">clove</th>
@@ -380,7 +370,7 @@ function CrossCheck() {
             {rows.some(({ ci }) =>
               Object.values(ci.cells).some((c) => c.kind === "ok" && c.partial),
             ) && (
-              <p className="mt-3 mb-0 font-mono text-[0.7rem] leading-[1.6] text-dim">
+              <p className="mt-3 mb-0 font-mono text-[0.75rem] leading-[1.6] text-dim">
                 * stopped at GitHub's 6 hour job limit, before every run was done: gtr took over an
                 hour per worktree there.
               </p>
@@ -409,7 +399,7 @@ export function Benchmarks() {
   return (
     <>
       <Nav head="benchmarks" />
-      <div className="bench wrap reading">
+      <div className="bench wrap">
         <div className="history">
           {OSES.map((os) => (
             <input
@@ -424,12 +414,9 @@ export function Benchmarks() {
           ))}
           <header className="commit pt-10 sm:pt-16">
             <h1 className="commit-head m-0 max-w-[17ch] text-[2.5rem] leading-[1.03] font-bold tracking-[-0.03em] sm:text-[3.8rem]">
-              <span className="hash" aria-hidden="true">
-                {hashOf("benchmarks")}
-              </span>
               A ready worktree, on {suite.repos.length} real repos
             </h1>
-            <p className="mt-6 max-w-[44rem] text-[1.12rem] leading-[1.55] text-ink-2">
+            <p className="mt-6 max-w-[38rem] text-[1.12rem] leading-[1.55] text-ink-2">
               We timed how long it takes to get a new worktree ready to work in: dependencies
               installed, codegen and builds done, env files copied. clove against a plain{" "}
               {code("git worktree add")} plus setup, and four other worktree tools. Same machine,
@@ -537,7 +524,7 @@ export function Benchmarks() {
                 </>
               }
             >
-              <ul className="m-0 grid max-w-[46rem] list-none gap-4 p-0 text-[0.98rem] leading-[1.55] text-ink-2">
+              <ul className="m-0 grid max-w-[40rem] list-none gap-4 p-0 text-[0.98rem] leading-[1.55] text-ink-2">
                 <Item>
                   The clock starts before the tool's create command and stops when the worktree is
                   ready: on a new branch, env files copied, dependencies installed, codegen and the
@@ -558,7 +545,7 @@ export function Benchmarks() {
                 </Item>
                 <Item>The VMs run on one Mac. Your machine will give other absolute times.</Item>
               </ul>
-              <p className="mt-8 font-mono text-[0.76rem] leading-[1.8] text-dim">
+              <p className="mt-8 max-w-[44rem] font-mono text-[0.8rem] leading-[1.8] text-dim">
                 data {generated}:{" "}
                 <a
                   className="text-muted hover:text-ink"

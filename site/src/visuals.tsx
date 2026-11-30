@@ -161,7 +161,31 @@ export function Worktrees() {
     ["~/src/agent-parser", "agent/parser", "pi"],
   ];
   return (
-    <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
+    <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
+      <ul className="m-0 grid list-none p-0">
+        {trees.map(([dir, branch, who], i) => {
+          const c = who === "you" ? "var(--ink)" : lane(who).c;
+          return (
+            <li
+              key={dir}
+              data-reveal
+              className="branch flex items-center gap-4 border-b border-rule py-3 font-mono first:border-t"
+              style={{ ...d(300 + i * 140), "--c": c } as CSSProperties}
+            >
+              <span className="h-4 w-4 shrink-0 rounded-full" style={{ background: c }} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[0.95rem]">{dir}</div>
+                <div className="text-[0.8rem] text-muted">{branch}</div>
+              </div>
+              {who === "you" ? (
+                <span className="ref text-[0.75rem] text-ink">you</span>
+              ) : (
+                <AgentTag id={who} />
+              )}
+            </li>
+          );
+        })}
+      </ul>
       <div className="grid gap-5">
         <p className="m-0 text-[1.5rem] leading-[1.3] font-medium">
           <span className="font-mono text-[0.85rem] text-muted">you: </span>
@@ -182,30 +206,6 @@ export function Worktrees() {
           </L>
         </Term>
       </div>
-      <ul className="m-0 grid list-none p-0">
-        {trees.map(([dir, branch, who], i) => {
-          const c = who === "you" ? "var(--ink)" : lane(who).c;
-          return (
-            <li
-              key={dir}
-              data-reveal
-              style={d(300 + i * 140)}
-              className="flex items-center gap-4 border-b border-rule py-3 font-mono first:border-t"
-            >
-              <span className="h-4 w-4 shrink-0 rounded-full" style={{ background: c }} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[0.95rem]">{dir}</div>
-                <div className="text-[0.8rem] text-muted">{branch}</div>
-              </div>
-              {who === "you" ? (
-                <span className="ref text-[0.75rem] text-ink">you</span>
-              ) : (
-                <AgentTag id={who} />
-              )}
-            </li>
-          );
-        })}
-      </ul>
     </div>
   );
 }
@@ -344,176 +344,41 @@ export function Cost() {
           <span className="font-bold">72s · +3.1 GB</span>
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-3 max-sm:gap-2">
-        <Clock />
-        <Disk />
-        <Fan />
-      </div>
-    </div>
-  );
-}
-
-const GAUGE = 124;
-
-function Tile({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="panel flex min-w-0 flex-col items-center px-2 pt-3 pb-4 sm:px-4">
-      <div className="mb-2 w-full font-mono text-[0.78rem] text-muted">{label}</div>
-      {children}
-    </div>
-  );
-}
-
-/** A stopwatch running past a full minute, to 72s. */
-function Clock() {
-  const r = 52;
-  return (
-    <Tile label="time">
-      <svg
-        className="gauge h-auto w-full max-w-[124px]"
-        width={GAUGE}
-        height={GAUGE}
-        viewBox="-70 -70 140 140"
-        aria-hidden="true"
-      >
-        <circle r={r} fill="none" stroke="var(--track)" strokeWidth={14} />
-        {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
-          <line
-            key={deg}
-            y1={-r + 11}
-            y2={-r + 15}
-            stroke="var(--dim)"
-            strokeWidth={2}
-            transform={`rotate(${deg})`}
-          />
-        ))}
-        <circle
-          r={r}
-          fill="none"
-          stroke="var(--red)"
-          strokeWidth={14}
-          pathLength={1}
-          className="seg"
-          transform="rotate(-90)"
-          style={{ "--seg": "1 0", ...d(300) } as CSSProperties}
-        />
-        <circle
-          r={r - 14}
-          fill="none"
-          stroke="var(--ink)"
-          strokeWidth={6}
-          pathLength={1}
-          className="seg"
-          transform="rotate(-90)"
-          style={{ "--seg": "0.2 0.8", ...d(1000) } as CSSProperties}
-        />
-        <g className="hand" style={{ "--rot": "432deg" } as CSSProperties}>
-          <line y2={-r + 20} stroke="var(--ink)" strokeWidth={3} strokeLinecap="round" />
-        </g>
-        <circle r={4} fill="var(--ink)" />
-        <text
-          y={30}
-          textAnchor="middle"
-          fill="var(--ink)"
-          fontFamily="var(--font-mono)"
-          fontWeight={700}
-          fontSize={17}
-        >
-          72s
-        </text>
-      </svg>
-      <div className="mt-2 text-center font-mono text-[0.78rem] text-red">per worktree</div>
-    </Tile>
-  );
-}
-
-/** A storage ring filling up, one worktree's setup at a time. */
-function Disk() {
-  const used = 0.55;
-  const per = 0.1;
-  const r = 52;
-  const arc = (start: number, len: number, color: string, at: number, base = false) => (
-    <circle
-      key={start}
-      r={r}
-      fill="none"
-      stroke={color}
-      strokeWidth={14}
-      pathLength={1}
-      className={base ? undefined : "seg"}
-      strokeDasharray={base ? `${len} ${1 - len}` : undefined}
-      strokeDashoffset={-start}
-      transform="rotate(-90)"
-      style={{ "--seg": `${len - 0.008} ${1 - len + 0.008}`, ...d(at) } as CSSProperties}
-    />
-  );
-  return (
-    <Tile label="disk">
-      <svg
-        className="gauge h-auto w-full max-w-[124px]"
-        width={GAUGE}
-        height={GAUGE}
-        viewBox="-70 -70 140 140"
-        aria-hidden="true"
-      >
-        <circle r={r} fill="none" stroke="var(--track)" strokeWidth={14} />
-        {arc(0, used, "var(--rule-2)", 0, true)}
-        {[0, 1, 2, 3].map((i) =>
-          arc(used + i * per, per, i === 3 ? "var(--red-t)" : "var(--red)", 500 + i * 420),
-        )}
-        <text
-          y={-2}
-          textAnchor="middle"
-          fill="var(--red-t)"
-          fontFamily="var(--font-mono)"
-          fontWeight={700}
-          fontSize={17}
-        >
-          1.4 GB
-        </text>
-        <text
-          y={17}
-          textAnchor="middle"
-          fill="var(--muted)"
-          fontFamily="var(--font-mono)"
-          fontSize={12}
-        >
-          free
-        </text>
-      </svg>
-      <div className="mt-2 text-center font-mono text-[0.78rem] text-red">+3.1 GB each</div>
-    </Tile>
-  );
-}
-
-/** A laptop fan that spins up when the section comes into view. */
-function Fan() {
-  return (
-    <Tile label="fan">
-      <svg
-        className="fan h-auto w-full max-w-[124px] text-red"
-        width={GAUGE}
-        height={GAUGE}
-        viewBox="-60 -60 120 120"
-        aria-hidden="true"
-      >
-        <circle r={56} fill="none" stroke="var(--ink)" strokeWidth={3} />
-        <g className="blades">
-          {[0, 51, 103, 154, 206, 257, 309].map((a) => (
-            <path
-              key={a}
-              transform={`rotate(${a})`}
-              d="M0 -7 C 16 -12, 38 -30, 44 -12 C 47 -1, 24 3, 0 7 Z"
-              fill="var(--red)"
-            />
+      <table className="w-full border-collapse font-mono text-[0.9rem]">
+        <caption className="mb-2 text-left text-[0.85rem] text-muted">
+          per new worktree, on the same repo
+        </caption>
+        <thead>
+          <tr className="border-b-[1.5px] border-ink text-left text-[0.8rem] text-ink-2">
+            <th className="py-2 pr-3 font-normal" />
+            <th className="py-2 pr-3 text-right font-normal">git worktree add</th>
+            <th className="py-2 pr-3 text-right font-normal">clove new</th>
+            <th className="py-2 text-right font-normal">Δ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {LEDGER.map(([what, git, clove, delta], i) => (
+            <tr key={what} data-reveal style={d(300 + i * 150)} className="border-b border-rule">
+              <th scope="row" className="py-2.5 pr-3 text-left font-normal text-ink-2">
+                {what}
+              </th>
+              <td className="py-2.5 pr-3 text-right text-red whitespace-nowrap">{git}</td>
+              <td className="py-2.5 pr-3 text-right text-ink whitespace-nowrap">{clove}</td>
+              <td className="py-2.5 text-right font-bold text-ok whitespace-nowrap">{delta}</td>
+            </tr>
           ))}
-        </g>
-        <circle r={9} fill="var(--paper)" stroke="var(--ink)" strokeWidth={3} />
-      </svg>
-      <div className="mt-2 text-center font-mono text-[0.78rem] text-red">6,800 rpm</div>
-    </Tile>
+        </tbody>
+      </table>
+    </div>
   );
 }
+
+/** The same cost as a ledger against clove, from the cost and race sections. */
+const LEDGER: [string, string, string, string][] = [
+  ["time", "72s", "1.0s", "−71.0s"],
+  ["disk", "+3.1 GB", "+6 MB", "−3.1 GB"],
+  ["laptop fan", "6,800 rpm", "idle", "quiet"],
+];
 
 /* ---------------------------------------------------------------- golden */
 
@@ -662,16 +527,32 @@ export function Fresh() {
     ["codegen", "proto/ changed · rerun", true],
   ];
   return (
-    <div className="grid items-center gap-6 lg:grid-cols-[0.9fr_1.2fr_0.9fr]">
-      <Term title="~/src/mono">
-        <L>
-          <Prompt cmd="git" args="pull" />
-        </L>
-        <L at={400} c="var(--ink-2)">
-          Fast-forward · 12 commits
-        </L>
-      </Term>
-      <div className="rounded-[4px] border-[3px] border-ink bg-sheet px-5 py-5 sm:px-6">
+    <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.2fr]">
+      <div className="grid gap-5">
+        <Term title="~/src/mono">
+          <L>
+            <Prompt cmd="git" args="pull" />
+          </L>
+          <L at={400} c="var(--ink-2)">
+            Fast-forward · 12 commits
+          </L>
+        </Term>
+        <ul className="m-0 grid list-none p-0">
+          {LANES.slice(0, 3).map((l, i) => (
+            <li
+              key={l.id}
+              data-reveal
+              style={d(300 + i * 120)}
+              className="flex items-center gap-3 border-b border-rule py-3 font-mono text-[0.9rem] first:border-t"
+            >
+              <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: l.c }} />
+              <span className="flex-1">{l.branch}</span>
+              <span className="text-[0.8rem] text-ok">● working</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="on-trunk rounded-[4px] border-[3px] border-ink bg-sheet px-5 py-5 sm:px-6">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-[1.5rem] font-bold tracking-[-0.02em]">golden image</span>
           <span className="font-mono text-[0.85rem]">
@@ -692,20 +573,6 @@ export function Fresh() {
           <Bar w={100} color="var(--ink)" at={800} h={6} />
         </div>
       </div>
-      <ul className="m-0 grid list-none p-0">
-        {LANES.slice(0, 3).map((l, i) => (
-          <li
-            key={l.id}
-            data-reveal
-            style={d(300 + i * 120)}
-            className="flex items-center gap-3 border-b border-rule py-3 font-mono text-[0.9rem] first:border-t"
-          >
-            <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: l.c }} />
-            <span className="flex-1">{l.branch}</span>
-            <span className="text-[0.8rem] text-ok">● working</span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -849,7 +716,7 @@ export function Race() {
           <span className="font-bold text-ink">1.0s · 6 MB</span>
         </div>
         <Bar w={1.4} color="var(--ink)" at={300} h={12} />
-        <div className="mt-6 border-t-[1.5px] border-ink pt-4 font-sans text-[1.7rem] leading-[1.2] font-bold tracking-[-0.02em] text-balance">
+        <div className="mt-6 border-t-[1.5px] border-ink pt-4 font-sans [font-variant-numeric:normal] text-[1.7rem] leading-[1.2] font-bold tracking-[-0.02em] text-balance">
           70× faster, 500× less disk
         </div>
         <div className="mt-2 text-[0.9rem] text-ok">Δ −71.0s · −3.1 GB per worktree</div>

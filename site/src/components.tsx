@@ -1,13 +1,6 @@
 export const REPO = "https://github.com/pierre-borckmans/clove";
 export const INSTALL = "brew install pierre-borckmans/tap/clove";
 
-/** A short hash for a section, the same on every build. */
-export function hashOf(id: string): string {
-  let h = 0x811c9dc5;
-  for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
-  return h.toString(16).padStart(8, "0").slice(0, 7);
-}
-
 /** The other ways in, under the brew command. */
 export function InstallOptions() {
   return (

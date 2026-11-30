@@ -24,9 +24,18 @@
   --tx: 22px;
   --tw: 5px;
   --gutter: 46px;
-  --track: var(--track);
-  --on-ink-dim: var(--on-ink-dim);
+  --track: rgba(21, 24, 27, 0.07);
+  --on-ink-dim: #c9cec6;
   --amber-mark: #a87d12;
+  --tool-git: #80868a;
+  --tool-worktrunk: #2f7f86;
+  --tool-gtr: #8a6748;
+  --tool-wtp: #74802f;
+  --tool-rift: #5a6a92;
+  --frame: #15181b;
+  --frame-line: #15181b;
+  --on-frame: #f6f7f4;
+  --on-frame-dim: #c9cec6;
   color-scheme: light;
 }
 /* Dark: the same graph on graphite. The page follows the system unless the
@@ -36,6 +45,15 @@
     --track: rgba(232, 234, 230, 0.1);
     --on-ink-dim: #4b5157;
     --amber-mark: #d8ac35;
+    --tool-git: #8d948f;
+    --tool-worktrunk: #5fb0b5;
+    --tool-gtr: #b8916f;
+    --tool-wtp: #a3ae5a;
+    --tool-rift: #8d9ccc;
+    --frame: #0d0f11;
+    --frame-line: #3a4046;
+    --on-frame: #e6e8e3;
+    --on-frame-dim: #9ca29d;
     --paper: #17191c;
     --sheet: #1f2226;
     --ink: #e6e8e3;
@@ -44,14 +62,14 @@
     --dim: #8d948f;
     --rule: #2e3338;
     --rule-2: #4a5056;
-    --red: #ec6d65;
-    --blue: #5a9be3;
-    --amber: #d8ac35;
-    --violet: #b383d8;
-    --red-t: #f08a83;
-    --amber-t: #e3bd55;
+    --red: #d06a62;
+    --blue: #6c98c9;
+    --amber: #c8a24a;
+    --violet: #a585c4;
+    --red-t: #e48f88;
+    --amber-t: #d8b765;
     --ok: #5cbf88;
-    --link: #7ab3f0;
+    --link: #8ab3e0;
     color-scheme: dark;
   }
 }
@@ -59,6 +77,15 @@
   --track: rgba(232, 234, 230, 0.1);
   --on-ink-dim: #4b5157;
   --amber-mark: #d8ac35;
+  --tool-git: #8d948f;
+  --tool-worktrunk: #5fb0b5;
+  --tool-gtr: #b8916f;
+  --tool-wtp: #a3ae5a;
+  --tool-rift: #8d9ccc;
+  --frame: #0d0f11;
+  --frame-line: #3a4046;
+  --on-frame: #e6e8e3;
+  --on-frame-dim: #9ca29d;
   --paper: #17191c;
   --sheet: #1f2226;
   --ink: #e6e8e3;
@@ -67,14 +94,14 @@
   --dim: #8d948f;
   --rule: #2e3338;
   --rule-2: #4a5056;
-  --red: #ec6d65;
-  --blue: #5a9be3;
-  --amber: #d8ac35;
-  --violet: #b383d8;
-  --red-t: #f08a83;
-  --amber-t: #e3bd55;
+  --red: #d06a62;
+  --blue: #6c98c9;
+  --amber: #c8a24a;
+  --violet: #a585c4;
+  --red-t: #e48f88;
+  --amber-t: #d8b765;
   --ok: #5cbf88;
-  --link: #7ab3f0;
+  --link: #8ab3e0;
   color-scheme: dark;
 }
 @media (min-width: 1024px) {
@@ -82,25 +109,6 @@
     --tx: 56px;
     --tw: 8px;
     --gutter: 9.5rem;
-  }
-}
-
-/* Reading pages keep the trunk but give the text more room. */
-.reading {
-  --tx: 8px;
-  --tw: 3px;
-  --gutter: 28px;
-}
-@media (min-width: 1024px) {
-  .reading {
-    --tx: 20px;
-    --tw: 5px;
-    --gutter: 4.5rem;
-  }
-  .reading .commit-head .hash {
-    position: static;
-    display: block;
-    margin: 0 0 0.3rem;
   }
 }
 
@@ -205,15 +213,6 @@ html {
     color: var(--paper);
   }
 
-  /* A hash prefix: the short id each commit on the trunk carries. */
-  .hash {
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--dim);
-  }
-
   /* A flat sheet on the paper: what used to be a card. */
   .panel {
     background: var(--sheet);
@@ -224,7 +223,7 @@ html {
   /* A terminal: real output on a sheet, in an ink frame. */
   .term {
     background: var(--sheet);
-    border: 1.5px solid var(--ink);
+    border: 1.5px solid var(--frame-line);
     border-radius: 4px;
     overflow: hidden;
   }
@@ -234,8 +233,8 @@ html {
     gap: 0.75rem;
     min-height: 2.25rem;
     padding: 0.35rem 0.9rem;
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--frame);
+    color: var(--on-frame);
     font-family: var(--font-mono);
     font-size: 0.8rem;
   }
@@ -260,7 +259,8 @@ html {
   .history {
     position: relative;
   }
-  .history::before {
+  .history::before,
+  .side::before {
     content: "";
     position: absolute;
     top: 0;
@@ -268,6 +268,132 @@ html {
     left: calc(var(--tx) - var(--tw) / 2);
     width: var(--tw);
     background: var(--ink);
+  }
+  /* The landing page splits: the problem runs down the left, the trunk
+     crosses the screen, and clove's answer runs down the right. */
+  .history:has(.side)::before {
+    content: none;
+  }
+  .side {
+    position: relative;
+  }
+  .side-right::before {
+    left: auto;
+    right: calc(var(--tx) - var(--tw) / 2);
+  }
+  .side-right .commit {
+    padding-left: 0;
+    padding-right: var(--gutter);
+  }
+  /* On the right, the dot hangs off the section (whose right edge is the
+     content's) at the heading's first line. */
+  .side-right .commit {
+    --pt: 4rem;
+  }
+  .side-right .feature {
+    --pt: 2.5rem;
+  }
+  @media (min-width: 640px) {
+    .side-right .commit {
+      --pt: 6rem;
+    }
+    .side-right .feature {
+      --pt: 3.5rem;
+    }
+  }
+  .side-right .commit-head {
+    position: static;
+  }
+  .side-right .commit-head::before {
+    left: auto;
+    right: calc(var(--tx) - 9px);
+    top: calc(var(--pt) + 0.32em);
+  }
+  @media (min-width: 1024px) {
+    .side-right .commit-head::before {
+      right: calc(var(--tx) - 14px);
+      top: calc(var(--pt) + 0.18em);
+    }
+  }
+  .side-right .on-trunk::before,
+  .side-right .merge::before {
+    left: auto;
+    right: calc(var(--tx) - var(--gutter) - 3px);
+  }
+  .side-right .merge::before {
+    right: calc(var(--tx) - var(--gutter));
+  }
+  .side-right .on-trunk::after {
+    left: auto;
+    right: calc(var(--tx) - var(--gutter) - 17px);
+  }
+  .side-right .merge::after {
+    left: auto;
+    right: calc(var(--tx) - var(--gutter) - 12px);
+  }
+  @media (max-width: 1023.98px) {
+    .side-right .on-trunk::after {
+      right: calc(var(--tx) - var(--gutter) - 12px);
+    }
+    .side-right .merge::after {
+      right: calc(var(--tx) - var(--gutter) - 10px);
+    }
+  }
+  .side-right .head-commit::after {
+    left: auto;
+    right: calc(var(--tx) - 12px);
+  }
+
+  /* A ref tag on the trunk, where a part of the page starts. */
+  .trunk-ref {
+    position: relative;
+  }
+  .trunk-ref::before {
+    content: "";
+    position: absolute;
+    left: var(--tx);
+    width: calc(var(--gutter) - var(--tx) - 6px);
+    bottom: 0.7rem;
+    height: 3px;
+    background: var(--ink);
+  }
+
+  /* The crossing: the trunk sweeps from the left edge to the right. */
+  .crossing {
+    position: relative;
+    height: 240px;
+    display: grid;
+    place-items: center;
+  }
+  .crossing-line {
+    position: absolute;
+    top: 0;
+    left: var(--tx);
+    right: var(--tx);
+    width: calc(100% - 2 * var(--tx));
+    height: 100%;
+    overflow: visible;
+  }
+  .crossing-line path {
+    stroke-width: var(--tw);
+  }
+  .crossing-label {
+    position: relative;
+    padding: 0.3rem 1rem;
+    background: var(--paper);
+    font-size: 2rem;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    text-align: center;
+  }
+  @media (min-width: 640px) {
+    .crossing {
+      height: 320px;
+    }
+    .crossing-label {
+      font-size: 3.4rem;
+    }
   }
   .wrap {
     max-width: 84rem;
@@ -280,7 +406,7 @@ html {
     }
   }
 
-  /* A section: its commit dot on the trunk, its hash beside it, the heading. */
+  /* A section: its commit dot on the trunk, then the heading. */
   .commit {
     position: relative;
     padding-left: var(--gutter);
@@ -308,233 +434,72 @@ html {
       border-width: 6px;
       top: 0.18em;
     }
-    .reading .commit-head::before {
-      left: calc(var(--tx) - var(--gutter) - 10px);
-      width: 20px;
-      height: 20px;
-      border-width: 5px;
-    }
-  }
-  .commit-head .hash {
-    position: static;
-    display: block;
-    margin: 0 0 0.3rem;
-  }
-}
-
-@theme {
-  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --color-paper: var(--paper);
-  --color-sheet: var(--sheet);
-  --color-ink: var(--ink);
-  --color-ink-2: var(--ink-2);
-  --color-muted: var(--muted);
-  --color-dim: var(--dim);
-  --color-rule: var(--rule);
-  --color-rule-2: var(--rule-2);
-  --color-red: var(--red-t);
-  --color-blue: var(--blue);
-  --color-amber: var(--amber-t);
-  --color-violet: var(--violet);
-  --color-ok: var(--ok);
-  --color-link: var(--link);
-}
-
-html {
-  scroll-padding-top: 5rem;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-/* Numbers line up in columns wherever they're compared. */
-.font-mono,
-.recipe,
-.cmd {
-  font-variant-numeric: tabular-nums;
-}
-
-body {
-  margin: 0;
-  background: var(--paper);
-  /* clip, not hidden: hidden would make body a scroll container and break the sticky header. */
-  overflow-x: clip;
-}
-
-::selection {
-  background: color-mix(in srgb, var(--link) 22%, transparent);
-  color: var(--ink);
-}
-
-:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-
-h1,
-h2,
-h3 {
-  text-wrap: balance;
-}
-p,
-figcaption,
-li {
-  text-wrap: pretty;
-}
-
-a {
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
-}
-.link {
-  color: var(--link);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--link) 40%, transparent);
-}
-.link:hover {
-  text-decoration-color: currentColor;
-}
-
-html {
-  scrollbar-color: var(--rule-2) var(--paper);
-}
-
-@layer components {
-  /* ------------------------------------------------------------ graph parts */
-
-  /* A ref label, boxed in mono: HEAD → main, a tag, an agent on its lane. */
-  .ref {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35em;
-    padding: 0.05em 0.45em;
-    border: 1.5px solid currentColor;
-    border-radius: 3px;
-    font-family: var(--font-mono);
-    line-height: 1.35;
-    white-space: nowrap;
-  }
-  .ref-fill {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--paper);
   }
 
-  /* A hash prefix: the short id each commit on the trunk carries. */
-  .hash {
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--dim);
-  }
-
-  /* A flat sheet on the paper: what used to be a card. */
-  .panel {
-    background: var(--sheet);
-    border: 1px solid var(--rule-2);
-    border-radius: 4px;
-  }
-
-  /* A terminal: real output on a sheet, in an ink frame. */
-  .term {
-    background: var(--sheet);
-    border: 1.5px solid var(--ink);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-  .term-bar {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 2.25rem;
-    padding: 0.35rem 0.9rem;
-    background: var(--ink);
-    color: var(--paper);
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-  }
-
-  /* ------------------------------------------------------------ header */
-
-  .site-head {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: var(--paper);
-    border-bottom: 1px solid var(--rule);
-  }
-  .site-head a {
-    text-decoration: none;
-  }
-
-  /* ------------------------------------------------------------ the trunk */
-
-  /* One heavy ink line down the page, at --tx inside the content box. Every
-   section is a commit on it. */
-  .history {
+  /* Lanes at page scale: a worktree row branching off the trunk, the golden
+     image's new generation committed on it, a merged lane landing back. */
+  .branch,
+  .on-trunk,
+  .merge {
     position: relative;
   }
-  .history::before {
+  .branch::before {
     content: "";
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc(var(--tx) - var(--tw) / 2);
-    width: var(--tw);
+    left: calc(var(--tx) - var(--gutter));
+    width: calc(var(--gutter) - var(--tx) + 4px);
+    top: calc(50% - 2.5px);
+    height: 5px;
+    background: var(--c);
+  }
+  .on-trunk::before,
+  .merge::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--tx) - var(--gutter) - 3px);
+    width: calc(var(--gutter) - var(--tx));
+    top: 1.9rem;
+    height: 5px;
     background: var(--ink);
   }
-  .wrap {
-    max-width: 84rem;
-    margin: 0 auto;
-    padding: 0 16px;
+  .merge::before {
+    left: calc(var(--tx) - var(--gutter));
+    top: 1.75rem;
+    background: var(--blue);
   }
-  @media (min-width: 640px) {
-    .wrap {
-      padding: 0 2rem;
-    }
-  }
-
-  /* A section: its commit dot on the trunk, its hash beside it, the heading. */
-  .commit {
-    position: relative;
-    padding-left: var(--gutter);
-  }
-  .commit-dot {
+  .on-trunk::after,
+  .merge::after {
+    content: "";
     position: absolute;
-    left: calc(var(--tx) - 9px);
-    top: 0.55em;
-    width: 18px;
-    height: 18px;
+    left: calc(var(--tx) - var(--gutter) - 17px);
+    top: calc(1.9rem - 11px);
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
+    background: var(--ink);
+    box-shadow: 0 0 0 4px var(--paper);
+  }
+  .merge::after {
+    left: calc(var(--tx) - var(--gutter) - 12px);
+    top: calc(1.75rem - 9px);
+    width: 24px;
+    height: 24px;
     background: var(--paper);
-    border: 4px solid var(--ink);
+    border: 6px solid var(--blue);
     box-sizing: border-box;
+    box-shadow: none;
   }
-  @media (min-width: 1024px) {
-    .commit-dot {
-      left: calc(var(--tx) - 14px);
-      width: 28px;
-      height: 28px;
-      border-width: 6px;
-      top: 0.32em;
+  @media (max-width: 1023.98px) {
+    .on-trunk::after,
+    .merge::after {
+      left: calc(var(--tx) - var(--gutter) - 12px);
+      width: 20px;
+      height: 20px;
+      top: calc(1.9rem - 7px);
     }
-  }
-  .commit-head .hash {
-    display: inline-block;
-    margin-right: 0.6rem;
-    vertical-align: 0.5em;
-  }
-  @media (min-width: 1024px) {
-    .commit-head .hash {
-      position: absolute;
-      right: calc(100% + 1.5rem);
-      top: 0.85em;
-      margin: 0;
-      vertical-align: baseline;
+    .merge::after {
+      left: calc(var(--tx) - var(--gutter) - 10px);
+      border-width: 5px;
     }
   }
 
@@ -558,14 +523,10 @@ html {
     background: var(--ink);
   }
 
-  /* Sections commit onto the trunk as they enter: the dot lands, its hash
-     follows. Everything rests in its final state; the motion only plays
+  /* Sections commit onto the trunk as they enter: the dot lands. Everything rests in its final state; the motion only plays
      once JS marks a commit .in, so captures and no-JS readers see it all. */
   .js .commit.in .commit-head::before {
     animation: land 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  .js .commit.in .commit-head .hash {
-    animation: fade-in 0.4s 0.25s both;
   }
   @keyframes land {
     from {
@@ -680,7 +641,7 @@ html {
    labels set along them; the recipe sits under the lanes. */
   @media (min-width: 1024px) {
     .fork {
-      grid-template-columns: 460px minmax(0, 1fr);
+      grid-template-columns: 560px minmax(0, 1fr);
       grid-template-areas: "g c";
     }
     .fork-graph {
@@ -690,13 +651,16 @@ html {
     .hero-copy {
       grid-area: c;
       margin-left: 0;
-      padding: 104px 0 48px 3rem;
+      padding: 120px 0 48px 3rem;
     }
     .fork > .recipe {
       grid-area: g;
       align-self: end;
       margin: 0 0 14px calc(var(--tx) + 34px);
       position: relative;
+      z-index: 2;
+      font-size: 0.76rem;
+      line-height: 1.5;
     }
     .fork-m {
       display: none;
@@ -714,29 +678,21 @@ html {
     }
     .lane {
       left: var(--x);
-      top: 214px;
-      height: 286px;
+      top: var(--top);
+      height: 270px;
       width: 46px;
       margin-left: -23px;
     }
     .lane-rail {
-      left: 20px;
-      top: 0;
-      bottom: 0;
-      width: 6px;
-    }
-    .lane[data-free] .lane-rail {
-      border-left-width: 4px;
-      left: 21px;
-      width: 0;
+      display: none;
     }
     .lane-tip {
       left: 12px;
-      top: 24px;
+      top: 9px;
     }
     .lane-label {
       left: 32px;
-      top: 56px;
+      top: 42px;
       writing-mode: vertical-rl;
     }
     .lane-label .ref {
@@ -869,10 +825,10 @@ html {
     flex: none;
     min-height: 28px;
     padding: 0 0.6rem;
-    border: 1px solid color-mix(in srgb, var(--paper) 45%, transparent);
+    border: 1px solid color-mix(in srgb, var(--on-frame) 45%, transparent);
     border-radius: 3px;
     background: none;
-    color: var(--paper);
+    color: var(--on-frame);
     font: inherit;
     cursor: pointer;
     position: relative;
@@ -883,10 +839,10 @@ html {
     inset: -8px -4px;
   }
   .replay-btn:hover {
-    border-color: var(--paper);
+    border-color: var(--on-frame);
   }
   .replay-btn:focus-visible {
-    outline-color: var(--paper);
+    outline-color: var(--on-frame);
   }
 
   /* The replay: lanes draw out of the trunk at one instant and the recorded
@@ -911,7 +867,7 @@ html {
     }
     .js .fork.play .fork-svg path {
       transition:
-        stroke-dashoffset 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
+        stroke-dashoffset 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) calc(var(--i, 0) * 60ms),
         opacity 0.3s;
     }
     .js .fork.play .lane-rail {
@@ -940,7 +896,7 @@ html {
     display: flex;
     align-items: stretch;
     min-height: 48px;
-    border: 2px solid var(--ink);
+    border: 2px solid var(--frame-line);
     border-radius: 4px;
     background: var(--sheet);
     font-family: var(--font-mono);
@@ -950,19 +906,19 @@ html {
     flex: none;
     min-width: 4.6rem;
     border: 0;
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--frame);
+    color: var(--on-frame);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.15s;
   }
   .cmd button:hover {
-    background: color-mix(in srgb, var(--ink) 85%, var(--paper));
+    background: color-mix(in srgb, var(--frame) 85%, var(--on-frame));
   }
   .cmd button:focus-visible {
     outline-offset: -5px;
-    outline-color: var(--paper);
+    outline-color: var(--on-frame);
   }
 
   /* ------------------------------------------------------------ reveals */
@@ -1034,45 +990,6 @@ html {
     }
   }
 
-  /* Disk ring segments grow in turn (dasharray set as --seg); the stopwatch
-     hand laps past a minute (to --rot). */
-  .gauge .seg {
-    stroke-dasharray: var(--seg);
-  }
-  .js .gauge.in .seg {
-    animation: seg 0.7s cubic-bezier(0.3, 0.7, 0.2, 1) var(--d, 0ms) both;
-  }
-  @keyframes seg {
-    from {
-      stroke-dasharray: 0 1;
-    }
-  }
-  .gauge .hand {
-    transform: rotate(var(--rot));
-  }
-  .js .gauge.in .hand {
-    animation: lap 2.2s cubic-bezier(0.4, 0.1, 0.2, 1) 0.3s both;
-  }
-  @keyframes lap {
-    from {
-      transform: rotate(0deg);
-    }
-  }
-
-  /* The fan idles, then spins up once its section is in view. */
-  .fan .blades {
-    animation: spin 3s linear infinite;
-  }
-  .js .in .fan .blades,
-  .js .fan.in .blades {
-    animation-duration: 0.45s;
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -1090,7 +1007,15 @@ html {
     font-size: 1.05rem;
     line-height: 1.65;
     color: var(--ink-2);
-    max-width: 46rem;
+  }
+  /* Prose keeps its measure; code and tables take the column's full width. */
+  .doc > :not(.code, pre, table, .cmdref, details) {
+    max-width: 40rem;
+  }
+  /* Long code lines wrap rather than hide past the frame's edge. */
+  .doc pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .doc > * + * {
     margin-top: 1.1em;
@@ -1202,7 +1127,7 @@ html {
     padding: 1rem 1.2rem;
     border-radius: 4px;
     background: var(--sheet);
-    border: 1.5px solid var(--ink);
+    border: 1.5px solid var(--frame-line);
     overflow-x: auto;
     overflow-y: hidden;
     color: var(--ink);
@@ -1273,7 +1198,7 @@ html {
   .doc .code {
     margin: 1.3em 0 0;
     border-radius: 4px;
-    border: 1.5px solid var(--ink);
+    border: 1.5px solid var(--frame-line);
     background: var(--sheet);
     overflow: hidden;
   }
@@ -1282,16 +1207,16 @@ html {
     justify-content: space-between;
     align-items: center;
     padding: 0.2rem 0.4rem 0.2rem 1rem;
-    background: var(--ink);
+    background: var(--frame);
     font-family: var(--font-mono);
     font-size: 0.75rem;
-    color: var(--on-ink-dim);
+    color: var(--on-frame-dim);
   }
   .doc .code-head button {
     font: inherit;
     min-height: 32px;
     padding: 0 0.6rem;
-    color: var(--paper);
+    color: var(--on-frame);
     background: none;
     border: 0;
     cursor: pointer;
@@ -1303,7 +1228,7 @@ html {
     inset: -6px 0;
   }
   .doc .code-head button:focus-visible {
-    outline-color: var(--paper);
+    outline-color: var(--on-frame);
   }
   .doc .code pre {
     margin: 0;
@@ -1430,6 +1355,28 @@ html {
     background: var(--ink);
   }
 
+  .doc-fold {
+    border-top: 1.5px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+  }
+  .doc-fold summary {
+    list-style: none;
+  }
+  .doc-fold summary::-webkit-details-marker {
+    display: none;
+  }
+  .doc-fold summary::after {
+    content: "+";
+    margin-left: 0.6rem;
+    color: var(--ink);
+  }
+  .doc-fold[open] summary::after {
+    content: "−";
+  }
+  .doc-fold[open] {
+    padding-bottom: 0.75rem;
+  }
+
   /* "On this page": the section being read. */
   .toc-link {
     position: relative;
@@ -1454,89 +1401,6 @@ html {
   }
   .toc-link.active::before {
     opacity: 1;
-  }
-
-  /* ------------------------------------------------------------ section rail */
-
-  /* The landing page's sections as a small graph on the right edge. */
-  .rail {
-    position: fixed;
-    right: 22px;
-    top: 50%;
-    z-index: 40;
-    display: none;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
-    transform: translateY(-50%);
-  }
-  .rail::before {
-    content: "";
-    position: absolute;
-    right: 5px;
-    top: 8px;
-    bottom: 8px;
-    width: 2px;
-    background: var(--rule-2);
-  }
-  @media (min-width: 1280px) {
-    .rail {
-      display: flex;
-    }
-  }
-  .rail-dot {
-    position: relative;
-    display: block;
-    width: 12px;
-    height: 12px;
-    margin: 2px 0;
-    border-radius: 50%;
-    border: 2px solid var(--rule-2);
-    background: var(--paper);
-    box-sizing: border-box;
-    transition:
-      border-color 0.2s,
-      background-color 0.2s;
-  }
-  .rail-dot.active {
-    border-color: var(--ink);
-    background: var(--ink);
-  }
-  .rail-label {
-    position: absolute;
-    right: 20px;
-    top: 50%;
-    transform: translateY(-50%);
-    white-space: nowrap;
-    padding: 0 0.3rem;
-    background: var(--paper);
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    color: var(--muted);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-  }
-  .rail:hover .rail-label,
-  .rail:focus-within .rail-label {
-    opacity: 1;
-  }
-  .rail-dot.active .rail-label {
-    color: var(--ink);
-  }
-  @media (min-width: 1500px) {
-    .rail-dot.active .rail-label {
-      opacity: 1;
-    }
-  }
-  /* A 44px target around a 12px dot. */
-  .rail-dot::before {
-    content: "";
-    position: absolute;
-    inset: -6px -16px;
-  }
-  .rail-dot:hover {
-    border-color: var(--ink);
   }
 
   /* ------------------------------------------------------------ video overlay */
@@ -1636,22 +1500,22 @@ html {
   .cast-tab {
     min-height: 32px;
     padding: 0 0.6rem;
-    border: 1px solid color-mix(in srgb, var(--paper) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--on-frame) 35%, transparent);
     border-radius: 3px;
-    color: var(--on-ink-dim);
+    color: var(--on-frame-dim);
     background: none;
   }
   .cast-tab:hover {
-    color: var(--paper);
-    border-color: var(--paper);
+    color: var(--on-frame);
+    border-color: var(--on-frame);
   }
   .cast-tab[aria-pressed="true"] {
-    background: var(--paper);
-    border-color: var(--paper);
-    color: var(--ink);
+    background: var(--on-frame);
+    border-color: var(--on-frame);
+    color: var(--frame);
   }
   .cast-tab:focus-visible {
-    outline-color: var(--paper);
+    outline-color: var(--on-frame);
   }
 
   /* ------------------------------------------------------------ benchmarks */
@@ -1836,7 +1700,7 @@ html {
     background: var(--sheet);
     box-shadow: 0 10px 24px -12px rgba(21, 24, 27, 0.35);
     font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     line-height: 1.5;
     color: var(--muted);
     pointer-events: none;
@@ -1908,7 +1772,7 @@ html {
   }
   .bench-tip .tip-foot {
     margin: 0.4rem 0 0;
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     color: var(--dim);
   }
   .bench-tip .tip-row.on .tip-val,

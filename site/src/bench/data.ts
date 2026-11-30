@@ -116,18 +116,17 @@ export const OTHERS = ["git-worktree", "worktrunk", "gtr", "wtp", "rift"];
 
 export type Shape = "circle" | "ring" | "square" | "triangle" | "diamond" | "down" | "cross";
 
-/** The site's lanes: clove is the trunk, in ink; git worktree is the grey
- * baseline; each other tool takes an agent lane's colour (amber a shade
- * darker, to hold 3:1 on paper). red/amber and blue/violet are close for some
- * colour-blind readers, so every tool also has its own shape. */
+/** clove is the trunk, in ink. The other tools take a quieter scheme of their
+ * own (never the agent lane colours, never the error red), tuned for each
+ * theme in style.css; every tool also has its own shape. */
 export const STYLE: Record<string, { color: string; shape: Shape; short: string }> = {
   clove: { color: "var(--ink)", shape: "circle", short: "clove" },
   "clove-spare": { color: "var(--ink)", shape: "ring", short: "clove, spare" },
-  "git-worktree": { color: "#80868a", shape: "square", short: "git worktree" },
-  worktrunk: { color: "var(--blue)", shape: "triangle", short: "worktrunk" },
-  gtr: { color: "var(--red)", shape: "diamond", short: "gtr" },
-  wtp: { color: "var(--amber-mark)", shape: "down", short: "wtp" },
-  rift: { color: "var(--violet)", shape: "cross", short: "rift" },
+  "git-worktree": { color: "var(--tool-git)", shape: "square", short: "git worktree" },
+  worktrunk: { color: "var(--tool-worktrunk)", shape: "triangle", short: "worktrunk" },
+  gtr: { color: "var(--tool-gtr)", shape: "diamond", short: "gtr" },
+  wtp: { color: "var(--tool-wtp)", shape: "down", short: "wtp" },
+  rift: { color: "var(--tool-rift)", shape: "cross", short: "rift" },
 };
 
 export const toolById = new Map(suite.tools.map((t) => [t.id, t]));

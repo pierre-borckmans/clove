@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Casts } from "./casts";
-import { CopyCommand, hashOf, INSTALL, InstallOptions } from "./components";
+import { CopyCommand, INSTALL, InstallOptions } from "./components";
 import { Hero } from "./graph";
 import { FooterLinks, Nav } from "./layout";
 import { VideoDialog } from "./video";
@@ -22,26 +22,36 @@ import {
   Worktrees,
 } from "./visuals";
 
-/** A section as a commit on the trunk: its dot, its hash, its heading. */
+/** A section as a commit on the trunk: its dot and its heading. */
+/** How a section sits on the trunk. `stack`: heading, sentence, then the
+ * work below. `split`: heading and sentence beside the work. `statement`:
+ * one large line and the work, no sentence. */
+type Shape = "stack" | "split" | "statement";
+
 export function Commit({
   id,
   title,
   children,
   copy,
+  shape = "stack",
   className = "",
 }: {
   id: string;
   title: ReactNode;
   copy?: ReactNode;
   children?: ReactNode;
+  shape?: Shape;
   className?: string;
 }) {
-  return (
-    <section id={id} className={`commit py-16 sm:py-24 ${className}`}>
-      <h2 className="commit-head m-0 max-w-[24ch] text-[2rem] leading-[1.08] font-bold tracking-[-0.025em] sm:text-[2.9rem]">
-        <span className="hash" aria-hidden="true">
-          {hashOf(id)}
-        </span>
+  const head = (
+    <>
+      <h2
+        className={`commit-head m-0 font-bold tracking-[-0.025em] ${
+          shape === "statement"
+            ? "max-w-[18ch] text-[2.5rem] leading-[1.02] sm:text-[4.4rem]"
+            : "max-w-[24ch] text-[2rem] leading-[1.08] sm:text-[2.9rem]"
+        }`}
+      >
         {title}
       </h2>
       {copy && (
@@ -49,6 +59,20 @@ export function Commit({
           {copy}
         </p>
       )}
+    </>
+  );
+  if (shape === "split")
+    return (
+      <section id={id} className={`commit py-16 sm:py-24 ${className}`}>
+        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
+          <div className="min-w-0">{head}</div>
+          <div className="min-w-0 lg:pt-2">{children}</div>
+        </div>
+      </section>
+    );
+  return (
+    <section id={id} className={`commit py-16 sm:py-24 ${className}`}>
+      {head}
       {children && <div className="mt-10 sm:mt-12">{children}</div>}
     </section>
   );
@@ -105,6 +129,7 @@ function Surfaces() {
 }
 
 function Feature({
+  wide = false,
   id,
   cmd,
   title,
@@ -116,18 +141,18 @@ function Feature({
   title: ReactNode;
   copy: string;
   children: ReactNode;
+  wide?: boolean;
 }) {
   return (
-    <section id={id} className="commit py-10 sm:py-14">
-      <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-12">
+    <section id={id} className="commit feature py-10 sm:py-14">
+      <div
+        className={`grid items-center gap-8 ${wide ? "" : "lg:grid-cols-[1fr_1.4fr] lg:gap-12"}`}
+      >
         <div className="min-w-0">
           <h2 className="commit-head m-0 text-[1.75rem] leading-[1.12] font-bold tracking-[-0.02em] sm:text-[2.1rem]">
-            <span className="hash" aria-hidden="true">
-              {hashOf(id)}
-            </span>
             {title}
           </h2>
-          <p className="mt-4 mb-0 text-[1.05rem] leading-[1.6] text-ink-2 sm:text-[1.1rem]">
+          <p className="mt-4 mb-0 max-w-[40rem] text-[1.05rem] leading-[1.6] text-ink-2 sm:text-[1.1rem]">
             {copy}
           </p>
           <p className="mt-4 mb-0">
@@ -247,6 +272,7 @@ function Features() {
         </Term>
       </Feature>
       <Feature
+        wide
         id="prs"
         cmd="clove prs"
         title="Pull requests that need you, and your agents."
@@ -284,7 +310,10 @@ function Features() {
       >
         <ul className="m-0 grid list-none gap-x-10 gap-y-2 p-0 md:grid-cols-2">
           {MORE.map(({ cmd, title, copy, href }) => (
-            <li key={cmd} className="border-t-[1.5px] border-ink pt-4 pb-4">
+            <li
+              key={cmd}
+              className={`border-t-[1.5px] border-ink pt-4 pb-4 ${cmd.startsWith("clove prune") ? "merge" : ""}`}
+            >
               <h3 className="m-0 text-[1.3rem] leading-[1.25] font-bold tracking-[-0.01em]">
                 {title}
               </h3>
@@ -324,7 +353,7 @@ const LIMITS: [string, string][] = [
 
 function Limits() {
   return (
-    <Commit id="limits" title="What it doesn't do yet.">
+    <Commit id="limits" shape="split" title="What it doesn't do yet.">
       <ul className="m-0 grid list-none gap-x-10 p-0 sm:grid-cols-2">
         {LIMITS.map(([head, body]) => (
           <li key={head} className="border-t-[1.5px] border-ink pt-4 pb-6">
@@ -391,6 +420,7 @@ function PriorArt() {
   return (
     <Commit
       id="prior-art"
+      shape="split"
       title="Built on git and your file system."
       copy="git and the file system do the heavy lifting. Other tools cover parts of this too, and some do them better."
     >
@@ -448,9 +478,6 @@ function Outro() {
         id="outro-title"
         className="commit-head m-0 flex flex-wrap items-center gap-x-4 gap-y-2 text-[3.4rem] leading-none font-bold tracking-[-0.04em] sm:text-[5rem]"
       >
-        <span className="hash" aria-hidden="true">
-          {hashOf("install")}
-        </span>
         <Mark size={64} /> clove
         <span className="ref ref-fill self-center text-[0.9rem] tracking-normal">HEAD → main</span>
       </h2>
@@ -471,35 +498,35 @@ function Outro() {
   );
 }
 
-/** The landing page's sections, for the rail on the right. */
-const RAIL: [string, string][] = [
-  ["race", "the numbers"],
-  ["clash", "the problem"],
-  ["worktrees", "worktrees"],
-  ["empty", "but empty"],
-  ["hacks", "the hacks"],
-  ["cost", "the cost"],
-  ["golden", "golden image"],
-  ["detect", "detection"],
-  ["fresh", "always warm"],
-  ["internals", "under the hood"],
-  ["surfaces", "three ways in"],
-  ["agents", "features"],
-  ["limits", "limits"],
-  ["prior-art", "prior art"],
-];
-
-/** The page's commits, small, on the right edge: where you are. Labels show
- * on hover and keyboard focus, and for the current one where there's room. */
-function Rail() {
+/** A ref tag set on the trunk, the way git names a branch. */
+function TrunkRef({ children }: { children: ReactNode }) {
   return (
-    <nav className="rail" aria-label="Sections">
-      {RAIL.map(([id, label]) => (
-        <a key={id} href={`#${id}`} data-toc={id} className="rail-dot">
-          <span className="rail-label">{label}</span>
-        </a>
-      ))}
-    </nav>
+    <p className="trunk-ref commit m-0 pt-10 sm:pt-14">
+      <span className="ref ref-fill text-[0.85rem]">{children}</span>
+    </p>
+  );
+}
+
+/** Where the page turns from the problem to clove: the trunk crosses the
+ * screen and runs down the right side from here. */
+function Crossing() {
+  return (
+    <div className="crossing">
+      <svg
+        className="crossing-line draw"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 0 C0 58, 100 42, 100 100"
+          fill="none"
+          stroke="var(--ink)"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <h2 className="crossing-label m-0">clove solves all of this.</h2>
+    </div>
   );
 }
 
@@ -507,27 +534,12 @@ export function App() {
   return (
     <>
       <Nav />
-      <Rail />
       <VideoDialog />
       <main className="wrap">
         <div className="history">
-          <Hero />
-          <div>
-            <Commit
-              id="race"
-              title="clove new, next to git worktree add."
-              copy={
-                <>
-                  Measured on a monorepo of about 36k files, on macOS. The{" "}
-                  <a className="link" href="/benchmarks/">
-                    benchmarks
-                  </a>{" "}
-                  add 12 public repos and 4 other worktree tools, on macOS and Linux.
-                </>
-              }
-            >
-              <Race />
-            </Commit>
+          <div className="side side-left">
+            <Hero />
+            <TrunkRef>the problem</TrunkRef>
             <Commit
               id="clash"
               title={<>A few agents, {em("one checkout.")}</>}
@@ -544,6 +556,7 @@ export function App() {
             </Commit>
             <Commit
               id="empty"
+              shape="statement"
               title="git worktree add starts empty."
               copy="A fresh worktree has the tracked files and nothing else: no dependencies, no dev shell, and none of your local files."
             >
@@ -558,6 +571,7 @@ export function App() {
             </Commit>
             <Commit
               id="cost"
+              shape="statement"
               title="Over a minute and gigabytes of disk, each time."
               copy={
                 <>
@@ -571,6 +585,24 @@ export function App() {
               }
             >
               <Cost />
+            </Commit>
+          </div>
+          <Crossing />
+          <div className="side side-right">
+            <Commit
+              id="race"
+              title="clove new, next to git worktree add."
+              copy={
+                <>
+                  Measured on a monorepo of about 36k files, on macOS. The{" "}
+                  <a className="link" href="/benchmarks/">
+                    benchmarks
+                  </a>{" "}
+                  add 12 public repos and 4 other worktree tools, on macOS and Linux.
+                </>
+              }
+            >
+              <Race />
             </Commit>
             <Commit
               id="golden"
@@ -604,8 +636,8 @@ export function App() {
             <Features />
             <Limits />
             <PriorArt />
+            <Outro />
           </div>
-          <Outro />
         </div>
       </main>
       <footer className="pt-6 pb-14">

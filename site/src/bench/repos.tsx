@@ -103,12 +103,12 @@ function ToolRows({ run }: { run: RepoRun }) {
   );
   const pct = (v: number) => `${Math.min((v / top) * 100, 100)}%`;
   return (
-    <table className="mt-4 w-full border-collapse font-mono text-[0.72rem]">
+    <table className="mt-4 w-full border-collapse font-mono text-[0.75rem]">
       <caption className="sr-only">
         {run.repo.id}: time to a ready worktree and new disk, per contender
       </caption>
       <thead>
-        <tr className="text-left text-[0.7rem] text-dim">
+        <tr className="text-left text-[0.75rem] text-dim">
           <th className="pb-1.5 font-normal">contender</th>
           <th className="pb-1.5 font-normal">
             <span className="sr-only">bar</span>
@@ -161,11 +161,11 @@ function ToolRows({ run }: { run: RepoRun }) {
                   >
                     {seconds(c.r.ready_s.median)}
                     {c.partial ? (
-                      <span className="block text-[0.68rem] text-dim">
+                      <span className="block text-[0.75rem] text-dim">
                         {c.r.ready_s.n} {c.r.ready_s.n === 1 ? "run" : "runs"} so far
                       </span>
                     ) : c.r.failed > 0 ? (
-                      <span className="block text-[0.68rem] text-red">
+                      <span className="block text-[0.75rem] text-red">
                         {c.r.failed} of {c.r.runs} failed
                       </span>
                     ) : null}
@@ -175,7 +175,7 @@ function ToolRows({ run }: { run: RepoRun }) {
                   </td>
                 </>
               ) : (
-                <td colSpan={3} className="py-[0.45rem] text-[0.75rem] leading-[1.45]">
+                <td colSpan={3} className="py-[0.45rem] text-[0.8rem] leading-[1.45]">
                   <Status c={c} />
                 </td>
               )}
@@ -200,7 +200,7 @@ function OneTime({ run }: { run: RepoRun }) {
     items.push(`rift init ${seconds(o.rift_init_s)}`);
   if (o.main_setup_s !== null) items.push(`main checkout setup ${seconds(o.main_setup_s)}`);
   return (
-    <p className="mt-3 mb-0 font-mono text-[0.74rem] leading-[1.7] text-muted">
+    <p className="mt-3 mb-0 font-mono text-[0.75rem] leading-[1.7] text-muted">
       <span className="text-dim">once per repo: </span>
       {items.join(" · ")}
     </p>
@@ -216,7 +216,7 @@ function RunFacts({ run }: { run: RepoRun }) {
   );
   const runs = counts.size === 1 ? [...counts][0] : plan?.runs;
   return (
-    <p className="mt-1 mb-0 font-mono text-[0.74rem] leading-[1.7] text-dim">
+    <p className="mt-1 mb-0 font-mono text-[0.75rem] leading-[1.7] text-dim">
       {run.machine ? machineLine(run.machine) : "no machine yet"}
       {runs ? ` · ${runs} runs` : ""}
       {plan?.warmup ? ` + ${plan.warmup} warm-up` : ""}
@@ -235,7 +235,7 @@ function OsBlock({ run, os }: { run: RepoRun; os: Os }) {
         {any ? (
           <ToolRows run={run} />
         ) : (
-          <p className="mt-4 mb-0 rounded-lg border border-dashed border-rule px-4 py-3 font-mono text-[0.72rem] text-dim">
+          <p className="mt-4 mb-0 rounded-lg border border-dashed border-rule px-4 py-3 font-mono text-[0.75rem] text-dim">
             Not run on this platform yet.
           </p>
         )}
@@ -254,7 +254,7 @@ function OsBlock({ run, os }: { run: RepoRun; os: Os }) {
             <p
               // biome-ignore lint/suspicious/noArrayIndexKey: fixed list, never reordered
               key={i}
-              className="mt-3 mb-0 panel px-3 py-2 text-[0.85rem] leading-[1.45] text-ink-2"
+              className="mt-3 mb-0 border-t border-rule pt-2 text-[0.85rem] leading-[1.45] text-ink-2"
             >
               {n}
             </p>
@@ -267,7 +267,7 @@ function OsBlock({ run, os }: { run: RepoRun; os: Os }) {
 function Setup({ repo }: { repo: Repo }) {
   const dropped = Object.entries(repo.dropped);
   return (
-    <details className="setup font-mono text-[0.75rem] text-muted">
+    <details className="setup font-mono text-[0.8rem] text-muted">
       <summary className="cursor-pointer text-dim hover:text-ink-2">what setup runs</summary>
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1.5 leading-[1.6] [overflow-wrap:anywhere]">
         <p className="m-0">
@@ -324,7 +324,7 @@ function RepoCard({ repo, i }: { repo: Repo; i: number }) {
             {repo.id}
           </a>
         </h3>
-        <span className="font-mono text-[0.74rem] text-dim">
+        <span className="font-mono text-[0.75rem] text-dim">
           {slug} · {repo.tracked_files.toLocaleString("en-US")} files
         </span>
       </header>
@@ -335,7 +335,7 @@ function RepoCard({ repo, i }: { repo: Repo; i: number }) {
         {repo.toolchains.map((t) => (
           <li
             key={t}
-            className="inline-flex items-center gap-1.5 rounded border border-rule px-1.5 py-0.5 font-mono text-[0.74rem] text-muted"
+            className="inline-flex items-center gap-1.5 rounded border border-rule px-1.5 py-0.5 font-mono text-[0.75rem] text-muted"
           >
             <ToolchainMark name={t} />
             {t}

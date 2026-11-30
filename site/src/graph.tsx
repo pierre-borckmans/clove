@@ -1,5 +1,5 @@
-// The hero: the golden trunk forks four agent lanes and a free spare at one
-// instant. Prerendered as the final graph; graph.ts replays the recorded run
+// The hero: the golden trunk forks four agent lanes and a free spare, each
+// on its own curve. Prerendered as the final graph; graph.ts replays the recorded run
 // and makes the lanes selectable.
 import type { CSSProperties } from "react";
 import { CopyCommand, INSTALL, InstallOptions } from "./components";
@@ -16,10 +16,12 @@ const ALL: Lane[] = [
 ];
 
 /* Desktop geometry, in px from the content box's left edge (the trunk is at
-   --tx = 56). Lanes start where their forks end. */
-const DX = [136, 206, 276, 346, 416];
-const D_NODE = 104;
-const D_TOP = 214;
+   --tx = 56). Lanes sit 90px apart; the furthest one leaves the trunk first,
+   so no two curves cross. Each runs the full height of the column. */
+const DX = [146, 236, 326, 416, 506];
+const D_H = 820;
+const departs = (i: number) => 108 + (DX.length - 1 - i) * 30;
+const settles = (i: number) => departs(i) + 70;
 /* Phone geometry: rows under the golden node, 44px apart. */
 const M_TX = 22;
 const M_ROW0 = 58;
@@ -28,18 +30,22 @@ const M_ROW = 44;
 function ForkLines() {
   return (
     <>
-      <svg className="fork-svg fork-d" width="460" height={D_TOP + 2} aria-hidden="true">
-        {ALL.map((l, i) => (
-          <path
-            key={l.id}
-            data-lane={l.id}
-            d={`M56 ${D_NODE} C56 ${D_NODE + 70}, ${DX[i]} ${D_TOP - 60}, ${DX[i]} ${D_TOP + 2}`}
-            pathLength={1}
-            stroke={l.free ? "var(--rule-2)" : l.c}
-            strokeWidth={l.free ? 4 : 6}
-            strokeDasharray={l.free ? "0.03 0.03" : undefined}
-          />
-        ))}
+      <svg className="fork-svg fork-d" width="560" height={D_H} aria-hidden="true">
+        {ALL.map((l, i) => {
+          const y = departs(i);
+          return (
+            <path
+              key={l.id}
+              data-lane={l.id}
+              d={`M56 ${y} C56 ${y + 40}, ${DX[i]} ${y + 30}, ${DX[i]} ${settles(i)} L${DX[i]} ${D_H}`}
+              pathLength={1}
+              stroke={l.free ? "var(--dim)" : l.c}
+              strokeWidth={l.free ? 4 : 6}
+              strokeDasharray={l.free ? "0.012 0.012" : undefined}
+              style={{ "--i": DX.length - 1 - i } as CSSProperties}
+            />
+          );
+        })}
       </svg>
       <svg className="fork-svg fork-m" width="80" height="290" aria-hidden="true">
         {ALL.map((l, i) => {
@@ -66,6 +72,7 @@ function LaneButton({ l, i }: { l: Lane; i: number }) {
     "--c": l.c,
     "--ct": l.t,
     "--x": `${DX[i]}px`,
+    "--top": `${settles(i)}px`,
     "--y": `${M_ROW0 + i * M_ROW}px`,
   } as CSSProperties;
   return (
@@ -87,7 +94,7 @@ function LaneButton({ l, i }: { l: Lane; i: number }) {
       <span className="lane-label" aria-hidden="true">
         {l.free ? (
           <>
-            <span className="ref text-[0.95em]">spare</span> free slot
+            <span className="ref text-[0.95em]">spare</span> free
           </>
         ) : (
           <>
@@ -130,7 +137,7 @@ function Recipe() {
     <figure className="recipe term" aria-live="polite">
       <figcaption className="term-bar">
         <span className="min-w-0 truncate">
-          <span className="text-[var(--on-ink-dim)]">❯ </span>
+          <span className="text-[var(--on-frame-dim)]">❯ </span>
           clove new <Who pick={(l) => (l.free ? "--spare" : l.branch)} />
         </span>
         <button type="button" data-replay hidden className="replay-btn">
@@ -205,20 +212,15 @@ export function Hero() {
         ))}
       </figure>
       <div className="hero-copy">
-        <p className="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[0.85rem] text-muted">
-          <span className="hash text-[1em]">a6b2450</span>
-          <span className="ref ref-fill text-[0.9em]">HEAD → main</span>
-          <span className="max-sm:hidden">copy-on-write git worktrees · macOS and Linux</span>
-        </p>
         <h1
           id="hero-title"
-          className="mt-4 mb-0 max-w-[15ch] text-[2.2rem] leading-[1.03] font-bold tracking-[-0.03em] sm:text-[3rem] lg:text-[clamp(3rem,4.6vw,4.3rem)]"
+          className="m-0 max-w-[15ch] text-[2.2rem] leading-[1.03] font-bold tracking-[-0.03em] sm:text-[3rem] lg:text-[clamp(3rem,4.6vw,4.3rem)]"
         >
           Every agent gets its own branch, already set up.
         </h1>
         <p className="mt-4 mb-0 max-w-[34ch] text-[1.1rem] leading-[1.45] text-ink-2 sm:mt-5 sm:text-[1.3rem]">
           Four agents, four worktrees, one golden image. Dependencies, codegen and the dev shell are
-          there before the first prompt.
+          there before the first prompt. Copy‑on‑write, on macOS and Linux.
         </p>
         <div className="mt-5 max-w-[36rem] sm:mt-7">
           <CopyCommand cmd={INSTALL} wrap />

@@ -5,24 +5,45 @@ import { pages } from "./pages";
 
 const href = (slug: string) => (slug ? `/docs/${slug}/` : "/docs/");
 
-function Sidebar({ current }: { current: string }) {
+function PageList({ current }: { current: string }) {
   return (
-    <nav aria-label="Docs" className="font-mono text-[0.85rem]">
-      <p className="m-0 mb-2 text-[0.8rem] font-semibold text-ink">docs</p>
-      <ul className="doc-nav m-0 grid list-none p-0">
-        {pages.map((p) => {
-          const on = p.slug === current;
-          return (
-            <li key={p.slug}>
-              <a href={href(p.slug)} aria-current={on ? "page" : undefined}>
-                {p.label}
-                {on && <span className="ref ref-fill ml-2 text-[0.7rem]">HEAD</span>}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <ul className="doc-nav m-0 grid list-none p-0">
+      {pages.map((p) => {
+        const on = p.slug === current;
+        return (
+          <li key={p.slug}>
+            <a href={href(p.slug)} aria-current={on ? "page" : undefined}>
+              {p.label}
+              {on && <span className="ref ref-fill ml-2 text-[0.7rem]">HEAD</span>}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The docs pages as a short trunk. On a phone it folds to the open page, so
+ * the page's title comes first. */
+function Sidebar({ current }: { current: string }) {
+  const label = pages.find((p) => p.slug === current)?.label ?? "docs";
+  return (
+    <>
+      <nav aria-label="Docs" className="hidden font-mono text-[0.85rem] lg:block">
+        <p className="m-0 mb-2 text-[0.8rem] font-semibold text-ink">docs</p>
+        <PageList current={current} />
+      </nav>
+      <details className="doc-fold font-mono text-[0.85rem] lg:hidden">
+        <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 text-ink">
+          <span className="ref ref-fill text-[0.7rem]">HEAD</span>
+          <span className="font-semibold">{label}</span>
+          <span className="ml-auto text-muted">all docs pages</span>
+        </summary>
+        <nav aria-label="Docs" className="mt-2">
+          <PageList current={current} />
+        </nav>
+      </details>
+    </>
   );
 }
 
