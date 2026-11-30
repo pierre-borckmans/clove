@@ -119,55 +119,66 @@ function videoDialog() {
 const CAST_COLS = 90;
 const CAST_ROWS = 21;
 
-/** The recorded CLI clips: loads the player the first time the frame comes
- * into view, then swaps clips from the tabs. */
+/** The recorded CLI clips: tabs pick a clip's resting screen; play loads
+ * asciinema-player (once) and runs that clip, keeping the text in place until
+ * the player is actually playing, so the frame never goes blank. */
 function casts() {
   const frame = document.querySelector<HTMLElement>("[data-casts]");
-  const screen = frame?.querySelector<HTMLElement>("[data-cast-screen]");
   const tabs = frame?.querySelector<HTMLElement>("[data-cast-tabs]");
-  if (!frame || !screen || !tabs || !("IntersectionObserver" in window)) return;
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const host = frame?.querySelector<HTMLElement>("[data-cast-player]");
+  const play = frame?.querySelector<HTMLButtonElement>("[data-cast-play]");
+  if (!frame || !tabs || !host || !play) return;
   const narrow = window.matchMedia("(max-width: 640px)").matches;
+  const stills = [...frame.querySelectorAll<HTMLElement>("[data-still]")];
+  const buttons = [...tabs.querySelectorAll<HTMLButtonElement>("[data-cast]")];
 
-  type Player = { dispose(): void };
+  type Player = { dispose(): void; addEventListener(name: string, cb: () => void): void };
   let lib: Promise<typeof import("asciinema-player")> | undefined;
   let player: Player | undefined;
-  const show = async (id: string) => {
+  let current = "new";
+
+  const rest = (id: string) => {
+    current = id;
+    player?.dispose();
+    player = undefined;
+    host.replaceChildren();
+    host.hidden = true;
+    for (const s of stills) s.hidden = s.dataset.still !== id;
+    for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.cast === id));
+  };
+
+  const run = async () => {
+    const id = current;
     lib ??= Promise.all([
       import("asciinema-player"),
       import("asciinema-player/dist/bundle/asciinema-player.css"),
     ]).then(([m]) => m);
     const { create } = await lib;
+    if (id !== current) return;
     player?.dispose();
-    screen.replaceChildren();
-    player = create(`/casts/${id}.cast`, screen, {
-      autoPlay: !still,
-      loop: !still,
+    host.replaceChildren();
+    const p = create(`/casts/${id}.cast`, host, {
+      autoPlay: true,
+      loop: false,
       idleTimeLimit: 2,
-      // Every clip in the same box, sized to the longest one (21 lines, 88
-      // columns), so switching tabs never moves the page. The text keeps its
-      // size; on a phone it scrolls sideways.
       cols: CAST_COLS,
       rows: CAST_ROWS,
       fit: false,
       terminalFontSize: narrow ? "12px" : "14px",
       theme: "clove",
       terminalFontFamily: "var(--font-mono)",
-      poster: still ? "npt:0:6" : undefined,
+    }) as Player;
+    player = p;
+    p.addEventListener("playing", () => {
+      if (player !== p) return;
+      host.hidden = false;
+      for (const s of stills) s.hidden = true;
     });
-    for (const b of tabs.querySelectorAll<HTMLButtonElement>("[data-cast]"))
-      b.setAttribute("aria-pressed", String(b.dataset.cast === id));
   };
 
   tabs.hidden = false;
-  for (const b of tabs.querySelectorAll<HTMLButtonElement>("[data-cast]"))
-    b.addEventListener("click", () => show(b.dataset.cast ?? "new"));
-  const io = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
-    io.disconnect();
-    show("new");
-  });
-  io.observe(frame);
+  for (const b of buttons) b.addEventListener("click", () => rest(b.dataset.cast ?? "new"));
+  play.addEventListener("click", run);
 }
 
 /** The header's light/dark switch. It stores an explicit choice; until then

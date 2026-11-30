@@ -1,7 +1,11 @@
-// Recorded CLI clips (scripts/recordings), played by asciinema-player once the
-// frame scrolls into view. Until then, and without JS, the first clip's last
-// screen shows as text, read from the recording at build time.
+// Recorded CLI clips (scripts/recordings). Each rests on its last screen, as
+// text read from the recording at build time; the play button runs it in
+// asciinema-player, which then rests on its last frame. Without JS the first
+// clip's last screen shows.
+import checkpointCast from "../public/casts/checkpoint.cast?raw";
+import lsCast from "../public/casts/ls.cast?raw";
 import newCast from "../public/casts/new.cast?raw";
+import trashCast from "../public/casts/trash.cast?raw";
 
 /** The text a recording leaves on screen: each line as its last redraw. */
 function lastScreen(cast: string): string {
@@ -13,8 +17,10 @@ function lastScreen(cast: string): string {
     .filter(([, kind]) => kind === "o")
     .map(([, , data]) => data)
     .join("");
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI escapes
+  const screen = out.split(/\x1b\[2J/).at(-1) ?? out;
   return (
-    out
+    screen
       // biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI escapes
       .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "")
       .split("\n")
@@ -23,13 +29,11 @@ function lastScreen(cast: string): string {
       .trimEnd()
   );
 }
-const FIRST_SCREEN = lastScreen(newCast);
-
 export const CASTS = [
-  { id: "new", label: "new" },
-  { id: "checkpoint", label: "checkpoint" },
-  { id: "trash", label: "rm · restore" },
-  { id: "ls", label: "ls · ps" },
+  { id: "new", label: "new", still: lastScreen(newCast) },
+  { id: "checkpoint", label: "checkpoint", still: lastScreen(checkpointCast) },
+  { id: "trash", label: "rm · restore", still: lastScreen(trashCast) },
+  { id: "ls", label: "ls · ps", still: lastScreen(lsCast) },
 ];
 
 export function Casts() {
@@ -42,6 +46,13 @@ export function Casts() {
           hidden
           className="ml-auto flex flex-wrap gap-1.5 max-sm:grid max-sm:basis-full max-sm:grid-cols-2"
         >
+          <button
+            type="button"
+            data-cast-play
+            className="cast-tab cast-play cursor-pointer font-mono text-[0.78rem] max-sm:min-h-[44px]"
+          >
+            ▶ play
+          </button>
           {CASTS.map((c, i) => (
             <button
               key={c.id}
@@ -60,7 +71,12 @@ export function Casts() {
         at the top of the page is a monorepo of about 36k files, on macOS.
       </figcaption>
       <div data-cast-screen className="cast-screen">
-        <pre className="cast-still m-0">{FIRST_SCREEN}</pre>
+        {CASTS.map((c, i) => (
+          <pre key={c.id} data-still={c.id} hidden={i > 0} className="cast-still m-0">
+            {c.still}
+          </pre>
+        ))}
+        <div data-cast-player hidden />
       </div>
     </figure>
   );

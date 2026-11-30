@@ -81,7 +81,7 @@ export function Docs({ page }: { page: DocPage }) {
           <Sidebar current={page.slug} />
         </div>
         <main className="min-w-0">
-          <h1 className="m-0 text-[2.5rem] leading-[1.05] font-bold tracking-[-0.03em] sm:text-[3.3rem]">
+          <h1 className="m-0 max-w-[15ch] text-[2.2rem] leading-[1.03] font-bold tracking-[-0.03em] lg:text-[clamp(3rem,4.6vw,4.3rem)]">
             {page.title}
           </h1>
           {/* Rendered from the repo's own Markdown at build time. */}

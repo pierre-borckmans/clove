@@ -235,7 +235,7 @@ function OsBlock({ run, os }: { run: RepoRun; os: Os }) {
         {any ? (
           <ToolRows run={run} />
         ) : (
-          <p className="mt-4 mb-0 rounded-lg border border-dashed border-rule px-4 py-3 font-mono text-[0.75rem] text-dim">
+          <p className="mt-4 mb-0 rounded-[4px] border border-dashed border-rule px-4 py-3 font-mono text-[0.75rem] text-dim">
             Not run on this platform yet.
           </p>
         )}

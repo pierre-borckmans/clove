@@ -167,7 +167,7 @@ function Section({
     <section id={id} className="commit py-12 sm:py-16">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="min-w-0 max-w-[38rem]">
-          <h2 className="commit-head m-0 text-[1.8rem] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[2.3rem]">
+          <h2 className="commit-head m-0 max-w-[24ch] text-[2rem] leading-[1.08] font-bold tracking-[-0.025em] sm:text-[2.9rem]">
             {title}
           </h2>
           <div className="mt-4 text-[1.05rem] leading-[1.6] text-ink-2">{copy}</div>
@@ -413,7 +413,7 @@ export function Benchmarks() {
             />
           ))}
           <header className="commit pt-10 sm:pt-16">
-            <h1 className="commit-head m-0 max-w-[17ch] text-[2.5rem] leading-[1.03] font-bold tracking-[-0.03em] sm:text-[3.8rem]">
+            <h1 className="commit-head m-0 max-w-[15ch] text-[2.2rem] leading-[1.03] font-bold tracking-[-0.03em] lg:text-[clamp(3rem,4.6vw,4.3rem)]">
               A ready worktree, on {suite.repos.length} real repos
             </h1>
             <p className="mt-6 max-w-[38rem] text-[1.12rem] leading-[1.55] text-ink-2">

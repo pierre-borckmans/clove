@@ -338,7 +338,7 @@ function Panel({
             return (
               <div
                 key={r.version}
-                className="absolute inset-y-0 cursor-crosshair rounded-md outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-blue"
+                className="absolute inset-y-0 cursor-crosshair rounded-[3px] outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-blue"
                 style={{ left: `${x(i) - w / 2}%`, width: `${w}%` }}
                 role="img"
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: focus opens the release's tooltip

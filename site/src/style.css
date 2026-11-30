@@ -25,8 +25,6 @@
   --tw: 5px;
   --gutter: 46px;
   --track: rgba(21, 24, 27, 0.07);
-  --on-ink-dim: #c9cec6;
-  --amber-mark: #a87d12;
   --tool-git: #80868a;
   --tool-worktrunk: #2f7f86;
   --tool-gtr: #8a6748;
@@ -43,8 +41,6 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --track: rgba(232, 234, 230, 0.1);
-    --on-ink-dim: #4b5157;
-    --amber-mark: #d8ac35;
     --tool-git: #8d948f;
     --tool-worktrunk: #5fb0b5;
     --tool-gtr: #b8916f;
@@ -75,8 +71,6 @@
 }
 :root[data-theme="dark"] {
   --track: rgba(232, 234, 230, 0.1);
-  --on-ink-dim: #4b5157;
-  --amber-mark: #d8ac35;
   --tool-git: #8d948f;
   --tool-worktrunk: #5fb0b5;
   --tool-gtr: #b8916f;
@@ -344,20 +338,6 @@ html {
     right: calc(var(--tx) - 12px);
   }
 
-  /* A ref tag on the trunk, where a part of the page starts. */
-  .trunk-ref {
-    position: relative;
-  }
-  .trunk-ref::before {
-    content: "";
-    position: absolute;
-    left: var(--tx);
-    width: calc(var(--gutter) - var(--tx) - 6px);
-    bottom: 0.7rem;
-    height: 3px;
-    background: var(--ink);
-  }
-
   /* The crossing: the trunk turns, runs across the page through a clove
      commit, and turns down the right side. Square elbows with round
      corners, like the hero's forks. */
@@ -411,16 +391,26 @@ html {
     border: var(--tw) solid var(--ink);
     transform: translate(-50%, -50%);
   }
+  .part-head,
+  .crossing-label {
+    font-size: 2.5rem;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  @media (min-width: 1024px) {
+    .part-head,
+    .crossing-label {
+      font-size: 4.4rem;
+      line-height: 1.02;
+    }
+  }
   .crossing-label {
     position: absolute;
     left: 0;
     right: 0;
     top: calc(var(--y) + 56px);
     padding: 0 var(--gutter);
-    font-size: 2rem;
-    line-height: 1.1;
-    font-weight: 700;
-    letter-spacing: -0.025em;
     text-align: center;
     text-wrap: balance;
   }
@@ -436,7 +426,6 @@ html {
     }
     .crossing-label {
       top: calc(var(--y) + 72px);
-      font-size: 3.2rem;
     }
   }
   .wrap {
@@ -1059,6 +1048,35 @@ html {
   .doc pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  /* Each code line is a row. A trailing comment hangs at its own column when
+     it wraps; on a phone it goes under its command, # first. */
+  .doc pre .ln {
+    display: block;
+    min-height: 1.7em;
+  }
+  .doc pre .ln.has-c {
+    display: flex;
+  }
+  .doc pre .lc {
+    flex: none;
+    white-space: pre;
+  }
+  .doc pre .lm {
+    min-width: 0;
+  }
+  @media (max-width: 760px) {
+    .doc pre .ln.has-c {
+      display: block;
+    }
+    .doc pre .lc {
+      display: block;
+      white-space: pre-wrap;
+    }
+    .doc pre .lm {
+      display: block;
+      padding-left: 2ch;
+    }
   }
   .doc > * + * {
     margin-top: 1.1em;

@@ -149,7 +149,7 @@ function Feature({
         className={`grid items-center gap-8 ${wide ? "" : "lg:grid-cols-[1fr_1.4fr] lg:gap-12"}`}
       >
         <div className="min-w-0">
-          <h2 className="commit-head m-0 text-[1.75rem] leading-[1.12] font-bold tracking-[-0.02em] sm:text-[2.1rem]">
+          <h2 className="commit-head m-0 max-w-[24ch] text-[2rem] leading-[1.08] font-bold tracking-[-0.025em] sm:text-[2.9rem]">
             {title}
           </h2>
           <p className="mt-4 mb-0 max-w-[40rem] text-[1.05rem] leading-[1.6] text-ink-2 sm:text-[1.1rem]">
@@ -498,12 +498,12 @@ function Outro() {
   );
 }
 
-/** A ref tag set on the trunk, the way git names a branch. */
-function TrunkRef({ children }: { children: ReactNode }) {
+/** Where the left side starts, at the same scale as the turn to clove. */
+function PartHead({ children }: { children: ReactNode }) {
   return (
-    <p className="trunk-ref commit m-0 pt-10 sm:pt-14">
-      <span className="ref ref-fill text-[0.85rem]">{children}</span>
-    </p>
+    <div className="commit pt-16 sm:pt-24">
+      <h2 className="part-head m-0">{children}</h2>
+    </div>
   );
 }
 
@@ -532,7 +532,7 @@ export function App() {
         <div className="history">
           <div className="side side-left">
             <Hero />
-            <TrunkRef>the problem</TrunkRef>
+            <PartHead>The problem.</PartHead>
             <Commit
               id="clash"
               title={<>A few agents, {em("one checkout.")}</>}

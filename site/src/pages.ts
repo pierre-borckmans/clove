@@ -97,36 +97,48 @@ function hlValue(v: string): string {
     .join("");
 }
 
+/** One rendered line. A trailing `# comment` gets its own span so CSS can
+ * hang its wrapped lines at the comment column, or set it under the command
+ * on a phone. */
+function line(code: string, gap: string, comment: string): string {
+  if (!comment) return `<span class="ln">${code}</span>`;
+  if (!code.trim()) return `<span class="ln"><span class="t-dim">${escText(comment)}</span></span>`;
+  return `<span class="ln has-c"><span class="lc">${code}${gap}</span><span class="lm t-dim">${escText(comment)}</span></span>`;
+}
+
+/** Splits `code   # comment`; a line that is all comment keeps it as the comment. */
+function split(l: string, re: RegExp): [string, string, string] {
+  const m = l.match(re);
+  return m ? [m[1], m[2], m[3]] : [l, "", ""];
+}
+
 function hlToml(text: string): string {
   return text
     .split("\n")
     .map((l) => {
-      const ci = l.search(/(^|\s)# /);
-      const code = ci >= 0 ? l.slice(0, ci) : l;
-      const comment = ci >= 0 ? `<span class="t-dim">${escText(l.slice(ci))}</span>` : "";
-      if (/^\s*\[/.test(code)) return `<span class="t-dim">${escText(code)}</span>${comment}`;
+      const [code, gap, comment] = split(l, /^(.*?)((?:^|\s+))(# .*)$/);
+      if (/^\s*\[/.test(code))
+        return line(`<span class="t-dim">${escText(code)}</span>`, gap, comment);
       const m = code.match(/^(\s*)([\w.-]+)(\s*=\s*)(.*)$/);
-      if (!m) return escText(code) + comment;
-      return `${m[1]}<span class="t-key">${m[2]}</span>${m[3]}${hlValue(m[4])}${comment}`;
+      if (!m) return line(escText(code), gap, comment);
+      return line(`${m[1]}<span class="t-key">${m[2]}</span>${m[3]}${hlValue(m[4])}`, gap, comment);
     })
-    .join("\n");
+    .join("");
 }
 
 function hlShell(text: string): string {
   return text
     .split("\n")
     .map((l) => {
-      const ci = l.search(/(^|\s{2,})# /);
-      const code = ci >= 0 ? l.slice(0, ci) : l;
-      const comment = ci >= 0 ? l.slice(ci) : "";
+      const [code, gap, comment] = split(l, /^(.*?)((?:^|\s{2,}))(# .*)$/);
       let c: string;
       if (/^\s*✓/.test(code)) c = `<span class="t-ok">${escText(code)}</span>`;
       else if (/^\s*[·+]/.test(code)) c = `<span class="t-dim">${escText(code)}</span>`;
       else if (/^\s*●/.test(code)) c = `<span class="t-cmd">${escText(code)}</span>`;
       else c = hlCmd(code);
-      return c + (comment ? `<span class="t-dim">${escText(comment)}</span>` : "");
+      return line(c, gap, comment);
     })
-    .join("\n");
+    .join("");
 }
 
 /** Copies the commands, without prompts or output. */
