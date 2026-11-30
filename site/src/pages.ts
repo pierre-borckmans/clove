@@ -130,7 +130,7 @@ function hlShell(text: string): string {
   return text
     .split("\n")
     .map((l) => {
-      const [code, gap, comment] = split(l, /^(.*?)((?:^|\s{2,}))(# .*)$/);
+      const [code, gap, comment] = split(l, /^(.*?)((?:^|\s+))(# .*)$/);
       let c: string;
       if (/^\s*✓/.test(code)) c = `<span class="t-ok">${escText(code)}</span>`;
       else if (/^\s*[·+]/.test(code)) c = `<span class="t-dim">${escText(code)}</span>`;
