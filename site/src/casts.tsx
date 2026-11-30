@@ -6,6 +6,7 @@ import checkpointCast from "../public/casts/checkpoint.cast?raw";
 import lsCast from "../public/casts/ls.cast?raw";
 import newCast from "../public/casts/new.cast?raw";
 import trashCast from "../public/casts/trash.cast?raw";
+import { PlayIcon } from "./video";
 
 /** The text a recording leaves on screen: each line as its last redraw. */
 function lastScreen(cast: string): string {
@@ -49,9 +50,10 @@ export function Casts() {
           <button
             type="button"
             data-cast-play
-            className="cast-tab cast-play cursor-pointer font-mono text-[0.78rem] max-sm:min-h-[44px]"
+            className="cast-tab cast-play inline-flex cursor-pointer items-center gap-2 font-mono text-[0.78rem] max-sm:min-h-[44px] max-sm:justify-center"
           >
-            ▶ play
+            <PlayIcon onFrame size={18} />
+            play
           </button>
           {CASTS.map((c, i) => (
             <button

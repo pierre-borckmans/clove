@@ -100,8 +100,12 @@ function hlValue(v: string): string {
 /** One rendered line. A trailing `# comment` gets its own span so CSS can
  * hang its wrapped lines at the comment column, or set it under the command
  * on a phone. */
-function line(code: string, gap: string, comment: string): string {
+function line(code: string, gap: string, comment: string, cont = false): string {
   if (!comment) return `<span class="ln">${code}</span>`;
+  // A comment line right under a commented command continues that comment:
+  // it keeps the comment column, and on a phone the same indent.
+  if (cont && !code.trim())
+    return `<span class="ln has-c cont"><span class="lc">${code}${gap}</span><span class="lm t-dim">${escText(comment)}</span></span>`;
   if (!code.trim()) return `<span class="ln"><span class="t-dim">${escText(comment)}</span></span>`;
   return `<span class="ln has-c"><span class="lc">${code}${gap}</span><span class="lm t-dim">${escText(comment)}</span></span>`;
 }
@@ -127,10 +131,14 @@ function hlToml(text: string): string {
 }
 
 function hlShell(text: string): string {
+  let commented = false;
   return text
     .split("\n")
     .map((l) => {
       const [code, gap, comment] = split(l, /^(.*?)((?:^|\s+))(# .*)$/);
+      const cont = commented && !code.trim() && /^\s/.test(l);
+      commented = !!comment && (!!code.trim() || cont);
+      if (cont) return line(code, gap, comment, true);
       let c: string;
       if (/^\s*✓/.test(code)) c = `<span class="t-ok">${escText(code)}</span>`;
       else if (/^\s*[·+]/.test(code)) c = `<span class="t-dim">${escText(code)}</span>`;
