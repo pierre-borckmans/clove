@@ -96,6 +96,7 @@ impl Env {
             .env("CLOVE_SERVICE_DRY_RUN", "1")
             .env("CLOVE_NO_UPDATE_CHECK", "1")
             .env("CLOVE_NO_AUTO_REFRESH", "1")
+            .env("CLOVE_NO_DISK_PRESSURE", "1")
             .envs(git_env())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

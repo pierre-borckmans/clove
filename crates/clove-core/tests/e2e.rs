@@ -89,6 +89,7 @@ fn full_lifecycle() {
         std::env::set_var("CLOVE_HOME", t.join("state"));
         std::env::set_var("CLOVE_CLONE_ROOT", t.join("app/clones"));
         std::env::set_var("CLOVE_CONFIG", t.join("no-user-config.toml"));
+        std::env::set_var("CLOVE_NO_DISK_PRESSURE", "1");
         std::env::set_var("GIT_CONFIG_GLOBAL", "/dev/null");
         std::env::set_var("GIT_DISCOVERY_ACROSS_FILESYSTEM", "1");
         std::env::set_var("GIT_AUTHOR_NAME", "t");

@@ -36,7 +36,7 @@ Every byte is in exactly one row, so the rows add up to the total.
 - **Golden image: on disk.** All its blocks, including the ones clones share with it. **Freed by a refresh:** the blocks only it holds, which go when a refresh replaces it.
 - **A clone: on disk.** The blocks only it holds, its checkpoints included: what it wrote since it was made. **Shares with golden:** what it still has in common with the golden image, already counted in that row. **Freed if removed:** the same as its on-disk figure; checkpoints show what dropping each one alone frees.
 - **Spare.** The clone made ahead of time (macOS). It shares almost everything with the golden image.
-- **Trash.** A removed clone and its checkpoints. `clove rm` moves a clone here, so its bytes come back only when the entry goes (`clove trash empty`, or `trash.keep` after 7 days).
+- **Trash.** A removed clone and its checkpoints. `clove rm` moves a clone here, so its bytes come back only when the entry goes (`clove trash empty`, or `trash.keep` after a day by default).
 - **Shared by clones, not in the golden image.** Blocks two or more clones or trash entries hold together, outside the current golden image. These are mostly an older golden image that those clones were made from, before a refresh. They go when the last clone holding them goes.
 - **Records and git state, logs.** clove's own small files: `meta.json`, the golden and checkpoint index snapshots, `history.jsonl`, step logs.
 

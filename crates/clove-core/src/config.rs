@@ -86,7 +86,7 @@ pub struct PruneFile {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct TrashFile {
-    /// Removed clones stay restorable this long, e.g. "7d"; "0" deletes at once.
+    /// Removed clones stay restorable this long, e.g. "1d"; "0" deletes at once.
     pub keep: Option<String>,
 }
 
@@ -301,7 +301,7 @@ pub const FIELDS: &[Field] = &[
         "keep in trash",
         "cleanup",
         Kind::Duration,
-        Is("7d"),
+        Is("1d"),
         "removed clones stay in the trash this long, restorable with clove restore; 0 deletes them at once",
     ),
     field(
@@ -699,7 +699,7 @@ pub const TEMPLATE: &str = "\
 # auto = true   # the service removes merged, clean, idle clones; `clove log` lists them
 
 # [trash]
-# keep = \"7d\"   # removed clones stay restorable (`clove restore`) this long; \"0\" deletes at once
+# keep = \"1d\"   # removed clones stay restorable (`clove restore`) this long; \"0\" deletes at once
 
 # [[add_step]]
 # name = \"build-deps\"
@@ -818,7 +818,7 @@ impl Config {
             trash: TrashPolicy {
                 keep_secs: match pick(&layers, |l| l.trash.as_ref().and_then(|t| t.keep.clone())) {
                     Some(d) => parse_duration(&d)?,
-                    None => 7 * 86_400,
+                    None => 86_400,
                 },
             },
             update: UpdatePolicy {

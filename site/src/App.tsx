@@ -214,7 +214,7 @@ function Features() {
         flip
         kicker="clove prune · clove restore"
         title={<>Merged pull requests, {em("cleaned up.")}</>}
-        copy="Clones whose pull request merged, squash merges included, are pruned by hand or automatically. A removed clone waits in the trash for 7 days, and clove restore brings it back with its uncommitted and ignored files and its checkpoints. A history keeps every removal, with the command to get the branch back."
+        copy="Clones whose pull request merged, squash merges included, are pruned by hand or automatically. A removed clone waits in the trash for a day, and clove restore brings it back with its uncommitted and ignored files and its checkpoints. A history keeps every removal, with the command to get the branch back."
       >
         <Window
           title="clove · trash"

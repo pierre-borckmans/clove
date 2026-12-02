@@ -137,9 +137,9 @@ fn valid_id(id: &str) -> bool {
     !id.is_empty() && !id.starts_with('.') && sanitize_name(id) == id
 }
 
-/// Short of free space: under 5% of the disk, capped at 20 GiB.
+/// Short of free space: under 10% of the disk, capped at 50 GiB.
 pub(crate) fn space_wanted(total: u64) -> u64 {
-    (total / 20).min(20 << 30)
+    (total / 10).min(50 << 30)
 }
 
 /// Oldest first, the entries to delete so `deficit` bytes come back. An
@@ -614,7 +614,11 @@ impl Clove {
     }
 
     /// Bytes short of [`space_wanted`] on the disks that hold the trash.
+    /// Tests turn it off: the host's free space would decide them.
     fn space_deficit(&self) -> u64 {
+        if cfg!(test) || std::env::var_os("CLOVE_NO_DISK_PRESSURE").is_some() {
+            return 0;
+        }
         let mut paths = vec![self.state.clone()];
         if self.shared_volume() {
             paths.push(self.clone_root());
@@ -806,9 +810,9 @@ mod tests {
     }
 
     #[test]
-    fn space_wanted_is_five_percent_capped() {
-        assert_eq!(space_wanted(100 << 30), 5 << 30);
-        assert_eq!(space_wanted(2 << 40), 20 << 30);
+    fn space_wanted_is_ten_percent_capped() {
+        assert_eq!(space_wanted(100 << 30), 10 << 30);
+        assert_eq!(space_wanted(2 << 40), 50 << 30);
     }
 
     #[test]

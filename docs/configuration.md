@@ -72,7 +72,7 @@ spare = true       # macOS: keep one clone mounted ahead of time, so `clove new`
 auto = false       # the service removes merged, clean, idle clones; `clove log` lists them
 
 [trash]
-keep = "7d"        # removed clones stay restorable (`clove restore`) this long; "0" deletes at once
+keep = "1d"        # removed clones stay restorable (`clove restore`) this long; "0" deletes at once
 
 [update]
 strategy = "rebase"  # how `clove update` brings a clone onto the base: rebase or merge
