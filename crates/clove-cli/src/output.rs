@@ -155,6 +155,8 @@ pub struct TrashOut<'a> {
     /// 0: the trash is off.
     pub keep_secs: u64,
     pub disk_low: bool,
+    /// Free space the trash gives way to keep; 0: never.
+    pub min_free_bytes: u64,
 }
 
 #[derive(Serialize)]

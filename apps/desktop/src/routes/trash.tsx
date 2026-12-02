@@ -104,8 +104,8 @@ export function TrashPage() {
           <p className="text-[12px] text-faint">
             Same as <span className="font-mono">clove trash</span>, <span className="font-mono">clove restore</span> and{" "}
             <span className="font-mono">clove trash empty</span>. The background service and{" "}
-            <span className="font-mono">clove gc</span> delete expired entries, and the oldest first when the disk runs
-            low.
+            <span className="font-mono">clove gc</span> delete expired entries, and the oldest first when free space
+            drops under <span className="font-mono">trash.min_free</span>.
           </p>
         </div>
       </div>

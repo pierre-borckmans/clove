@@ -262,6 +262,14 @@ const FIELDS: [string, string, string, FieldKind, string | null, string][] = [
     "1d",
     "removed clones stay in the trash this long; 0 deletes them at once",
   ],
+  [
+    "trash.min_free",
+    "keep free",
+    "cleanup",
+    { type: "min_free" },
+    "10%, up to 50G",
+    "below this much free disk the oldest trash goes early: a size (50G) or a share (10%); 0 never",
+  ],
   ["agents.auto_update", "update agents", "agents", { type: "bool" }, "true", "refresh agent setup on upgrade"],
 ];
 const LAYER_IDS: Layer[] = ["all", "team", "you"];
@@ -302,6 +310,8 @@ function mockSet(root: string, layer: Layer, key: string, value: string | null):
     if ((kind.type === "duration" || kind.type === "seconds") && !/^\d+[smhd]?$/.test(v))
       throw new Error(`${key}: bad duration (use 30m, 12h, 2d)`);
     if (kind.type === "size" && !/^\d+[KMGTkmgt]$/.test(v)) throw new Error(`${key}: use K, M, G or T, e.g. 300G`);
+    if (kind.type === "min_free" && !/^(0|\d+[KMGTkmgt](i?B)?|\d{1,2}%|100%)$/.test(v))
+      throw new Error(`${key}: bad free space "${v}": use a size like 50G, a share like 10%, or 0`);
   }
   const set = settings.get(root) ?? [{}, {}, {}];
   settings.set(root, set);
@@ -389,6 +399,7 @@ function status(r: MockRepo): RepoStatus {
       bytes: held.reduce((n, t) => n + t.bytes, 0),
       keep_secs: KEEP,
       disk_low: false,
+      min_free_bytes: 50 * 1024 * MB,
     },
   };
 }

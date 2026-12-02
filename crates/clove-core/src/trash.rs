@@ -11,6 +11,7 @@
 //! commits a trash or a restore, and [`Clove::recover_trash`] finishes or
 //! undoes one that was killed around it.
 
+use crate::config::MinFree;
 use crate::events::{Event, Reporter};
 use crate::git;
 use crate::history::By;
@@ -102,6 +103,8 @@ pub struct TrashSummary {
     pub keep_secs: u64,
     /// The disk holding clones is low: the trash gives way, oldest first.
     pub disk_low: bool,
+    /// Free space the trash gives way to keep (`trash.min_free`); 0: never.
+    pub min_free_bytes: u64,
 }
 
 /// What a forced removal does to uncommitted changes, as a predicate ("they
@@ -137,9 +140,14 @@ fn valid_id(id: &str) -> bool {
     !id.is_empty() && !id.starts_with('.') && sanitize_name(id) == id
 }
 
-/// Short of free space: under 10% of the disk, capped at 50 GiB.
-pub(crate) fn space_wanted(total: u64) -> u64 {
-    (total / 10).min(50 << 30)
+/// Free space wanted on a disk of `total` bytes: `trash.min_free`, else
+/// 10% of the disk, capped at 50 GiB.
+pub(crate) fn space_wanted(total: u64, min_free: Option<MinFree>) -> u64 {
+    match min_free {
+        None => (total / 10).min(50 << 30),
+        Some(MinFree::Bytes(b)) => b,
+        Some(MinFree::Percent(p)) => (u128::from(total) * u128::from(p) / 100) as u64,
+    }
 }
 
 /// Oldest first, the entries to delete so `deficit` bytes come back. An
@@ -226,6 +234,12 @@ impl Clove {
             bytes: items.iter().map(|i| i.bytes).sum(),
             keep_secs: self.config.trash.keep_secs,
             disk_low: self.space_deficit() > 0,
+            min_free_bytes: self
+                .trash_disks()
+                .into_iter()
+                .map(|(_, total)| space_wanted(total, self.config.trash.min_free))
+                .max()
+                .unwrap_or(0),
         }
     }
 
@@ -613,20 +627,24 @@ impl Clove {
         Ok(out)
     }
 
+    /// (free, total) of the disks that hold the trash.
+    fn trash_disks(&self) -> Vec<(u64, u64)> {
+        let mut paths = vec![self.state.clone()];
+        if self.shared_volume() {
+            paths.push(self.clone_root());
+        }
+        paths.iter().filter_map(|p| crate::util::disk_space(p)).collect()
+    }
+
     /// Bytes short of [`space_wanted`] on the disks that hold the trash.
     /// Tests turn it off: the host's free space would decide them.
     fn space_deficit(&self) -> u64 {
         if cfg!(test) || std::env::var_os("CLOVE_NO_DISK_PRESSURE").is_some() {
             return 0;
         }
-        let mut paths = vec![self.state.clone()];
-        if self.shared_volume() {
-            paths.push(self.clone_root());
-        }
-        paths
-            .iter()
-            .filter_map(|p| crate::util::disk_space(p))
-            .map(|(free, total)| space_wanted(total).saturating_sub(free))
+        self.trash_disks()
+            .into_iter()
+            .map(|(free, total)| space_wanted(total, self.config.trash.min_free).saturating_sub(free))
             .max()
             .unwrap_or(0)
     }
@@ -811,8 +829,16 @@ mod tests {
 
     #[test]
     fn space_wanted_is_ten_percent_capped() {
-        assert_eq!(space_wanted(100 << 30), 10 << 30);
-        assert_eq!(space_wanted(2 << 40), 50 << 30);
+        assert_eq!(space_wanted(100 << 30, None), 10 << 30);
+        assert_eq!(space_wanted(2 << 40, None), 50 << 30);
+    }
+
+    #[test]
+    fn space_wanted_follows_min_free_uncapped() {
+        assert_eq!(space_wanted(2 << 40, Some(MinFree::Percent(10))), (2 << 40) / 10);
+        assert_eq!(space_wanted(2 << 40, Some(MinFree::Bytes(80 << 30))), 80 << 30);
+        assert_eq!(space_wanted(2 << 40, Some(MinFree::Bytes(0))), 0);
+        assert_eq!(space_wanted(2 << 40, Some(MinFree::Percent(0))), 0);
     }
 
     #[test]

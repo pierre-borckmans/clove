@@ -92,7 +92,8 @@ exit: 0
     "entries": 0,
     "bytes": [N],
     "keep_secs": [N],
-    "disk_low": false
+    "disk_low": false,
+    "min_free_bytes": [N]
   }
 }
 --- stderr

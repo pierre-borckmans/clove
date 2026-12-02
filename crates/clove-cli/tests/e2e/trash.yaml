@@ -87,3 +87,18 @@ steps:
     expect: { exit: 1, json: { error: "~nothing named `feat-q` in the trash" } }
   - run: clove gc --json
     expect: { json: { actions: [] } }
+
+  - name: trash.min_free sets the free space the trash gives way to keep
+    run: clove config set trash.min_free 10% --json
+  - run: clove config get trash.min_free
+    expect: { stdout: ["10%"] }
+  - run: clove trash --json
+    expect: { json: { min_free_bytes: "*" } }
+  - run: clove config set trash.min_free 2GiB --json
+  - run: clove trash --json
+    expect: { json: { min_free_bytes: 2147483648 } }
+  - run: clove config set trash.min_free 0 --json
+  - run: clove trash --json
+    expect: { json: { min_free_bytes: 0 } }
+  - run: clove config set trash.min_free lots --json
+    expect: { exit: 1, json: { error: "~bad free space" } }

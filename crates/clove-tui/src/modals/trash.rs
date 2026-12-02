@@ -166,7 +166,7 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &TrashView
     let head = match keep {
         0 => "off: removals delete at once (trash.keep = 0)".to_string(),
         s => format!(
-            "{} held · kept {} after removal, or less when the disk runs low",
+            "{} held · kept {} after removal, or less when the disk runs low (trash.min_free)",
             human_bytes(held),
             clove_core::util::human_age(s)
         ),

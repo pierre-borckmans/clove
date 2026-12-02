@@ -961,6 +961,8 @@ Arguments:
             an hour; clove log lists them
           - trash.keep:         removed clones stay in the trash this long, restorable with clove
             restore; 0 deletes them at once
+          - trash.min_free:     below this much free disk the oldest trash goes early: a size (50G)
+            or a share (10%); 0 never
           - update.strategy:    how clove update brings a clone's branch onto the latest base
           - update.resolver:    offered when an update stops on conflicts: run in the clone with a
             prompt; e.g. claude --model opus, codex; off turns it off
@@ -1011,6 +1013,8 @@ Arguments:
             an hour; clove log lists them
           - trash.keep:         removed clones stay in the trash this long, restorable with clove
             restore; 0 deletes them at once
+          - trash.min_free:     below this much free disk the oldest trash goes early: a size (50G)
+            or a share (10%); 0 never
           - update.strategy:    how clove update brings a clone's branch onto the latest base
           - update.resolver:    offered when an update stops on conflicts: run in the clone with a
             prompt; e.g. claude --model opus, codex; off turns it off
@@ -1074,6 +1078,8 @@ Arguments:
             an hour; clove log lists them
           - trash.keep:         removed clones stay in the trash this long, restorable with clove
             restore; 0 deletes them at once
+          - trash.min_free:     below this much free disk the oldest trash goes early: a size (50G)
+            or a share (10%); 0 never
           - update.strategy:    how clove update brings a clone's branch onto the latest base
           - update.resolver:    offered when an update stops on conflicts: run in the clone with a
             prompt; e.g. claude --model opus, codex; off turns it off
