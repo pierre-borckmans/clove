@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const REFUSAL = "`dirty` has uncommitted changes; commit them, or `clove rm --force dirty`: they go to the trash with the clone (restorable for 7d)";
+const REFUSAL = "`dirty` has uncommitted changes; commit them, or `clove rm --force dirty`: they go to the trash with the clone (restorable for 1d)";
 const CLONE = { name: "feat-x", path: "/r.clove/feat-x/r", branch: "feat/x", head: "abc", dirty: false, ahead: 1, behind: 0, timings: [] };
 
 // What `clove <args>` prints and exits with.

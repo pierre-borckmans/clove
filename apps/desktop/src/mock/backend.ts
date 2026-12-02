@@ -254,6 +254,22 @@ const FIELDS: [string, string, string, FieldKind, string | null, string][] = [
   ["refresh.max_age", "max age", "freshness", { type: "duration" }, "24h", "stale after this long, e.g. 12h, 2d"],
   ["refresh.max_behind", "max behind", "freshness", { type: "int" }, "100", "stale this many commits behind"],
   ["prune.auto", "auto prune", "cleanup", { type: "bool" }, "false", "the service removes merged, clean, idle clones"],
+  [
+    "trash.keep",
+    "keep in trash",
+    "cleanup",
+    { type: "duration" },
+    "1d",
+    "removed clones stay in the trash this long; 0 deletes them at once",
+  ],
+  [
+    "trash.min_free",
+    "keep free",
+    "cleanup",
+    { type: "min_free" },
+    "10%, up to 50G",
+    "below this much free disk the oldest trash goes early: a size (50G) or a share (10%); 0 never",
+  ],
   ["agents.auto_update", "update agents", "agents", { type: "bool" }, "true", "refresh agent setup on upgrade"],
 ];
 const LAYER_IDS: Layer[] = ["all", "team", "you"];
@@ -294,6 +310,8 @@ function mockSet(root: string, layer: Layer, key: string, value: string | null):
     if ((kind.type === "duration" || kind.type === "seconds") && !/^\d+[smhd]?$/.test(v))
       throw new Error(`${key}: bad duration (use 30m, 12h, 2d)`);
     if (kind.type === "size" && !/^\d+[KMGTkmgt]$/.test(v)) throw new Error(`${key}: use K, M, G or T, e.g. 300G`);
+    if (kind.type === "min_free" && !/^(0|\d+[KMGTkmgt](i?B)?|\d{1,2}%|100%)$/.test(v))
+      throw new Error(`${key}: bad free space "${v}": use a size like 50G, a share like 10%, or 0`);
   }
   const set = settings.get(root) ?? [{}, {}, {}];
   settings.set(root, set);
@@ -381,12 +399,13 @@ function status(r: MockRepo): RepoStatus {
       bytes: held.reduce((n, t) => n + t.bytes, 0),
       keep_secs: KEEP,
       disk_low: false,
+      min_free_bytes: 50 * 1024 * MB,
     },
   };
 }
 
-/** `trash.keep`: 7 days. */
-const KEEP = 7 * 86_400;
+/** `trash.keep`: 1 day. */
+const KEEP = 86_400;
 /** Removed clones with what brings them back (`clove trash`). */
 const trash: (TrashRow & { clone: CloneInfo })[] = [];
 
@@ -423,7 +442,7 @@ const item = ({ repo: _r, root: _o, clone: _c, ...t }: TrashRow & { clone: Clone
 const mono = get("/Users/ada/src/mono");
 for (const [name, branch, by, reason, ago, mb, checkpoints] of [
   ["fix-login-redirect", "fix/login-redirect", "auto-prune", "PR #1423 merged", 3 * 3600, 38, 0],
-  ["agent-parser", "agent/parser", "claude-hook", "agent session ended", 26 * 3600, 210, 2],
+  ["agent-parser", "agent/parser", "claude-hook", "agent session ended", 20 * 3600, 210, 2],
 ] as const) {
   const path = `${mono.status.clone_root}/${name}/mono`;
   toTrash(mono, { ...mono.clones[0], name, branch, path, own_bytes: mb * MB }, by, reason);
@@ -542,7 +561,7 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
       if (c.dirty && !op.force) {
         await sleep(150);
         throw new Error(
-          `\`${op.name}\` has uncommitted changes; commit them, or \`clove rm --force ${op.name}\`: they go to the trash with the clone (restorable for 7d)`,
+          `\`${op.name}\` has uncommitted changes; commit them, or \`clove rm --force ${op.name}\`: they go to the trash with the clone (restorable for 1d)`,
         );
       }
       await play(id, [

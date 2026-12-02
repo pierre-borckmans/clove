@@ -27,7 +27,7 @@
 [2.628553, "o", "\r\u001b[2K  \u001b[32m\u2713\u001b[0m move to trash            \u001b[2m   6ms\u001b[0m"]
 [2.628592, "o", "\r\n"]
 [2.631273, "o", "  \u001b[33m!\u001b[0m \u001b[33mkept branch feat/login: it has unpushed commits not in origin/main\u001b[0m\r\n"]
-[2.631508, "o", "  \u001b[2min the trash for 7d: `clove restore feat-login` brings it back as it was\u001b[0m\r\n"]
+[2.631508, "o", "  \u001b[2min the trash for 1d: `clove restore feat-login` brings it back as it was\u001b[0m\r\n"]
 [2.702374, "o", "\u001b[34m~/code/acme-web\u001b[0m \u001b[2m$\u001b[0m "]
 [5.105364, "o", "c"]
 [5.14703, "o", "l"]

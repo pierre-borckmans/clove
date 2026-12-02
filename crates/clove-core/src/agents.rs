@@ -127,7 +127,7 @@ or to another agent. `clove rm` refuses uncommitted changes; if a process
 still uses the clone it is removed as soon as nothing does. Don't pass
 `--force` unless the user asked to remove it with its changes: they go to
 the trash with the clone, and `clove restore` brings both back for
-`trash.keep` (7 days by default). With `--purge`, or `trash.keep = "0"`,
+`trash.keep` (a day by default). With `--purge`, or `trash.keep = "0"`,
 they are deleted for good; don't `--purge` or empty the trash unless the
 user asked.
 

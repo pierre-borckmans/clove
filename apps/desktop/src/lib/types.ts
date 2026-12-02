@@ -87,6 +87,8 @@ export type TrashSummary = {
   /** 0: removals delete at once. */
   keep_secs: number;
   disk_low: boolean;
+  /** Free space the trash gives way to keep (`trash.min_free`); 0: never. */
+  min_free_bytes: number;
 };
 
 export type CloneInfo = {
@@ -582,7 +584,7 @@ export const LAYERS: Layer[] = ["all", "team", "you"];
 
 /** clove_core::config::Kind: how a setting is edited. */
 export type FieldKind =
-  | { type: "text" | "bool" | "seconds" | "duration" | "int" | "size" | "list" | "map" }
+  | { type: "text" | "bool" | "seconds" | "duration" | "int" | "size" | "min_free" | "list" | "map" }
   | { type: "choice"; options: string[] };
 
 /** clove_core::settings::FieldState: one setting across the config files. */

@@ -86,8 +86,10 @@ pub struct PruneFile {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct TrashFile {
-    /// Removed clones stay restorable this long, e.g. "7d"; "0" deletes at once.
+    /// Removed clones stay restorable this long, e.g. "1d"; "0" deletes at once.
     pub keep: Option<String>,
+    /// Free space the trash gives way to keep, e.g. "50G" or "10%"; "0" never.
+    pub min_free: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -120,6 +122,8 @@ pub enum Kind {
     Int,
     /// "300G" style, binary units K/M/G/T.
     Size,
+    /// A size ("50G"), a share of the disk ("10%"), or "0"; see [`parse_min_free`].
+    MinFree,
     Choice {
         options: &'static [&'static str],
     },
@@ -301,8 +305,16 @@ pub const FIELDS: &[Field] = &[
         "keep in trash",
         "cleanup",
         Kind::Duration,
-        Is("7d"),
+        Is("1d"),
         "removed clones stay in the trash this long, restorable with clove restore; 0 deletes them at once",
+    ),
+    field(
+        "trash.min_free",
+        "keep free",
+        "cleanup",
+        Kind::MinFree,
+        Is("10%, up to 50G"),
+        "below this much free disk the oldest trash goes early: a size (50G) or a share (10%); 0 never",
     ),
     field(
         "update.strategy",
@@ -415,6 +427,60 @@ pub struct PrunePolicy {
 pub struct TrashPolicy {
     /// 0: removals delete at once.
     pub keep_secs: u64,
+    /// None: 10% of the disk, up to 50 GiB.
+    pub min_free: Option<MinFree>,
+}
+
+/// `trash.min_free`: free space the trash gives way to keep.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MinFree {
+    Bytes(u64),
+    Percent(u8),
+}
+
+/// Parses `trash.min_free`: "50G", "512M", "50GiB", "10%" or "0".
+pub fn parse_min_free(s: &str) -> Result<MinFree> {
+    let s = s.trim();
+    let bad = || anyhow::anyhow!("bad free space {s:?}: use a size like 50G, a share like 10%, or 0");
+    if let Some(p) = s.strip_suffix('%') {
+        let n: u8 = p.trim().parse().map_err(|_| bad())?;
+        if n > 100 {
+            anyhow::bail!("bad free space {s:?}: a share is at most 100%");
+        }
+        return Ok(MinFree::Percent(n));
+    }
+    let split = s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len());
+    let (num, unit) = s.split_at(split);
+    let n: u64 = num.parse().map_err(|_| bad())?;
+    let unit = unit.trim().trim_end_matches(['B', 'b']).trim_end_matches('i');
+    let shift = match unit.to_ascii_uppercase().as_str() {
+        "" if n == 0 => 0,
+        "K" => 10,
+        "M" => 20,
+        "G" => 30,
+        "T" => 40,
+        _ => return Err(bad()),
+    };
+    n.checked_mul(1 << shift).map(MinFree::Bytes).ok_or_else(bad)
+}
+
+impl MinFree {
+    /// As stored: "50G", "10%", "0".
+    pub fn show(self) -> String {
+        match self {
+            MinFree::Percent(p) => format!("{p}%"),
+            MinFree::Bytes(0) => "0".into(),
+            MinFree::Bytes(b) => {
+                let (n, u) = [(40, "T"), (30, "G"), (20, "M"), (10, "K")]
+                    .into_iter()
+                    .find(|(sh, _)| b % (1 << sh) == 0)
+                    .map(|(sh, u)| (b >> sh, u))
+                    .unwrap_or((b, ""));
+                format!("{n}{u}")
+            }
+        }
+    }
 }
 
 /// Resolved `clove update` policy.
@@ -699,7 +765,8 @@ pub const TEMPLATE: &str = "\
 # auto = true   # the service removes merged, clean, idle clones; `clove log` lists them
 
 # [trash]
-# keep = \"7d\"   # removed clones stay restorable (`clove restore`) this long; \"0\" deletes at once
+# keep = \"1d\"   # removed clones stay restorable (`clove restore`) this long; \"0\" deletes at once
+# min_free = \"10%\"   # below this free space the oldest trash goes early (default 10%, up to 50G); \"0\" never
 
 # [[add_step]]
 # name = \"build-deps\"
@@ -818,8 +885,11 @@ impl Config {
             trash: TrashPolicy {
                 keep_secs: match pick(&layers, |l| l.trash.as_ref().and_then(|t| t.keep.clone())) {
                     Some(d) => parse_duration(&d)?,
-                    None => 7 * 86_400,
+                    None => 86_400,
                 },
+                min_free: pick(&layers, |l| l.trash.as_ref().and_then(|t| t.min_free.clone()))
+                    .map(|s| parse_min_free(&s))
+                    .transpose()?,
             },
             update: UpdatePolicy {
                 strategy: pick(&layers, |l| l.update.as_ref().and_then(|u| u.strategy)).unwrap_or_default(),
@@ -1061,6 +1131,32 @@ mod layer_tests {
 }
 
 #[cfg(test)]
+mod min_free_tests {
+    use super::*;
+
+    #[test]
+    fn parses_sizes_shares_and_zero() {
+        assert_eq!(parse_min_free("50G").unwrap(), MinFree::Bytes(50 << 30));
+        assert_eq!(parse_min_free(" 50GiB ").unwrap(), MinFree::Bytes(50 << 30));
+        assert_eq!(parse_min_free("512m").unwrap(), MinFree::Bytes(512 << 20));
+        assert_eq!(parse_min_free("10%").unwrap(), MinFree::Percent(10));
+        assert_eq!(parse_min_free("0").unwrap(), MinFree::Bytes(0));
+        assert_eq!(parse_min_free("0%").unwrap(), MinFree::Percent(0));
+        for bad in ["", "big", "50", "50X", "-1G", "101%", "x%", "99999999999T"] {
+            let e = parse_min_free(bad).unwrap_err().to_string();
+            assert!(e.contains("free space"), "{bad}: {e}");
+        }
+    }
+
+    #[test]
+    fn shows_what_it_parsed() {
+        for s in ["50G", "512M", "1T", "10%", "0", "1536M"] {
+            assert_eq!(parse_min_free(s).unwrap().show(), s);
+        }
+    }
+}
+
+#[cfg(test)]
 mod schema_tests {
     use super::*;
 
@@ -1100,6 +1196,7 @@ mod schema_tests {
             prune: Some(PruneFile { auto: Some(true) }),
             trash: Some(TrashFile {
                 keep: Some("7d".into()),
+                min_free: Some("20G".into()),
             }),
             update: Some(UpdateFile {
                 strategy: Some(crate::update::Strategy::Merge),

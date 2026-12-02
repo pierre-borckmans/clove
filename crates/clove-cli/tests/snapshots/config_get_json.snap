@@ -312,6 +312,25 @@ exit: 0
     "source": null
   },
   {
+    "key": "trash.min_free",
+    "label": "keep free",
+    "section": "cleanup",
+    "kind": {
+      "type": "min_free"
+    },
+    "help": "below this much free disk the oldest trash goes early: a size ([SIZE]) or a share (10%); 0 never",
+    "default": {
+      "value": "10%, up to [SIZE]"
+    },
+    "layers": [
+      null,
+      null,
+      null
+    ],
+    "effective": "10%, up to [SIZE]",
+    "source": null
+  },
+  {
     "key": "update.strategy",
     "label": "update by",
     "section": "clones",

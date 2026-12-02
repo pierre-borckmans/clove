@@ -171,6 +171,7 @@ fn kind(k: Kind) -> String {
         Kind::Duration => "duration (`12h`, `2d`)".into(),
         Kind::Int => "integer".into(),
         Kind::Size => "size (`300G`)".into(),
+        Kind::MinFree => "size or share (`50G`, `10%`, `0`)".into(),
         Kind::Choice { options } => {
             let o: Vec<_> = options.iter().map(|o| format!("`{o}`")).collect();
             o.join(", ")

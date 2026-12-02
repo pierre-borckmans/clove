@@ -10,7 +10,7 @@ expression: s
 │ ▌ app          0 ● ││                                                                                      │
 │   mon╭ trash · clove trash ─────────────────────────────────────────────────────────────────────────╮      │
 │   web│                                                                                              │      │
-│ + add│  1.0G held · kept 7d after removal, or less when the disk runs low                           │      │
+│ + add│  1.0G held · kept 7d after removal, or less when the disk runs low (trash.min_free)          │      │
 │      │                                                                                              │      │
 │      │  ▸ feat-login 48M      2h ago   removed         feat/login                                   │      │
 │      │    old-spike  1.0G     3d ago   removed         old/spike  2 checkpoints                     │      │

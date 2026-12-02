@@ -96,6 +96,7 @@ fn list(ctx: &Ctx, c: &clove_core::Clove) -> Result<()> {
             bytes: sum.bytes,
             keep_secs: sum.keep_secs,
             disk_low: sum.disk_low,
+            min_free_bytes: sum.min_free_bytes,
         });
     }
     if sum.keep_secs == 0 {

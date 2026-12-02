@@ -37,8 +37,8 @@ clove rm --purge feat-login      # skip the trash
 - **Nothing is copied.** On macOS the clone's disk image file and its checkpoints' images are renamed into `~/.clove/repos/<repo>/trash/`; on Linux its btrfs subvolume and checkpoint snapshots are renamed inside the repo's volume. Removing and restoring take about as long as unmounting and mounting.
 - **The git side.** The worktree registration moves out of `.git/worktrees` (so `git worktree list` stays clean) and comes back on restore. If the removal deleted the branch, restore recreates it at the clone's commit; if the branch moved since or is checked out elsewhere, the clone comes back detached at that commit and says so. A `refs/clove/trash/<id>` ref keeps the commit from git's gc meanwhile.
 - **Restore refuses when the name is taken** by a clone made since, and offers `--as <new-name>`. A restored clone gets its old port slot back when no clone took it.
-- **Entries expire** after `trash.keep` (7 days by default): `clove gc` and the background service delete them. `trash.keep = "0"` turns the trash off, so removals delete at once, as before.
-- **The trash never fills the disk.** When the disk holding clones has less than 5% free (at most 20 GiB wanted), the oldest entries go first, on the next removal, `clove gc` or service tick. `clove status` and `clove doctor` show what the trash holds.
+- **Entries expire** after `trash.keep` (a day by default): `clove gc` and the background service delete them. `trash.keep = "0"` turns the trash off, so removals delete at once, as before.
+- **The trash never fills the disk.** When the disk holding clones has less free space than `trash.min_free` (by default 10% of the disk, at most 50 GiB; set a size like `"20G"`, a share like `"5%"`, or `"0"` to turn it off), the oldest entries go first, on the next removal, `clove gc` or service tick. `clove status` and `clove doctor` show what the trash holds.
 - In the terminal UI and the desktop app, a removal's notice has an Undo, and the trash has its own view with restore, delete and empty.
 
 ```toml
