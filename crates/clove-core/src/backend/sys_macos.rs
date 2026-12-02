@@ -13,11 +13,100 @@ pub fn detach(mount_point: &Path, force: bool) -> Result<()> {
     if !is_mounted(mount_point) {
         return Ok(());
     }
+    let want = mount_point
+        .canonicalize()
+        .unwrap_or_else(|_| mount_point.to_path_buf());
+    let image = attached().into_iter().find(|a| a.mounts.contains(&want));
+    unmount(mount_point, force)?;
+    match image {
+        Some(a) => eject_image(&a),
+        None => Ok(()),
+    }
+}
+
+/// An image as `hdiutil info` lists it.
+#[derive(Debug, PartialEq)]
+struct Attached {
+    image: PathBuf,
+    /// The whole disk the image is attached as.
+    dev: String,
+    mounts: Vec<PathBuf>,
+}
+
+fn attached() -> Vec<Attached> {
+    Command::new("hdiutil")
+        .arg("info")
+        .output()
+        .map(|o| parse_hdiutil_info(&String::from_utf8_lossy(&o.stdout)))
+        .unwrap_or_default()
+}
+
+fn parse_hdiutil_info(text: &str) -> Vec<Attached> {
+    let mut out = vec![];
+    for block in text.split("\n====").skip(1) {
+        let (mut image, mut dev, mut mounts) = (None, None, vec![]);
+        for line in block.lines() {
+            if line.starts_with("image-path") {
+                image = line.split_once(": ").map(|(_, p)| PathBuf::from(p.trim()));
+            } else if line.starts_with("/dev/") {
+                let mut f = line.split('\t').map(str::trim);
+                dev = dev.or(f.next().map(String::from));
+                mounts.extend(f.nth(1).filter(|m| !m.is_empty()).map(PathBuf::from));
+            }
+        }
+        if let (Some(image), Some(dev)) = (image, dev) {
+            out.push(Attached { image, dev, mounts });
+        }
+    }
+    out
+}
+
+/// `diskutil eject` of a mount point can unmount the volume yet fail to
+/// detach the image, when something holds its disk for a moment (seen on CI
+/// runners). The image then stays attached with nothing mounted, and every
+/// later attach of it fails with "no mountable file systems". Eject the
+/// image's disk until `hdiutil info` no longer lists it.
+fn eject_image(a: &Attached) -> Result<()> {
+    let mut last = None;
+    for wait_ms in [0, 300, 700, 1500, 3000, 5000] {
+        std::thread::sleep(std::time::Duration::from_millis(wait_ms));
+        if !attached().iter().any(|b| b.dev == a.dev && b.image == a.image) {
+            return Ok(());
+        }
+        match output(Command::new("diskutil").arg("eject").arg(&a.dev)) {
+            Ok(_) => return Ok(()),
+            Err(e) => last = Some(e),
+        }
+    }
+    Err(last.unwrap_or_else(|| anyhow::anyhow!("still attached")))
+        .with_context(|| format!("detach {} ({})", a.image.display(), a.dev))
+}
+
+/// Ejects `image` if it is attached with nothing mounted, as an unmount that
+/// did not detach leaves it.
+pub fn eject_unmounted(image: &Path) -> Result<()> {
+    let image = image.canonicalize().unwrap_or_else(|_| image.to_path_buf());
+    match attached()
+        .into_iter()
+        .find(|a| a.image == image && a.mounts.is_empty())
+    {
+        Some(a) => eject_image(&a),
+        None => Ok(()),
+    }
+}
+
+#[cfg(test)]
+pub(super) fn attached_dev(image: &Path) -> Option<String> {
+    let image = image.canonicalize().ok()?;
+    attached().into_iter().find(|a| a.image == image).map(|a| a.dev)
+}
+
+fn unmount(mount_point: &Path, force: bool) -> Result<()> {
     let mut plain = output(Command::new("diskutil").arg("eject").arg(mount_point));
     // Nobody we can see holds it: a system service (Spotlight on a fresh
     // volume) does, briefly. Wait it out before calling the volume busy.
     for wait_ms in [300, 700, 1500] {
-        if plain.is_ok() || !users(mount_point).is_empty() {
+        if plain.is_ok() || !is_mounted(mount_point) || !users(mount_point).is_empty() {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(wait_ms));
@@ -32,7 +121,6 @@ pub fn detach(mount_point: &Path, force: bool) -> Result<()> {
         };
         return plain.map(|_| ()).context(busy);
     }
-    let dev = mounted_device(mount_point).unwrap_or_default();
     // A volume mounted moments ago can be held by Spotlight or fseventsd for a
     // beat, and even a forced unmount refuses then: stop what we can, retry.
     let mut last: Result<()> = Ok(());
@@ -50,11 +138,7 @@ pub fn detach(mount_point: &Path, force: bool) -> Result<()> {
             break;
         }
     }
-    last?;
-    if !dev.is_empty() {
-        let _ = output(Command::new("diskutil").arg("eject").arg(&dev));
-    }
-    Ok(())
+    last
 }
 
 /// Commits everything written to the volume mounted at `mount_point` down
@@ -93,10 +177,6 @@ pub fn is_mounted(path: &Path) -> bool {
     let on = PathBuf::from(c_chars(&st.f_mntonname));
     let want = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     on == want
-}
-
-fn mounted_device(path: &Path) -> Option<String> {
-    statfs(path).map(|st| c_chars(&st.f_mntfromname))
 }
 
 /// Filesystem type name of the volume holding `path` ("apfs", "hfs", ...).
@@ -308,6 +388,38 @@ fn parse_procargs(buf: &[u8]) -> Option<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_hdiutil_info() {
+        let info = "framework       : 710\ndriver          : 710\n\
+            ================================================\n\
+            image-path      : /s/clones/a/image.sparseimage\n\
+            shadow-path     : <none>\n\
+            /dev/disk8\tGUID_partition_scheme\t\n\
+            /dev/disk8s1\tEFI\t\n\
+            /dev/disk8s2\tApple_APFS\t\n\
+            /dev/disk9\tEF57347C-0000-11AA-AA11-0030654\t\n\
+            /dev/disk9s1\t41504653-0000-11AA-AA11-0030654\t/c/a b\n\
+            ================================================\n\
+            image-path      : /s/clones/b/image.asif\n\
+            /dev/disk10\tGUID_partition_scheme\t\n\
+            /dev/disk11s1\t41504653-0000-11AA-AA11-0030654\t\n";
+        assert_eq!(
+            parse_hdiutil_info(info),
+            vec![
+                Attached {
+                    image: "/s/clones/a/image.sparseimage".into(),
+                    dev: "/dev/disk8".into(),
+                    mounts: vec!["/c/a b".into()],
+                },
+                Attached {
+                    image: "/s/clones/b/image.asif".into(),
+                    dev: "/dev/disk10".into(),
+                    mounts: vec![],
+                },
+            ]
+        );
+    }
 
     #[test]
     fn clove_watchers_dont_count_as_users() {
