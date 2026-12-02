@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { GitBranch, RotateCcw, Trash2, X } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { Empty } from "@/components/empty";
 import { RepoMark } from "@/components/sidebar";
@@ -22,6 +21,7 @@ import { api } from "@/lib/api";
 import { bytes, since } from "@/lib/format";
 import { useTrash } from "@/lib/queries";
 import { restoreFromTrash } from "@/lib/restore";
+import { toast } from "@/lib/toast";
 import { byRepo, expiresIn, isNameClash, REMOVED_BY, restoreAsName, totalBytes } from "@/lib/trash";
 import type { TrashRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -155,7 +155,7 @@ function TrashEntryRow({ row: r, now, onDelete }: { row: TrashRow; now: number; 
     setBusy(true);
     try {
       await api.restoreTrash(r.root, r.id, asName);
-      toast.success(`${asName ?? r.name} is back`, { description: r.path });
+      toast.success(`${asName ?? r.name} is back`);
       setAsName(null);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);

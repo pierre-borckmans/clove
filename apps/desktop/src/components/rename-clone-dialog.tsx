@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -16,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { api } from "@/lib/api";
 import { CloveError } from "@/lib/errors";
+import { toast } from "@/lib/toast";
 import { setUi, useUi } from "@/lib/ui";
 
 /** As clove_core::repo::sanitize_name: what the name will really be. */

@@ -4,12 +4,12 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { toast } from "sonner";
 import { api } from "./api";
 import { listen } from "./bridge";
 import { bytes, ms } from "./format";
 import { getPrefs } from "./prefs";
-import { restoreFromTrash } from "./restore";
+import { restoreAllFromTrash, type Trashed } from "./restore";
+import { toast } from "./toast";
 import type {
   CloneInfo,
   Closed,
@@ -233,11 +233,10 @@ export function wireOps(qc: QueryClient, hooks: Hooks) {
     if (op.status === "ok") hooks.onSuccess?.(op);
     if (!hooks.toasts) return;
     if (op.status === "error" && op.errorKind === "cancelled") {
-      // Not a failure: the image is as it was, and the toast says so.
+      // Not a failure: the image is as it was.
       forgetOp(op.id);
       toast.info(op.req.kind === "init" ? `Build of ${op.subject} cancelled` : `Refresh of ${op.subject} cancelled`, {
         id: `${op.id}:note`,
-        description: op.error,
       });
       return;
     }
@@ -245,51 +244,49 @@ export function wireOps(qc: QueryClient, hooks: Hooks) {
     const later = (op.result as { when_free?: string[] } | null)?.when_free;
     const trashed = op.req.kind === "remove" ? trashId(op.result) : null;
     const upd = op.req.kind === "update" ? (op.result as UpdateResult | null) : null;
+    // A note below says all the op card would, and more: the card goes.
+    const note = () => (hooks.opCards ? dismissOp(op.id) : undefined);
     if (op.status === "ok" && upd?.result === "conflict" && op.req.kind === "update") {
       const { root, name } = op.req;
+      note();
       void api.repoConfig(root).then((cfg) => {
         const resolver = cfg.config.update?.resolver;
-        toast.warning(`${op.subject}: ${upd.strategy} stopped on conflicts`, {
+        toast.warning(`${op.subject} has conflicts`, {
           id: `${op.id}:note`,
-          duration: 30_000,
-          description: `${upd.files.join(", ")}. Fix them and git add them, then Continue update from the clone's menu (or Abort).`,
+          duration: Number.POSITIVE_INFINITY,
+          description: `In ${upd.files.join(", ")}. Fix and stage them, then Continue update from the clone's menu.`,
           action: resolver
             ? { label: `Resolve with ${resolverName(resolver)}`, onClick: () => resolveInTerminal(root, name) }
             : undefined,
         });
       });
     } else if (op.status === "ok" && upd?.result === "updated" && (upd.hint || upd.failed_steps.length)) {
+      note();
       toast.success(doneTitle(op), {
         id: `${op.id}:note`,
-        description: [upd.failed_steps.length ? `setup failed: ${upd.failed_steps.join(", ")}` : "", upd.hint ?? ""]
+        description: [upd.failed_steps.length ? `Setup failed: ${upd.failed_steps.join(", ")}.` : "", upd.hint ?? ""]
           .filter(Boolean)
-          .join(" · "),
+          .join(" "),
       });
     } else if (op.status === "error" && op.req.kind === "rewind" && !op.req.force && op.errorKind === "busy") {
       // Rewinding unmounts the clone: say who holds it, and offer to go anyway.
-      // That toast is the whole story, so the failed op card goes.
       const req = op.req;
       forgetOp(op.id);
       toast.warning(`${req.name} is in use`, {
         id: `${op.id}:note`,
-        duration: 20_000,
-        description: `By ${busyBy(op.errorUsers)}. Rewinding anyway unmounts it under them: a shell inside then needs \`cd $PWD\`, and editors may lose unsaved buffers.`,
+        duration: Number.POSITIVE_INFINITY,
+        description: `By ${busyBy(op.errorUsers)}. Rewinding anyway unmounts it: shells inside need cd $PWD, editors may lose unsaved work.`,
         action: { label: "Rewind anyway", onClick: () => void startOp({ ...req, force: true }) },
       });
     } else if (op.status === "ok" && later) {
+      note();
       toast.info(`${op.subject} is in use`, {
         id: `${op.id}:note`,
-        description: `By ${later.join(", ")}. clove removes it as soon as ${later.length === 1 ? "it exits" : "they exit"}.`,
+        description: `clove removes it once ${later.join(", ")} ${later.length === 1 ? "exits" : "exit"}.`,
       });
     } else if (op.status === "ok" && trashed && op.req.kind === "remove") {
-      // Even with op cards: the toast carries the Undo.
-      const { root, name } = op.req;
-      toast.success(`Moved ${name} to the trash`, {
-        id: `${op.id}:note`,
-        duration: 15_000,
-        description: "Its files stay restorable, uncommitted ones too, until the trash expires.",
-        action: { label: "Undo", onClick: () => void restoreFromTrash(qc, root, trashed, name) },
-      });
+      note();
+      trashToast(qc, { root: op.req.root, id: trashed, name: op.req.name });
     } else if (hooks.opCards) {
       // The op's own card turns into the done (or failed) message.
       return;
@@ -297,13 +294,37 @@ export function wireOps(qc: QueryClient, hooks: Hooks) {
       const clone = op.req.kind === "new" || op.req.kind === "adopt" ? (op.result as CloneInfo | null) : null;
       toast.success(doneTitle(op), {
         id: op.id,
-        description:
-          op.warnings.length > 0 ? `${took} · ${op.warnings.length} warning${op.warnings.length > 1 ? "s" : ""}` : took,
+        description: op.warnings.length > 0 ? `${took}, ${plural(op.warnings.length, "warning")}` : took,
         action: clone?.path ? { label: "Copy path", onClick: () => void api.copy(clone.path) } : undefined,
       });
     } else {
-      toast.error(`${op.title} failed`, { id: op.id, description: op.error, duration: 10_000 });
+      toast.error(`${op.title} failed`, { id: op.id, description: op.error });
     }
+  });
+}
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+/** Removals still under their trash toast, per repo: more of them join it, and one Undo brings them all back. */
+const trashBatches = new Map<string, Trashed[]>();
+
+function trashToast(qc: QueryClient, t: Trashed) {
+  const batch = [...(trashBatches.get(t.root) ?? []), t];
+  trashBatches.set(t.root, batch);
+  const end = () => trashBatches.delete(t.root);
+  toast.success(batch.length === 1 ? `Moved ${t.name} to the trash` : `Moved ${batch.length} clones to the trash`, {
+    id: `trash:${t.root}`,
+    duration: 10_000,
+    description: batch.length > 1 ? batch.map((b) => b.name).join(", ") : undefined,
+    action: {
+      label: "Undo",
+      onClick: () => {
+        end();
+        void restoreAllFromTrash(qc, batch);
+      },
+    },
+    onDismiss: end,
+    onAutoClose: end,
   });
 }
 

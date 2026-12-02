@@ -1,7 +1,7 @@
 import { type QueryClient, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
-import { toast } from "sonner";
 import { useWindowActive } from "@/hooks/use-window-active";
+import { code, toast } from "@/lib/toast";
 import { api } from "./api";
 import { listen } from "./bridge";
 import { groupHex } from "./groups";
@@ -134,18 +134,21 @@ export async function stopProcesses(
           ? `Stopped ${label(res.stopped[0])}`
           : `Stopped ${plural(res.stopped.length, "process")}`,
         {
-          description: res.removed.length ? `${res.removed.join(", ")} removed: nothing used it any more.` : undefined,
+          description: res.removed.length ? `Also removed ${res.removed.join(", ")}, now unused.` : undefined,
         },
       );
     }
     if (res.running.length) {
       toast.warning(`${res.running.map(label).join(", ")} still running`, {
         description: "It ignored the request to quit.",
-        duration: 15_000,
+        duration: Number.POSITIVE_INFINITY,
         action: { label: "Force stop", onClick: () => void stopProcesses(qc, root, name, res.running, true, procs) },
       });
     }
-    for (const r of res.refused) toast.info(`Kept ${label(r.pid)}`, { description: r.reason });
+    if (res.refused.length)
+      toast.info(`Kept ${res.refused.map((r) => label(r.pid)).join(", ")}`, {
+        description: res.refused.map((r) => r.reason).join(". "),
+      });
   } catch (e) {
     toast.error(`Couldn't stop processes in ${name}`, { description: String(e) });
   }
@@ -194,13 +197,13 @@ export function useApplySuggestion(root: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (name: string) => api.applySuggestion(root, name),
-    onSuccess: (path, name) => {
-      toast.success(`Added ${name}`, { description: `${path}. Refresh the golden image to build it in.` });
+    onSuccess: (_, name) => {
+      toast.success(`Added ${name}`, { description: "Refresh the golden image to build it in." });
       void qc.invalidateQueries({ queryKey: keys.suggestions(root) });
       void qc.invalidateQueries({ queryKey: keys.config(root) });
       void qc.invalidateQueries({ queryKey: keys.status(root) });
     },
-    onError: (e) => toast.error(String(e)),
+    onError: (e, name) => toast.error(`Could not add ${name}`, { description: String(e) }),
   });
 }
 
@@ -461,8 +464,8 @@ export function useServiceToggle() {
     onSuccess: (on) =>
       toast.success(on ? "Service installed" : "Service removed", {
         description: on
-          ? "Refreshes stale golden images when you pull, remounts clones at login"
-          : "Golden images refresh only when a new clone finds them stale",
+          ? "It refreshes golden images after a pull and remounts clones at login."
+          : "Golden images now refresh only when a new clone finds them stale.",
       }),
     onError: (e) => toast.error("Could not change the service", { description: String(e) }),
     onSettled: () => qc.invalidateQueries({ queryKey: keys.service }),
@@ -478,26 +481,18 @@ export function useAgentsToggle() {
   return useMutation({
     mutationFn: (install: boolean) => api.agentsSet(install),
     onSuccess: (res, install) => {
-      if (res.opencode_skipped) {
-        toast.warning("OpenCode skipped", {
-          description: "The clove plugin requires OpenCode V2 (stable 2.x) on PATH. Update OpenCode and retry.",
-        });
-      }
-      const skipped = res.skipped_foreign;
-      if (skipped > 0) {
-        toast.warning("Existing files skipped", {
-          description: `${skipped} existing file${skipped === 1 ? "" : "s"} not written by clove.`,
-        });
-      }
-      if (install && res.state !== "installed") {
-        toast.warning("Agent setup needs attention", { description: "Not all agent instructions were installed." });
-      } else {
+      const issues = [
+        res.opencode_skipped ? "OpenCode skipped: it needs OpenCode 2.x on PATH." : "",
+        res.skipped_foreign
+          ? `Left ${res.skipped_foreign} file${res.skipped_foreign === 1 ? "" : "s"} clove did not write.`
+          : "",
+        install && res.state !== "installed" ? "Some agents did not get the instructions." : "",
+      ].filter(Boolean);
+      if (issues.length) toast.warning("Agent setup needs attention", { description: issues.join(" ") });
+      else
         toast.success(install ? "Coding agents now know clove" : "clove taken out of agent instructions", {
-          description: install
-            ? "Installed coding agents use clove for worktrees. Restart running sessions to pick it up."
-            : "They go back to git worktree add",
+          description: install ? "Restart running sessions to pick it up." : "Agents go back to git worktree add.",
         });
-      }
     },
     onError: (e) => toast.error("Could not change agent instructions", { description: String(e) }),
     onSettled: () => qc.invalidateQueries({ queryKey: keys.agents }),
@@ -520,7 +515,8 @@ export function useAgentsUpdateToasts() {
   useEffect(() => {
     if (!data) return;
     toast.info(`Agent setup updated for clove ${data.version}`, {
-      description: `${data.what.join(", ")}. Restart running agent sessions to pick it up.`,
+      id: "agents-update",
+      description: "Restart running agent sessions to pick it up.",
     });
     void qc.invalidateQueries({ queryKey: keys.agents });
   }, [data, qc]);
@@ -541,19 +537,24 @@ export function useHistory() {
  */
 export function useAutoPruneToasts() {
   const { data } = useHistory();
-  const seen = useRef<number | null>(null);
+  // Keyed by clone, not time: an entry seen once never toasts again.
+  const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!data) return;
-    const newest = data[0]?.at ?? 0;
-    if (seen.current !== null) {
-      const since = seen.current;
-      for (const e of data.filter((e: Removed) => e.at > since && e.by === "auto-prune")) {
-        toast.info(`Auto-pruned ${e.name} in ${e.repo}`, {
-          description: [e.reason, e.restore && `branch back: ${e.restore}`].filter(Boolean).join(" · "),
-        });
-      }
+    const key = (e: Removed) => `${e.root}/${e.name}@${e.head ?? ""}`;
+    if (seen.current) {
+      const known = seen.current;
+      const pruned = data.filter((e: Removed) => e.by === "auto-prune" && !known.has(key(e)));
+      if (pruned.length)
+        toast.info(
+          pruned.length === 1 ? `Auto-pruned ${pruned[0].name}` : `Auto-pruned ${pruned.length} merged clones`,
+          {
+            id: "auto-prune",
+            description: pruned.length === 1 ? (pruned[0].reason ?? undefined) : pruned.map((e) => e.name).join(", "),
+          },
+        );
     }
-    seen.current = Math.max(seen.current ?? 0, newest);
+    seen.current = new Set([...(seen.current ?? []), ...data.map(key)]);
   }, [data]);
 }
 
@@ -622,7 +623,6 @@ export function useMountToggle(root: string) {
   return useMutation({
     mutationFn: ({ name, mounted }: { name: string; mounted: boolean }) =>
       mounted ? api.unmount(root, name) : api.mount(root, name).then(() => undefined),
-    onSuccess: (_, v) => toast.success(v.mounted ? `Unmounted ${v.name}` : `Mounted ${v.name}`),
     onError: (e, v) =>
       toast.error(v.mounted ? `Could not unmount ${v.name}` : `Could not mount ${v.name}`, {
         description: String(e),
@@ -642,7 +642,7 @@ export async function openIn(path: string, app: AppId) {
 export async function copyText(text: string, label: string) {
   try {
     await api.copy(text);
-    toast(label, { description: text });
+    toast(label, { id: "copied", description: code(text) });
   } catch (e) {
     toast.error("Could not copy", { description: String(e) });
   }
@@ -680,9 +680,7 @@ export function useCheckpoints(root: string | undefined, name: string | undefine
 export async function checkpointNow(qc: QueryClient, root: string, name: string) {
   try {
     const cp = await api.checkpoint(root, name);
-    toast.success("Checkpoint saved", {
-      description: `${name} · ${cp.id} · ${Math.round(cp.took_ms)}ms. Rewind… puts it back.`,
-    });
+    toast.success(`Saved checkpoint ${cp.id} of ${name}`);
   } catch (e) {
     toast.error(`Could not checkpoint ${name}`, { description: String(e) });
   } finally {

@@ -2,7 +2,6 @@ import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BrushCleaning, CircleCheck, GitMerge, Loader, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { Empty } from "@/components/empty";
 import { RepoMark } from "@/components/sidebar";
@@ -13,7 +12,8 @@ import { listen } from "@/lib/bridge";
 import { progressText, staleNote } from "@/lib/cleanup";
 import { bytes, tildify } from "@/lib/format";
 import { keys, useHistory, useRepos } from "@/lib/queries";
-import { restoreFromTrash } from "@/lib/restore";
+import { restoreAllFromTrash } from "@/lib/restore";
+import { toast } from "@/lib/toast";
 import { justTrashed } from "@/lib/trash";
 import type { CheckProgress, Cleanup, MergeCheck, RepoSummary, WorktreeCheck } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -180,32 +180,23 @@ function RepoCleanup({ repo, data, stale = false }: { repo: RepoSummary; data: C
     },
     onSuccess: ({ trashed, ...done }) => {
       qc.setQueryData(keys.cleanup(repo.root), done);
-      const parts = [];
-      if (done.removed.length)
-        parts.push(
-          `${done.removed.length} merged clone${done.removed.length === 1 ? "" : "s"} and branch${done.removed.length === 1 ? "" : "es"}`,
-        );
-      if (done.removed_worktrees.length)
-        parts.push(
-          `${done.removed_worktrees.length} merged git worktree${done.removed_worktrees.length === 1 ? "" : "s"}`,
-        );
-      if (done.leftovers.length)
-        parts.push(`${done.leftovers.length} leftover${done.leftovers.length === 1 ? "" : "s"}`);
-      toast.success(`Cleaned up ${repo.name}`, {
-        description:
-          (parts.length ? `Removed ${parts.join(" and ")}` : "Nothing left to remove") +
-          (trashed.length ? `. The clones are in the trash until it expires.` : ""),
-        duration: trashed.length ? 15_000 : undefined,
-        action: trashed.length
-          ? {
-              label: "Undo",
-              onClick: () => {
-                for (const t of trashed) void restoreFromTrash(qc, t.root, t.id, t.name);
-              },
-            }
-          : undefined,
-      });
-      for (const k of done.kept) toast.warning("Kept a merged one", { description: k });
+      const count = (n: number, w: string) => (n ? [`${n} ${w}${n === 1 ? "" : "s"}`] : []);
+      const parts = [
+        ...count(done.removed.length, "clone"),
+        ...count(done.removed_worktrees.length, "git worktree"),
+        ...count(done.leftovers.length, "leftover"),
+      ];
+      const kept = done.kept.length ? `Kept: ${done.kept.join(". ")}` : "";
+      (kept ? toast.warning : toast.success)(
+        parts.length ? `Cleaned up ${repo.name}` : `${repo.name} was already clean`,
+        {
+          description:
+            [parts.length ? `Removed ${parts.join(", ")}.` : "", kept].filter(Boolean).join(" ") || undefined,
+          id: `cleanup:${repo.root}`,
+          duration: kept ? Number.POSITIVE_INFINITY : trashed.length ? 10_000 : undefined,
+          action: trashed.length ? { label: "Undo", onClick: () => void restoreAllFromTrash(qc, trashed) } : undefined,
+        },
+      );
     },
     onError: (e) => toast.error(`Cleanup of ${repo.name} failed`, { description: String(e) }),
     onSettled: () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "cleanup" }),

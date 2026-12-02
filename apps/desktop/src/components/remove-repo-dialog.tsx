@@ -1,7 +1,6 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CircleCheck, GitBranch, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,6 +18,7 @@ import { deinitSummary, needsForce, risks } from "@/lib/deinit";
 import { bytes, tildify } from "@/lib/format";
 import { startOp } from "@/lib/ops";
 import { useDeinitPlan, useRepos } from "@/lib/queries";
+import { toast } from "@/lib/toast";
 import { setUi, useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 

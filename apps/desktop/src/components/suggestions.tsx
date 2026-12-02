@@ -1,10 +1,10 @@
 import { Copy, Lightbulb } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import { useApplySuggestion, useSuggestions } from "@/lib/queries";
+import { toast } from "@/lib/toast";
 import type { SetupSuggestion } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +72,7 @@ function SuggestionCard({ root, s }: { root: string; s: SetupSuggestion }) {
   const copy = () =>
     void api
       .copy(s.toml)
-      .then(() => toast.success("Copied the step"))
+      .then(() => toast.success("Copied the step", { id: "copied" }))
       .catch((err) => toast.error("Couldn't copy", { description: String(err) }));
   return (
     <li className="min-w-0 rounded-lg border p-3">

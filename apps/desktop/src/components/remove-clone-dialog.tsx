@@ -1,6 +1,5 @@
 import { GitBranch, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { bytes } from "@/lib/format";
 import { startOp } from "@/lib/ops";
 import { useStatus } from "@/lib/queries";
+import { toast } from "@/lib/toast";
 import { forceText, keepFor } from "@/lib/trash";
 import type { OpRequest } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";

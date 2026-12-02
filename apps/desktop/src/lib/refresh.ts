@@ -2,10 +2,10 @@
 // (the background service, a terminal) that only the repo's status shows.
 
 import type { QueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { api } from "./api";
 import type { Op } from "./ops";
 import { keys } from "./queries";
+import { toast } from "./toast";
 import type { RefreshProgress, RepoStatus } from "./types";
 
 /** clove_core::WAIT_STEP: a refresh waiting for another one to finish. */

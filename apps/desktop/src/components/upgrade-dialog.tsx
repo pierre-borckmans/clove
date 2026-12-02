@@ -1,13 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Check, CircleAlert, Loader, Minus, RotateCw, TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import { listen } from "@/lib/bridge";
 import { ms } from "@/lib/format";
 import { keys, useCheckUpgradeNow, useUpgrade } from "@/lib/queries";
+import { toast } from "@/lib/toast";
 import type { CloveEvent, Upgraded, UpgradeState } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
