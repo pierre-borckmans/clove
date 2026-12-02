@@ -1,7 +1,7 @@
 //! macOS: one APFS disk image per golden generation and per clone. A clone
 //! is a `clonefile(2)` copy of the golden image file, mounted on its own.
 
-use super::sys_macos::{detach, flush, is_mounted};
+use super::sys_macos::{detach, eject_unmounted, flush, is_mounted};
 use super::{Backend, Store};
 use crate::layout::Layout;
 use crate::util::{allocated_bytes, clonefile, private_bytes, run};
@@ -101,6 +101,7 @@ impl Image {
         if is_mounted(mount_point) {
             return Ok(());
         }
+        eject_unmounted(image)?;
         match self.0 {
             Backend::Asif => run(Command::new("diskutil")
                 .args(["image", "attach", "--nobrowse", "--mountPoint"])
@@ -376,5 +377,55 @@ mod retry_tests {
         .unwrap_err();
         assert_eq!(calls, 3);
         assert_eq!(err.to_string(), "try 3 (after 2 earlier failures: try 1; try 2)");
+    }
+}
+
+#[cfg(test)]
+mod remount_tests {
+    use super::*;
+
+    /// Something holding the image's disk while it is unmounted used to leave
+    /// it attached, and attaching it again failed with "no mountable file
+    /// systems" on macOS 15. `CLOVE_STRESS_N` sets the rounds (default 5).
+    #[test]
+    #[ignore = "attaches disk images; run with --ignored"]
+    fn remount_after_a_held_detach() {
+        let rounds: usize = std::env::var("CLOVE_STRESS_N")
+            .ok()
+            .and_then(|n| n.parse().ok())
+            .unwrap_or(5);
+        let tmp = tempfile::tempdir().unwrap();
+        let t = tmp.path().canonicalize().unwrap();
+        for store in [&SPARSE, &ASIF] {
+            let image = t.join(store.0.file_name());
+            if store.create(&image, "1g", "stress").is_err() {
+                continue; // no ASIF before macOS 26
+            }
+            let mount = t.join("m");
+            for round in 0..rounds {
+                store.attach(&image, &mount).unwrap();
+                std::fs::write(mount.join("f"), round.to_string()).unwrap();
+                let dev = super::super::sys_macos::attached_dev(&image).unwrap();
+                let hold = std::thread::spawn(move || {
+                    let f = std::fs::File::open(dev);
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                    drop(f);
+                });
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                detach(&mount, false).unwrap();
+                assert_eq!(
+                    super::super::sys_macos::attached_dev(&image),
+                    None,
+                    "round {round}"
+                );
+                hold.join().unwrap();
+            }
+            store.attach(&image, &mount).unwrap();
+            assert_eq!(
+                std::fs::read_to_string(mount.join("f")).unwrap(),
+                (rounds - 1).to_string()
+            );
+            detach(&mount, true).unwrap();
+        }
     }
 }
