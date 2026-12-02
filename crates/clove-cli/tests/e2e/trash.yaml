@@ -13,7 +13,7 @@ steps:
   - run: git worktree list && git branch --list feat/t
     expect: { not_stdout: [feat-t, feat/t] }
   - run: clove trash --json
-    expect: { json: { entries: [{ name: feat-t, by: hand, branch: feat/t, branch_deleted: true, bytes: "*", checkpoints: 1 }], keep_secs: 604800 } }
+    expect: { json: { entries: [{ name: feat-t, by: hand, branch: feat/t, branch_deleted: true, bytes: "*", checkpoints: 1 }], keep_secs: 86400 } }
   - run: clove log --json
     expect: { json: [{ name: feat-t, restore_clone: "clove restore feat-t" }] }
   - run: clove status --json
