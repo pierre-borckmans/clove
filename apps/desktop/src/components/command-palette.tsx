@@ -24,7 +24,6 @@ import {
   Unplug,
 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import {
   CommandDialog,
   CommandEmpty,
@@ -51,6 +50,7 @@ import {
   useService,
   useServiceToggle,
 } from "@/lib/queries";
+import { toast } from "@/lib/toast";
 import type { CloneInfo, RepoSummary } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
 import { RepoMark } from "./sidebar";
@@ -164,7 +164,7 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
               () =>
                 void checkPrs(qc, current.root, true).then(
                   () => toast.success(`Checked ${current.name}'s PRs`),
-                  (e) => toast.error(`Couldn't check PRs: ${e}`),
+                  (e) => toast.error("Couldn't check PRs", { description: String(e) }),
                 ),
             )}
           >

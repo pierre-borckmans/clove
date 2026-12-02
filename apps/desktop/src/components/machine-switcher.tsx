@@ -33,7 +33,6 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -48,6 +47,7 @@ import { invokeOn } from "@/lib/bridge";
 import { PALETTE } from "@/lib/groups";
 import { setActiveMachine, useMachine } from "@/lib/machine";
 import { keys } from "@/lib/queries";
+import { toast } from "@/lib/toast";
 import type { Hello, Machine } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Fade, Item } from "./sidebar";

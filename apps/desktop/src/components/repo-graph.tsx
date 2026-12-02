@@ -1,6 +1,5 @@
 import { ChevronsDownUp, ChevronsUpDown, FolderInput, Minus, Plus, Scan } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 import { ColorItems, GroupMenuItems } from "@/components/groups";
 import { BulbArt } from "@/components/map/bulb";
 import { type DrawerItem, MapDrawer } from "@/components/map/drawer";
@@ -28,6 +27,7 @@ import { startOp, useOps } from "@/lib/ops";
 import { usePrefs } from "@/lib/prefs";
 import { openIn, useGroupColors, useGroups, usePrCheck, useProcesses, usePrs } from "@/lib/queries";
 import { backgroundBuild, isGoldenOp } from "@/lib/refresh";
+import { toast } from "@/lib/toast";
 import type { CloneInfo, OtherWorktree, RepoStatus } from "@/lib/types";
 import { setBulbs, setMarked, setUi, useMarked, useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -380,7 +380,7 @@ export function RepoGraph({
     };
     const forks = all.length - 1;
     toast(forks ? `Removing ${name} and ${forks} fork${forks === 1 ? "" : "s"}` : `Removing ${name}`, {
-      description: clone.branch ? `Branches go too, unless they have commits the base lacks.` : undefined,
+      id: `removing:${name}`,
       duration: 5000,
       action: {
         label: "Undo",

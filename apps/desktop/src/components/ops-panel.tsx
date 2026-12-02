@@ -2,13 +2,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Activity, Check, ChevronDown, Copy, Loader, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { useNow } from "@/hooks/use-now";
 import { api } from "@/lib/api";
 import { ms } from "@/lib/format";
 import { dismissOp, doneTitle, forgetOp, type Op, useOps } from "@/lib/ops";
 import { cancelRefresh, WAIT_STEP } from "@/lib/refresh";
+import { toast } from "@/lib/toast";
 import type { CloneInfo } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -88,6 +88,7 @@ function useOpToasts(ops: Op[], hidden: boolean) {
         id: op.id,
         duration: op.status === "ok" ? DONE_FOR : Number.POSITIVE_INFINITY,
         onAutoClose: () => dismissOp(op.id),
+        onDismiss: () => dismissOp(op.id),
       });
     }
     for (const id of [...shown.current.keys()]) {

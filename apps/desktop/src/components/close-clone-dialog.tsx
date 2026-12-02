@@ -1,6 +1,5 @@
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { closeSteps } from "@/lib/close";
 import { startOp } from "@/lib/ops";
 import { usePrs } from "@/lib/queries";
+import { toast } from "@/lib/toast";
 import { setUi, useUi } from "@/lib/ui";
 
 /** Closes a clone's PR, then removes it and its branches (`clove close`), after listing what it will do. */
