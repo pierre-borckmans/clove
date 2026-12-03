@@ -36,8 +36,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - { target: aarch64-apple-darwin, os: macos-15 }
-          - { target: x86_64-apple-darwin, os: macos-15 }
+          - { target: aarch64-apple-darwin, os: namespace-profile-clove }
+          - { target: x86_64-apple-darwin, os: namespace-profile-clove }
           # 22.04 for an older glibc, so the binary runs on more distributions.
           - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04 }
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
@@ -110,7 +110,7 @@ jobs:
     # After the release, so a slow notarization delays only the app.
     needs: [signing, release]
     if: needs.signing.outputs.on == 'true'
-    runs-on: macos-15
+    runs-on: namespace-profile-clove
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
