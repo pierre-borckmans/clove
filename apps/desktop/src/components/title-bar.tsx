@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import { Activity, ArrowUpCircle, ChevronRight, Loader, Monitor, Moon, PanelLeft, Search, Sun } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { cycleAppearance } from "@/hooks/use-theme";
 import { api } from "@/lib/api";
 import { isTauri } from "@/lib/bridge";
@@ -10,6 +10,7 @@ import { useOps } from "@/lib/ops";
 import { isMac } from "@/lib/platform";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { useClones, useRepo, useService, useUpgrade } from "@/lib/queries";
+import { toast } from "@/lib/toast";
 import { getUi, setUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { AppPicker } from "./app-picker";
@@ -195,15 +196,33 @@ function Running() {
 /** A newer clove, one installed but not running, or a CLI on another version. */
 function Upgrade() {
   const { data: s } = useUpgrade();
+  const latest = s?.available && !s.restart_to ? s.latest?.version : undefined;
+  useAnnounce(latest);
   if (!s) return null;
   const cli = skew(s);
-  const [label, tip, warn] = s.restart_to
-    ? [`restart for ${s.restart_to}`, `clove ${s.restart_to} is installed; this window still runs ${s.current}.`, true]
-    : s.available && s.latest
-      ? [`v${s.latest.version} available`, "See what's new and update.", false]
-      : cli
-        ? [`CLI ${cli}`, `The clove CLI is ${cli}, this app ${s.current}.`, true]
-        : [null, null, false];
+  if (latest) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={`Update to v${latest}`}
+            onClick={() => setUi({ upgrade: true })}
+            className="update-pill flex shrink-0 items-center gap-1.5 rounded-full bg-bottle px-2.5 py-0.5 font-medium text-[12px] text-background shadow-sm transition-opacity hover:opacity-90"
+          >
+            <ArrowUpCircle className="size-3.5" />
+            Update<span className={WIDE}> to v{latest}</span>
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">clove v{latest} is out. See what's new and update.</TooltipContent>
+      </Tooltip>
+    );
+  }
+  const [label, tip] = s.restart_to
+    ? [`restart for ${s.restart_to}`, `clove ${s.restart_to} is installed; this window still runs ${s.current}.`]
+    : cli
+      ? [`CLI ${cli}`, `The clove CLI is ${cli}, this app ${s.current}.`]
+      : [null, null];
   if (!label) return null;
   return (
     <Tooltip>
@@ -212,10 +231,7 @@ function Upgrade() {
           type="button"
           aria-label={label}
           onClick={() => setUi({ upgrade: true })}
-          className={cn(
-            "flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[12px] transition-colors",
-            warn ? "text-amber hover:bg-amber/10" : "text-bottle hover:bg-bottle-soft",
-          )}
+          className="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[12px] text-amber transition-colors hover:bg-amber/10"
         >
           <ArrowUpCircle className="size-3.5" />
           <span className={WIDE}>{label}</span>
@@ -224,6 +240,21 @@ function Upgrade() {
       <TooltipContent side="bottom">{tip}</TooltipContent>
     </Tooltip>
   );
+}
+
+let announced = false;
+
+/** One toast per app launch while an update waits. */
+function useAnnounce(version: string | undefined) {
+  useEffect(() => {
+    if (!version || announced) return;
+    announced = true;
+    toast(`clove v${version} is out`, {
+      id: "update-available",
+      duration: 15_000,
+      action: { label: "See what's new", onClick: () => setUi({ upgrade: true }) },
+    });
+  }, [version]);
 }
 
 function Service() {
