@@ -647,6 +647,9 @@ pub struct RefreshArgs {
     /// Stop the refresh running now (the service's, or another terminal's); the current image stays.
     #[arg(long, conflicts_with_all = ["if_stale", "full", "prs"])]
     pub cancel: bool,
+    /// Follow the refresh running now (the service's, or another terminal's), step by step, until it ends.
+    #[arg(long, conflicts_with_all = ["all_repos", "if_stale", "full", "prs", "cancel"])]
+    pub follow: bool,
     /// Also check which clones' PRs are merged, for `clove ls` (the service uses this).
     #[arg(long, hide = true)]
     pub prs: bool,

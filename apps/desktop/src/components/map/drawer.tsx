@@ -3,6 +3,7 @@ import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { GoldenSteps } from "@/components/golden-card";
 import { MapInspector } from "@/components/map/inspector";
 import { ProcessesSection } from "@/components/processes";
+import { RefreshSteps } from "@/components/refresh-steps";
 import { SessionsSection } from "@/components/sessions";
 import { Button } from "@/components/ui/button";
 import { barsFromTimings, Waterfall } from "@/components/waterfall";
@@ -10,7 +11,7 @@ import { useOpenDiff } from "@/hooks/use-clone-actions";
 import { api } from "@/lib/api";
 import { attentionOf } from "@/lib/attention";
 import { ago, bytes, ms, shortSha, since } from "@/lib/format";
-import { copyText, useCheckpoints, useCloneDiff, usePrs } from "@/lib/queries";
+import { copyText, useCheckpoints, useCloneDiff, usePrs, useRefreshProgress } from "@/lib/queries";
 import type { CloneInfo, OtherWorktree, RepoStatus } from "@/lib/types";
 import { setBulbs, setUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -104,7 +105,7 @@ export function MapDrawer({
               refreshing={refreshing}
             />
             {shown.kind === "layer" ? null : shown.kind === "image" ? (
-              <ImageDetails status={status} />
+              <ImageDetails status={status} refreshing={refreshing} />
             ) : shown.kind === "clone" ? (
               <CloneDetails status={status} clone={shown.clone} clones={clones} />
             ) : (
@@ -153,9 +154,16 @@ function CopyPath({ path }: { path: string }) {
 }
 
 /** The bulb: what the golden image card shows, laid out wide and short. */
-function ImageDetails({ status }: { status: RepoStatus }) {
+function ImageDetails({ status, refreshing }: { status: RepoStatus; refreshing: boolean }) {
   const g = status.golden;
-  if (!g) return <p className="text-[12.5px] text-muted-foreground">No golden image yet.</p>;
+  const live = useRefreshProgress(status.root, refreshing).data;
+  const steps = refreshing ? (live ?? status.refresh)?.steps : undefined;
+  const building = steps?.length ? (
+    <Col title={g ? "Refreshing" : "Building"}>
+      <RefreshSteps root={status.root} steps={steps} listClassName="max-h-[176px]" />
+    </Col>
+  ) : null;
+  if (!g) return building ?? <p className="text-[12.5px] text-muted-foreground">No golden image yet.</p>;
   const behind = g.behind ?? 0;
   return (
     <div className="grid grid-cols-[minmax(220px,1fr)_minmax(0,2fr)] gap-x-8 gap-y-3">
@@ -195,9 +203,11 @@ function ImageDetails({ status }: { status: RepoStatus }) {
           {status.backend && <span className="text-[11px] text-faint uppercase">{status.backend}</span>}
         </Row>
       </Col>
-      <Col title="Warm steps">
-        <GoldenSteps status={status} />
-      </Col>
+      {building ?? (
+        <Col title="Warm steps">
+          <GoldenSteps status={status} />
+        </Col>
+      )}
     </div>
   );
 }

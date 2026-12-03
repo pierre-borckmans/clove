@@ -107,6 +107,10 @@ export type Commands = {
   check_prs: { args: Root & { force: boolean }; result: MergeCheck[] };
   /** Asks the running golden build to stop; null when none runs. */
   cancel_refresh: { args: Root; result: RefreshProgress | null };
+  /** The golden build running now, with its steps; cheap enough to poll every second. */
+  refresh_progress: { args: Root; result: RefreshProgress | null };
+  /** The last `lines` lines of the running (or last) build's log. */
+  refresh_log: { args: Root & { lines: number }; result: string[] };
   branch_candidates: { args: Root; result: { name: string; remote: boolean }[] };
   cleanup: { args: Root & { apply: boolean }; result: Cleanup };
   /** The last PR check as a listing, at once; null before the first. */

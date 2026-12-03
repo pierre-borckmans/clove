@@ -11,6 +11,9 @@ pub fn refresh(ctx: &Ctx, a: &RefreshArgs) -> Result<()> {
     if a.cancel {
         return cancel(ctx, a);
     }
+    if a.follow {
+        return follow(ctx);
+    }
     if a.all_repos {
         heal_service();
     }
@@ -163,6 +166,134 @@ fn cancel(ctx: &Ctx, a: &RefreshArgs) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// `--follow`: shows the running build's steps as they go, until it ends.
+/// Exits 1 when it fails or is cancelled.
+fn follow(ctx: &Ctx) -> Result<()> {
+    use clove_core::{Event, RefreshOutcome, RefreshStepState as S};
+    use std::collections::HashMap;
+    use std::time::{Duration, Instant};
+    let c = ctx.repo()?;
+    let Some(first) = c.refresh_progress() else {
+        if ctx.json {
+            return output::emit(&());
+        }
+        eprintln!(
+            "{} {} {}",
+            paint(DIM, "·"),
+            c.name,
+            paint(DIM, "no refresh running")
+        );
+        return Ok(());
+    };
+    if !ctx.json {
+        eprintln!(
+            "{} {}: following {}",
+            paint(BOLD, "refresh"),
+            c.name,
+            first.describe()
+        );
+    }
+    let term = crate::render::TermReporter::new(ctx.verbose);
+    let r: &dyn clove_core::Reporter = if ctx.json { &clove_core::Silent } else { &term };
+    let mut seen: HashMap<String, S> = HashMap::new();
+    let mut last_line = String::new();
+    while let Some(p) = c
+        .refresh_progress()
+        .filter(|p| p.pid == first.pid && p.since == first.since)
+    {
+        for s in &p.steps {
+            let was = seen.get(&s.name).copied().unwrap_or(S::Pending);
+            if was == s.state {
+                continue;
+            }
+            seen.insert(s.name.clone(), s.state);
+            let step = s.name.clone();
+            match s.state {
+                S::Pending => {}
+                S::Running if !ctx.json => {
+                    let ago = clove_core::util::now_unix().saturating_sub(s.started_at.unwrap_or(0));
+                    let since = Instant::now()
+                        .checked_sub(Duration::from_secs(ago))
+                        .unwrap_or_else(Instant::now);
+                    term.started_at(&step, since);
+                }
+                S::Running => {}
+                S::Done => {
+                    if was != S::Running {
+                        r.event(Event::Start { step: step.clone() });
+                    }
+                    r.event(Event::Done {
+                        step,
+                        took: Duration::from_millis(s.ms.unwrap_or(0.0) as u64),
+                    });
+                }
+                S::Unchanged => r.event(Event::Skip {
+                    step,
+                    reason: format!("unchanged since gen {}", s.since_gen.unwrap_or(0)),
+                }),
+                S::Skipped => r.event(Event::Skip {
+                    step,
+                    reason: s.detail.clone().unwrap_or_default(),
+                }),
+                S::Failed | S::Cancelled => r.event(Event::Warn {
+                    message: s.detail.clone().unwrap_or_else(|| format!("{step} failed")),
+                }),
+            }
+        }
+        if let Some(running) = p.steps.iter().find(|s| s.state == S::Running)
+            && let Some(line) = c.refresh_log(1).pop()
+            && let Some(out) = line.strip_prefix("    │ ")
+            && out != last_line
+        {
+            last_line = out.to_string();
+            r.event(Event::Output {
+                step: running.name.clone(),
+                line: last_line.clone(),
+            });
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    drop(term);
+    let run = c
+        .last_refresh()
+        .filter(|run| run.pid == first.pid && Some(run.since) == first.since);
+    if ctx.json {
+        output::emit(&run)?;
+    }
+    match run.as_ref().and_then(|run| run.outcome) {
+        Some(RefreshOutcome::Done) => {
+            if !ctx.json
+                && let Some(meta) = c.golden_meta()?
+            {
+                eprintln!(
+                    "{} golden gen {} at {} ({})\n",
+                    paint(GREEN, "●"),
+                    meta.generation,
+                    &meta.commit[..10],
+                    secs(total_ms(&meta.timings))
+                );
+            }
+            Ok(())
+        }
+        Some(RefreshOutcome::Cancelled) => {
+            if !ctx.json {
+                eprintln!(
+                    "{} cancelled; the golden image stays as it was",
+                    paint(YELLOW, "■")
+                );
+            }
+            Err(Reported.into())
+        }
+        _ => {
+            if !ctx.json {
+                let why = run.and_then(|r| r.error).unwrap_or_else(|| "it stopped".into());
+                eprintln!("{} the refresh failed: {why}", paint(RED, "error:"));
+            }
+            Err(Reported.into())
+        }
+    }
 }
 
 /// Detected nested projects whose warm failed: the image was built without them.

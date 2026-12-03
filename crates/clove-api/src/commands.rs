@@ -510,6 +510,17 @@ pub fn cancel_refresh(root: PathBuf) -> Result<Option<clove_core::RefreshProgres
     Clove::open(&root)?.cancel_refresh()
 }
 
+/// The golden build running now, with its steps: cheap enough to poll
+/// every second while one runs. None: nothing is running.
+pub fn refresh_progress(root: PathBuf) -> Result<Option<clove_core::RefreshProgress>> {
+    Ok(Clove::open(&root)?.refresh_progress())
+}
+
+/// The last `lines` lines of the running (or last) build's log.
+pub fn refresh_log(root: PathBuf, lines: usize) -> Result<Vec<String>> {
+    Ok(Clove::open(&root)?.refresh_log(lines))
+}
+
 pub fn check_prs(root: PathBuf, force: bool) -> Result<Vec<MergeCheck>> {
     Clove::open(&root)?.pr_checks_for_ui(force)
 }

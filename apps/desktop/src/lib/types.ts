@@ -78,6 +78,25 @@ export type RefreshProgress = {
   step_since: number | null;
   /** Asked to stop, not stopped yet. */
   cancelling: boolean;
+  /** Every step it plans, in build order, and how far each got. Absent or empty from an older clove. */
+  steps?: RefreshStep[];
+};
+
+/** `clove_core::RefreshStepState`. */
+export type RefreshStepState = "pending" | "running" | "done" | "unchanged" | "skipped" | "failed" | "cancelled";
+
+/** `clove_core::RefreshStep`: one step of a golden build. */
+export type RefreshStep = {
+  name: string;
+  state: RefreshStepState;
+  /** Unix seconds it started. */
+  started_at: number | null;
+  /** How long it took (done, failed, cancelled). */
+  ms: number | null;
+  /** Unchanged: the generation whose output the image keeps. */
+  since_gen: number | null;
+  /** Skipped or failed: why, in one line. */
+  detail: string | null;
 };
 
 /** `clove_core::TrashSummary`: what the repo's trash holds. */

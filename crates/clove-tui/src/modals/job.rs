@@ -128,7 +128,7 @@ pub fn hints(job: Option<&Job>) -> Vec<Hint> {
 
 /// One step of a job, its name and detail cut to `w`; tips for both go on
 /// line `li` of `tips`.
-fn step_line<'a>(s: &StepRow, now_ms: u64, w: usize, li: usize, tips: &mut SpanTips) -> Line<'a> {
+pub(crate) fn step_line<'a>(s: &StepRow, now_ms: u64, w: usize, li: usize, tips: &mut SpanTips) -> Line<'a> {
     let (icon, istyle, nstyle, right) = match &s.state {
         StepState::Running { since_ms } => (
             spinner(now_ms).to_string(),
@@ -139,6 +139,7 @@ fn step_line<'a>(s: &StepRow, now_ms: u64, w: usize, li: usize, tips: &mut SpanT
         StepState::Done { ms } => ("✓".into(), fg(SAGE), Style::new(), fmt::secs(*ms)),
         StepState::Skipped { reason } => ("–".into(), muted(), muted(), reason.clone()),
         StepState::Failed => ("✗".into(), fg(RED), fg(RED), "failed".into()),
+        StepState::Pending => ("○".into(), muted(), muted(), String::new()),
     };
     // A skipped step keeps its name; its reason gives way instead.
     let (name, right) = if matches!(s.state, StepState::Skipped { .. }) {

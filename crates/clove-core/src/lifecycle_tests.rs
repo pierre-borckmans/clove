@@ -838,6 +838,70 @@ fn checkpoints_go_to_the_trash_and_come_back_with_the_clone() {
 }
 
 #[test]
+fn a_refresh_records_its_steps_and_log() {
+    use crate::RefreshStepState as S;
+    let (_t, mut c) = repo();
+    c.config.steps = vec![
+        step("deps", |s| {
+            s.warm = Some("echo installing; touch deps".into());
+            s.watch = vec!["lock.txt".into()];
+        }),
+        step("gen", |s| s.warm = Some("touch gen".into())),
+    ];
+    commit(&c.root, "lock.txt", "v1\n");
+    c.refresh(&Silent).unwrap();
+    commit(&c.root, "other", "x\n");
+    let meta = c.refresh(&Silent).unwrap();
+
+    let last = c.last_refresh().unwrap();
+    assert_eq!(last.outcome, Some(crate::RefreshOutcome::Done));
+    assert_eq!(last.pid, std::process::id());
+    let names: Vec<_> = last.steps.iter().map(|s| (s.name.as_str(), s.state)).collect();
+    assert_eq!(
+        names,
+        [
+            ("clone golden", S::Done),
+            ("mount", S::Done),
+            ("checkout", S::Done),
+            ("warm deps", S::Unchanged),
+            ("warm gen", S::Done),
+            ("index", S::Done),
+            ("unmount", S::Done),
+        ]
+    );
+    assert_eq!(last.steps[3].since_gen, Some(meta.generation - 1));
+    assert!(
+        last.steps
+            .iter()
+            .filter(|s| s.state == S::Done)
+            .all(|s| s.ms.is_some())
+    );
+    let log = c.refresh_log(100);
+    assert!(
+        log[0].contains(&format!("(pid {})", std::process::id())),
+        "{log:?}"
+    );
+    assert!(
+        log.iter()
+            .any(|l| l.starts_with("  · warm deps") && l.ends_with("unchanged since gen 2"))
+    );
+    assert!(
+        log.last()
+            .unwrap()
+            .starts_with(&format!("● golden gen {}", meta.generation))
+    );
+
+    c.config.steps[1].warm = Some("echo nope; false".into());
+    assert!(c.refresh(&Silent).is_err());
+    let last = c.last_refresh().unwrap();
+    assert_eq!(last.outcome, Some(crate::RefreshOutcome::Failed));
+    let failed = last.steps.iter().find(|s| s.name == "warm gen").unwrap();
+    assert_eq!(failed.state, S::Failed);
+    assert!(last.error.unwrap().contains("warm gen failed"));
+    assert!(c.refresh_log(200).iter().any(|l| l == "    │ nope"));
+}
+
+#[test]
 fn a_detected_nested_warm_that_fails_leaves_the_image_built_without_it() {
     use crate::config::StepOrigin;
     let (_t, mut c) = repo();
@@ -887,6 +951,12 @@ fn a_cancelled_refresh_leaves_the_image_and_the_next_refresh_works() {
             for _ in 0..200 {
                 if c.refresh_progress().and_then(|p| p.step).as_deref() == Some("warm slow") && child.exists()
                 {
+                    let p = c.refresh_progress().unwrap();
+                    let state = |n: &str| p.steps.iter().find(|s| s.name == n).map(|s| s.state);
+                    assert_eq!(state("clone golden"), Some(crate::RefreshStepState::Done));
+                    assert_eq!(state("warm slow"), Some(crate::RefreshStepState::Running));
+                    assert_eq!(state("index"), Some(crate::RefreshStepState::Pending));
+                    assert_eq!(p.position(), Some((4, 6)), "{:?}", p.steps);
                     let asked = c.cancel_refresh().unwrap().unwrap();
                     assert_eq!(asked.pid, std::process::id());
                     assert!(asked.cancelling);
@@ -917,6 +987,14 @@ fn a_cancelled_refresh_leaves_the_image_and_the_next_refresh_works() {
     assert!(!c.golden_gen_dir(2).exists());
     assert!(!golden_attached(&c));
     assert!(c.refresh_progress().is_none());
+    let last = c.last_refresh().unwrap();
+    assert_eq!(last.outcome, Some(crate::RefreshOutcome::Cancelled));
+    let slow = last.steps.iter().find(|s| s.name == "warm slow").unwrap();
+    assert_eq!(slow.state, crate::RefreshStepState::Cancelled);
+    assert_eq!(
+        c.refresh_log(1),
+        ["■ refresh cancelled: the golden image stays at gen 1"]
+    );
     assert!(!c.state.join("refresh.cancel").exists());
     assert_eq!(c.gc(false).unwrap(), Vec::<String>::new());
     assert!(new(&c, "during").path.join("README").is_file());

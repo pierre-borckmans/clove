@@ -11,6 +11,8 @@
 //!   clones/<name>/            image (clonefile of a golden image) + meta.json
 //!   mnt/golden                golden mount point (only while warming)
 //!   refresh.lock              held by a golden build: its pid, command and step
+//!   refresh-progress.json     that build's steps and their states (the last one's once it ends)
+//!   refresh-last.log          its output, as `clove refresh` prints it
 //! Clones mount at `<clone_root>/<name>` and the worktree is `<mount>/<repo>`.
 //! On Linux the images live in one btrfs pool per repo instead (see backend).
 
@@ -24,6 +26,7 @@ mod gc;
 mod golden;
 mod inflight;
 mod mount;
+mod progress;
 mod registration;
 mod remove;
 mod setup;
@@ -40,6 +43,7 @@ pub use inflight::{
     CancelledRefresh, REFRESH_WAIT, RefreshProgress, WAIT_STEP, signalled, trap_cancel_signals,
 };
 pub(crate) use mount::stop_daemons;
+pub use progress::{Outcome as RefreshOutcome, RefreshRun, RefreshStep, StepState as RefreshStepState};
 pub(crate) use registration::{admin_registration_matches, drop_admin_registration, lock_reason};
 pub(crate) use remove::kept_branch;
 pub use remove::{PENDING_FILE, Removal, RemoveOptions};

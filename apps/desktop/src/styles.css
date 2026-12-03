@@ -965,6 +965,13 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
   stroke-width: 5px;
   stroke-linejoin: round;
 }
+/* Its menu's title says the same while the ring is open. */
+.map-scene .map-bulb-label {
+  transition: opacity 150ms ease;
+}
+.map-scene .map-bulb-label-hidden {
+  opacity: 0;
+}
 .map-scene .map-bulb-label .map-bulb-name {
   fill: var(--foreground);
   font-size: 13px;

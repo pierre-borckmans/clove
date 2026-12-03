@@ -362,8 +362,13 @@ export function CloneRadialMenu({
 export function ImageRadialMenu({
   status,
   refreshing,
+  refreshStep,
   ...place
-}: { status: RepoStatus; refreshing: boolean } & Placement) {
-  const title = status.golden ? `Bulb (golden image) · gen ${status.golden.generation}` : "Bulb (golden image)";
+}: { status: RepoStatus; refreshing: boolean; refreshStep?: string | null } & Placement) {
+  const title = refreshing
+    ? `Bulb (golden image) · refreshing${refreshStep ? ` · ${refreshStep}` : ""}`
+    : status.golden
+      ? `Bulb (golden image) · gen ${status.golden.generation}`
+      : "Bulb (golden image)";
   return <RadialMenu title={title} actions={useImageActions(status, refreshing)} {...place} />;
 }
