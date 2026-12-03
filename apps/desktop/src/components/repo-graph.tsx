@@ -760,6 +760,7 @@ export function RepoGraph({
               <ImageRadialMenu
                 status={status}
                 refreshing={refreshing}
+                refreshStep={refreshStep}
                 x={0}
                 y={0}
                 hole={menuHole}

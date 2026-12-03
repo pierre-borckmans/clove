@@ -119,7 +119,8 @@ export function buildLog(root: string, lines: number): string[] {
     if (s.state === "unchanged") out.push(`  · ${s.name.padEnd(24)} unchanged since gen ${s.since_gen}`);
     if (s.state === "running") {
       const n = Math.floor(nowSecs() - (s.started_at ?? nowSecs()));
-      for (let i = 0; i <= n; i++) out.push(`    │ ${OUTPUT[i % OUTPUT.length].replace("#", String(i + 1))}`);
+      for (let i = 0; i <= n; i++)
+        out.push(`    │ ${OUTPUT[i % OUTPUT.length].replace("#", String((Math.floor(i / OUTPUT.length) % 64) + 1))}`);
     }
   }
   return out.slice(-lines);

@@ -792,7 +792,10 @@ function Core({
         className={cn("map-bulb-forming", ctx.refreshFailed && "map-bulb-forming-failed")}
       />
       {/* The repo and its image, two lines under the bulb; a halo of the page colour keeps stems from cutting through. */}
-      <g className="map-bulb-label" transform={`translate(0 ${REPO_LABEL_Y})`}>
+      <g
+        className={cn("map-bulb-label", ctx.menuFor === "image" && "map-bulb-label-hidden")}
+        transform={`translate(0 ${REPO_LABEL_Y})`}
+      >
         <text className="map-bulb-name" y={BULB_NAME_Y} textAnchor="middle">
           {ctx.repoName}
         </text>
