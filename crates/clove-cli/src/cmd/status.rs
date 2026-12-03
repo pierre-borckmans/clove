@@ -82,6 +82,9 @@ pub fn status(ctx: &Ctx) -> Result<()> {
             paint(CYAN, p.describe()),
             paint(DIM, format!("({note})"))
         );
+        for line in refresh_steps(p) {
+            println!("          {line}");
+        }
     }
     if !s.copy.is_empty() {
         println!(

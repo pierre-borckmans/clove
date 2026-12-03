@@ -334,6 +334,7 @@ clove refresh [OPTIONS]
 | `--if-stale` | Only if stale: a step's inputs changed on the base, or past [refresh] max_age / max_behind |
 | `--full` | Rerun every warm step, not only those whose inputs changed |
 | `--cancel` | Stop the refresh running now (the service's, or another terminal's); the current image stays |
+| `--follow` | Follow the refresh running now (the service's, or another terminal's), step by step, until it ends |
 
 ## clove setup
 

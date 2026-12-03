@@ -168,6 +168,7 @@ impl App {
             Main::Upgrade => return self.upgrade_key(),
             Main::Settings => self.open_settings(),
             Main::Resize | Main::ResetSizes => return self.resize_key(k.code),
+            Main::Watch if self.background_build().is_some() => self.modal = Some(Modal::Background),
             Main::Watch => self.open_last_job(),
         }
         vec![]

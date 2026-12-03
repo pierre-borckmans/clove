@@ -476,16 +476,19 @@ fn golden_line<'a>(app: &App, data: Option<&RepoData>, w: usize) -> (Line<'a>, S
         } else {
             "refreshing"
         };
-        let step = p.step.clone().unwrap_or_else(|| "starting".into());
+        let mut step = p.step.clone().unwrap_or_else(|| "starting".into());
+        if let Some((at, of)) = p.position() {
+            step = format!("{at}/{of} · {step}");
+        }
         let (step, _) = cut(&step, w.saturating_sub(60).max(8));
         let elapsed = p
             .step_since
             .or(p.since)
-            .map(|at| clove_core::util::human_age(clove_core::util::now_unix().saturating_sub(at)));
+            .map(|at| clove_core::util::human_age(app.now_unix.saturating_sub(at)));
         let tail = match (p.cancelling, elapsed) {
             (true, _) => " · cancelling…".to_string(),
-            (false, Some(e)) => format!(" · {e} · x cancels"),
-            (false, None) => " · x cancels".to_string(),
+            (false, Some(e)) => format!(" · {e} · l to watch · x cancels"),
+            (false, None) => " · l to watch · x cancels".to_string(),
         };
         tips.add(
             0,
@@ -2256,6 +2259,7 @@ pub(crate) fn hints(app: &App) -> Vec<Hint> {
         Some(Modal::Deinit(v)) => crate::modals::deinit::hints(v),
         Some(Modal::Remove(f)) => remove::hints(f),
         Some(Modal::Job(id)) => job::hints(app.job(*id)),
+        Some(Modal::Background) => crate::modals::background::hints(),
         Some(Modal::Gc(g)) => gc::hints(g),
         Some(Modal::Diff(_)) => crate::diffview::hints(app.diff_prefs),
         Some(Modal::Doctor(_)) => doctor::hints(),
@@ -2491,6 +2495,7 @@ fn draw_modal(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, s: &Screen)
         Modal::Settings(v) => settings::draw(f, app, out, area, v),
         Modal::Diff(v) => crate::diffview::draw(f, app, out, area, v, s.diff.as_ref()),
         Modal::Job(id) => job::draw(f, app, out, *id, s.job.as_ref()),
+        Modal::Background => crate::modals::background::draw(f, app, out, area),
         Modal::AddRepo(v) => crate::add_repo::draw(f, app, out, area, v),
     }
 }

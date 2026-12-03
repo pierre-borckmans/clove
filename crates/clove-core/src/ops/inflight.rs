@@ -3,14 +3,16 @@
 //! stop. The holder writes its step into the lock file itself, so a record
 //! can't outlive the build: it only counts while the lock is held.
 
+use super::progress::{Outcome, RefreshRun, RefreshStep, StepState, Tracker, read_run, tail_log};
 use crate::error::Refusal;
 use crate::events::{Event, Reporter};
 use crate::git;
 use crate::repo::{Clove, read_json, write_json};
-use crate::util::{FileLock, LockHolder, human_age, now_unix};
+use crate::util::{FileLock, LockHolder, human_age, human_ms, now_unix};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::time::Duration;
 
@@ -37,6 +39,10 @@ pub struct RefreshProgress {
     pub step_since: Option<u64>,
     /// Asked to stop and not stopped yet.
     pub cancelling: bool,
+    /// Every step it plans, in order, and how far each got. Empty from a
+    /// clove that didn't record them.
+    #[serde(default)]
+    pub steps: Vec<RefreshStep>,
 }
 
 impl RefreshProgress {
@@ -49,6 +55,7 @@ impl RefreshProgress {
                 step: None,
                 step_since: None,
                 cancelling: false,
+                steps: vec![],
             },
             // Older cloves wrote their pid alone.
             None => Self {
@@ -58,6 +65,7 @@ impl RefreshProgress {
                 step: None,
                 step_since: None,
                 cancelling: false,
+                steps: vec![],
             },
         };
         if let Some((at, step)) = s.lines().nth(1).and_then(|l| l.split_once(' '))
@@ -85,6 +93,24 @@ impl RefreshProgress {
             _ => format!("{who} is building it"),
         }
     }
+
+    /// Steps run so far (done, unchanged, skipped, failed) and how many there are.
+    pub fn counts(&self) -> (usize, usize) {
+        let ended = self.steps.iter().filter(|s| s.finished()).count();
+        (ended, self.steps.len())
+    }
+
+    /// The step running now, 1-based, out of how many: "step 12 of 31".
+    pub fn position(&self) -> Option<(usize, usize)> {
+        if self.steps.is_empty() {
+            return None;
+        }
+        let at = match self.steps.iter().position(|s| s.state == StepState::Running) {
+            Some(i) => i + 1,
+            None => (self.counts().0 + 1).min(self.steps.len()),
+        };
+        Some((at, self.steps.len()))
+    }
 }
 
 /// A build stopped on request, and the base commit it was building.
@@ -95,11 +121,10 @@ pub struct CancelledRefresh {
 }
 
 /// The first line of the lock: who holds it, as [`LockHolder`] reads it.
-fn holder_line() -> String {
+fn holder_line(since: u64) -> String {
     format!(
-        "{} {} {}\n",
+        "{} {since} {}\n",
         std::process::id(),
-        now_unix(),
         crate::util::process_label()
     )
 }
@@ -115,11 +140,13 @@ fn write_lock(path: &Path, content: &str) {
     }
 }
 
-/// Wraps a reporter: each step that starts is written into the lock.
+/// Wraps a reporter: each step that starts is written into the lock, and
+/// every event into the build's progress record and log.
 pub(crate) struct Progress<'a> {
     inner: &'a dyn Reporter,
     path: PathBuf,
     head: String,
+    tracker: Arc<Tracker>,
 }
 
 impl Reporter for Progress<'_> {
@@ -127,6 +154,7 @@ impl Reporter for Progress<'_> {
         if let Event::Start { step } = &event {
             write_lock(&self.path, &format!("{}{} {step}\n", self.head, now_unix()));
         }
+        self.tracker.event(&event);
         self.inner.event(event);
     }
 }
@@ -213,6 +241,7 @@ pub(crate) struct Held {
     pub cancel: Cancel,
     /// When it had to wait for another build: since when.
     pub waited_since: Option<u64>,
+    tracker: Arc<Tracker>,
 }
 
 impl Held {
@@ -221,12 +250,51 @@ impl Held {
             inner,
             path: self.path.clone(),
             head: self.head.clone(),
+            tracker: self.tracker.clone(),
         }
+    }
+
+    /// The steps the build will run, in order.
+    pub(crate) fn plan(&self, steps: &[String]) {
+        self.tracker.plan(steps);
+    }
+
+    pub(crate) fn ended(&self, res: &Result<crate::repo::GoldenMeta>) {
+        match res {
+            Ok(meta) => self.built(meta),
+            Err(e) => self.failed(e),
+        }
+    }
+
+    fn built(&self, meta: &crate::repo::GoldenMeta) {
+        let total: f64 = meta.timings.iter().map(|t| t.ms).sum();
+        self.tracker.end(
+            Outcome::Done,
+            None,
+            &format!(
+                "● golden gen {} at {} ({})",
+                meta.generation,
+                meta.commit.get(..10).unwrap_or(&meta.commit),
+                human_ms(total)
+            ),
+        );
+    }
+
+    fn failed(&self, e: &anyhow::Error) {
+        let (outcome, mark) = if is_cancelled(e) {
+            (Outcome::Cancelled, "■")
+        } else {
+            (Outcome::Failed, "✗")
+        };
+        self.tracker
+            .end(outcome, Some(format!("{e:#}")), &format!("{mark} {e:#}"));
     }
 }
 
 impl Drop for Held {
     fn drop(&mut self) {
+        self.tracker
+            .end(Outcome::Failed, Some("stopped".into()), "✗ stopped");
         // Only ours: a request for the next holder stays.
         if requested_pid(&self.cancel.file) == Some(std::process::id()) {
             let _ = std::fs::remove_file(&self.cancel.file);
@@ -251,7 +319,26 @@ impl Clove {
         }
         let mut p = RefreshProgress::parse(&std::fs::read_to_string(&path).unwrap_or_default());
         p.cancelling = p.pid != 0 && requested_pid(&self.cancel_path()) == Some(p.pid);
+        if let Some(run) = read_run(&self.state)
+            && run.pid == p.pid
+            && Some(run.since) == p.since
+            && run.outcome.is_none()
+        {
+            p.steps = run.steps;
+        }
         Some(p)
+    }
+
+    /// The build running now or, when none runs, the last one, as its
+    /// progress record has it.
+    pub fn last_refresh(&self) -> Option<RefreshRun> {
+        read_run(&self.state)
+    }
+
+    /// The last `n` lines of the running (or last) build's log: what
+    /// `clove refresh` prints, step output included.
+    pub fn refresh_log(&self, n: usize) -> Vec<String> {
+        tail_log(&self.state, n)
     }
 
     /// Pid of the process refreshing the golden image right now, if any.
@@ -376,8 +463,20 @@ impl Clove {
         if requested_pid(&self.cancel_path()) == Some(std::process::id()) {
             let _ = std::fs::remove_file(self.cancel_path());
         }
-        let head = holder_line();
+        let since = now_unix();
+        let head = holder_line(since);
         write_lock(&path, &head);
+        let tracker = Arc::new(Tracker::start(
+            &self.state,
+            std::process::id(),
+            since,
+            &format!(
+                "{}: `{}` (pid {})",
+                self.name,
+                crate::util::process_label(),
+                std::process::id()
+            ),
+        ));
         Ok(Held {
             _lock: lock,
             path,
@@ -386,6 +485,7 @@ impl Clove {
                 file: self.cancel_path(),
             },
             waited_since,
+            tracker,
         })
     }
 

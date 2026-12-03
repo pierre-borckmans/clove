@@ -95,6 +95,11 @@ pub fn run(start_dir: &Path) -> Result<()> {
         {
             effects.push(Effect::LoadProcs { root });
         }
+        if app.needs_refresh_poll()
+            && let Some(root) = app.root()
+        {
+            effects.push(Effect::LoadRefresh { root });
+        }
         if app.needs_usage()
             && let Some(root) = app.root()
         {
@@ -250,6 +255,13 @@ fn perform(e: Effect, app: &mut App, tx: &mpsc::Sender<Msg>, term: &mut Term) {
         }
         Effect::LoadDiff { root, name } => diffview::load_diff(tx.clone(), root, name),
         Effect::LoadCheckpoints { root, name } => modals::rewind::load_checkpoints(tx.clone(), root, name),
+        Effect::LoadRefresh { root } => {
+            if !app.poll.refresh_loading {
+                app.poll.refresh_loading = true;
+                app.poll.refresh_ms = Some(app.now_ms);
+                modals::background::load(tx.clone(), root);
+            }
+        }
         Effect::LoadProcs { root } => {
             if !app.poll.procs_loading {
                 app.poll.procs_loading = true;

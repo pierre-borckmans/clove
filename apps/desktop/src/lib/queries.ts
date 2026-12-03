@@ -16,6 +16,9 @@ export const keys = {
   /** Under `repos`, so whatever refreshes the repos refreshes this too. */
   repoList: ["repos", "list"] as const,
   status: (root: string) => ["status", root] as const,
+  /** Under `status`: whatever refreshes the status refreshes these too. */
+  refreshProgress: (root: string) => ["status", root, "refresh"] as const,
+  refreshLog: (root: string) => ["status", root, "refresh-log"] as const,
   clones: (root: string) => ["clones", root] as const,
   groups: (root: string) => ["groups", root] as const,
   worktrees: (root: string) => ["worktrees", root] as const,
@@ -287,6 +290,29 @@ export function useStatus(root: string | undefined) {
     queryFn: () => api.status(root as string),
     enabled: !!root,
     refetchInterval: POLL_MS,
+  });
+}
+
+/** How often a running golden build is read while one shows. */
+const REFRESH_POLL_MS = 1000;
+
+/** The golden build running now with its steps, polled every second while `active`. */
+export function useRefreshProgress(root: string | undefined, active: boolean) {
+  return useQuery({
+    queryKey: keys.refreshProgress(root ?? ""),
+    queryFn: () => api.refreshProgress(root as string),
+    enabled: !!root && active,
+    refetchInterval: active ? REFRESH_POLL_MS : false,
+  });
+}
+
+/** The tail of the running build's log, polled while `open`. */
+export function useRefreshLog(root: string | undefined, open: boolean) {
+  return useQuery({
+    queryKey: keys.refreshLog(root ?? ""),
+    queryFn: () => api.refreshLog(root as string, 200),
+    enabled: !!root && open,
+    refetchInterval: open ? REFRESH_POLL_MS : false,
   });
 }
 

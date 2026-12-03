@@ -25,8 +25,8 @@ import { Button } from "@/components/ui/button";
 import { type Box, useMapCamera } from "@/hooks/use-map-camera";
 import { startOp, useOps } from "@/lib/ops";
 import { usePrefs } from "@/lib/prefs";
-import { openIn, useGroupColors, useGroups, usePrCheck, useProcesses, usePrs } from "@/lib/queries";
-import { backgroundBuild, isGoldenOp } from "@/lib/refresh";
+import { openIn, useGroupColors, useGroups, usePrCheck, useProcesses, usePrs, useRefreshProgress } from "@/lib/queries";
+import { backgroundBuild, isGoldenOp, refreshLabel } from "@/lib/refresh";
 import { toast } from "@/lib/toast";
 import type { CloneInfo, OtherWorktree, RepoStatus } from "@/lib/types";
 import { setBulbs, setMarked, setUi, useMarked, useUi } from "@/lib/ui";
@@ -111,7 +111,8 @@ export function RepoGraph({
   // Another process's build (the service) lights the bulb the same way.
   const bg = backgroundBuild(status, ops);
   const refreshing = !!refreshOp || !!bg;
-  const refreshStep = refreshOp?.steps[refreshOp.steps.length - 1]?.name ?? bg?.step ?? null;
+  const live = useRefreshProgress(status.root, refreshing).data;
+  const refreshStep = refreshLabel(live ?? bg, refreshOp?.steps[refreshOp.steps.length - 1]?.name ?? null);
   // A refresh that just failed: said under the bulb for a few seconds.
   const failedOp = ops.find(
     (o) =>

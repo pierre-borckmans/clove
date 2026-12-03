@@ -40,7 +40,16 @@ import type {
   TrashRow,
   UpgradeState,
 } from "@/lib/types";
-import { buildOf, cancelBuild, cancelledSince, clearCancelled, ownBuild, seedBuilds } from "./builds";
+import {
+  buildLog,
+  buildOf,
+  cancelBuild,
+  cancelledSince,
+  clearCancelled,
+  ownBuild,
+  ownProgressOf,
+  seedBuilds,
+} from "./builds";
 import { MOCK_ATTRS, MOCK_PACKAGES, MOCK_PATCH } from "./diff";
 import { mockDiskUsage, mockInside } from "./disk";
 import {
@@ -718,10 +727,17 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
       const r = get(op.root);
       if (building(r)) return await followBuild(id, r);
       const g = r.status.golden as GoldenStatus;
-      const own = ownBuild(op.root);
+      const own = ownBuild(op.root, ["fetch", "checkout", "setup pnpm", "index", "unmount"]);
+      const run = async (script: Script) => {
+        for (const s of script) {
+          own.step(s.step, null);
+          await play(id, [s]);
+          own.step(s.step, s.ms);
+        }
+      };
       try {
         // About 4s, in a few visible steps. `?refreshFail=1` makes it fail after checkout.
-        await play(id, [
+        await run([
           { step: "fetch", ms: 700 },
           { step: "checkout", ms: 900 },
         ]);
@@ -729,9 +745,9 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
         if (new URLSearchParams(globalThis.location?.search).get("refreshFail")) {
           throw new Error("setup pnpm failed: ERR_PNPM_OUTDATED_LOCKFILE");
         }
-        await play(id, [{ step: "setup pnpm", ms: 1500 }]);
+        await run([{ step: "setup pnpm", ms: 1500 }]);
         own.check(g.generation);
-        await play(id, [
+        await run([
           { step: "index", ms: 500 },
           { step: "unmount", ms: 300 },
         ]);
@@ -1318,6 +1334,8 @@ const commands: CommandHandlers = {
   prs: (a) => get(a.root).prs,
   check_prs: (a) => get(a.root).prs,
   cancel_refresh: (a) => cancelBuild(a.root),
+  refresh_progress: (a) => building(get(a.root)) ?? ownProgressOf(a.root),
+  refresh_log: (a) => buildLog(a.root, a.lines),
   branch_candidates: (a) =>
     get(a.root)
       .refs.filter((r) => r.kind !== "tag" && !/^(main|master|HEAD)$/.test(r.name.replace(/^origin\//, "")))

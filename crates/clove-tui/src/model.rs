@@ -310,6 +310,14 @@ pub enum Msg {
         name: String,
         result: Result<Vec<clove_core::CheckpointInfo>, String>,
     },
+    /// The refresh another process runs on repo `root`, its log tail, and
+    /// how the last one ended once none runs.
+    Refresh {
+        root: PathBuf,
+        progress: Option<clove_core::RefreshProgress>,
+        log: Vec<String>,
+        ended: Option<clove_core::RefreshRun>,
+    },
     /// The processes using each mounted clone of repo `root`.
     Procs {
         root: PathBuf,
@@ -396,9 +404,17 @@ impl Smooth {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum StepState {
-    Running { since_ms: u64 },
-    Done { ms: f64 },
-    Skipped { reason: String },
+    /// Planned, not started (a background build's steps).
+    Pending,
+    Running {
+        since_ms: u64,
+    },
+    Done {
+        ms: f64,
+    },
+    Skipped {
+        reason: String,
+    },
     Failed,
 }
 
@@ -800,6 +816,8 @@ pub enum Modal {
     /// A clone's changes against its base.
     Diff(Box<crate::diffview::DiffView>),
     Job(u64),
+    /// The steps and log of a refresh another process runs.
+    Background,
     AddRepo(Box<crate::add_repo::AddRepo>),
 }
 

@@ -1,4 +1,4 @@
-about: a refresh another process runs shows in status with its step; a second refresh waits for it and says why; --cancel or Ctrl-C stops it and leaves the image as it was; --if-stale then holds off until the base moves, and a plain refresh still works.
+about: a refresh another process runs shows in status with its step and every planned step's state, and --follow streams it; a second refresh waits for it and says why; --cancel or Ctrl-C stops it and leaves the image as it was; --if-stale then holds off until the base moves, and a plain refresh still works.
 fixture: slow_refresh
 steps:
   - run: clove init --yes --json
@@ -14,7 +14,22 @@ steps:
     retry: 30
     expect: { json: { refresh: { pid: "*", command: "~clove refresh", step: warm deps, cancelling: false } } }
   - run: clove status
-    expect: { stdout: ["is on warm deps", "clove refresh --cancel stops it"] }
+    expect: { stdout: ["is on warm deps", "clove refresh --cancel stops it", "step 5 of 7", "warm deps", "○ unmount"] }
+  - name: status --json lists every step with its state, in order
+    run: clove status --json
+    expect:
+      json:
+        refresh:
+          steps:
+            - { name: clone golden, state: done, ms: "*" }
+            - { name: warm deps, state: running, started_at: "*" }
+            - { name: index, state: pending }
+  - name: --follow attaches to it and streams its steps until it ends
+    spawn: sh -c 'clove refresh --follow 2> ${tmp}/follow.err; echo $? > ${tmp}/follow.exit'
+    as: follower
+  - run: cat ${tmp}/follow.err
+    retry: 15
+    expect: { stdout: ["following `clove refresh` (pid ", "✓ checkout"] }
 
   - name: a second refresh waits for the first, and says on stderr which and where it is
     spawn: sh -c 'clove refresh 2> ${tmp}/second.err; echo $? > ${tmp}/second.exit'
@@ -31,6 +46,12 @@ steps:
     expect: { stdout: ["1"] }
   - run: cat ${tmp}/second.err
     expect: { stdout: ["the refresh this one was waiting for was cancelled"] }
+  - name: the follower ends with it, and says so
+    run: cat ${tmp}/follow.exit
+    retry: 15
+    expect: { stdout: ["1"] }
+  - run: cat ${tmp}/follow.err
+    expect: { stdout: ["cancelled; the golden image stays as it was"] }
   - name: the image stays at gen 1 and nothing is left for gc
     run: clove status --json
     expect: { json: { golden: { generation: 1 }, refresh: null, freshness: { stale: true, cancelled_at: "*" } } }
@@ -63,3 +84,6 @@ steps:
     expect: { json: { freshness: { cancelled_at: null } } }
   - run: clove refresh --cancel --json
     expect: { json: { repo: app, cancelled: null } }
+  - name: with nothing running, --follow says so
+    run: clove refresh --follow
+    expect: { stderr: ["no refresh running"] }

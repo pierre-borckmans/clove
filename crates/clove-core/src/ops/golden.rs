@@ -2,6 +2,7 @@
 //! fetching the base, and deinit.
 
 use super::inflight::{Cancel, Held, REFRESH_LOCK, cancelled, is_cancelled};
+use super::progress::UNCHANGED_SINCE;
 use super::registration::admin_name_of;
 use super::setup::step_hash;
 use crate::backend::{self, Backend, Store};
@@ -49,7 +50,12 @@ impl Clove {
     pub fn init(&self, r: &dyn Reporter) -> Result<GoldenMeta> {
         let had = self.current_generation()?.is_some();
         let held = self.hold_refresh(r)?;
-        let r = &held.reporter(r);
+        let res = self.init_held(&held, had, &held.reporter(r));
+        held.ended(&res);
+        res
+    }
+
+    fn init_held(&self, held: &Held, had: bool, r: &dyn Reporter) -> Result<GoldenMeta> {
         if held.waited_since.is_some()
             && !had
             && let Some(meta) = self.golden_meta()?
@@ -68,6 +74,7 @@ impl Clove {
                 self.name
             );
         }
+        held.plan(&self.planned_steps(&["create image", "mount"]));
         let backend = Backend::detect()?;
         let store = backend.store()?;
         let mut timings = vec![];
@@ -146,7 +153,7 @@ impl Clove {
 
         let meta = self
             .warm_and_snapshot(r, &mut timings, generation, &wt, None, &held.cancel)
-            .inspect_err(|e| self.after_cancel(e, &held))
+            .inspect_err(|e| self.after_cancel(e, held))
             .map_err(|e| self.cancel_message(e, None))?;
         timed(r, &mut timings, "unmount", || {
             self.unmount_golden(r, store, generation)
@@ -169,7 +176,18 @@ impl Clove {
     pub fn refresh_with(&self, opts: &RefreshOptions, r: &dyn Reporter) -> Result<GoldenMeta> {
         let before = self.current_generation()?;
         let held = self.hold_refresh(r)?;
-        let r = &held.reporter(r);
+        let res = self.refresh_held(&held, opts, before, &held.reporter(r));
+        held.ended(&res);
+        res
+    }
+
+    fn refresh_held(
+        &self,
+        held: &Held,
+        opts: &RefreshOptions,
+        before: Option<u32>,
+        r: &dyn Reporter,
+    ) -> Result<GoldenMeta> {
         let record = self.require_record()?;
         let prev = self.golden_meta()?;
         // Followed another refresh: when it left the image fresh, that is
@@ -195,6 +213,7 @@ impl Clove {
             });
         }
         let cancel = &held.cancel;
+        held.plan(&self.planned_steps(&["clone golden", "mount"]));
         let cur = self
             .current_generation()?
             .context("golden image missing; run `clove init`")?;
@@ -254,10 +273,31 @@ impl Clove {
                 let _ = store.golden_drop(&self.layout(), next);
                 let _ = std::fs::remove_dir_all(&next_dir);
                 let _ = self.restore_golden_admin(&record.golden_admin, &wt, &cur_dir);
-                self.after_cancel(&e, &held);
+                self.after_cancel(&e, held);
                 Err(self.cancel_message(e, Some(cur)))
             }
         }
+    }
+
+    /// The steps a build runs, in order, after its image steps (`first`).
+    fn planned_steps(&self, first: &[&str]) -> Vec<String> {
+        let mut v: Vec<String> = first.iter().map(|s| s.to_string()).collect();
+        if self.config.fetch && git::split_remote_ref(&self.root, &self.config.base).is_some() {
+            v.push("fetch".into());
+        }
+        v.push("checkout".into());
+        if !self.resolve_copy().is_empty() {
+            v.push("copy files".into());
+        }
+        v.extend(
+            self.config
+                .steps
+                .iter()
+                .filter(|s| s.warm.is_some())
+                .map(|s| format!("warm {}", s.name)),
+        );
+        v.extend(["index".into(), "unmount".into()]);
+        v
     }
 
     /// A build stopped on request: remember it, so auto refresh doesn't
@@ -354,7 +394,7 @@ impl Clove {
                 if git::ok(wt, &args) {
                     r.event(Event::Skip {
                         step: label,
-                        reason: format!("unchanged since gen {}", p.generation),
+                        reason: format!("{UNCHANGED_SINCE}{}", p.generation),
                     });
                     continue;
                 }

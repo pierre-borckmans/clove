@@ -58,6 +58,7 @@ clove fork feat-login a b c      # three new clones of its current state, on the
 # maintain
 clove refresh                    # bring the golden image to the latest base (incremental)
 clove refresh --cancel           # stop the refresh running now (the service's too); the image stays
+clove refresh --follow           # watch the refresh running now, step by step, until it ends
 clove deinit --all               # stop using clove on this repo (see below)
 clove doctor                     # check the setup, with a fix for each problem
 clove repos                      # every repo clove manages, golden state, merged clones

@@ -498,6 +498,8 @@ Options:
   -v, --verbose    Show every line of step output
       --cancel     Stop the refresh running now (the service's, or another terminal's); the current
                    image stays
+      --follow     Follow the refresh running now (the service's, or another terminal's), step by
+                   step, until it ends
   -h, --help       Print help
 --- stderr
 $ clove setup --help

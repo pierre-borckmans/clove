@@ -72,6 +72,10 @@ pub enum Effect {
         root: PathBuf,
         name: String,
     },
+    /// Read the refresh another process runs, and its log.
+    LoadRefresh {
+        root: PathBuf,
+    },
     /// Scan the processes using the repo's mounted clones.
     LoadProcs {
         root: PathBuf,
@@ -197,6 +201,8 @@ pub struct App {
     pub sessions: HashMap<PathBuf, clove_core::sessions::Links>,
     /// Setup suggestions, per repo.
     pub suggestions: HashMap<PathBuf, clove_core::suggest::Report>,
+    /// The tail of the current repo's background refresh log.
+    pub refresh_log: Vec<String>,
 }
 
 /// When to load, scan and check again: what ran last, and what runs now.
@@ -217,6 +223,9 @@ pub struct Polling {
     /// When the current repo's processes were last scanned; None: scan now.
     pub procs_ms: Option<u64>,
     pub procs_loading: bool,
+    /// When a background refresh of the current repo was last read.
+    pub refresh_ms: Option<u64>,
+    pub refresh_loading: bool,
     /// When the current repo's sessions were last linked; None: now.
     pub sessions_ms: Option<u64>,
     pub sessions_loading: bool,
@@ -302,6 +311,7 @@ impl App {
             procs: HashMap::new(),
             sessions: HashMap::new(),
             suggestions: HashMap::new(),
+            refresh_log: vec![],
         }
     }
 
@@ -782,6 +792,12 @@ impl App {
                 self.refs_changed_for_fork();
             }
             Msg::Procs { root, result } => self.on_procs(root, result),
+            Msg::Refresh {
+                root,
+                progress,
+                log,
+                ended,
+            } => self.on_refresh(root, progress, log, ended),
             Msg::Sessions { root, result } => self.on_sessions(root, result),
             Msg::Usage { root, result } => self.on_usage(root, result),
             Msg::UsageInside { root, what, result } => self.on_usage_inside(root, what, result),
@@ -998,6 +1014,7 @@ impl App {
             Modal::Settings(v) => self.settings_key(v, k),
             Modal::Diff(v) => self.diff_key(v, k),
             Modal::Job(id) => self.job_key(id, k),
+            Modal::Background => self.background_key(k),
             Modal::AddRepo(v) => self.add_repo_key(v, k),
         };
         // A handler may have opened another modal (or exited); don't clobber it.

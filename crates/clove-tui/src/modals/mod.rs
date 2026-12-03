@@ -2,6 +2,7 @@
 //! work.
 
 pub mod adopt;
+pub mod background;
 pub mod close;
 pub mod deinit;
 pub mod doctor;

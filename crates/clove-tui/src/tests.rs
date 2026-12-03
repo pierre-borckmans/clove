@@ -717,20 +717,13 @@ fn a_background_refresh_shows_in_the_header_and_x_cancels_it() {
     assert!(fx.is_empty());
     assert!(app.toasts.iter().any(|t| t.text == "no refresh running"));
 
-    let now = clove_core::util::now_unix();
+    app.now_unix = NOW;
     for d in app.data.values_mut() {
-        d.status.refresh = Some(clove_core::RefreshProgress {
-            pid: 4821,
-            command: "clove refresh --all-repos --if-stale --prs".into(),
-            since: Some(now - 74),
-            step: Some("warm generate".into()),
-            step_since: Some(now - 42),
-            cancelling: false,
-        });
+        d.status.refresh = Some(background(vec![]));
     }
     let (s, _) = render(&mut app, 120, 30);
     assert!(
-        s.contains("refreshing in the background · warm generate · 42s · x cancels"),
+        s.contains("refreshing in the background · warm generate · 42s · l to watch · x cancels"),
         "{s}"
     );
     assert!(s.contains("cancel refresh"), "the footer offers it: {s}");
@@ -739,6 +732,104 @@ fn a_background_refresh_shows_in_the_header_and_x_cancels_it() {
         matches!(fx.as_slice(), [Effect::CancelRefresh { root }] if root == &PathBuf::from("/work/app")),
         "{fx:?}"
     );
+}
+
+fn background(steps: Vec<clove_core::RefreshStep>) -> clove_core::RefreshProgress {
+    clove_core::RefreshProgress {
+        pid: 4821,
+        command: "clove refresh --all-repos --if-stale --prs".into(),
+        since: Some(NOW - 74),
+        step: Some("warm generate".into()),
+        step_since: Some(NOW - 42),
+        cancelling: false,
+        steps,
+    }
+}
+
+fn bg_step(
+    name: &str,
+    state: clove_core::RefreshStepState,
+    f: impl FnOnce(&mut clove_core::RefreshStep),
+) -> clove_core::RefreshStep {
+    let mut s = clove_core::RefreshStep {
+        name: name.into(),
+        state,
+        started_at: None,
+        ms: None,
+        since_gen: None,
+        detail: None,
+    };
+    f(&mut s);
+    s
+}
+
+#[test]
+fn a_background_refresh_shows_its_steps_live() {
+    use clove_core::RefreshStepState as S;
+    let mut app = app();
+    app.now_unix = NOW;
+    let steps = vec![
+        bg_step("clone golden", S::Done, |s| s.ms = Some(1200.0)),
+        bg_step("mount", S::Done, |s| s.ms = Some(90.0)),
+        bg_step("fetch", S::Done, |s| s.ms = Some(2100.0)),
+        bg_step("checkout", S::Done, |s| s.ms = Some(800.0)),
+        bg_step("warm pnpm", S::Unchanged, |s| s.since_gen = Some(41)),
+        bg_step("warm generate", S::Running, |s| s.started_at = Some(NOW - 42)),
+        bg_step("index", S::Pending, |_| {}),
+        bg_step("unmount", S::Pending, |_| {}),
+    ];
+    for d in app.data.values_mut() {
+        d.status.refresh = Some(background(steps.clone()));
+    }
+    app.refresh_log = vec![
+        "app: `clove refresh --all-repos --if-stale --prs` (pid 4821)".into(),
+        "  ✓ checkout                    800ms".into(),
+        "  · warm pnpm                 unchanged since gen 41".into(),
+        "    │ generating client".into(),
+        "    │ wrote 412 files".into(),
+    ];
+    let (s, _) = render(&mut app, 120, 30);
+    assert!(
+        s.contains("refreshing in the background · 6/8 · warm generate · 42s"),
+        "{s}"
+    );
+    assert!(app.needs_refresh_poll(), "polls while a background refresh runs");
+
+    key(&mut app, KeyCode::Char('l'));
+    assert!(matches!(app.modal, Some(Modal::Background)));
+    let (s, _) = render(&mut app, 120, 30);
+    insta::assert_snapshot!(s);
+    let fx = key(&mut app, KeyCode::Char('x'));
+    assert!(
+        matches!(fx.as_slice(), [Effect::CancelRefresh { root }] if root == &PathBuf::from("/work/app")),
+        "{fx:?}"
+    );
+
+    // It ends: the view closes, a reload follows, and a toast says how.
+    app.poll.loaded_ms = Some(app.now_ms);
+    let root = PathBuf::from("/work/app");
+    let ended = clove_core::RefreshRun {
+        pid: 4821,
+        since: NOW - 74,
+        steps: vec![],
+        outcome: Some(clove_core::RefreshOutcome::Done),
+        ended_at: Some(NOW),
+        error: None,
+    };
+    app.on_msg(Msg::Refresh {
+        root,
+        progress: None,
+        log: vec![],
+        ended: Some(ended),
+    });
+    assert!(app.modal.is_none());
+    assert_eq!(app.poll.loaded_ms, None);
+    assert!(
+        app.toasts
+            .iter()
+            .any(|t| t.text == "the background refresh finished")
+    );
+    assert!(!app.needs_refresh_poll());
 }
 
 #[test]
@@ -4137,6 +4228,7 @@ fn bound(app: &App, k: KeyEvent) -> bool {
         Some(Modal::Settings(_)) => find(settings::KEYS, k).is_some(),
         Some(Modal::Diff(_)) => find(crate::diffview::KEYS, k).is_some(),
         Some(Modal::Job(_)) => find(job::KEYS, k).is_some(),
+        Some(Modal::Background) => find(crate::modals::background::KEYS, k).is_some(),
         Some(Modal::AddRepo(v)) if v.preview.is_some() => find(crate::add_repo::PREVIEW, k).is_some(),
         Some(Modal::AddRepo(_)) => find(crate::add_repo::PICK, k).is_some(),
     }

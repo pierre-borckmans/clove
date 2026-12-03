@@ -7,11 +7,20 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useNow } from "@/hooks/use-now";
 import { ago, bytes, ms, shortSha } from "@/lib/format";
 import { startOp, useOps } from "@/lib/ops";
-import { copyText } from "@/lib/queries";
-import { backgroundBuild, buildElapsed, buildOwner, buildTime, cancelRefresh, isGoldenOp } from "@/lib/refresh";
+import { copyText, useRefreshProgress } from "@/lib/queries";
+import {
+  backgroundBuild,
+  buildElapsed,
+  buildOwner,
+  buildTime,
+  cancelRefresh,
+  isGoldenOp,
+  refreshLabel,
+} from "@/lib/refresh";
 import type { RefreshProgress, RepoStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Glyph } from "./glyph";
+import { RefreshSteps } from "./refresh-steps";
 
 const STEP_SHADES = ["bg-bottle", "bg-peel", "bg-bottle/55", "bg-foreground/45", "bg-foreground/25"];
 
@@ -21,6 +30,11 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
   const refreshing = ops.find((o) => isGoldenOp(o, status.root));
   const bg = backgroundBuild(status, ops);
   const g = status.golden;
+  // The status is read every 15s; a running build's steps every second.
+  const live = useRefreshProgress(status.root, !!refreshing || !!bg).data;
+  const steps = (refreshing || bg ? (live ?? bg)?.steps : undefined) ?? [];
+  const build = bg ? (live ?? bg) : null;
+  const stepList = steps.length > 0 && <RefreshSteps root={status.root} steps={steps} listClassName="max-h-[264px]" />;
 
   if (!g) {
     return (
@@ -41,7 +55,16 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
             Build golden image
           </Button>
         </div>
-        {bg && <BackgroundBuild build={bg} status={status} className="-mx-5 -mb-5 mt-4 rounded-b-xl border-t" />}
+        {build && (
+          <BackgroundBuild
+            build={build}
+            status={status}
+            className={cn("-mx-5 mt-4 border-t", !stepList && "-mb-5 rounded-b-xl")}
+          />
+        )}
+        {stepList && (
+          <div className={cn("-mx-5 -mb-5 rounded-b-xl px-5 py-3", build ? "" : "mt-4 border-t")}>{stepList}</div>
+        )}
       </section>
     );
   }
@@ -108,7 +131,8 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
           {refreshing || bg ? "Refreshing…" : "Refresh"}
         </Button>
       </div>
-      {bg && <BackgroundBuild build={bg} status={status} className="border-b" />}
+      {build && <BackgroundBuild build={build} status={status} className="border-b" />}
+      {stepList && <div className="border-b px-4 py-3">{stepList}</div>}
 
       <div className="grid grid-cols-5 divide-x">
         <Stat label="Commit">
@@ -178,7 +202,7 @@ export function BackgroundBuild({
         <TooltipTrigger asChild>
           <span className="min-w-0 truncate">
             <span className="font-medium">{verb} in the background</span>
-            {build.step && <span className="text-muted-foreground"> · {build.step}</span>}
+            {build.step && <span className="text-muted-foreground"> · {refreshLabel(build, null)}</span>}
             {elapsed != null && (
               <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground">
                 {" "}

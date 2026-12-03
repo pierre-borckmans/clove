@@ -150,6 +150,8 @@ table! {
     branch_candidates(root: PathBuf),
     check_prs(root: PathBuf, force: bool),
     cancel_refresh(root: PathBuf),
+    refresh_progress(root: PathBuf),
+    refresh_log(root: PathBuf, lines: usize),
     cleanup_cached(root: PathBuf),
     shell_status(),
     shell_install(),

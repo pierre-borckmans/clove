@@ -95,6 +95,21 @@ impl TermReporter {
     }
 }
 
+impl TermReporter {
+    /// A step that started before this process saw it (`clove refresh --follow`).
+    pub fn started_at(&self, step: &str, since: Instant) {
+        self.state.lock().unwrap().running.push(Running {
+            step: step.to_string(),
+            since,
+            last: String::new(),
+        });
+        if self.live {
+            draw(&mut self.state.lock().unwrap());
+            self.ensure_ticker();
+        }
+    }
+}
+
 impl Drop for TermReporter {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
@@ -312,6 +327,44 @@ impl Reporter for TermReporter {
             draw(&mut s);
         }
     }
+}
+
+/// A running golden build's steps, one line each, under "step 4 of 9".
+pub fn refresh_steps(p: &clove_core::RefreshProgress) -> Vec<String> {
+    use clove_core::RefreshStepState as S;
+    let Some((at, of)) = p.position() else {
+        return vec![];
+    };
+    let mut out = vec![paint(DIM, format!("step {at} of {of}"))];
+    let now = clove_core::util::now_unix();
+    for s in &p.steps {
+        let name = pad(&s.name, NAME_W);
+        let line = match s.state {
+            S::Done => format!("{} {name} {}", paint(GREEN, "✓"), time_cell(s.ms.unwrap_or(0.0))),
+            S::Running => format!(
+                "{} {} {}",
+                paint(ACCENT, "▸"),
+                paint(BOLD, name),
+                time_cell(
+                    s.started_at
+                        .map_or(0.0, |t| now.saturating_sub(t) as f64 * 1000.0)
+                )
+            ),
+            S::Unchanged => paint(
+                DIM,
+                format!("= {name} unchanged since gen {}", s.since_gen.unwrap_or(0)),
+            ),
+            S::Skipped => paint(
+                DIM,
+                format!("· {name} {}", s.detail.as_deref().unwrap_or("skipped")),
+            ),
+            S::Failed => format!("{} {}", paint(RED, "✗"), paint(RED, &s.name)),
+            S::Cancelled => format!("{} {name} cancelled", paint(YELLOW, "■")),
+            S::Pending => paint(DIM, format!("○ {}", s.name)),
+        };
+        out.push(line);
+    }
+    out
 }
 
 /// After a long operation: one bar per step that took a real share of the
