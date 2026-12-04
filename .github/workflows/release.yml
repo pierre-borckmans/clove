@@ -43,7 +43,7 @@ jobs:
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
     runs-on: ${{ matrix.os }}
     env:
-      SIGN: ${{ needs.signing.outputs.on == 'true' && startsWith(matrix.os, 'macos') }}
+      SIGN: ${{ needs.signing.outputs.on == 'true' && endsWith(matrix.target, 'apple-darwin') }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
