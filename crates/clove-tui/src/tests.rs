@@ -513,6 +513,50 @@ fn cleanup_view() {
 }
 
 #[test]
+fn cleanup_says_who_holds_a_busy_clone_and_forces_it() {
+    use clove_core::{BusyClone, Holder, MergeCheck, Verdict};
+    let holder = Holder {
+        pid: 4120,
+        command: "zsh".into(),
+        app: Some("Ghostty".into()),
+        cwd: Some("packages/api".into()),
+        idle_shell: true,
+    };
+    let mut app = app();
+    app.modal = Some(Modal::Gc(GcView {
+        applied: true,
+        result: Some(Cleanup {
+            checks: vec![MergeCheck {
+                clone: "my-feature".into(),
+                branch: Some("my-feature".into()),
+                head: None,
+                pr: None,
+                verdict: Verdict::Prune,
+                reason: "PR #12 merged".into(),
+                own_bytes: 0,
+            }],
+            kept: vec![format!("kept my-feature: {}", holder.sentence())],
+            busy: vec![BusyClone {
+                clone: "my-feature".into(),
+                reason: holder.sentence(),
+                holders: vec![holder],
+                pending: true,
+            }],
+            ..Default::default()
+        }),
+        ..Default::default()
+    }));
+    let (s, _) = render(&mut app, 120, 30);
+    assert!(s.contains("busy: Ghostty · zsh 4120"), "{s}");
+    assert!(s.contains("a Ghostty terminal is open in it"), "{s}");
+    assert_eq!(s.matches("my-feature").count(), 1, "one row per clone: {s}");
+    assert_hints_bound(&app, "cleanup with a busy clone");
+    let fx = key(&mut app, KeyCode::Char('f'));
+    assert!(matches!(&fx[..], [Effect::Spawn { .. }]), "{fx:?}");
+    assert!(matches!(&app.jobs.last().unwrap().task, Task::ForceRemove { name } if name == "my-feature"));
+}
+
+#[test]
 fn deinit_checks_the_clones_then_needs_force_for_work() {
     use clove_core::{DeinitClone, DeinitPlan};
     let mut app = app();
@@ -3490,6 +3534,7 @@ fn b_picks_a_checkpoint_and_offers_force_when_in_use() {
     };
     let busy = clove_core::Refusal::Busy {
         users: vec![user("zsh", 4120), user("node", 4188)],
+        holders: vec![],
     };
     app.on_msg(Msg::Done(
         id,

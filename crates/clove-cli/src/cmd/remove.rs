@@ -139,11 +139,16 @@ pub fn remove(ctx: &Ctx, a: &RemoveArgs) -> Result<()> {
             }
             clove_core::Removal::WhenFree(users) => {
                 if !ctx.json {
-                    let one = users.len() == 1;
+                    let holders = c.holders(n);
+                    let one = holders.len().max(users.len()) == 1;
+                    let who = if holders.is_empty() {
+                        format!("in use by {}", users.join(", "))
+                    } else {
+                        clove_core::busy_reason(&holders)
+                    };
                     eprintln!(
-                        "  {} in use by {}: removing it as soon as {} exit{} (--force to pull it now)",
+                        "  {} {who}: removing it as soon as {} exit{} (--force to pull it now)",
                         paint(CYAN, "↻"),
-                        users.join(", "),
                         if one { "it" } else { "they" },
                         if one { "s" } else { "" },
                     );

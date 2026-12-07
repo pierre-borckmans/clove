@@ -42,6 +42,9 @@ pub struct RemoveOptions {
     pub teardown: Teardown,
     /// Delete for good instead of moving to the trash.
     pub purge: bool,
+    /// Unmount even while something uses the clone, without `force`'s
+    /// leave to lose uncommitted changes.
+    pub force_unmount: bool,
 }
 
 impl Clove {
@@ -87,7 +90,12 @@ impl Clove {
             .filter(|h| !h.is_empty());
         stop_daemons(&meta.path, &meta.mount);
         timed(r, &mut timings, "unmount", || {
-            store.clone_detach(&self.layout(), name, &meta.mount, opts.force)
+            store.clone_detach(
+                &self.layout(),
+                name,
+                &meta.mount,
+                opts.force || opts.force_unmount,
+            )
         })?;
         let lock = match lock {
             Some(lock) => lock,
@@ -281,7 +289,7 @@ impl Clove {
             teardown: Teardown::Skip,
             ..opts.clone()
         };
-        if !opts.force && attached {
+        if !opts.force && !opts.force_unmount && attached {
             stop_daemons(&meta.path, &meta.mount);
             let users = backend::users(&meta.mount);
             if !users.is_empty() {
@@ -323,18 +331,7 @@ impl Clove {
                 continue;
             };
             let marker = self.clone_dir(&name).join(PENDING_FILE);
-            let opts: serde_json::Value = read_json(&marker).ok().flatten().unwrap_or_default();
-            let opts = RemoveOptions {
-                force: false,
-                delete_branch: opts["delete_branch"].as_bool().unwrap_or(false),
-                branch_merged: opts["branch_merged"].as_bool().unwrap_or(false),
-                unlock: false,
-                by: serde_json::from_value(opts["by"].clone()).unwrap_or_default(),
-                reason: opts["reason"].as_str().map(str::to_string),
-                // It ran when the removal was asked.
-                teardown: Teardown::Skip,
-                purge: opts["purge"].as_bool().unwrap_or(false),
-            };
+            let opts = self.pending_options(&name);
             let attached = self
                 .store()
                 .is_ok_and(|s| s.clone_attached(&self.layout(), &name, &meta.mount));
@@ -349,11 +346,62 @@ impl Clove {
                 Ok(()) => done.push(name),
                 Err(e) => {
                     let _ = std::fs::remove_file(&marker);
-                    kept.push((name, format!("{e:#}")));
+                    kept.push((name, crate::user_message(&e)));
                 }
             }
         }
         (done, kept)
+    }
+
+    /// How a clone marked to go once free was asked to go.
+    fn pending_options(&self, name: &str) -> RemoveOptions {
+        let marker = self.clone_dir(name).join(PENDING_FILE);
+        let opts: serde_json::Value = read_json(&marker).ok().flatten().unwrap_or_default();
+        RemoveOptions {
+            delete_branch: opts["delete_branch"].as_bool().unwrap_or(false),
+            branch_merged: opts["branch_merged"].as_bool().unwrap_or(false),
+            by: serde_json::from_value(opts["by"].clone()).unwrap_or_default(),
+            reason: opts["reason"].as_str().map(str::to_string),
+            // It ran when the removal was asked.
+            teardown: Teardown::Skip,
+            purge: opts["purge"].as_bool().unwrap_or(false),
+            ..Default::default()
+        }
+    }
+
+    /// Removes a clone that something holds, unmounting it anyway: a shell
+    /// inside is left in a folder that is gone. A clone marked to go once
+    /// free goes as asked then; a merged one as cleanup removes it, with its
+    /// branch. Uncommitted changes still refuse.
+    pub fn force_remove_busy(&self, name: &str, r: &dyn Reporter) -> Result<()> {
+        let mut opts = if self.clone_dir(name).join(PENDING_FILE).exists() {
+            self.pending_options(name)
+        } else {
+            self.prune_cache()
+                .and_then(|c| {
+                    c.checks
+                        .into_iter()
+                        .find(|m| m.clone == name && m.verdict == crate::Verdict::Prune)
+                })
+                .map(|m| crate::prune::prune_options(crate::history::By::Prune, &m.reason))
+                .unwrap_or_default()
+        };
+        opts.force_unmount = true;
+        self.remove(name, &opts, r)
+    }
+
+    /// Who keeps clone `name` busy, described; none when it is unmounted.
+    pub fn holders(&self, name: &str) -> Vec<crate::Holder> {
+        let Ok(Some(meta)) = self.clone_meta(name) else {
+            return vec![];
+        };
+        if !self
+            .store()
+            .is_ok_and(|s| s.clone_attached(&self.layout(), name, &meta.mount))
+        {
+            return vec![];
+        }
+        crate::procs::holders(&meta.mount, &backend::users(&meta.mount))
     }
 
     /// Waits for the marked clones to be free and removes them, checking every

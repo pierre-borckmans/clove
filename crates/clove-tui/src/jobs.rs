@@ -366,6 +366,7 @@ fn job_title(t: &Task) -> String {
         Task::Refresh => "refresh".into(),
         Task::New(_) => "new".into(),
         Task::Remove { name, .. } | Task::RemoveTree { name, .. } => format!("remove {name}"),
+        Task::ForceRemove { name } => format!("force remove {name}"),
         Task::Checkpoint { name } => format!("checkpoint {name}"),
         Task::Rewind { name, .. } => format!("rewind {name}"),
         Task::Fork { from, .. } => format!("fork {from}"),

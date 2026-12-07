@@ -85,6 +85,7 @@ pub fn hook(a: &HookArgs) -> Result<()> {
                 reason: None,
                 teardown: Default::default(),
                 purge: false,
+                force_unmount: false,
             };
             c.remove(&name, &opts, &r)?;
         }

@@ -11,6 +11,7 @@ import { arrange } from "@/lib/repo-order";
 import type {
   AgentsSetResult,
   AppId,
+  BusyClone,
   Check,
   CheckProgress,
   Checkpoint,
@@ -134,6 +135,16 @@ const MONOREPO_NOTES: NestedNote[] = [
 const MOCK_BUSY: Record<string, string> = {
   "feat-onboarding-checklist": "zsh (pid 48213), node (pid 48390)",
 };
+/** Merged clones a terminal holds: cleanup keeps them until forced. */
+const MOCK_HELD: Record<string, BusyClone> = {
+  "docs-api-guide": {
+    clone: "docs-api-guide",
+    holders: [{ pid: 51207, command: "zsh", app: "Ghostty", cwd: "packages/api", idle_shell: true }],
+    reason: "a Ghostty terminal is open in it (zsh, pid 51207, in packages/api)",
+    pending: true,
+  },
+};
+const heldIn = (r: MockRepo) => Object.values(MOCK_HELD).filter((b) => r.clones.some((c) => c.name === b.clone));
 /** Who uses each mock clone (by `root\0name`), for the process lists. */
 const mockProc = (
   pid: number,
@@ -578,6 +589,11 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
         { step: "move to trash", ms: 60 },
       ]);
       r.clones = r.clones.filter((x) => x.name !== op.name);
+      if (op.force_unmount) {
+        delete MOCK_HELD[op.name];
+        if (c.branch) dropBranch(id, r, c.branch, true, r.status.base);
+        return { trash: toTrash(r, c, "prune", r.prs.find((m) => m.clone === op.name)?.reason ?? null) };
+      }
       if (op.delete_branch && c.branch) dropBranch(id, r, c.branch, !c.ahead, r.status.base);
       return { trash: toTrash(r, c, "hand", null) };
     }
@@ -888,7 +904,7 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
         await sleep(200);
         throw new CloveError({
           kind: "busy",
-          message: `the volume is busy: ${busy}; close it or pass --force`,
+          message: `in use by ${busy}; close it or pass --force`,
           users: busy.split(", "),
         });
       }
@@ -1361,6 +1377,7 @@ const commands: CommandHandlers = {
       removed: [],
       removed_worktrees: [],
       kept: [],
+      busy: [],
     };
   },
   cleanup: async (a): Promise<Cleanup> => {
@@ -1381,11 +1398,16 @@ const commands: CommandHandlers = {
       }
     }
     const leftovers = [...r.gc];
+    const kept: string[] = [];
     const removed: string[] = [];
     const removed_worktrees: string[] = [];
     if (a.apply) {
       r.gc = [];
       for (const m of checks.filter((m) => m.verdict === "prune")) {
+        if (MOCK_HELD[m.clone]) {
+          kept.push(`kept ${m.clone}: ${MOCK_HELD[m.clone].reason}`);
+          continue;
+        }
         const c = r.clones.find((x) => x.name === m.clone);
         if (c) toTrash(r, c, "prune", m.reason);
         r.clones = r.clones.filter((c) => c.name !== m.clone);
@@ -1399,7 +1421,17 @@ const commands: CommandHandlers = {
     const warning = PR_FAIL
       ? "GitHub lookup failed, so only local proofs count: `gh` is not logged in to GitHub: run `gh auth login`"
       : null;
-    return { checked_at: now(), leftovers, checks, worktrees, warning, removed, removed_worktrees, kept: [] };
+    return {
+      checked_at: now(),
+      leftovers,
+      checks,
+      worktrees,
+      warning,
+      removed,
+      removed_worktrees,
+      kept,
+      busy: heldIn(r),
+    };
   },
   installed_apps: (): AppId[] => ["terminal", "ghostty", "iterm", "rex", "vscode", "cursor", "zed", "xcode", "goland"],
   // Screenshots can set real icons here; the app shows its glyphs without.

@@ -9,29 +9,42 @@ import { Button } from "@/components/ui/button";
 import { useElapsed } from "@/hooks/use-elapsed";
 import { api } from "@/lib/api";
 import { listen } from "@/lib/bridge";
-import { progressText, staleNote } from "@/lib/cleanup";
+import { busyNote, keptBusy, progressText, staleNote } from "@/lib/cleanup";
 import { bytes, tildify } from "@/lib/format";
+import { startOp, useOps } from "@/lib/ops";
 import { keys, useHistory, useRepos } from "@/lib/queries";
 import { restoreAllFromTrash } from "@/lib/restore";
 import { toast } from "@/lib/toast";
 import { justTrashed } from "@/lib/trash";
-import type { CheckProgress, Cleanup, MergeCheck, RepoSummary, WorktreeCheck } from "@/lib/types";
+import type { BusyClone, CheckProgress, Cleanup, MergeCheck, RepoSummary, WorktreeCheck } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { RemovalList } from "@/routes/history";
 
-/** Something cleanup can remove: a leftover, or a provably merged clone or worktree. */
+/** Something cleanup can remove: a leftover, a provably merged clone or worktree, or a busy clone. */
 const hasWork = (c: Cleanup) =>
   c.leftovers.length > 0 ||
+  c.busy.length > 0 ||
   c.checks.some((m) => m.verdict === "prune") ||
   c.worktrees.some((m) => m.verdict === "prune");
+/** After a cleanup: what it kept, which another try may remove. */
+const hasRetry = (c: Cleanup) => c.kept.length > 0 || c.busy.length > 0;
+/** Busy clones not listed as merged ones: marked to go once free. */
+const waiting = (c: Cleanup) =>
+  c.busy.filter((b) => !c.checks.some((m) => m.clone === b.clone && m.verdict !== "keep"));
+
+/** Removes a clone something holds: it unmounts anyway, as cleanup would have removed it. */
+const forceRemove = (root: string, name: string) =>
+  void startOp({ kind: "remove", root, name, force_unmount: true }).catch((e) =>
+    toast.error(`Force remove of ${name} failed`, { description: String(e) }),
+  );
 /** Clones worth showing: merged ones, ready to go or needing a look. */
 const merged = (c: Cleanup) => c.checks.filter((m) => m.verdict !== "keep");
 /** Plain git worktrees worth showing, the same way. */
 const mergedWorktrees = (c: Cleanup) => c.worktrees.filter((m) => m.verdict !== "keep");
 
-/** Something on the page for this listing: merged ones, leftovers or a warning. */
+/** Something on the page for this listing: merged ones, leftovers, busy clones or a warning. */
 const worthShowing = (c: Cleanup) =>
-  merged(c).length > 0 || mergedWorktrees(c).length > 0 || c.leftovers.length > 0 || !!c.warning;
+  merged(c).length > 0 || mergedWorktrees(c).length > 0 || c.leftovers.length > 0 || c.busy.length > 0 || !!c.warning;
 
 /** The latest `cleanup-progress` per repo root, for as long as the page is open. */
 function useCleanupProgress() {
@@ -69,6 +82,7 @@ export function CleanupPage() {
     return {
       repo,
       fresh: f?.data,
+      updatedAt: f?.dataUpdatedAt ?? 0,
       cached: cached[i]?.data ?? undefined,
       error: f?.error,
       checking: !!f?.isLoading,
@@ -105,7 +119,7 @@ export function CleanupPage() {
               </Empty>
             </div>
           ) : (
-            shown.map(({ repo, fresh, cached, error }) =>
+            shown.map(({ repo, fresh, updatedAt, cached, error }) =>
               error ? (
                 <section
                   key={repo.id}
@@ -114,7 +128,7 @@ export function CleanupPage() {
                   {repo.name}: {String(error)}
                 </section>
               ) : fresh ? (
-                <RepoCleanup key={repo.id} repo={repo} data={fresh} />
+                <RepoCleanup key={repo.id} repo={repo} data={fresh} updatedAt={updatedAt} />
               ) : cached ? (
                 <RepoCleanup key={repo.id} repo={repo} data={cached} stale />
               ) : null,
@@ -169,8 +183,29 @@ function RecentlyRemoved() {
 }
 
 /** `stale`: the last check, shown while a fresh one runs; nothing can be removed from it. */
-function RepoCleanup({ repo, data, stale = false }: { repo: RepoSummary; data: Cleanup; stale?: boolean }) {
+function RepoCleanup({
+  repo,
+  data,
+  updatedAt = 0,
+  stale = false,
+}: {
+  repo: RepoSummary;
+  data: Cleanup;
+  updatedAt?: number;
+  stale?: boolean;
+}) {
   const qc = useQueryClient();
+  const [appliedAt, setAppliedAt] = useState(0);
+  const ops = useOps();
+  const forcing = (name: string) =>
+    ops.some(
+      (o) =>
+        o.status === "running" &&
+        o.req.kind === "remove" &&
+        o.req.root === repo.root &&
+        o.req.name === name &&
+        !!o.req.force_unmount,
+    );
   const apply = useMutation({
     mutationFn: async () => {
       const since = Math.floor(Date.now() / 1000) - 5;
@@ -180,13 +215,27 @@ function RepoCleanup({ repo, data, stale = false }: { repo: RepoSummary; data: C
     },
     onSuccess: ({ trashed, ...done }) => {
       qc.setQueryData(keys.cleanup(repo.root), done);
+      setAppliedAt(Date.now());
       const count = (n: number, w: string) => (n ? [`${n} ${w}${n === 1 ? "" : "s"}`] : []);
       const parts = [
         ...count(done.removed.length, "clone"),
         ...count(done.removed_worktrees.length, "git worktree"),
         ...count(done.leftovers.length, "leftover"),
       ];
-      const kept = done.kept.length ? `Kept: ${done.kept.join(". ")}` : "";
+      // Busy ones get a toast each, with the way out; the rest are listed here.
+      const busy = done.busy.filter((b) => !done.removed.includes(b.clone));
+      const others = done.kept.filter((k) => !busy.some((b) => k.startsWith(`kept ${b.clone}:`)));
+      for (const b of busy) {
+        const { title, description } = keptBusy(b);
+        toast.warning(title, {
+          id: `cleanup:${repo.root}:${b.clone}`,
+          description,
+          duration: Number.POSITIVE_INFINITY,
+          action: { label: "Force remove", onClick: () => forceRemove(repo.root, b.clone) },
+        });
+      }
+      const kept = others.length ? `Kept: ${others.join(". ")}` : "";
+      if (!parts.length && !kept && busy.length) return;
       (kept ? toast.warning : toast.success)(
         parts.length ? `Cleaned up ${repo.name}` : `${repo.name} was already clean`,
         {
@@ -201,14 +250,18 @@ function RepoCleanup({ repo, data, stale = false }: { repo: RepoSummary; data: C
     onError: (e) => toast.error(`Cleanup of ${repo.name} failed`, { description: String(e) }),
     onSettled: () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "cleanup" }),
   });
-  const result = apply.data ?? data;
+  // The cleanup's own result until a fresh listing comes in after it.
+  const result = apply.data && updatedAt <= appliedAt ? apply.data : data;
+  const applied = result === apply.data;
+  const busyOf = (name: string) => result.busy.find((b) => b.clone === name && !result.removed.includes(name));
   const clones = merged(result);
   const ready = clones.filter((m) => m.verdict === "prune" && !result.removed.includes(m.clone));
   const kept = result.checks.length - clones.length;
   const worktrees = mergedWorktrees(result);
   const readyWt = worktrees.filter((m) => m.verdict === "prune" && !result.removed_worktrees.includes(m.path));
   const keptWt = result.worktrees.length - worktrees.length;
-  const work = !stale && !apply.data && hasWork(result);
+  const work = !stale && (applied ? hasRetry(result) : hasWork(result));
+  const held = waiting(result);
 
   return (
     <section className="overflow-hidden rounded-xl border bg-card">
@@ -240,7 +293,7 @@ function RepoCleanup({ repo, data, stale = false }: { repo: RepoSummary; data: C
             onClick={() => apply.mutate()}
           >
             {apply.isPending ? <Loader className="size-3.5 animate-spin" /> : <BrushCleaning className="size-3.5" />}
-            Remove
+            {applied ? "Try again" : "Remove"}
           </Button>
         )}
       </div>
@@ -255,7 +308,14 @@ function RepoCleanup({ repo, data, stale = false }: { repo: RepoSummary; data: C
           <Heading>Merged clones</Heading>
           <ul>
             {clones.map((m) => (
-              <MergedRow key={m.clone} check={m} removed={result.removed.includes(m.clone)} />
+              <MergedRow
+                key={m.clone}
+                check={m}
+                removed={result.removed.includes(m.clone)}
+                busy={stale ? undefined : busyOf(m.clone)}
+                forcing={forcing(m.clone)}
+                onForce={() => forceRemove(repo.root, m.clone)}
+              />
             ))}
           </ul>
         </>
@@ -280,13 +340,28 @@ function RepoCleanup({ repo, data, stale = false }: { repo: RepoSummary; data: C
           {keptWt} other git worktree{keptWt === 1 ? "" : "s"} kept: no PR, open PR, or detached
         </p>
       )}
+      {held.length > 0 && !stale && (
+        <>
+          <Heading>Waiting to be removed</Heading>
+          <ul>
+            {held.map((b) => (
+              <BusyRow
+                key={b.clone}
+                busy={b}
+                forcing={forcing(b.clone)}
+                onForce={() => forceRemove(repo.root, b.clone)}
+              />
+            ))}
+          </ul>
+        </>
+      )}
       {result.leftovers.length > 0 && (
         <>
           <Heading>Leftovers</Heading>
           <ul>
             {result.leftovers.map((a) => (
               <li key={a} className="flex items-center gap-3 border-b px-4 py-2.5 text-[13px] last:border-b-0">
-                <span className={cn("size-1.5 shrink-0 rounded-full", apply.data ? "bg-sage" : "bg-amber")} />
+                <span className={cn("size-1.5 shrink-0 rounded-full", applied ? "bg-sage" : "bg-amber")} />
                 <span className="selectable min-w-0 text-muted-foreground">
                   {a.split(/(\/\S+)/).map((part, i) =>
                     part.startsWith("/") ? (
@@ -330,19 +405,63 @@ function WorktreeRow({ check: m, removed }: { check: WorktreeCheck; removed: boo
   );
 }
 
-function MergedRow({ check: m, removed }: { check: MergeCheck; removed: boolean }) {
-  const ok = m.verdict === "prune" || removed;
+function ForceButton({ forcing, onForce, name }: { forcing: boolean; onForce: () => void; name: string }) {
   return (
-    <li className="grid grid-cols-[16px_minmax(0,180px)_minmax(0,1fr)_64px] items-center gap-3 border-b px-4 py-2.5 last:border-b-0">
+    <Button
+      variant="outline"
+      size="sm"
+      className="h-6 gap-1 px-2 text-[12px]"
+      disabled={forcing}
+      title={`Unmount ${name} anyway and remove it: a shell inside is left in a deleted folder`}
+      onClick={onForce}
+    >
+      {forcing && <Loader className="size-3 animate-spin" />}
+      Force remove
+    </Button>
+  );
+}
+
+function MergedRow({
+  check: m,
+  removed,
+  busy,
+  forcing,
+  onForce,
+}: {
+  check: MergeCheck;
+  removed: boolean;
+  busy?: BusyClone;
+  forcing: boolean;
+  onForce: () => void;
+}) {
+  const ok = (m.verdict === "prune" && !busy) || removed;
+  return (
+    <li className="grid grid-cols-[16px_minmax(0,180px)_minmax(0,1fr)_auto_64px] items-center gap-3 border-b px-4 py-2.5 last:border-b-0">
       {ok ? <GitMerge className="size-3.5 text-sage" /> : <TriangleAlert className="size-3.5 text-amber" />}
       <span className={cn("truncate text-[13px] font-medium", removed && "text-muted-foreground line-through")}>
         {m.clone}
       </span>
-      <span className={cn("truncate text-[12.5px]", ok ? "text-sage" : "text-amber")}>
-        {removed ? "removed with its branch" : m.reason}
+      <span className={cn("truncate text-[12.5px]", ok ? "text-sage" : "text-amber")} title={busy?.reason}>
+        {removed ? "removed with its branch" : busy ? `${m.reason} · ${busyNote(busy)}` : m.reason}
         {m.verdict === "review" && !removed && <span className="text-faint"> · kept, review by hand</span>}
       </span>
+      {busy && !removed ? <ForceButton forcing={forcing} onForce={onForce} name={m.clone} /> : <span />}
       <span className="text-right font-mono text-[12px] tabular-nums text-muted-foreground">{bytes(m.own_bytes)}</span>
+    </li>
+  );
+}
+
+/** A clone marked to go once nothing uses it, and who still does. */
+function BusyRow({ busy, forcing, onForce }: { busy: BusyClone; forcing: boolean; onForce: () => void }) {
+  return (
+    <li className="grid grid-cols-[16px_minmax(0,180px)_minmax(0,1fr)_auto] items-center gap-3 border-b px-4 py-2.5 last:border-b-0">
+      <TriangleAlert className="size-3.5 text-amber" />
+      <span className="truncate text-[13px] font-medium">{busy.clone}</span>
+      <span className="truncate text-[12.5px] text-amber" title={busy.reason}>
+        {busyNote(busy)}
+        <span className="text-faint"> · goes once closed</span>
+      </span>
+      <ForceButton forcing={forcing} onForce={onForce} name={busy.clone} />
     </li>
   );
 }

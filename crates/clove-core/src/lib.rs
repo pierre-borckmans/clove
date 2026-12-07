@@ -69,7 +69,7 @@ pub use clone_state::StatusPart;
 pub use close::{CloseOptions, ClosePlan, Closed, PrStep, RemoteStep};
 pub use config::{Config, Exec, Step};
 pub use diff::CloneDiff;
-pub use error::Refusal;
+pub use error::{Refusal, user_message};
 pub use events::{Event, Reporter, Silent, Timing};
 pub use identity::Identity;
 pub use lineage::{Forest, TreeRow};
@@ -80,8 +80,10 @@ pub use ops::{
     is_lock_wait, signalled, trap_cancel_signals,
 };
 pub use preview::{InitPreview, PreviewStep};
-pub use procs::{CloneProcess, Refused, Stopped};
-pub use prune::{Checks, Cleanup, MergeCheck, Pr, PrState, PrWatch, PruneCache, Verdict, WorktreeCheck};
+pub use procs::{CloneProcess, Holder, Refused, Stopped, busy_reason};
+pub use prune::{
+    BusyClone, Checks, Cleanup, MergeCheck, Pr, PrState, PrWatch, PruneCache, Verdict, WorktreeCheck,
+};
 pub use refs::{GitRef, RefKind};
 pub use rename::{BranchChoice, RenameOptions, RenamePlan, Renamed};
 pub use repo::{CloneInfo, CloneMeta, Clove, GoldenMeta, RepoRecord, known_repos, state_home};

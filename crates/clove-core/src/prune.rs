@@ -124,6 +124,20 @@ pub struct Cleanup {
     pub removed_worktrees: Vec<PathBuf>,
     /// Merged ones that could not be removed, with why.
     pub kept: Vec<String>,
+    /// Clones something holds: marked to go once free, or kept by this
+    /// cleanup because their volume was busy. Each one at most once.
+    pub busy: Vec<BusyClone>,
+}
+
+/// A clone cleanup can't remove while something uses it.
+#[derive(Debug, Clone, Default, Serialize, PartialEq, Eq)]
+pub struct BusyClone {
+    pub clone: String,
+    pub holders: Vec<crate::Holder>,
+    /// [`crate::busy_reason`] of the holders.
+    pub reason: String,
+    /// Marked to go on its own once nothing uses it.
+    pub pending: bool,
 }
 
 /// How far a PR check is, for a UI to show while it waits.
@@ -192,6 +206,7 @@ impl Clove {
             ..Default::default()
         };
         if !apply {
+            self.add_pending(&mut out);
             return Ok(out);
         }
         for m in out.checks.iter().filter(|m| m.verdict == Verdict::Prune) {
@@ -199,7 +214,19 @@ impl Clove {
             match self.remove(&m.clone, &opts, r) {
                 Ok(()) => out.removed.push(m.clone.clone()),
                 Err(e) => {
-                    let msg = format!("kept {}: {e:#}", m.clone);
+                    let why = match crate::Refusal::of(&e) {
+                        Some(busy @ crate::Refusal::Busy { holders, .. }) => {
+                            out.busy.push(BusyClone {
+                                clone: m.clone.clone(),
+                                holders: holders.clone(),
+                                reason: busy.reason(),
+                                pending: false,
+                            });
+                            busy.reason()
+                        }
+                        _ => crate::user_message(&e),
+                    };
+                    let msg = format!("kept {}: {why}", m.clone);
                     r.event(crate::events::Event::Warn { message: msg.clone() });
                     out.kept.push(msg);
                 }
@@ -208,7 +235,30 @@ impl Clove {
         let (removed, kept) = self.remove_merged_worktrees(&out.worktrees, r);
         out.removed_worktrees = removed;
         out.kept.extend(kept);
+        self.add_pending(&mut out);
         Ok(out)
+    }
+
+    /// Clones marked to go once free become `busy` entries, with who holds
+    /// them, instead of leftover lines.
+    fn add_pending(&self, out: &mut Cleanup) {
+        let pending = self.pending_removals();
+        out.leftovers
+            .retain(|l| !pending.iter().any(|n| *l == crate::ops::pending_action(n)));
+        for n in pending {
+            match out.busy.iter_mut().find(|b| b.clone == n) {
+                Some(b) => b.pending = true,
+                None => {
+                    let holders = self.holders(&n);
+                    out.busy.push(BusyClone {
+                        reason: crate::busy_reason(&holders),
+                        clone: n,
+                        holders,
+                        pending: true,
+                    });
+                }
+            }
+        }
     }
 
     /// With `prune.auto` on: removes the clones a fresh check proves merged
@@ -627,6 +677,7 @@ pub fn prune_options(by: By, reason: &str) -> crate::ops::RemoveOptions {
         reason: Some(reason.to_string()),
         teardown: Default::default(),
         purge: false,
+        force_unmount: false,
     }
 }
 

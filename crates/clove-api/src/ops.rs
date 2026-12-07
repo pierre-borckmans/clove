@@ -40,6 +40,10 @@ pub enum OpRequest {
         delete_branch: bool,
         #[serde(default)]
         no_teardown: bool,
+        /// Something holds it: unmount it anyway, as cleanup would remove it
+        /// (the other options are ignored).
+        #[serde(default)]
+        force_unmount: bool,
     },
     /// `clove close`: close the clone's PR, remove it, delete its branches.
     Close {
@@ -200,6 +204,19 @@ pub fn start_op(sink: Arc<dyn Sink>, op: OpRequest) -> anyhow::Result<String> {
 }
 
 /// Runs one operation to completion on the calling thread.
+/// `{ "trash": id }` for the removed clone's trash entry, which Undo
+/// restores; null when the trash is off.
+fn trashed(c: &Clove, name: &str) -> serde_json::Value {
+    match c
+        .last_removal(name)
+        .and_then(|e| e.trash)
+        .filter(|id| c.in_trash(id))
+    {
+        Some(id) => serde_json::json!({ "trash": id }),
+        None => serde_json::Value::Null,
+    }
+}
+
 pub fn run(op: &OpRequest, r: &dyn clove_core::Reporter) -> anyhow::Result<serde_json::Value> {
     Ok(match op {
         OpRequest::Init { root } => {
@@ -244,7 +261,13 @@ pub fn run(op: &OpRequest, r: &dyn clove_core::Reporter) -> anyhow::Result<serde
             force,
             delete_branch,
             no_teardown,
+            force_unmount,
         } => {
+            let c = Clove::open(root)?;
+            if *force_unmount {
+                c.force_remove_busy(name, r)?;
+                return Ok(trashed(&c, name));
+            }
             let opts = RemoveOptions {
                 force: *force,
                 delete_branch: *delete_branch,
@@ -257,19 +280,8 @@ pub fn run(op: &OpRequest, r: &dyn clove_core::Reporter) -> anyhow::Result<serde
                 },
                 ..Default::default()
             };
-            let c = Clove::open(root)?;
             match c.remove_or_defer(name, &opts, r)? {
-                clove_core::Removal::Removed => {
-                    // Undo restores this entry; none when the trash is off.
-                    match c
-                        .last_removal(name)
-                        .and_then(|e| e.trash)
-                        .filter(|id| c.in_trash(id))
-                    {
-                        Some(id) => serde_json::json!({ "trash": id }),
-                        None => serde_json::Value::Null,
-                    }
-                }
+                clove_core::Removal::Removed => trashed(&c, name),
                 clove_core::Removal::WhenFree(users) => {
                     // The app stays up, so it waits itself; a later clove
                     // command picks the removal up if the app quits first.

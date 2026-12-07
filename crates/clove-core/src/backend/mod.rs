@@ -23,13 +23,13 @@ compile_error!("clove supports macOS and Linux");
 #[cfg(target_os = "linux")]
 pub(crate) use sys_linux::fs_used_bytes;
 #[cfg(target_os = "linux")]
-pub(crate) use sys_linux::proc_info;
-#[cfg(target_os = "linux")]
 pub(crate) use sys_linux::{is_mounted, users, users_of};
-#[cfg(target_os = "macos")]
-pub(crate) use sys_macos::proc_info;
+#[cfg(target_os = "linux")]
+pub(crate) use sys_linux::{proc_cwd, proc_info};
 #[cfg(target_os = "macos")]
 pub(crate) use sys_macos::{fs_type, is_mounted, users, users_of};
+#[cfg(target_os = "macos")]
+pub(crate) use sys_macos::{proc_cwd, proc_info};
 
 use crate::layout::Layout;
 use crate::repo::Clove;

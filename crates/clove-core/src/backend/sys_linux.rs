@@ -203,6 +203,10 @@ fn parse_tcp_line(l: &str) -> Option<(u64, u16)> {
 }
 
 /// A process from /proc: parent, owner, start time, executable, arguments.
+pub(crate) fn proc_cwd(pid: i32) -> Option<PathBuf> {
+    std::fs::read_link(format!("/proc/{pid}/cwd")).ok()
+}
+
 pub(crate) fn proc_info(pid: i32) -> Option<super::ProcInfo> {
     use std::os::unix::fs::MetadataExt;
     let base = PathBuf::from(format!("/proc/{pid}"));

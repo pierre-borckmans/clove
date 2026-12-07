@@ -38,6 +38,7 @@ mod tests;
 pub(crate) use create::CREATING_LOCK;
 pub use create::NewOptions;
 pub use deinit::{DeinitAll, DeinitClone, DeinitPlan};
+pub(crate) use gc::pending_action;
 pub use golden::RefreshOptions;
 pub use inflight::{
     CancelledRefresh, REFRESH_WAIT, RefreshProgress, WAIT_STEP, signalled, trap_cancel_signals,

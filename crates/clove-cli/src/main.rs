@@ -32,10 +32,10 @@ fn main() {
         if e.downcast_ref::<Reported>().is_none() {
             if cli.json {
                 let _ = output::emit_line(&output::Error {
-                    error: format!("{e:#}"),
+                    error: clove_core::user_message(&e),
                 });
             } else {
-                eprintln!("{} {e:#}", paint(RED, "error:"));
+                eprintln!("{} {}", paint(RED, "error:"), clove_core::user_message(&e));
             }
         }
         std::process::exit(1);

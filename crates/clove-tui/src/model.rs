@@ -148,6 +148,10 @@ pub enum Task {
     Gc {
         apply: bool,
     },
+    /// Removes a clone cleanup found busy, unmounting it anyway.
+    ForceRemove {
+        name: String,
+    },
     /// What `clove deinit --all` would remove, and the work it would lose.
     DeinitPlan,
     /// `clove deinit --all`: every clone, the trash, then the golden image.
@@ -237,7 +241,7 @@ pub struct TaskError {
 impl From<anyhow::Error> for TaskError {
     fn from(e: anyhow::Error) -> Self {
         Self {
-            message: format!("{e:#}"),
+            message: clove_core::user_message(&e),
             refusal: clove_core::Refusal::of(&e).cloned(),
         }
     }
@@ -512,6 +516,7 @@ impl Job {
             Task::PurgeTrash { ids } => format!("delete {} from the trash", ids.join(", ")),
             Task::Gc { apply: false } => "scan for leftovers".into(),
             Task::Gc { apply: true } => "clean leftovers".into(),
+            Task::ForceRemove { name } => format!("force remove {name}"),
             Task::DeinitPlan => "check the clones before removing the repo".into(),
             Task::Deinit { .. } => "remove the repo from clove".into(),
             Task::Doctor => "doctor".into(),
@@ -539,7 +544,10 @@ impl Job {
     /// Short verb for a spinner next to a clone row.
     pub fn verb(&self) -> &'static str {
         match &self.task {
-            Task::Remove { .. } | Task::RemoveTree { .. } | Task::RemoveWorktree { .. } => "removing",
+            Task::Remove { .. }
+            | Task::RemoveTree { .. }
+            | Task::RemoveWorktree { .. }
+            | Task::ForceRemove { .. } => "removing",
             Task::Close { .. } => "closing",
             Task::Checkpoint { .. } => "checkpointing",
             Task::Rewind { .. } => "rewinding",
@@ -561,6 +569,7 @@ impl Job {
         match &self.task {
             Task::Remove { name, .. }
             | Task::RemoveTree { name, .. }
+            | Task::ForceRemove { name }
             | Task::Checkpoint { name }
             | Task::Rewind { name, .. }
             | Task::StopProcs { name, .. }

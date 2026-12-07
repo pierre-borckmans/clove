@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { progressText, staleNote } from "./cleanup";
+import { busyNote, keptBusy, progressText, staleNote } from "./cleanup";
 
 describe("cleanup progress", () => {
   it("says what the check waits on", () => {
@@ -15,5 +15,27 @@ describe("cleanup progress", () => {
     expect(staleNote(now - 180)).toBe("PR states from 3m ago, checking…");
     expect(staleNote(now)).toBe("PR states from a moment ago, checking…");
     expect(staleNote(null)).toBe("PR states from the last check, checking…");
+  });
+});
+
+describe("busy clones", () => {
+  const b = {
+    clone: "my-feature",
+    holders: [{ pid: 71193, command: "zsh", app: "Ghostty", cwd: "packages/api", idle_shell: true }],
+    reason: "a Ghostty terminal is open in it (zsh, pid 71193, in packages/api)",
+    pending: true,
+  };
+
+  it("names the app and the process, short", () => {
+    expect(busyNote(b)).toBe("busy: Ghostty · zsh 71193");
+    expect(busyNote({ ...b, holders: [{ ...b.holders[0], app: null }] })).toBe("busy: zsh 71193");
+    expect(busyNote({ ...b, holders: [] })).toBe("busy");
+  });
+
+  it("says who holds it and the way out, without the tool's output", () => {
+    expect(keptBusy(b)).toEqual({
+      title: "Kept my-feature",
+      description: "A Ghostty terminal is open in it (zsh, pid 71193, in packages/api). Close it, or force remove.",
+    });
   });
 });
