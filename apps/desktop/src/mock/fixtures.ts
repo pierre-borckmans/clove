@@ -328,6 +328,18 @@ export function seed(): Map<string, MockRepo> {
         age: 4 * 3600,
         head: "77ab12cd34ef",
       }),
+      // Merged, but a terminal tab is still open in it: cleanup keeps it.
+      clone("mono", {
+        name: "docs-api-guide",
+        own_bytes: 9 * MB,
+        branch: "docs/api-guide",
+        ahead: 1,
+        behind: 4,
+        image_bytes: 1.2 * GB,
+        age: 30 * 3600,
+        golden_generation: 13,
+        head: "4c5d6e7f8a9b",
+      }),
       clone("mono", {
         name: "chore-bump-vite",
         own_bytes: 22 * MB,
@@ -396,6 +408,7 @@ export function seed(): Map<string, MockRepo> {
     ],
     prs: [
       check("chore-bump-vite", "chore/bump-vite", "prune", "PR #1428 merged", { number: 1428, state: "merged" }, 22),
+      check("docs-api-guide", "docs/api-guide", "prune", "PR #1437 merged", { number: 1437, state: "merged" }, 9),
       check(
         "fix-cache-stampede",
         "fix/cache-stampede",

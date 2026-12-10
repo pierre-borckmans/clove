@@ -123,7 +123,12 @@ pub fn prune(ctx: &Ctx, a: &PruneArgs) -> Result<()> {
             let opts = clove_core::prune::prune_options(clove_core::history::By::Prune, &m.reason);
             match c.remove(&m.clone, &opts, ctx.reporter()) {
                 Ok(()) => removed.push(m.clone.clone()),
-                Err(e) => eprintln!("{} kept {}: {e:#}", paint(YELLOW, "!"), m.clone),
+                Err(e) => eprintln!(
+                    "{} kept {}: {}",
+                    paint(YELLOW, "!"),
+                    m.clone,
+                    kept_why(&m.clone, &e)
+                ),
             }
         }
         for m in &go_wt {
@@ -158,6 +163,19 @@ pub fn prune(ctx: &Ctx, a: &PruneArgs) -> Result<()> {
         });
     }
     Ok(())
+}
+
+/// Why a merged clone stayed: who holds it and how to remove it anyway, or the error.
+fn kept_why(clone: &str, e: &anyhow::Error) -> String {
+    match clove_core::Refusal::of(e) {
+        Some(r @ clove_core::Refusal::Busy { .. }) => {
+            format!(
+                "{}; close it, or pass --force: clove rm --force {clone}",
+                r.reason()
+            )
+        }
+        _ => clove_core::user_message(e),
+    }
 }
 
 fn verdict_cells(v: Verdict, reason: &str) -> ((String, usize), (String, usize)) {

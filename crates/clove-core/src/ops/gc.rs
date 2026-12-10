@@ -7,6 +7,11 @@ use crate::util::FileLock;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
+/// The leftover line for a clone marked to go once nothing uses it.
+pub(crate) fn pending_action(name: &str) -> String {
+    format!("remove clone {name} once nothing uses it (asked earlier)")
+}
+
 impl Clove {
     /// What an outside tool broke, if anything. A clone needs its git
     /// registration (the admin dir) and, when mounted, its worktree.
@@ -99,7 +104,7 @@ impl Clove {
         }
         let pending = self.pending_removals();
         for n in &pending {
-            actions.push(format!("remove clone {n} once nothing uses it (asked earlier)"));
+            actions.push(pending_action(n));
         }
         // remove() takes the repo lock itself: release ours around it.
         let _lock = if apply && !pending.is_empty() {

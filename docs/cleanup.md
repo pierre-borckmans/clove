@@ -7,6 +7,7 @@
 - **A clone goes when** its PR is merged, its tip is the commit GitHub merged (or one the PR contains), and it has no uncommitted changes. That catches squash merges, which `git branch --merged` misses.
 - **A clone is kept, and listed for review,** if it has commits after the merge or local edits. So is any branch without a PR.
 - It lists first and asks; `--apply` skips the question.
+- **A merged clone something still has open is kept,** and cleanup says who: the process, the app it runs in and its folder, as in "a Ghostty terminal is open in it (zsh, pid 4120, in packages/api)". Close it and clean up again, or force remove it (`clove rm --force <name>`, `f` in the terminal UI's cleanup, **Force remove** in the app): it unmounts anyway, and a shell inside is left in a folder that no longer exists.
 
 With `prune.auto` on (off by default), the service prunes on its own:
 

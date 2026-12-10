@@ -717,7 +717,7 @@ impl Store for Pool {
         if !force && mount.is_dir() {
             let who = users(mount);
             if !who.is_empty() {
-                return Err(Refusal::Busy { users: who }.into());
+                return Err(Refusal::busy(mount, who).into());
             }
         }
         Ok(())
@@ -845,7 +845,7 @@ impl Store for Pool {
         if !force {
             let who = users(mount);
             if !who.is_empty() {
-                return Err(Refusal::Busy { users: who }.into());
+                return Err(Refusal::busy(mount, who).into());
             }
         }
         let aside = Self::checkpoint(l, name, ".rewinding");
@@ -937,7 +937,7 @@ impl Store for Pool {
         if !force {
             let who = users(&at);
             if !who.is_empty() {
-                return Err(Refusal::Busy { users: who }.into());
+                return Err(Refusal::busy(&at, who).into());
             }
         }
         detach(&at, force)?;

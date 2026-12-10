@@ -479,7 +479,16 @@ export type OpRequest =
       detach?: boolean;
       group?: string | null;
     }
-  | { kind: "remove"; root: string; name: string; force?: boolean; delete_branch?: boolean; no_teardown?: boolean }
+  | {
+      kind: "remove";
+      root: string;
+      name: string;
+      force?: boolean;
+      delete_branch?: boolean;
+      no_teardown?: boolean;
+      /** Something holds it: unmount it anyway, as cleanup removes it. */
+      force_unmount?: boolean;
+    }
   | { kind: "close"; root: string; name: string; force?: boolean; keep_remote?: boolean; comment?: string | null }
   | { kind: "remove_worktree"; root: string; path: string; delete_branch?: boolean; force?: boolean; unlock?: boolean }
   | { kind: "adopt"; root: string; path: string; name?: string | null }
@@ -669,6 +678,29 @@ export type Cleanup = {
   removed: string[];
   removed_worktrees: string[];
   kept: string[];
+  /** Clones something holds: marked to go once free, or kept by this cleanup. */
+  busy: BusyClone[];
+};
+
+/** A process keeping a clone busy (clove_core::Holder). */
+export type Holder = {
+  pid: number;
+  command: string;
+  /** The app it runs under: Ghostty, Code. */
+  app: string | null;
+  /** Its folder, relative to the clone's checkout; "" at the root. */
+  cwd: string | null;
+  /** A shell with nothing running in it. */
+  idle_shell: boolean;
+};
+
+export type BusyClone = {
+  clone: string;
+  holders: Holder[];
+  /** "a Ghostty terminal is open in it (zsh, pid 12, in packages/api)" */
+  reason: string;
+  /** Marked to go on its own once nothing uses it. */
+  pending: boolean;
 };
 
 /** How far a cleanup's PR check is (`cleanup-progress` events). */

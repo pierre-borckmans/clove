@@ -191,7 +191,7 @@ impl Clove {
             stop_daemons(&meta.path, &meta.mount);
             let who = crate::backend::users(&meta.mount);
             if !who.is_empty() {
-                return Err(crate::error::Refusal::Busy { users: who }.into());
+                return Err(crate::error::Refusal::busy(&meta.mount, who).into());
             }
         }
         let save = !opts.no_save;

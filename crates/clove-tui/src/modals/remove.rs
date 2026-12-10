@@ -452,6 +452,10 @@ impl App {
                         .get(&job.repo)
                         .is_some_and(|d| d.config.trash.keep_secs > 0)
             }
+            Task::ForceRemove { .. } => self
+                .data
+                .get(&job.repo)
+                .is_some_and(|d| d.config.trash.keep_secs > 0),
             _ => false,
         };
         if !trashed {

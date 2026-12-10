@@ -116,10 +116,13 @@ fn unmount(mount_point: &Path, force: bool) -> Result<()> {
         return Ok(());
     }
     if !force {
-        let busy = Refusal::Busy {
-            users: users(mount_point),
-        };
-        return plain.map(|_| ()).context(busy);
+        let mut who = users(mount_point);
+        if who.is_empty()
+            && let Err(e) = &plain
+        {
+            who.extend(dissenter(&format!("{e:#}")));
+        }
+        return plain.map(|_| ()).context(Refusal::busy(mount_point, who));
     }
     // A volume mounted moments ago can be held by Spotlight or fseventsd for a
     // beat, and even a forced unmount refuses then: stop what we can, retry.
@@ -139,6 +142,27 @@ fn unmount(mount_point: &Path, force: bool) -> Result<()> {
         }
     }
     last
+}
+
+/// The process diskutil blames when it refuses an unmount lsof saw no user
+/// of: "Unmount was dissented by PID 71193 (/bin/zsh)".
+fn dissenter(diskutil: &str) -> Option<VolumeUser> {
+    let rest = diskutil.split("dissented by PID ").nth(1)?;
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    let pid: i32 = digits.parse().ok()?;
+    let exe = rest[digits.len()..]
+        .trim_start()
+        .strip_prefix('(')
+        .and_then(|r| r.split_once(')'))
+        .map(|(p, _)| p);
+    Some(VolumeUser {
+        pid,
+        command: exe
+            .and_then(|p| Path::new(p).file_name())
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        ports: vec![],
+    })
 }
 
 /// Commits everything written to the volume mounted at `mount_point` down
@@ -336,6 +360,15 @@ pub(crate) fn proc_info(pid: i32) -> Option<super::ProcInfo> {
     })
 }
 
+pub(crate) fn proc_cwd(pid: i32) -> Option<PathBuf> {
+    // SAFETY: a zeroed POD out-parameter of the size passed.
+    let mut vpi: libc::proc_vnodepathinfo = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<libc::proc_vnodepathinfo>() as i32;
+    let n = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDVNODEPATHINFO, 0, (&raw mut vpi).cast(), size) };
+    let path = c_chars(vpi.pvi_cdir.vip_path.as_flattened());
+    (n == size && !path.is_empty()).then(|| PathBuf::from(path))
+}
+
 /// argv through `KERN_PROCARGS2`: argc, the exec path, padding, then argv.
 fn proc_args(pid: i32) -> Option<Vec<String>> {
     let mut mib = [libc::CTL_KERN, libc::KERN_PROCARGS2, pid];
@@ -388,6 +421,32 @@ fn parse_procargs(buf: &[u8]) -> Option<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_the_process_diskutil_blames() {
+        let out = "diskutil eject /Users/a/app.clove/my-feature failed (exit status: 1): \
+            Unmount of disk55 failed: at least one volume could not be unmounted\n\
+            Unmount was dissented by PID 71193 (/bin/zsh)\n\
+            Dissenter parent PPID 71192 (/usr/bin/login)";
+        assert_eq!(
+            dissenter(out),
+            Some(VolumeUser {
+                pid: 71193,
+                command: "zsh".into(),
+                ports: vec![],
+            })
+        );
+        let bare = dissenter("Unmount was dissented by PID 40").unwrap();
+        assert_eq!((bare.pid, bare.command.as_str()), (40, ""));
+        assert_eq!(dissenter("Unmount failed: Resource busy"), None);
+    }
+
+    #[test]
+    fn reads_its_own_working_directory() {
+        let cwd = std::env::current_dir().unwrap().canonicalize().unwrap();
+        let got = proc_cwd(std::process::id() as i32).unwrap();
+        assert_eq!(got.canonicalize().unwrap(), cwd);
+    }
 
     #[test]
     fn parses_hdiutil_info() {

@@ -353,6 +353,10 @@ fn execute(
         }
         .map_err(e),
         Task::Unmount { name } => c.unmount(&name, false).map(|_| Outcome::Unmounted).map_err(e),
+        Task::ForceRemove { name } => c
+            .force_remove_busy(&name, r)
+            .map(|()| Outcome::Removed)
+            .map_err(e),
         Task::Gc { apply } => c.cleanup_with(apply, r, progress).map(Outcome::Gc).map_err(e),
         Task::DeinitPlan => c
             .deinit_plan()

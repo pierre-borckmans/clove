@@ -43,7 +43,7 @@ impl From<anyhow::Error> for CmdError {
         let refusal = clove_core::Refusal::of(&e);
         Self {
             kind: refusal.map(|r| r.kind().to_string()),
-            message: format!("{e:#}"),
+            message: clove_core::user_message(&e),
             users: refusal.map(|r| r.users()).unwrap_or_default(),
         }
     }
@@ -255,13 +255,15 @@ mod tests {
                 command: "zsh".into(),
                 ports: vec![],
             }],
+            holders: vec![],
         };
-        let e: CmdError = anyhow::Error::new(busy).context("rewind").into();
+        let tool: anyhow::Result<()> = Err(anyhow::anyhow!("diskutil eject failed: dissented by PID 12"));
+        let e: CmdError = tool.context(busy).context("rewind").unwrap_err().into();
         assert_eq!(
             serde_json::to_value(e).unwrap(),
             serde_json::json!({
                 "kind": "busy",
-                "message": "rewind: the volume is busy: zsh (pid 12); close it or pass --force",
+                "message": "rewind: in use by zsh (pid 12); close it or pass --force",
                 "users": ["zsh (pid 12)"],
             })
         );

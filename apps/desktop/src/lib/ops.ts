@@ -91,7 +91,7 @@ export function describe(req: OpRequest): { title: string; subject: string } {
         subject: req.name || req.branch || (req.detach ? `detached at ${req.base ?? "base"}` : "generated name"),
       };
     case "remove":
-      return { title: "Remove clone", subject: req.name };
+      return { title: req.force_unmount ? "Force remove clone" : "Remove clone", subject: req.name };
     case "close":
       return { title: "Close PR and remove", subject: req.name };
     case "remove_worktree":
