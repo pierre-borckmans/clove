@@ -49,9 +49,13 @@ impl Clove {
             // pr:123 checks out the pull request's head as local branch pr/123.
             (Some(b), _) if b.starts_with("pr:") => {
                 let n = b[3..].trim_start_matches('#');
-                if n.is_empty() || !n.chars().all(|c| c.is_ascii_digit()) {
+                let Some(number) = n
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|_| n.chars().all(|c| c.is_ascii_digit()))
+                else {
                     bail!("expected pr:<number>, got {b}");
-                }
+                };
                 let local = format!("pr/{n}");
                 let mut t = vec![];
                 timed(r, &mut t, "fetch pr", || {
@@ -62,7 +66,10 @@ impl Clove {
                             "--quiet",
                             "--force",
                             "origin",
-                            &format!("pull/{n}/head:refs/heads/{local}"),
+                            &format!(
+                                "{}:refs/heads/{local}",
+                                crate::forge::pr_ref(&self.root, &self.config.base, number)
+                            ),
                         ],
                     )
                 })
