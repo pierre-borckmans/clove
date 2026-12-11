@@ -22,6 +22,7 @@ pub mod diff;
 pub mod doctor;
 pub(crate) mod error;
 pub(crate) mod events;
+pub mod forge;
 pub mod git;
 pub mod groups;
 pub mod history;

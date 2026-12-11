@@ -6,9 +6,8 @@ use crate::git;
 use crate::ops::{Removal, RemoveOptions};
 use crate::prune::{Pr, PrState};
 use crate::repo::Clove;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use serde::Serialize;
-use std::process::Command;
 
 #[derive(Debug, Clone, Default)]
 pub struct CloseOptions {
@@ -240,24 +239,8 @@ impl Clove {
     ) -> Result<Closed> {
         let mut done = vec![];
         if let PrStep::Close { number, .. } = &plan.pr {
-            let mut args = vec!["pr".to_string(), "close".into(), number.to_string()];
-            if let Some(c) = o.comment.as_deref().filter(|c| !c.trim().is_empty()) {
-                args.extend(["--comment".into(), c.to_string()]);
-            }
-            if let Some((owner, repo)) = crate::prune::github_repo(&self.root, &self.config.base) {
-                args.extend(["-R".into(), format!("{owner}/{repo}")]);
-            }
-            let out = Command::new("gh")
-                .current_dir(&self.root)
-                .args(&args)
-                .output()
-                .context("running gh")?;
-            if !out.status.success() {
-                bail!(
-                    "gh pr close {number}: {}",
-                    String::from_utf8_lossy(&out.stderr).trim()
-                );
-            }
+            let comment = o.comment.as_deref().filter(|c| !c.trim().is_empty());
+            self.forge()?.close_pr(*number, comment)?;
             done.push(format!("closed PR #{number}"));
         }
         let pr_number = match &plan.pr {
@@ -352,15 +335,20 @@ impl Clove {
 
     /// The branch's PR as GitHub has it now, not the cached one.
     fn live_pr(&self, branch: &str) -> Result<Option<Pr>> {
-        let Some((owner, repo)) = crate::prune::github_repo(&self.root, &self.config.base) else {
-            bail!(
-                "can't ask GitHub about the PR (no GitHub remote, or no `gh`); `clove rm` removes the clone"
-            );
-        };
+        let forge = self.forge()?;
         let asks = [("clone".to_string(), branch.to_string())];
-        let mut prs = crate::prune::lookup_prs(&self.root, &owner, &repo, &asks)
-            .context("asking GitHub for the branch's PR")?;
+        let mut prs = forge
+            .lookup_prs(&asks)
+            .with_context(|| format!("asking {} for the branch's PR", forge.name()))?;
         Ok(prs.remove("clone"))
+    }
+
+    fn forge(&self) -> Result<Box<dyn crate::forge::Forge>> {
+        crate::forge::detect(&self.root, &self.config.base).map_err(|_| {
+            anyhow::anyhow!(
+                "can't ask GitHub about the PR (no GitHub remote, or no `gh`); `clove rm` removes the clone"
+            )
+        })
     }
 
     /// The remote and branch name `branch` pushes to: its upstream, or the

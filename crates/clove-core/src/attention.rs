@@ -1,6 +1,6 @@
 //! PR attention: an open PR whose checks fail, whose review asks for
 //! changes or leaves threads open, or that conflicts with its base. It rides
-//! on the PR watcher's one GraphQL request per repo (see `prune`), and
+//! on the PR watcher's one request per repo (see `forge`), and
 //! everything here reads the cache it writes, so nothing asks GitHub.
 
 use crate::prune::{MergeCheck, Pr, PrState, PrWatch, PruneCache, Verdict};
@@ -9,12 +9,6 @@ use crate::util::now_unix;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-
-/// Extra fields the PR lookup asks for, on each PR node.
-pub const GRAPHQL_FIELDS: &str = "reviewDecision mergeable \
-     commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { \
-     __typename ... on CheckRun { name conclusion } ... on StatusContext { context state } } } } } } } \
-     reviewThreads(first: 50) { nodes { isResolved } }";
 
 /// One thing that needs a person or an agent on the PR.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -82,50 +76,6 @@ impl Reason {
 
 fn short(oid: &str) -> &str {
     &oid[..oid.len().min(12)]
-}
-
-/// Attention of one PR node of the GraphQL answer; None when it is not
-/// open or nothing is wrong.
-pub fn from_graphql(n: &serde_json::Value) -> Option<Attention> {
-    if n["state"] != "OPEN" {
-        return None;
-    }
-    let mut reasons = vec![];
-    let contexts = n["commits"]["nodes"][0]["commit"]["statusCheckRollup"]["contexts"]["nodes"].as_array();
-    let mut jobs: Vec<String> = vec![];
-    for c in contexts.into_iter().flatten() {
-        let failed = match c["__typename"].as_str() {
-            Some("CheckRun") => matches!(
-                c["conclusion"].as_str(),
-                Some("FAILURE" | "TIMED_OUT" | "ACTION_REQUIRED" | "STARTUP_FAILURE")
-            ),
-            Some("StatusContext") => matches!(c["state"].as_str(), Some("FAILURE" | "ERROR")),
-            _ => false,
-        };
-        let name = c["name"]
-            .as_str()
-            .or_else(|| c["context"].as_str())
-            .unwrap_or("?");
-        if failed && !jobs.iter().any(|j| j == name) {
-            jobs.push(name.to_string());
-        }
-    }
-    if !jobs.is_empty() {
-        reasons.push(Reason::ChecksFailing { jobs });
-    }
-    if n["reviewDecision"] == "CHANGES_REQUESTED" {
-        reasons.push(Reason::ChangesRequested);
-    }
-    let open_threads = n["reviewThreads"]["nodes"]
-        .as_array()
-        .map_or(0, |t| t.iter().filter(|t| t["isResolved"] == false).count()) as u32;
-    if open_threads > 0 {
-        reasons.push(Reason::UnresolvedThreads { count: open_threads });
-    }
-    if n["mergeable"] == "CONFLICTING" {
-        reasons.push(Reason::Conflicts);
-    }
-    Attention::new(reasons)
 }
 
 /// What the user and each agent were last shown, per clone.
@@ -394,70 +344,6 @@ pub fn message(number: u32, a: &Attention, subject: &str) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
-
-    fn node(extra: serde_json::Value) -> serde_json::Value {
-        let mut n = json!({"number": 42, "state": "OPEN", "headRefOid": "abc123", "title": "t", "url": "u"});
-        for (k, v) in extra.as_object().unwrap() {
-            n[k] = v.clone();
-        }
-        n
-    }
-
-    #[test]
-    fn classifies_checks_reviews_threads_and_conflicts() {
-        let n = node(json!({
-            "reviewDecision": "CHANGES_REQUESTED",
-            "mergeable": "CONFLICTING",
-            "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
-                {"__typename": "CheckRun", "name": "rust-linux", "conclusion": "FAILURE"},
-                {"__typename": "CheckRun", "name": "rust-linux", "conclusion": "FAILURE"},
-                {"__typename": "CheckRun", "name": "lint", "conclusion": "SUCCESS"},
-                {"__typename": "CheckRun", "name": "slow", "conclusion": null},
-                {"__typename": "CheckRun", "name": "old", "conclusion": "CANCELLED"},
-                {"__typename": "StatusContext", "context": "ci/build", "state": "ERROR"}
-            ]}}}}]},
-            "reviewThreads": {"nodes": [{"isResolved": false}, {"isResolved": true}, {"isResolved": false}]}
-        }));
-        let a = from_graphql(&n).unwrap();
-        assert_eq!(
-            a.reasons,
-            vec![
-                Reason::ChecksFailing {
-                    jobs: vec!["rust-linux".into(), "ci/build".into()]
-                },
-                Reason::ChangesRequested,
-                Reason::UnresolvedThreads { count: 2 },
-                Reason::Conflicts,
-            ]
-        );
-        assert_eq!(
-            a.summary,
-            "CI failing in rust-linux, ci/build; review requests changes; 2 unresolved review threads; merge conflicts"
-        );
-    }
-
-    #[test]
-    fn green_merged_and_old_cache_shapes_need_nothing() {
-        let green = node(json!({
-            "reviewDecision": "APPROVED",
-            "mergeable": "MERGEABLE",
-            "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
-                {"__typename": "CheckRun", "name": "ci", "conclusion": "SUCCESS"}
-            ]}}}}]},
-            "reviewThreads": {"nodes": [{"isResolved": true}]}
-        }));
-        assert_eq!(from_graphql(&green), None);
-        let mut merged = node(json!({"mergeable": "CONFLICTING"}));
-        merged["state"] = json!("MERGED");
-        assert_eq!(from_graphql(&merged), None);
-        // No rollup yet (no CI), unknown mergeability.
-        assert_eq!(
-            from_graphql(&node(
-                json!({"mergeable": "UNKNOWN", "commits": {"nodes": [{"commit": {"statusCheckRollup": null}}]}})
-            )),
-            None
-        );
-    }
 
     #[test]
     fn many_jobs_are_cut_in_the_summary() {
