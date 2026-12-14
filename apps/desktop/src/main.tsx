@@ -15,6 +15,11 @@ setupTheme();
 // Only macOS windows have native vibrancy behind them; elsewhere the app
 // paints its own background, as in a browser.
 document.documentElement.dataset.shell = isTauri && isMac ? "native" : "web";
+// A view transition makes WebKitGTK composite the page on the GPU. Where it
+// can't (some drivers, WEBKIT_DISABLE_DMABUF_RENDERER), WebKitGTK 2.50 and
+// 2.52 crash the app instead (#124). So the Linux app changes pages without
+// the animation: the router and withTransition skip it when the API is missing.
+if (isTauri && !isMac) delete (Document.prototype as { startViewTransition?: unknown }).startViewTransition;
 
 // Each machine keeps its own cache: switching back shows its data at once.
 const queryClient = new QueryClient({
