@@ -27,8 +27,7 @@ impl Clove {
         let env = self.clone_env(wt, name);
         let mut failed = vec![];
         // Before the setup steps: e.g. venvs from the golden image still name its path.
-        let with_setup = self.config.steps.iter().filter(|s| s.setup.is_some());
-        for t in crate::toolchains::used(with_setup) {
+        for t in crate::toolchains::used(&self.config.steps) {
             if let Some(f) = t.before_setup {
                 let _ = timed(r, timings, f.label, || {
                     (f.run)(wt, t.files);

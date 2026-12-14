@@ -45,6 +45,9 @@ pub fn run_step(r: &dyn Reporter, run: StepRun<'_>) -> Result<()> {
     for k in crate::identity::CLONE_VARS {
         cmd.env_remove(k);
     }
+    if !crate::toolchains::of(run.step).is_some_and(|t| t.no_ci) {
+        cmd.env("CI", std::env::var("CI").unwrap_or_else(|_| "true".into()));
+    }
     if run.cancel.is_some() {
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
@@ -54,7 +57,6 @@ pub fn run_step(r: &dyn Reporter, run: StepRun<'_>) -> Result<()> {
         .current_dir(run.cwd)
         .envs(run.env)
         .envs(&run.step.env)
-        .env("CI", std::env::var("CI").unwrap_or_else(|_| "true".into()))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -146,4 +148,42 @@ fn wait(
 fn group_alive(pgid: i32) -> bool {
     // SAFETY: signal 0 only checks that the group has members.
     unsafe { libc::killpg(pgid, 0) == 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ci_seen(tool: Option<&str>) -> String {
+        let d = tempfile::tempdir().unwrap();
+        let step = Step {
+            name: "s".into(),
+            tool: tool.map(Into::into),
+            ..Step::default()
+        };
+        let out = d.path().join("ci");
+        let command = format!("printf %s \"${{CI-unset}}\" > '{}'", out.display());
+        run_step(
+            &crate::events::Silent,
+            StepRun {
+                label: "s",
+                command: &command,
+                cwd: d.path(),
+                exec: Exec::None,
+                step: &step,
+                env: &BTreeMap::new(),
+                log: &d.path().join("log"),
+                cancel: None,
+            },
+        )
+        .unwrap();
+        std::fs::read_to_string(out).unwrap()
+    }
+
+    #[test]
+    fn cargo_steps_keep_the_callers_ci() {
+        let outer = std::env::var("CI").ok();
+        assert_eq!(ci_seen(None), outer.clone().unwrap_or("true".into()));
+        assert_eq!(ci_seen(Some("cargo")), outer.unwrap_or("unset".into()));
+    }
 }
