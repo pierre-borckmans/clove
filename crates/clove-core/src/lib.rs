@@ -13,6 +13,7 @@ pub mod attention;
 pub mod backend;
 pub mod brand;
 pub mod candidates;
+pub(crate) mod cargo_target;
 pub mod checkpoint;
 pub(crate) mod clone_state;
 pub mod close;

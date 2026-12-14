@@ -384,8 +384,7 @@ impl Clove {
         })
         .map_err(undo_all)?;
         // As after `new`: paths baked into ignored files (venvs) name the source.
-        let with_setup = self.config.steps.iter().filter(|s| s.setup.is_some());
-        for t in crate::toolchains::used(with_setup) {
+        for t in crate::toolchains::used(&self.config.steps) {
             if let Some(f) = t.before_setup {
                 let _ = timed(r, &mut timings, f.label, || {
                     plans.iter().for_each(|p| {

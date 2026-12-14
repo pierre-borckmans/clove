@@ -63,6 +63,9 @@ pub struct Toolchain {
     /// Projects of its own below one are part of it (Maven modules), not
     /// projects of their own.
     pub owns_subdirs: bool,
+    /// Its steps don't get clove's default `CI=true`: the tool builds
+    /// differently under CI than in the developer's shell.
+    pub no_ci: bool,
 }
 
 impl Toolchain {
@@ -106,6 +109,7 @@ const DEFAULT: Toolchain = Toolchain {
     env_hook: None,
     before_setup: None,
     owns_subdirs: false,
+    no_ci: false,
 };
 
 fn has(dir: &Path, f: &str) -> bool {
@@ -520,10 +524,31 @@ pub const TOOLCHAINS: &[Toolchain] = &[
         files: &["Cargo.lock"],
         // `target/` comes along in the image, so clones start with every
         // dependency built. No setup: cargo builds incrementally on use.
-        steps: |_| const { &[warm_only("cargo build --workspace --all-targets", &[])] },
+        // Features unify over the packages and targets built, so plain
+        // `cargo build` and `cargo test` need units `--all-targets` doesn't
+        // build; warming them too spares the clone that first build.
+        steps: |_| {
+            const {
+                &[warm_only(
+                    "cargo build --workspace --all-targets && cargo build && cargo test --no-run",
+                    &[],
+                )]
+            }
+        },
+        // Under CI cargo turns incremental off, which changes the hash of
+        // every workspace unit: a clone's first build redid all of them.
+        no_ci: true,
+        before_setup: Some(CARGO_RELOCATE),
         ..DEFAULT
     },
 ];
+
+const CARGO_RELOCATE: Fixup = Fixup {
+    label: "move cargo target",
+    run: |wt, files| {
+        crate::cargo_target::relocate(wt, files);
+    },
+};
 
 const VENV_RELOCATE: Fixup = Fixup {
     label: "move venvs",
