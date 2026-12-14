@@ -69,7 +69,7 @@ export function RemoveCloneDialog() {
 
   const dirty = clones.filter((x) => x.dirty).length;
   const branches = clones.filter((x) => x.branch).length;
-  const freed = clones.reduce((n, x) => n + (x.own_bytes ?? x.image_bytes), 0);
+  const freed = clones.reduce((n, x) => n + (x.own_bytes ?? 0), 0);
   const keepSecs = status?.trash?.keep_secs ?? 0;
   return (
     <AlertDialog open={!!remove} onOpenChange={(o) => !o && setUi({ remove: null })}>

@@ -158,7 +158,7 @@ where
     }
     if let Some(v) = disk::load::<T>(key, &vec![]) {
         let (key, tree) = (key.to_string(), tree.to_path_buf());
-        background::queue(key.clone(), move || {
+        background::queue(&background::GIT, key.clone(), move || {
             let v = get_aged(&key, max_age, compute);
             disk::save(&key, &tree, &vec![], &v);
         });
@@ -335,7 +335,7 @@ where
     }
     let saved = disk::load::<T>(key, &stamp(deps));
     let (key, tree, deps) = (key.to_string(), tree.to_path_buf(), deps.to_vec());
-    background::queue(key.clone(), move || {
+    background::queue(&background::GIT, key.clone(), move || {
         let v = lookup(&key, Some(&tree), &deps, &recheck, compute);
         disk::save(&key, &tree, &stamp(&deps), &v);
     });
@@ -427,7 +427,9 @@ mod disk {
 
 /// One thread working through queued recomputations, oldest first: running
 /// them side by side makes git fight over the disk (see `serve_saved`).
-mod background {
+/// Disk use measurements get a thread of their own, as one can take the
+/// kernel tens of seconds.
+pub(crate) mod background {
     use super::*;
 
     type Job = Box<dyn FnOnce() + Send>;
@@ -440,19 +442,34 @@ mod background {
         started: bool,
     }
 
-    static QUEUE: LazyLock<(Mutex<Queue>, Condvar)> = LazyLock::new(|| {
-        (
-            Mutex::new(Queue {
-                jobs: Default::default(),
-                keys: Default::default(),
-                started: false,
-            }),
-            Condvar::new(),
-        )
-    });
+    pub(crate) struct Lane {
+        name: &'static str,
+        state: LazyLock<(Mutex<Queue>, Condvar)>,
+    }
 
-    pub(super) fn queue(key: String, job: impl FnOnce() + Send + 'static) {
-        let (lock, cv) = &*QUEUE;
+    impl Lane {
+        const fn new(name: &'static str) -> Self {
+            Self {
+                name,
+                state: LazyLock::new(|| {
+                    (
+                        Mutex::new(Queue {
+                            jobs: Default::default(),
+                            keys: Default::default(),
+                            started: false,
+                        }),
+                        Condvar::new(),
+                    )
+                }),
+            }
+        }
+    }
+
+    pub(super) static GIT: Lane = Lane::new("clove-memo");
+    pub(crate) static SIZES: Lane = Lane::new("clove-sizes");
+
+    pub(crate) fn queue(lane: &'static Lane, key: String, job: impl FnOnce() + Send + 'static) {
+        let (lock, cv) = &*lane.state;
         let mut q = lock.lock().unwrap_or_else(|e| e.into_inner());
         if !q.keys.insert(key.clone()) {
             return;
@@ -461,15 +478,15 @@ mod background {
         if !q.started {
             q.started = true;
             std::thread::Builder::new()
-                .name("clove-memo".into())
-                .spawn(work)
+                .name(lane.name.into())
+                .spawn(move || work(lane))
                 .expect("spawn memo thread");
         }
         cv.notify_one();
     }
 
-    fn work() {
-        let (lock, cv) = &*QUEUE;
+    fn work(lane: &'static Lane) {
+        let (lock, cv) = &*lane.state;
         loop {
             let job = {
                 let mut q = lock.lock().unwrap_or_else(|e| e.into_inner());

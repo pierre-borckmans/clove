@@ -50,6 +50,7 @@ pub mod service;
 pub mod sessions;
 pub mod settings;
 pub mod shellrc;
+pub(crate) mod sizes;
 pub mod spare;
 pub mod stats;
 pub(crate) mod steps;

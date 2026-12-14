@@ -336,7 +336,7 @@ function CloneDetails({ status, clone: c, clones }: { status: RepoStatus; clone:
         {total > 0 && <Row label="Ready in">{ms(total)}</Row>}
         <Row label="Disk">
           <span className="font-mono tabular-nums">
-            {c.own_bytes === undefined ? "?" : bytes(c.own_bytes)} own · {bytes(c.image_bytes)} image
+            {c.own_bytes === undefined ? "…" : bytes(c.own_bytes)} own · {bytes(c.image_bytes)} image
           </span>
         </Row>
         <Row label="Path">

@@ -5,7 +5,7 @@ $ clove ls
 exit: 0
 --- stdout
    NAME  BRANCH  CHANGES  PR  AGE  OWN  PATH
-●  feat-d  feat-d  clean  -  [T]  [SIZE]  [TMP]/app/clones/feat-d/app
+●  feat-d  feat-d  clean  -  [T]  …  [TMP]/app/clones/feat-d/app
    NAME  BRANCH  STATE  PR  PATH
 ◇  plain  plain  clean  -  [TMP]/plain
 --- stderr

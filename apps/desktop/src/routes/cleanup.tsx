@@ -446,7 +446,9 @@ function MergedRow({
         {m.verdict === "review" && !removed && <span className="text-faint"> · kept, review by hand</span>}
       </span>
       {busy && !removed ? <ForceButton forcing={forcing} onForce={onForce} name={m.clone} /> : <span />}
-      <span className="text-right font-mono text-[12px] tabular-nums text-muted-foreground">{bytes(m.own_bytes)}</span>
+      <span className="text-right font-mono text-[12px] tabular-nums text-muted-foreground">
+        {m.own_bytes === undefined ? "…" : bytes(m.own_bytes)}
+      </span>
     </li>
   );
 }

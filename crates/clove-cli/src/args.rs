@@ -200,6 +200,10 @@ pub enum Cmd {
     /// background after new, init, refresh and at login). macOS.
     #[command(hide = true)]
     Spare(SpareArgs),
+    /// Measure what clones hold of their own where the last measurement is
+    /// out of date (run in the background by ls).
+    #[command(hide = true)]
+    Measure,
     /// Delete the golden image and clove's state for this repo.
     Deinit(DeinitArgs),
     /// Background agents: remount clones at login, keep golden images fresh.

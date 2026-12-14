@@ -1162,3 +1162,21 @@ fn new_with_a_path_puts_the_worktree_there() {
     c.remove("renamed", &force, &Silent).unwrap();
     assert_eq!(c.gc(false).unwrap(), Vec::<String>::new());
 }
+
+#[test]
+fn new_ls_and_status_never_measure_own_bytes() {
+    let (_t, c) = repo();
+    let measured = || crate::sizes::MEASURED.with(std::cell::Cell::get);
+    let info = new(&c, "feat");
+    assert_eq!(info.own_bytes, None);
+    assert_eq!(c.list(true).unwrap()[0].own_bytes, None);
+    c.status().unwrap();
+    assert_eq!(measured(), 0);
+    // `total_ms` runs to the return, as recorded for stats.
+    assert_eq!(c.clone_meta("feat").unwrap().unwrap().total_ms, info.total_ms);
+
+    assert_eq!(c.measure_due().unwrap(), 1);
+    assert_eq!(c.list(true).unwrap()[0].own_bytes, Some(0));
+    assert_eq!(c.measure_due().unwrap(), 0, "fresh: nothing to measure");
+    assert_eq!(measured(), 1);
+}

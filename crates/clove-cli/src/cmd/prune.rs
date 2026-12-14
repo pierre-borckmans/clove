@@ -40,7 +40,7 @@ pub fn prune(ctx: &Ctx, a: &PruneArgs) -> Result<()> {
                 // Only what could go is measured.
                 match m.verdict {
                     Verdict::Keep => cell(String::new()),
-                    _ => cell(clove_core::util::human_bytes(m.own_bytes)),
+                    _ => cell(clove_core::util::human_bytes_or_pending(m.own_bytes)),
                 },
             ]);
         }
@@ -69,7 +69,7 @@ pub fn prune(ctx: &Ctx, a: &PruneArgs) -> Result<()> {
             t.print();
         }
     }
-    let freed: u64 = go.iter().map(|m| m.own_bytes).sum();
+    let freed: u64 = go.iter().filter_map(|m| m.own_bytes).sum();
     let mut confirmed = a.apply;
     if go.is_empty() && go_wt.is_empty() {
         if !ctx.json {

@@ -241,7 +241,7 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, g: &GcView) {
                     Verdict::Prune => ("✓ ", fg(SAGE)),
                     _ => ("! ", fg(AMBER)),
                 };
-                let size = fmt::bytes(m.own_bytes);
+                let size = fmt::own_bytes(m.own_bytes);
                 let busy = c.busy.iter().find(|b| b.clone == m.clone).filter(|_| !gone);
                 let (icon, st) = if busy.is_some() {
                     ("! ", fg(AMBER))

@@ -87,7 +87,7 @@ mod tests {
             ahead: Some(0),
             behind: Some(0),
             image_bytes: 0,
-            own_bytes: 0,
+            own_bytes: None,
             created_at: 0,
             golden_generation: 1,
             timings: vec![],

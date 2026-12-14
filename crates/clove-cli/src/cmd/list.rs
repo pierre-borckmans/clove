@@ -141,7 +141,7 @@ pub fn list(ctx: &Ctx, a: &ListArgs) -> Result<()> {
         }
         row.extend([
             cell(clove_core::util::human_age(now.saturating_sub(i.created_at))),
-            cell(clove_core::util::human_bytes(i.own_bytes)),
+            cell(clove_core::util::human_bytes_or_pending(i.own_bytes)),
             styled(DIM, tilde(&i.path)),
         ]);
         t.row(row);
@@ -297,7 +297,7 @@ mod tests {
             ahead: None,
             behind: None,
             image_bytes: 0,
-            own_bytes: 0,
+            own_bytes: None,
             created_at: 0,
             golden_generation: 1,
             timings: vec![],

@@ -226,8 +226,7 @@ impl Clove {
         self.info_with(name, true, false, true)
     }
 
-    /// Branch, head and mount state only: no status, and sizes left at 0
-    /// (measuring an image takes the kernel most of a second).
+    /// Branch, head and mount state only: no status, and no sizes.
     pub fn info_bare(&self, name: &str) -> Result<CloneInfo> {
         self.info_with(name, false, true, false)
     }
@@ -296,18 +295,15 @@ impl Clove {
             (dirty, ahead, behind) = saved.value.unwrap_or_default();
             status_pending = saved.pending;
         }
-        let key = format!("clone-bytes:{}:{name}", self.root.display());
-        let (image_bytes, own_bytes) = if !sizes {
-            (0, 0)
-        } else if crate::memo::serving_saved() {
-            let (layout, owned, mount) = (self.layout(), name.to_string(), meta.mount.clone());
-            crate::memo::get_aged_saved(&key, &self.clone_dir(name), crate::memo::SIZE_TTL, move || {
-                store.clone_bytes(&layout, &owned, &mount)
-            })
+        let (image_bytes, own_bytes) = if sizes {
+            let image = store.clone_image_bytes(&self.layout(), name, &meta.mount);
+            let (own, due) = self.last_own_bytes(name);
+            if due && crate::memo::serving_saved() {
+                self.measure_due_in_background();
+            }
+            (image, own)
         } else {
-            crate::memo::get_aged(&key, crate::memo::SIZE_TTL, || {
-                store.clone_bytes(&self.layout(), name, &meta.mount)
-            })
+            (0, None)
         };
         let issue = self.clone_issue(name, &meta.path, mounted);
         let placed = meta.placed();
@@ -425,7 +421,12 @@ impl Clove {
         if self.record()?.is_none() {
             return Ok(vec![]);
         }
-        self.clone_names()?.iter().map(|n| self.info(n, status)).collect()
+        let names = self.clone_names()?;
+        let out = names.iter().map(|n| self.info(n, status)).collect();
+        if names.iter().any(|n| self.last_own_bytes(n).1) {
+            self.measure_due_in_background();
+        }
+        out
     }
 
     /// Resolves a clone from a name, a branch, or a path inside a clone.
@@ -508,7 +509,14 @@ impl Clove {
             }
             None => None,
         };
-        let clones = self.list(false)?;
+        let clones = if record.is_some() {
+            self.clone_names()?
+                .iter()
+                .map(|n| self.info_bare(n))
+                .collect::<Result<Vec<_>>>()?
+        } else {
+            vec![]
+        };
         Ok(RepoStatus {
             name: self.name.clone(),
             root: self.root.clone(),

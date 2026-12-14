@@ -98,6 +98,10 @@ pub fn bytes(b: u64) -> String {
     clove_core::util::human_bytes(b)
 }
 
+pub fn own_bytes(b: Option<u64>) -> String {
+    clove_core::util::human_bytes_or_pending(b)
+}
+
 pub fn short_commit(c: &str) -> String {
     c.chars().take(10).collect()
 }

@@ -18,7 +18,7 @@ fn demo_clone(name: &str, branch: Option<&str>, ago: u64, mb: u64) -> CloneInfo 
     let mut c = clone(name, branch, true);
     c.path = PathBuf::from(format!("{ROOT}.clove/{name}/mono"));
     c.created_at = NOW - ago;
-    c.own_bytes = mb * 1024 * 1024;
+    c.own_bytes = Some(mb * 1024 * 1024);
     c.golden_generation = 14;
     c
 }
@@ -70,7 +70,7 @@ fn pr(clone: &str, number: u32, state: PrState, reasons: Vec<Reason>) -> (String
         }),
         verdict: Verdict::Keep,
         reason: format!("PR #{number}"),
-        own_bytes: 0,
+        own_bytes: Some(0),
     };
     (clone.into(), check)
 }
