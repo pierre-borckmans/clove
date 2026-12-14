@@ -121,7 +121,7 @@ export type CloneInfo = {
   behind: number | null;
   /** Allocated image size, mostly blocks shared with the golden image. */
   image_bytes: number;
-  /** Bytes this clone does not share: what removing it frees. Missing in old mocks. */
+  /** Bytes this clone does not share: what removing it frees, as last measured. Missing until measured. */
   own_bytes?: number;
   /** Wall-clock time of `clove new`. */
   total_ms?: number;
@@ -657,7 +657,8 @@ export type MergeCheck = {
   pr: Pr | null;
   verdict: Verdict;
   reason: string;
-  own_bytes: number;
+  /** Missing until the clone's size is measured. */
+  own_bytes?: number;
 };
 
 export type WorktreeCheck = {

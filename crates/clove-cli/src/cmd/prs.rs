@@ -151,7 +151,7 @@ mod tests {
             pr: p,
             verdict: clove_core::Verdict::Keep,
             reason: String::new(),
-            own_bytes: 0,
+            own_bytes: None,
         };
         let checks = vec![
             check(

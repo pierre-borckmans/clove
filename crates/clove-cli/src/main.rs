@@ -63,6 +63,7 @@ fn agent_update_mode(cli: &Cli) -> Option<bool> {
             | Cmd::CheckPrs
             | Cmd::RemovePending
             | Cmd::Spare(_)
+            | Cmd::Measure
             | Cmd::ShellInit(_)
             | Cmd::Guide,
         ) => true,
@@ -83,6 +84,7 @@ fn wants_upgrade_hint(cli: &Cli) -> bool {
                 | Cmd::CheckPrs
                 | Cmd::RemovePending
                 | Cmd::Spare(_)
+                | Cmd::Measure
                 | Cmd::Cd(_)
                 | Cmd::Path(_)
                 | Cmd::Run(_)

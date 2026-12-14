@@ -15,7 +15,6 @@ exit: 0
     "ahead": 0,
     "behind": 0,
     "image_bytes": [N],
-    "own_bytes": [N],
     "created_at": [N],
     "golden_generation": 1,
     "timings": [
@@ -52,7 +51,6 @@ exit: 0
     "ahead": 0,
     "behind": 0,
     "image_bytes": [N],
-    "own_bytes": [N],
     "created_at": [N],
     "golden_generation": 1,
     "timings": [

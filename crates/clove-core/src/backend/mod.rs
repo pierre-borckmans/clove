@@ -219,6 +219,15 @@ pub(crate) trait Store: Sync {
     fn trash_bytes(&self, l: &Layout, id: &str) -> u64;
     /// (bytes the clone references, bytes only it holds).
     fn clone_bytes(&self, l: &Layout, name: &str, mount: &Path) -> (u64, u64);
+    /// Bytes the clone references, when that is cheap to ask: `clone_bytes`
+    /// can take the kernel seconds.
+    fn clone_image_bytes(&self, l: &Layout, name: &str, mount: &Path) -> u64 {
+        self.clone_bytes(l, name, mount).0
+    }
+    /// A file whose mtime and size move when the clone's storage does.
+    fn clone_storage_file(&self, _l: &Layout, _name: &str) -> Option<PathBuf> {
+        None
+    }
 
     /// Checkpoint `id` of clone `name`: an O(1), frozen copy of its storage as
     /// it is now, mounted or not. Writes still in the kernel are flushed first.

@@ -12,8 +12,7 @@ exit: 0
       "head": "[REV]",
       "pr": null,
       "verdict": "keep",
-      "reason": "no PR",
-      "own_bytes": [N]
+      "reason": "no PR"
     },
     {
       "clone": "feat-a-x",
@@ -21,8 +20,7 @@ exit: 0
       "head": "[REV]",
       "pr": null,
       "verdict": "keep",
-      "reason": "no PR",
-      "own_bytes": [N]
+      "reason": "no PR"
     },
     {
       "clone": "feat-a-y",
@@ -30,8 +28,7 @@ exit: 0
       "head": "[REV]",
       "pr": null,
       "verdict": "keep",
-      "reason": "no PR",
-      "own_bytes": [N]
+      "reason": "no PR"
     },
     {
       "clone": "feat-d",
@@ -39,8 +36,7 @@ exit: 0
       "head": "[REV]",
       "pr": null,
       "verdict": "keep",
-      "reason": "no PR",
-      "own_bytes": [N]
+      "reason": "no PR"
     }
   ],
   "worktrees": [],

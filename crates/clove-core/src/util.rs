@@ -425,6 +425,11 @@ impl Drop for FileLock {
     }
 }
 
+/// [`human_bytes`], or `…` for a size not measured yet.
+pub fn human_bytes_or_pending(b: Option<u64>) -> String {
+    b.map_or_else(|| "…".into(), human_bytes)
+}
+
 pub fn human_bytes(b: u64) -> String {
     const UNITS: [&str; 5] = ["B", "K", "M", "G", "T"];
     let mut v = b as f64;

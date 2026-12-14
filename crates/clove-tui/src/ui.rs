@@ -1437,7 +1437,7 @@ fn clone_row<'a>(app: &App, c: &CloneInfo, cols: &Cols, tree: Option<&TreeMark>)
     spans.push(gap());
     spans.push(Span::raw(format!(
         "{:>w$}",
-        fmt::bytes(c.own_bytes),
+        fmt::own_bytes(c.own_bytes),
         w = cols.size
     )));
     if cols.path > 0 {
@@ -1507,10 +1507,10 @@ fn row_tips(app: &App, out: &mut Drawn, c: &CloneInfo, cols: &Cols, r: Rect, tre
         out,
         size,
         Some(
-            Tip::new(format!(
-                "{} of its own: what removing it frees.",
-                fmt::bytes(c.own_bytes)
-            ))
+            Tip::new(match c.own_bytes {
+                Some(b) => format!("{} of its own: what removing it frees.", fmt::bytes(b)),
+                None => "What it holds of its own is being measured.".into(),
+            })
             .note(format!(
                 "the rest of its {} is shared with the golden image",
                 fmt::bytes(c.image_bytes)
@@ -2029,7 +2029,7 @@ fn draw_detail(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect) {
     } else {
         vec![Span::styled("○ unmounted", muted())]
     };
-    status.extend([sep(), Span::raw(fmt::bytes(c.own_bytes))]);
+    status.extend([sep(), Span::raw(fmt::own_bytes(c.own_bytes))]);
     lines.push(kv("status", status));
     let created = fmt::age(app.now_unix.saturating_sub(c.created_at));
     let mut golden = vec![

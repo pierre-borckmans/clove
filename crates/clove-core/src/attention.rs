@@ -383,7 +383,7 @@ mod tests {
             pr,
             verdict,
             reason: reason.into(),
-            own_bytes: 0,
+            own_bytes: None,
         };
         let cache = PruneCache {
             checked_at: now_unix() - age,

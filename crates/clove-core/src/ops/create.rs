@@ -256,7 +256,7 @@ impl Clove {
             setup_commit = git::head_commit(&wt).ok();
         }
 
-        let meta = CloneMeta {
+        let mut meta = CloneMeta {
             name: name.clone(),
             branch: branch.clone(),
             path: wt.clone(),
@@ -278,7 +278,11 @@ impl Clove {
         drop(creating);
         let _ = std::fs::remove_file(dir.join(CREATING_LOCK));
         let _ = std::fs::remove_file(dir.join(PLACED_FILE));
-        let info = self.info(&name, false).map_err(cleanup)?;
+        let mut info = self.info(&name, false).map_err(cleanup)?;
+        // Up to the return, so stats show any time spent after the steps.
+        meta.total_ms = started.elapsed().as_secs_f64() * 1000.0;
+        info.total_ms = meta.total_ms;
+        let _ = write_json(&dir.join("meta.json"), &meta);
         self.record_created(&meta);
         Ok(info)
     }

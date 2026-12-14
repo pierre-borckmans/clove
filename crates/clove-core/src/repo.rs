@@ -116,8 +116,10 @@ pub struct CloneInfo {
     pub behind: Option<u32>,
     /// Allocated size of the image, mostly blocks shared with the golden image.
     pub image_bytes: u64,
-    /// Bytes this clone does not share: what removing it frees.
-    pub own_bytes: u64,
+    /// Bytes this clone does not share: what removing it frees. As last
+    /// measured (see `sizes`); none until the first measurement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_bytes: Option<u64>,
     pub created_at: u64,
     pub golden_generation: u32,
     pub timings: Vec<Timing>,
@@ -157,6 +159,7 @@ pub struct CloneInfo {
     pub placed: bool,
 }
 
+#[derive(Clone)]
 pub struct Clove {
     /// Main worktree of the repository.
     pub root: PathBuf,

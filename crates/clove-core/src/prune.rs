@@ -50,8 +50,9 @@ pub struct MergeCheck {
     pub pr: Option<Pr>,
     pub verdict: Verdict,
     pub reason: String,
-    /// What removing it frees.
-    pub own_bytes: u64,
+    /// What removing it frees, as last measured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_bytes: Option<u64>,
 }
 
 /// A plain git worktree (not a clone) judged the same way: `Prune` means

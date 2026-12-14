@@ -222,6 +222,14 @@ impl Store for Image {
         (allocated_bytes(&image), private_bytes(&image))
     }
 
+    fn clone_image_bytes(&self, l: &Layout, name: &str, _mount: &Path) -> u64 {
+        allocated_bytes(&self.clone_image(l, name))
+    }
+
+    fn clone_storage_file(&self, l: &Layout, name: &str) -> Option<PathBuf> {
+        Some(self.clone_image(l, name))
+    }
+
     fn trash_bytes(&self, l: &Layout, id: &str) -> u64 {
         let clone = l.trash_entry(id).join("clone");
         let checkpoints: u64 = std::fs::read_dir(clone.join("checkpoints"))

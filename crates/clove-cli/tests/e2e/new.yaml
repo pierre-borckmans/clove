@@ -3,10 +3,14 @@ fixture: basic
 steps:
   - run: clove init --yes --json
 
-  - name: new branch from the base
+  - name: new branch from the base, its own size not measured yet
     run: clove new feat/a --json
-    expect: { json: { name: feat-a, branch: feat/a, mounted: true, golden_generation: 1, failed_steps: [] } }
+    expect: { json: { name: feat-a, branch: feat/a, mounted: true, golden_generation: 1, failed_steps: [], own_bytes: null } }
     capture: { a: path }
+  - name: ls measures own sizes in the background and shows them once known
+    run: clove ls --fast --json
+    retry: 60
+    expect: { json: [{ name: feat-a, own_bytes: "*" }] }
   - name: ignored files come with the clone, tracked ones are checked out
     run: git status --porcelain
     in: ${a}

@@ -48,7 +48,7 @@ fn clone(name: &str, branch: Option<&str>, mounted: bool) -> CloneInfo {
         ahead: mounted.then_some(0),
         behind: mounted.then_some(0),
         image_bytes: 3 * 1024 * 1024 * 1024,
-        own_bytes: 14 * 1024 * 1024,
+        own_bytes: Some(14 * 1024 * 1024),
         created_at: NOW - 3 * 3600,
         golden_generation: 3,
         timings: vec![
@@ -81,7 +81,7 @@ fn clones() -> Vec<CloneInfo> {
     let mut b = clone("fix-race", Some("fix/race"), true);
     b.ahead = Some(1);
     b.behind = Some(3);
-    b.own_bytes = 230 * 1024 * 1024;
+    b.own_bytes = Some(230 * 1024 * 1024);
     let c = clone("spike-cache", Some("spike/cache"), false);
     let mut d = clone("pierre-onboarding-flow", Some("pierre/onboarding-flow-v2"), true);
     d.failed_steps = vec!["lint".into()];
@@ -379,7 +379,7 @@ fn pr_attention_marks_the_row_and_the_detail() {
         }),
         verdict: Verdict::Keep,
         reason: format!("PR #{n} open"),
-        own_bytes: 0,
+        own_bytes: Some(0),
     };
     d.prs.insert(
         "feat-login".into(),
@@ -485,7 +485,7 @@ fn cleanup_view() {
         }),
         verdict,
         reason: reason.into(),
-        own_bytes: 14 * 1024 * 1024,
+        own_bytes: Some(14 * 1024 * 1024),
     };
     let mut app = app();
     app.modal = Some(Modal::Gc(GcView {
@@ -534,7 +534,7 @@ fn cleanup_says_who_holds_a_busy_clone_and_forces_it() {
                 pr: None,
                 verdict: Verdict::Prune,
                 reason: "PR #12 merged".into(),
-                own_bytes: 0,
+                own_bytes: Some(0),
             }],
             kept: vec![format!("kept my-feature: {}", holder.sentence())],
             busy: vec![BusyClone {

@@ -44,6 +44,10 @@ Every byte is in exactly one row, so the rows add up to the total.
 
 `--inside` walks a mounted worktree and adds up its files' allocated sizes, each hard link once, by top-level folder and by kind wherever it is nested (`node_modules`, `target`, `.git`, Python envs, build output, caches). On macOS it also gives what the clone's volume says it uses. That figure is usually a little lower than the files' total, because files APFS cloned inside the volume count once per file in the walk. The golden image stays unmounted on macOS, so `--inside golden` reads the spare, a mounted copy of it, and fails when there is no ready spare. The walk takes about half a second for 40k files and is reused for ten minutes in the app and the terminal UI.
 
+## OWN in `clove ls`, the terminal UI and the app
+
+The OWN column is what removing a clone frees, as APFS (or btrfs quotas) report it for the clone alone. On a big image with many extents the kernel can take tens of seconds to answer, so nothing waits for it. `clove new`, `clove ls`, `clove status`, the terminal UI and the app show the last measurement, and measure again in the background: `clove ls` starts a `clove measure` process, the app and the terminal UI use a thread. A clone whose image changed is measured again at most once a minute, and any clone at least once an hour. Until its first measurement a clone shows `…`, and its JSON has no `own_bytes`. `clove du` always measures on the spot.
+
 ## How it is measured
 
 ### macOS

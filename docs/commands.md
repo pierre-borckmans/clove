@@ -15,7 +15,7 @@ clove adopt ../old-worktree      # turn a plain git worktree into a clone on its
 clove new feat/x --path ~/w/x    # make it at a folder you (or a tool) chose; macOS
 
 # work
-clove ls                         # clones, branch, dirty/ahead/behind, own disk; forks as a tree (--flat: one list)
+clove ls                         # clones, branch, dirty/ahead/behind, own disk (… until measured); forks as a tree (--flat: one list)
 clove cd feat-login              # jump to a clone; `clove cd` alone goes back to the main checkout
 clove run feat-login -- pnpm test   # run inside the clone's dev environment
 eval "$(clove env)"              # in a clone: CLOVE_CLONE, CLOVE_PORT_OFFSET, ... (--json; see configuration.md)
