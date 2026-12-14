@@ -42,7 +42,7 @@ $ clove new feat/login
 
 The desktop app and the terminal UI show the same things, and the CLI does it all too.
 
-<a href="https://clove.fast/#surfaces"><img src="https://clove.fast/casts/new.gif" alt="clove new feat/login in a terminal: the clone is ready in 18 ms, then npm test passes in it" width="100%"></a>
+<a href="https://clove.fast/#surfaces"><img src="https://clove.fast/casts/new.gif" alt="clove new feat/login in a terminal: the clone is ready in milliseconds, then npm test passes in it" width="100%"></a>
 
 <sub>Recorded on Linux (btrfs) with a small demo repo. On macOS, a cold clone of a big monorepo takes about a second.</sub>
 
