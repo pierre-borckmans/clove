@@ -193,7 +193,7 @@ function AgentsRow() {
   // Nothing to teach when no supported agent is installed.
   if (agents.data === null) return null;
   const state = agents.data;
-  const on = toggle.isPending ? toggle.variables : state === "installed";
+  const on = toggle.isPending ? toggle.variables : state === "installed" || state === "symlink";
   return (
     <Row label="Coding agents">
       <div className="flex flex-col gap-1">
@@ -207,9 +207,11 @@ function AgentsRow() {
           <span className="text-[13px] text-muted-foreground">
             {state === "installed"
               ? "Installed coding agents use clove for worktrees."
-              : state === "outdated"
-                ? "Agent setup is outdated or needs attention. Switch on to update."
-                : "Off. Agents use git worktree add and don't know clove."}
+              : state === "symlink"
+                ? "On, but a symlinked instructions file needs clove's block by hand. clove agents status prints it."
+                : state === "outdated"
+                  ? "Agent setup is outdated or needs attention. Switch on to update."
+                  : "Off. Agents use git worktree add and don't know clove."}
           </span>
           {state === "outdated" && (
             <>

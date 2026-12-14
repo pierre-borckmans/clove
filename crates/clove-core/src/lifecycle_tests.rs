@@ -1173,7 +1173,8 @@ fn new_ls_and_status_never_measure_own_bytes() {
     c.status().unwrap();
     assert_eq!(measured(), 0);
     // `total_ms` runs to the return, as recorded for stats.
-    assert_eq!(c.clone_meta("feat").unwrap().unwrap().total_ms, info.total_ms);
+    // JSON parsing can be one ulp off.
+    assert!((c.clone_meta("feat").unwrap().unwrap().total_ms - info.total_ms).abs() < 1e-6);
 
     assert_eq!(c.measure_due().unwrap(), 1);
     assert_eq!(c.list(true).unwrap()[0].own_bytes, Some(0));

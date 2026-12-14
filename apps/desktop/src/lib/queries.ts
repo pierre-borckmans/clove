@@ -512,7 +512,12 @@ export function useAgentsToggle() {
         res.skipped_foreign
           ? `Left ${res.skipped_foreign} file${res.skipped_foreign === 1 ? "" : "s"} clove did not write.`
           : "",
-        install && res.state !== "installed" ? "Some agents did not get the instructions." : "",
+        res.skipped_links
+          ? `Left ${res.skipped_links} symlinked file${res.skipped_links === 1 ? "" : "s"} alone: clove doesn't write through links. Run clove agents status for what to add by hand.`
+          : "",
+        install && res.state !== "installed" && res.state !== "symlink"
+          ? "Some agents did not get the instructions."
+          : "",
       ].filter(Boolean);
       if (issues.length) toast.warning("Agent setup needs attention", { description: issues.join(" ") });
       else

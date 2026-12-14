@@ -195,18 +195,19 @@ fn execute(
         return res.map(|_| Outcome::Service(install)).map_err(e);
     }
     if let Task::Agents { install } = task {
-        let (opencode_skipped, skipped_foreign) = if install {
+        let (opencode_skipped, (skipped_foreign, skipped_links)) = if install {
             let report = clove_core::agents::install_with_report().map_err(e)?;
-            (report.opencode_skipped, report.skipped.len())
+            (report.opencode_skipped, report.skipped_counts())
         } else {
             clove_core::agents::remove().map_err(e)?;
-            (false, 0)
+            (false, (0, 0))
         };
         return Ok(Outcome::Agents {
             state: agents_state(),
             install,
             opencode_skipped,
             skipped_foreign,
+            skipped_links,
         });
     }
     if let Task::ShellInstall = task {

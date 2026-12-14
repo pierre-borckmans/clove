@@ -345,22 +345,25 @@ pub struct AgentsSetResult {
     state: Option<clove_core::agents::State>,
     opencode_skipped: bool,
     skipped_foreign: usize,
+    /// Symlinked files clove won't write through.
+    skipped_links: usize,
 }
 
 /// `clove agents install` / `remove`; returns the new state and install warnings.
 pub fn agents_set(install: bool) -> Result<AgentsSetResult> {
-    let (opencode_skipped, skipped_foreign) = if install {
+    let (opencode_skipped, (skipped_foreign, skipped_links)) = if install {
         let report = clove_core::agents::install_with_report()?;
-        (report.opencode_skipped, report.skipped.len())
+        (report.opencode_skipped, report.skipped_counts())
     } else {
         clove_core::agents::remove()?;
-        (false, 0)
+        (false, (0, 0))
     };
     let ts = clove_core::agents::status()?;
     Ok(AgentsSetResult {
         state: (!ts.is_empty()).then(|| clove_core::agents::summary(&ts)),
         opencode_skipped,
         skipped_foreign,
+        skipped_links,
     })
 }
 

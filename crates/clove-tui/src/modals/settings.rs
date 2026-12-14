@@ -217,8 +217,11 @@ impl App {
                 (None, self.spawn(Task::ShellInstall, After::Nothing))
             }
             SettingsAction::Agents => {
-                // Installed: take out. Missing or outdated: (re)install.
-                let install = self.agents != Some(clove_core::agents::State::Installed);
+                // Installed (but for links): take out. Missing or outdated: (re)install.
+                let install = !matches!(
+                    self.agents,
+                    Some(clove_core::agents::State::Installed | clove_core::agents::State::Symlink)
+                );
                 self.settings_agents(v, install)
             }
             SettingsAction::Service => {
@@ -331,11 +334,12 @@ impl App {
         state: Option<clove_core::agents::State>,
         install: bool,
         opencode_skipped: bool,
-        skipped_foreign: usize,
+        (skipped_foreign, skipped_links): (usize, usize),
         fin: &mut Finish,
     ) -> String {
+        use clove_core::agents::State;
         self.agents = state;
-        let (kind, s) = if install && state == Some(clove_core::agents::State::Installed) {
+        let (kind, s) = if install && matches!(state, Some(State::Installed | State::Symlink)) {
             (
                 ToastKind::Ok,
                 "coding agents now know clove; restart their sessions to pick it up",
@@ -352,6 +356,16 @@ impl App {
                 format!(
                     "skipped {skipped_foreign} existing file{} not written by clove",
                     if skipped_foreign == 1 { "" } else { "s" }
+                ),
+            );
+        }
+        if skipped_links > 0 {
+            fin.toast(
+                ToastKind::Warn,
+                format!(
+                    "skipped {skipped_links} symlinked file{}: clove doesn't write through links; \
+                     `clove agents status` says what to add by hand",
+                    if skipped_links == 1 { "" } else { "s" }
                 ),
             );
         }
@@ -509,7 +523,7 @@ pub fn hints(app: &App, sv: &SettingsView) -> Vec<Hint> {
         SettingsAction::Field(_) => "edit",
         SettingsAction::Service if app.service == Some(true) => "turn off",
         SettingsAction::Service => "turn on",
-        SettingsAction::Agents if app.agents == Some(State::Installed) => "remove",
+        SettingsAction::Agents if matches!(app.agents, Some(State::Installed | State::Symlink)) => "remove",
         SettingsAction::Agents if app.agents == Some(State::Outdated) => "update",
         SettingsAction::Agents => "install",
         SettingsAction::Shell => "install",
@@ -817,6 +831,13 @@ fn settings_lines(app: &App, iw: usize) -> SettingsLayout {
                 State::Outdated => vec![
                     Span::styled("◐ old  ", fg(AMBER)),
                     Span::styled("agent setup needs attention; Enter updates it", muted()),
+                ],
+                State::Symlink => vec![
+                    Span::styled("◐ link ", fg(AMBER)),
+                    Span::styled(
+                        "on, but a symlinked file needs clove's block by hand: clove agents status",
+                        muted(),
+                    ),
                 ],
                 State::Missing => vec![
                     Span::styled("○ off  ", muted()),

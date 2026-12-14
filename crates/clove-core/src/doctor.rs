@@ -198,33 +198,51 @@ pub fn machine() -> Vec<Check> {
     out
 }
 
-/// Whether the coding agents on this machine know about clove.
-fn agents() -> Option<Check> {
-    let ts = crate::agents::status().ok()?;
-    if ts.is_empty() {
-        return None;
-    }
+/// Whether the coding agents on this machine know about clove. A symlinked
+/// file gets its own check: install can't fix it, so it says what to do.
+fn agents() -> Vec<Check> {
+    use crate::agents::State;
+    let Ok(ts) = crate::agents::status() else {
+        return vec![];
+    };
+    let (linked, rest): (Vec<_>, Vec<_>) = ts.into_iter().partition(|t| t.state == State::Symlink);
     let fix = Some("clove agents install".to_string());
-    Some(match crate::agents::summary(&ts) {
-        crate::agents::State::Installed => check(
+    let mut out: Vec<Check> = match (rest.is_empty(), crate::agents::summary(&rest)) {
+        (true, _) => vec![],
+        (_, State::Installed) => vec![check(
             "agents",
             Level::Ok,
             "coding agents know clove (clove guide)",
             None,
-        ),
-        crate::agents::State::Missing => check(
+        )],
+        (_, State::Missing) => vec![check(
             "agents",
             Level::Warn,
             "coding agents don't know clove and will use git worktree add",
             fix,
-        ),
-        crate::agents::State::Outdated => check(
+        )],
+        (_, State::Outdated | State::Symlink) => vec![check(
             "agents",
             Level::Warn,
             "agent instructions are partly missing or out of date; upgrades refresh only what clove left unedited",
             fix,
-        ),
-    })
+        )],
+    };
+    out.extend(linked.into_iter().filter_map(|t| {
+        let link = t.link?;
+        Some(check(
+            "agents",
+            Level::Warn,
+            format!(
+                "{} skipped: {} is a symlink to {}, and clove doesn't write through links",
+                t.what,
+                crate::util::tilde(&t.path),
+                crate::util::tilde(&link.to)
+            ),
+            Some(link.fix),
+        ))
+    }));
+    out
 }
 
 /// The clone `new` claims, mounted ahead of time.

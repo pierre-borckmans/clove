@@ -563,6 +563,9 @@ pub enum State {
     /// Needs attention: older, conflicting, or no longer in use.
     Outdated,
     Missing,
+    /// A symlinked instructions or settings file without clove's part:
+    /// clove doesn't write through links, so install leaves it to you.
+    Symlink,
 }
 
 /// One place agents read clove's instructions from.
@@ -571,6 +574,65 @@ pub struct Target {
     pub what: &'static str,
     pub path: PathBuf,
     pub state: State,
+    /// Set when `state` is `Symlink`: what to do by hand.
+    #[serde(skip)]
+    pub link: Option<Link>,
+}
+
+/// A symlinked target clove won't write through.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Link {
+    /// Where the link points.
+    pub to: PathBuf,
+    /// What to do instead, in one line.
+    pub fix: String,
+    /// The text to add to `to` by hand, when there is one.
+    pub paste: Option<String>,
+}
+
+impl Target {
+    fn new(what: &'static str, path: PathBuf, kind: Kind) -> Self {
+        let state = state(&path, kind);
+        let link = (state == State::Symlink).then(|| link(&path, kind));
+        Target {
+            what,
+            path,
+            state,
+            link,
+        }
+    }
+}
+
+fn is_symlink(path: &Path) -> bool {
+    path.symlink_metadata().is_ok_and(|m| m.file_type().is_symlink())
+}
+
+fn link(path: &Path, kind: Kind) -> Link {
+    // The file at the end of the chain is the one to edit.
+    let to = std::fs::canonicalize(path).unwrap_or_else(|_| {
+        let to = std::fs::read_link(path).unwrap_or_default();
+        path.parent().map_or(to.clone(), |dir| dir.join(to))
+    });
+    let shown = crate::util::tilde(&to);
+    let (fix, paste) = match kind {
+        Kind::Hooks(_) => (
+            format!(
+                "merge the hooks `clove hook claude` prints into {shown}, or replace the link with a regular file"
+            ),
+            None,
+        ),
+        Kind::StaleBlock => (
+            format!("take clove's block out of {shown} by hand, or replace the link with a regular file"),
+            None,
+        ),
+        _ => (
+            format!(
+                "add clove's block to {shown} by hand (`clove agents status` prints it), or replace the link with a regular file"
+            ),
+            Some(format!("{BEGIN}\n{BLOCK}\n{END}\n")),
+        ),
+    };
+    Link { to, fix, paste }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -887,10 +949,7 @@ pub fn status_in(home: &Path) -> Vec<Target> {
 fn status_with(env: &Env) -> Vec<Target> {
     targets(env, false)
         .into_iter()
-        .map(|(what, path, kind)| {
-            let state = state(&path, kind);
-            Target { what, path, state }
-        })
+        .map(|(what, path, kind)| Target::new(what, path, kind))
         .collect()
 }
 
@@ -908,9 +967,8 @@ pub(crate) fn fingerprinted(env: &Env) -> Vec<(Target, String)> {
     targets(env, false)
         .into_iter()
         .map(|(what, path, kind)| {
-            let state = state(&path, kind);
             let print = fingerprint(&path, kind);
-            (Target { what, path, state }, print)
+            (Target::new(what, path, kind), print)
         })
         .collect()
 }
@@ -961,12 +1019,22 @@ fn fingerprint(path: &Path, kind: Kind) -> String {
         .collect()
 }
 
-/// Overall: installed only when every target is.
+/// Overall: installed only when every target is. `Symlink` when the rest
+/// is installed and only links clove won't write through are left.
 pub fn summary(ts: &[Target]) -> State {
-    if ts.is_empty() || ts.iter().all(|t| t.state == State::Missing) {
+    let rest: Vec<State> = ts
+        .iter()
+        .map(|t| t.state)
+        .filter(|s| *s != State::Symlink)
+        .collect();
+    if ts.is_empty() || (!rest.is_empty() && rest.iter().all(|s| *s == State::Missing)) {
         State::Missing
-    } else if ts.iter().all(|t| t.state == State::Installed) {
-        State::Installed
+    } else if rest.iter().all(|s| *s == State::Installed) {
+        if rest.len() == ts.len() {
+            State::Installed
+        } else {
+            State::Symlink
+        }
     } else {
         State::Outdated
     }
@@ -977,11 +1045,8 @@ fn read(path: &Path) -> String {
 }
 
 fn read_existing(path: &Path) -> Result<Option<String>> {
-    let Some(meta) = existing(path, path.symlink_metadata())? else {
+    if existing(path, path.symlink_metadata())?.is_none() {
         return Ok(None);
-    };
-    if meta.file_type().is_symlink() {
-        anyhow::bail!("{} is a symlink; refusing to modify it", path.display());
     }
     std::fs::read_to_string(path)
         .map(Some)
@@ -1067,9 +1132,20 @@ fn hooks_state(v: &serde_json::Value, hooks: &[Hook]) -> State {
 }
 
 fn state(path: &Path, kind: Kind) -> State {
-    if path.symlink_metadata().is_ok_and(|m| m.file_type().is_symlink()) {
-        return State::Outdated;
+    if is_symlink(path) {
+        // Read through the link: clove's part may have been added by hand.
+        return match kind {
+            Kind::Skill(_) | Kind::File(_) => State::Outdated,
+            _ => match state_of(path, kind) {
+                State::Installed => State::Installed,
+                _ => State::Symlink,
+            },
+        };
     }
+    state_of(path, kind)
+}
+
+fn state_of(path: &Path, kind: Kind) -> State {
     match kind {
         Kind::Skill(_) | Kind::File(_) => whole_file(path, kind).map_or(State::Outdated, WholeFile::state),
         Kind::Block | Kind::StaleBlock => block_state(&read(path), kind),
@@ -1165,8 +1241,16 @@ fn with_hooks(mut v: serde_json::Value, hooks: &[Hook], on: bool) -> serde_json:
 }
 
 fn write(path: &Path, body: &str) -> Result<()> {
+    use std::os::unix::fs::MetadataExt;
     let parent = path.parent().context("agent file has no parent")?;
     std::fs::create_dir_all(parent)?;
+    // A rename would leave a hard link's other names on the old contents.
+    if path
+        .symlink_metadata()
+        .is_ok_and(|m| m.is_file() && m.nlink() > 1)
+    {
+        return std::fs::write(path, body).with_context(|| format!("write {}", path.display()));
+    }
     crate::util::write_atomic_mode(path, body.as_bytes(), 0o600)
 }
 
@@ -1194,6 +1278,14 @@ fn apply_only(env: &Env, on: bool, keep: &dyn Fn(&Path) -> bool) -> Result<Apply
     let unchanged = |on, before| (on && before == State::Installed) || (!on && before == State::Missing);
     let mut outcome = ApplyOutcome::default();
     for (what, path, kind) in targets(env, !on).into_iter().filter(|(_, p, _)| keep(p)) {
+        if !matches!(kind, Kind::Skill(_) | Kind::File(_)) && is_symlink(&path) {
+            // Never write through or replace a link; say so on install.
+            let t = Target::new(what, path, kind);
+            if on && t.state != State::Installed {
+                outcome.skipped.push(t);
+            }
+            continue;
+        }
         // Inactive Pi context files should not retain (or gain) our block.
         let on = on && !matches!(kind, Kind::StaleBlock);
         match kind {
@@ -1205,6 +1297,7 @@ fn apply_only(env: &Env, on: bool, keep: &dyn Fn(&Path) -> bool) -> Result<Apply
                             what,
                             path,
                             state: State::Outdated,
+                            link: None,
                         });
                     }
                     continue;
@@ -1260,13 +1353,17 @@ fn apply_only(env: &Env, on: bool, keep: &dyn Fn(&Path) -> bool) -> Result<Apply
                 write(&path, &out)?;
             }
         }
-        outcome.changed.push(Target {
-            what,
-            path: path.clone(),
-            state: state(&path, kind),
-        });
+        outcome.changed.push(Target::new(what, path, kind));
     }
     Ok(outcome)
+}
+
+impl InstallReport {
+    /// Skipped files that clove didn't write, and symlinks it won't write through.
+    pub fn skipped_counts(&self) -> (usize, usize) {
+        let links = self.skipped.iter().filter(|t| t.link.is_some()).count();
+        (self.skipped.len() - links, links)
+    }
 }
 
 pub fn install() -> Result<Vec<Target>> {
@@ -1844,29 +1941,115 @@ mod tests {
     }
 
     #[test]
-    fn an_unreadable_instruction_link_is_not_replaced() {
+    fn an_unreadable_instruction_link_is_skipped_not_replaced() {
         let h = home_with(&[".codex"]);
+        let env = Env::for_home(h.path());
         let p = h.path().join(".codex/AGENTS.md");
         let missing = h.path().join("not-created");
         std::os::unix::fs::symlink(&missing, &p).unwrap();
-        assert_eq!(state(&p, Kind::Block), State::Outdated);
-        assert!(apply_in(h.path(), true).is_err());
+        assert_eq!(state(&p, Kind::Block), State::Symlink);
+        let report = install_report_with(&env).unwrap();
+        assert!(report.changed.is_empty());
+        assert_eq!(report.skipped[0].link.as_ref().unwrap().to, missing);
         assert_eq!(std::fs::read_link(&p).unwrap(), missing);
+        assert!(!missing.exists());
     }
 
     #[test]
-    fn a_valid_instruction_link_is_not_modified() {
-        let h = home_with(&[".codex"]);
+    fn a_valid_instruction_link_is_skipped_and_the_rest_installed() {
+        let h = home_with(&[".codex", ".pi/agent"]);
+        let env = Env::for_home(h.path());
         let p = h.path().join(".codex/AGENTS.md");
-        let destination = h.path().join("instructions");
+        let destination = h.path().join(".agents/AGENTS.md");
+        std::fs::create_dir_all(destination.parent().unwrap()).unwrap();
         std::fs::write(&destination, "user instructions\n").unwrap();
-        std::os::unix::fs::symlink(&destination, &p).unwrap();
-        assert_eq!(state(&p, Kind::Block), State::Outdated);
+        std::os::unix::fs::symlink("../.agents/AGENTS.md", &p).unwrap();
+        assert_eq!(state(&p, Kind::Block), State::Symlink);
+
+        let report = install_report_with(&env).unwrap();
+        assert_eq!(report.skipped.len(), 1);
+        let skipped = &report.skipped[0];
+        assert_eq!(
+            (skipped.path.as_path(), skipped.state),
+            (p.as_path(), State::Symlink)
+        );
+        let link = skipped.link.as_ref().unwrap();
+        assert_eq!(link.to, destination.canonicalize().unwrap());
+        assert!(link.fix.contains("clove agents status"), "{}", link.fix);
+        assert_eq!(block_of(link.paste.as_deref().unwrap()), Some(BLOCK));
+        assert!(report.changed.iter().any(|t| t.what == "Pi extension"));
+        let status = status_with(&env);
+        assert!(status.iter().all(|t| t.path == p || t.state == State::Installed));
+        assert_eq!(summary(&status), State::Symlink);
+
         for on in [true, false] {
-            assert!(apply_in(h.path(), on).is_err());
-            assert_eq!(std::fs::read_link(&p).unwrap(), destination);
+            apply_with(&env, on).unwrap();
+            assert_eq!(std::fs::read_link(&p).unwrap(), Path::new("../.agents/AGENTS.md"));
             assert_eq!(read(&destination), "user instructions\n");
         }
+    }
+
+    #[test]
+    fn a_link_to_a_file_with_the_block_counts_as_installed() {
+        let h = home_with(&[".codex"]);
+        let env = Env::for_home(h.path());
+        let p = h.path().join(".codex/AGENTS.md");
+        let destination = h.path().join("shared.md");
+        let body = format!("mine\n\n{}", link(&p, Kind::Block).paste.unwrap());
+        std::fs::write(&destination, &body).unwrap();
+        std::os::unix::fs::symlink(&destination, &p).unwrap();
+        assert_eq!(state(&p, Kind::Block), State::Installed);
+        let report = install_report_with(&env).unwrap();
+        assert!(report.changed.is_empty() && report.skipped.is_empty());
+        assert_eq!(summary(&status_with(&env)), State::Installed);
+        apply_with(&env, false).unwrap();
+        assert_eq!(read(&destination), body, "remove doesn't write through either");
+    }
+
+    #[test]
+    fn symlinked_settings_are_skipped() {
+        let h = home_with(&[".claude"]);
+        let env = Env::for_home(h.path());
+        let p = h.path().join(".claude/settings.json");
+        let destination = h.path().join("settings.json");
+        std::fs::write(&destination, "{}").unwrap();
+        std::os::unix::fs::symlink(&destination, &p).unwrap();
+        let report = install_report_with(&env).unwrap();
+        assert_eq!(report.skipped.len(), 1);
+        assert!(
+            report.skipped[0]
+                .link
+                .as_ref()
+                .unwrap()
+                .fix
+                .contains("clove hook claude")
+        );
+        assert!(
+            report
+                .changed
+                .iter()
+                .any(|t| t.what == "Claude Code instructions")
+        );
+        assert_eq!(read(&destination), "{}");
+        assert!(!h.path().join(".claude/settings.json.before-clove").exists());
+    }
+
+    #[test]
+    fn install_and_remove_keep_hard_links() {
+        let h = home_with(&[".codex"]);
+        let p = h.path().join(".codex/AGENTS.md");
+        let shared = h.path().join("shared.md");
+        std::fs::write(&shared, "user instructions\n").unwrap();
+        std::fs::hard_link(&shared, &p).unwrap();
+        for on in [true, false] {
+            apply_in(h.path(), on).unwrap();
+            assert_eq!(block_of(&read(&shared)), on.then_some(BLOCK));
+            assert_eq!(
+                std::fs::metadata(&p).unwrap().ino(),
+                std::fs::metadata(&shared).unwrap().ino()
+            );
+        }
+        assert_eq!(read(&shared), "user instructions\n");
     }
 
     #[test]
