@@ -1198,7 +1198,7 @@ const commands: CommandHandlers = {
           ? [
               {
                 name: "cargo-src-tauri",
-                warm: "cd src-tauri && cargo build --workspace --all-targets",
+                warm: "cd src-tauri && cargo build --workspace --all-targets && cargo build && cargo test --no-run",
                 setup: null,
                 tool: "cargo",
               },

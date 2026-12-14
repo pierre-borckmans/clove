@@ -220,7 +220,7 @@ Time to ready, macOS:
 
 ### clove issues found
 
-- **zed rebuilds a lot in a clone.** On Linux, `cargo build` in a fresh clone recompiled 234 crates (1.8 min, 15 GB), against 21 s and 1.5 GB in a rift copy of the same checkout. Some crates' build outputs record paths into the golden image, so cargo sees them as out of date in the clone. This is a known clove issue and we're working on it.
+- **zed rebuilds a lot in a clone.** On Linux, `cargo build` in a fresh clone recompiled 234 crates (1.8 min, 15 GB), against 21 s and 1.5 GB in a rift copy of the same checkout. Two causes were in clove: it ran warm steps with `CI=true`, which makes cargo 1.100 turn incremental builds off and so changes every workspace crate's build settings, and some build outputs recorded paths into the golden image. Both are fixed since v0.1.50, which matched these numbers on smaller Rust repos (nushell: 234 crates down to 13). The zed numbers above predate the fix.
 - **Detection ran steps in the wrong order.** livebook's `assets/package.json` depends on `file:../deps/phoenix`, which `mix deps.get` creates. Detection puts the JS group before Elixir, so `bun install` in `assets/` runs first and fails.
 - **Detection picks up builds contributors don't run.** next.js: three Rust workspaces. livebook: the Tauri desktop app (`rel/app/src-tauri`). zed: `--workspace --all-targets`. gitea: direnv and nix steps from an `.envrc` that loads a nix flake its guide doesn't require.
 - **Detection misses projects without a lockfile clove knows.** jellyfin has no `packages.lock.json`, so nothing is detected; its guide's `dotnet restore` and `dotnet build` were added by hand. airflow's UIs sat past the three levels detection looked at when it ran; detection now looks at any depth.

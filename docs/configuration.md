@@ -9,7 +9,7 @@ Every key with its type and default: [configuration reference](reference/configu
   - JavaScript: pnpm, bun, yarn, npm or deno (the first lockfile found, in that order)
   - Python: uv, Poetry or PDM (likewise)
   - Ruby (Bundler), PHP (Composer), Go, Gradle or Maven (with a wrapper, or `mvn` installed), .NET (`packages.lock.json`), Dart or Flutter, Elixir (Mix), SwiftPM, CocoaPods, Zig
-  - Rust builds: cargo
+  - Rust builds: cargo. The golden image runs `cargo build --workspace --all-targets`, then `cargo build` and `cargo test --no-run`, so the builds and tests you run in a clone start from a warm `target/`. Each clone's `target/` is pointed at the clone's own files, so cargo rebuilds only what changed there.
 - Anything else (codegen, a build) is a step you add. `clove suggest` proposes some, from what agents ran by hand in your clones. → [Setup suggestions](suggestions.md)
 - `clove config` shows what it found, where each step comes from (detected, configured, added, or an override of a detected one) and which nested projects it left out; `clove config --write` saves the steps to `.clove.toml` so the team gets the same setup.
 - **Run order:** environments, then installs kind by kind with JavaScript last, then builds. JavaScript goes last because a JS project can import what another package manager puts in the tree: Phoenix assets import `deps/phoenix` from `mix deps.get`, Laravel assets read `vendor/` from Composer.
