@@ -15,9 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install btrfs, vhs and its tools
+        timeout-minutes: 15
         run: |
-          sudo apt-get update
-          sudo apt-get install -y btrfs-progs ffmpeg gifsicle asciinema fonts-jetbrains-mono
+          "$GITHUB_WORKSPACE"/scripts/ci/apt-install.sh btrfs-progs ffmpeg gifsicle asciinema fonts-jetbrains-mono
           sudo modprobe btrfs
           curl -fsSL -o /tmp/vhs.deb https://github.com/charmbracelet/vhs/releases/download/v0.12.1/vhs_0.12.1_amd64.deb
           sudo dpkg -i /tmp/vhs.deb
