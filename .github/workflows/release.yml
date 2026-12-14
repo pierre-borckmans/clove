@@ -178,9 +178,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install the Tauri build dependencies
+        timeout-minutes: 15
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+          "$GITHUB_WORKSPACE"/scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
             librsvg2-dev libxdo-dev libssl-dev patchelf file
       - uses: pnpm/action-setup@v4
         with:
