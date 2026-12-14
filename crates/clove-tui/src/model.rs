@@ -210,6 +210,8 @@ pub enum Outcome {
         install: bool,
         opencode_skipped: bool,
         skipped_foreign: usize,
+        /// Symlinks clove won't write through.
+        skipped_links: usize,
     },
     /// None after an abort.
     Updated(Option<clove_core::update::Update>),

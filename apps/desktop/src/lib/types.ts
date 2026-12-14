@@ -709,8 +709,11 @@ export type BusyClone = {
 /** How far a cleanup's PR check is (`cleanup-progress` events). */
 export type CheckProgress = { stage: "git_hub"; branches: number } | { stage: "local"; done: number; total: number };
 
-/** Whether coding agents know clove (`clove agents`); null when none is installed. */
-export type AgentsState = "installed" | "outdated" | "missing" | null;
+/**
+ * Whether coding agents know clove (`clove agents`); null when none is installed.
+ * `symlink`: the rest is installed, but a symlinked file needs clove's block by hand.
+ */
+export type AgentsState = "installed" | "outdated" | "missing" | "symlink" | null;
 
 /** A newer clove refreshed the agent setup clove had written. */
 export type AgentsUpdated = { version: string; what: string[] };
@@ -719,6 +722,8 @@ export type AgentsSetResult = {
   state: AgentsState;
   opencode_skipped: boolean;
   skipped_foreign: number;
+  /** Symlinked files clove won't write through. */
+  skipped_links: number;
 };
 
 /** One removal from `clove log`. */

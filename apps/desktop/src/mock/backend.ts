@@ -211,7 +211,7 @@ const procs = new Map<string, CloneProcess[]>([
 ]);
 
 let serviceOn = true;
-let agentsState: "installed" | "outdated" | "missing" = "missing";
+let agentsState: "installed" | "outdated" | "missing" | "symlink" = "missing";
 let shellOn = false;
 let machines: Machine[] = [{ name: "homelab", ssh: "lab.local", icon: "home", color: "teal" }];
 
@@ -1269,7 +1269,12 @@ const commands: CommandHandlers = {
   agents_update: () => null,
   agents_set: (a) => {
     agentsState = a.install ? "installed" : "missing";
-    return { state: agentsState, opencode_skipped: false, skipped_foreign: 0 } satisfies AgentsSetResult;
+    return {
+      state: agentsState,
+      opencode_skipped: false,
+      skipped_foreign: 0,
+      skipped_links: 0,
+    } satisfies AgentsSetResult;
   },
   stats: () => [...repos.values()].map((r) => mockStats(r.status.name, r.status.root, r.clones)),
   disk_usage: async (a) => {

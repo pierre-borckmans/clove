@@ -4,6 +4,12 @@
 
 `clove agents install` teaches Claude Code, Codex, OpenCode and Pi to use clove. The instructions go in a short block between markers, leaving the rest of each file alone. Agents read `clove guide`, which matches the installed version.
 
+## Symlinked and hard-linked files
+
+clove never writes through a symlink or replaces one. If `~/.codex/AGENTS.md` (or another instructions file, or `~/.claude/settings.json`) is a link to a file you share between agents, `clove agents install` skips it, says where it points, and installs everything else. To finish the job, add clove's block to the file the link points to yourself (`clove agents status` prints it) or replace the link with a regular file. Once the block is there, status reads it through the link and calls it installed. Until then, status shows `symlink`, and `clove doctor` names the file and what to do. `clove agents remove` leaves linked files alone too.
+
+A hard link is a regular file, so clove edits it in place and the other names see the change.
+
 ## Claude Code
 
 Installs a skill at `~/.claude/skills/clove/SKILL.md` and the `clove-tune` skill next to it, adds the instructions to `~/.claude/CLAUDE.md`, and adds native `WorktreeCreate` and `WorktreeRemove` hooks to `~/.claude/settings.json`. In repos clove manages, `claude --worktree` and subagent worktrees become clones. Elsewhere, the hooks make the same plain worktree Claude would.

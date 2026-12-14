@@ -2684,6 +2684,20 @@ fn the_agents_row_installs_and_removes() {
 }
 
 #[test]
+fn a_symlinked_agent_file_shows_on_the_row_and_the_toggle_removes() {
+    let mut app = app();
+    app.agents = Some(clove_core::agents::State::Symlink);
+    key(&mut app, KeyCode::Char('s'));
+    let (s, _) = render(&mut app, 120, 60);
+    assert!(s.contains("symlinked file needs clove's block by hand"), "{s}");
+    key(&mut app, KeyCode::Char('A'));
+    assert!(matches!(
+        app.jobs.last().unwrap().task,
+        Task::Agents { install: false }
+    ));
+}
+
+#[test]
 fn the_outdated_agents_row_can_remove_the_integration() {
     let mut app = app();
     app.agents = Some(clove_core::agents::State::Outdated);
@@ -2724,6 +2738,7 @@ fn agents_install_warns_about_skips_without_claiming_removal() {
             install: true,
             opencode_skipped: true,
             skipped_foreign: 2,
+            skipped_links: 1,
         }),
     ));
     assert!(
@@ -2735,6 +2750,11 @@ fn agents_install_warns_about_skips_without_claiming_removal() {
         app.toasts
             .iter()
             .any(|t| t.kind == ToastKind::Warn && t.text.contains("2 existing files not written by clove"))
+    );
+    assert!(
+        app.toasts
+            .iter()
+            .any(|t| t.kind == ToastKind::Warn && t.text.starts_with("skipped 1 symlinked file:"))
     );
     assert!(!app.toasts.iter().any(|t| t.text.contains("taken out")));
     assert_eq!(

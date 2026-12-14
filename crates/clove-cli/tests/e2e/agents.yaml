@@ -33,3 +33,23 @@ steps:
       contains: { "${home}/.claude/CLAUDE.md": "# mine" }
   - run: cat ${home}/.claude/CLAUDE.md ${home}/.claude/settings.json
     expect: { not_stdout: [clove, WorktreeCreate] }
+
+  - name: a symlinked instructions file is skipped and the rest installed
+    sh: mkdir -p ${home}/.agents && printf 'shared\n' > ${home}/.agents/AGENTS.md && ln -s ../.agents/AGENTS.md ${home}/.codex/AGENTS.md
+  - run: clove agents install --json
+    expect:
+      json: [{ what: Claude Code instructions, state: installed }]
+      not_json: [{ what: Codex instructions }]
+      stderr: ["skipped Codex instructions", "doesn't write through symlinks"]
+  - run: test -L ${home}/.codex/AGENTS.md && cat ${home}/.agents/AGENTS.md
+    expect: { not_stdout: [clove] }
+  - run: clove agents status --json
+    expect: { json: [{ what: Codex instructions, state: symlink }, { what: Claude Code hooks, state: installed }] }
+  - name: status prints the block to add by hand
+    run: clove agents status
+    expect: { stderr: ["symlink", "<!-- clove:begin", "replace the link with a regular file"] }
+  - run: clove doctor --json
+    expect: { json: [{ name: agents, level: warn, detail: "~Codex instructions skipped" }] }
+  - name: with the block added through the link, it counts as installed
+    run: clove agents status 2>&1 | sed -n '/clove:begin/,/clove:end/p' | sed 's/^    //' >> ${home}/.agents/AGENTS.md && clove agents status --json
+    expect: { json: [{ what: Codex instructions, state: installed }] }
