@@ -252,7 +252,7 @@ function PreviewDetails({ p }: { p: InitPreview }) {
         </dd>
         {p.nested_notes.length > 0 && (
           <>
-            <dt className="text-muted-foreground">Nested</dt>
+            <dt className="text-muted-foreground">Skipped</dt>
             <dd className="text-muted-foreground">
               <NestedNotes notes={p.nested_notes} />
             </dd>

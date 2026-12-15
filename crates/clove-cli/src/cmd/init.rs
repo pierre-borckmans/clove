@@ -284,8 +284,8 @@ fn print_plan(p: &clove_core::InitPreview) {
     }
 }
 
-/// Nested projects detection left out, and why: every dir, so nothing is
-/// dropped without a word.
+/// What detection left out (nested projects, a direnv step), and why: every
+/// dir, so nothing is dropped without a word.
 pub fn print_nested_notes(notes: &[clove_core::detect::NestedNote]) {
     for n in notes {
         let mark = if n.warn {
@@ -293,7 +293,7 @@ pub fn print_nested_notes(notes: &[clove_core::detect::NestedNote]) {
         } else {
             paint(DIM, "·")
         };
-        eprintln!("  nested  {mark} {}", n.what);
+        eprintln!("  skipped {mark} {}", n.what);
         for d in &n.dirs {
             eprintln!("            {}", paint(DIM, d));
         }

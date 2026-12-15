@@ -166,7 +166,7 @@ exit: 0
     "kind": {
       "type": "list"
     },
-    "help": "files only your checkout has, copied into clones; comma separated pathspecs",
+    "help": "files only your checkout has, copied into clones; comma separated pathspecs that replace the detected ones",
     "default": {
       "value": "detected"
     },

@@ -1,0 +1,38 @@
+about: an .envrc git ignores is copied into the golden image and clones, so the detected direnv steps work; a copy list that leaves it out drops them, and config and doctor say why.
+fixture: direnv
+bin:
+  direnv: |
+    #!/bin/sh
+    case "$1" in
+      allow) [ -f .envrc ] || { echo "direnv: error .envrc file not found" >&2; exit 1; } ;;
+      exec) shift 2; exec "$@" ;;
+    esac
+steps:
+  - sh: printf '.envrc\n' > ${home}/ignore && git config --global core.excludesFile ${home}/ignore
+  - run: clove init --yes --json
+    expect: { json: { generation: 1, copied: [.envrc, tools/.envrc], steps: [direnv-allow, direnv] } }
+  - run: clove new x --json
+    capture: { x: path }
+  - run: "true"
+    in: ${x}
+    expect: { contains: { .envrc: DEMO=1, tools/.envrc: TOOLS=1 } }
+  - run: clove doctor --json
+    expect: { not_json: [{ name: direnv }] }
+
+  - name: a copy list without .envrc drops the direnv steps instead of failing the build
+    run: clove config set copy .env --json
+  - run: clove config --json
+    expect:
+      json: { exec: none, nested: { envrc_left_out: true, notes: [{ warn: true, what: "~add .envrc to `copy`" }] } }
+      not_json: { steps: [{ name: direnv-allow }] }
+  - run: clove config
+    expect: { stderr: ["skipped ! direnv: .envrc isn't tracked"] }
+  - run: clove doctor --json
+    expect: { json: [{ name: direnv, level: warn, fix: "~add .envrc to `copy`" }] }
+  - run: clove refresh --json
+    expect: { json: { generation: 2 } }
+
+  - name: listing it brings them back
+    run: clove config set copy .envrc --json
+  - run: clove config --json
+    expect: { json: { exec: direnv, steps: [{ name: direnv-allow }], nested: { envrc_left_out: false } } }

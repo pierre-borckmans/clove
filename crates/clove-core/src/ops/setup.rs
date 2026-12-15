@@ -151,48 +151,9 @@ impl Clove {
     }
 
     /// Untracked files in the main checkout matching `copy` (or the detected
-    /// env-file patterns). Ignored directories are not descended into.
+    /// env-file patterns).
     pub fn resolve_copy(&self) -> Vec<String> {
-        let patterns: Vec<String> = match &self.config.copy {
-            Some(p) => p.clone(),
-            None => DETECT_COPY.iter().map(|s| s.to_string()).collect(),
-        };
-        if patterns.is_empty() {
-            return vec![];
-        }
-        let specs: Vec<String> = patterns
-            .iter()
-            .map(|p| {
-                if p.contains(['*', '?', '[']) {
-                    format!(":(glob){p}")
-                } else {
-                    p.clone()
-                }
-            })
-            .collect();
-        let mut files = std::collections::BTreeSet::new();
-        for ignored in [false, true] {
-            let mut args = vec!["ls-files", "-z", "--others", "--exclude-standard"];
-            if ignored {
-                args.extend(["--ignored", "--directory", "--no-empty-directory"]);
-            }
-            args.push("--");
-            args.extend(specs.iter().map(String::as_str));
-            if let Ok(out) = crate::util::output(git::cmd(&self.root).args(&args)) {
-                for f in String::from_utf8_lossy(&out.stdout).split('\0') {
-                    let skip = f.is_empty()
-                        || f.ends_with('/')
-                        || f.split('/').any(|c| c == "node_modules")
-                        || f.contains(".example")
-                        || f.contains(".sample")
-                        || f.contains(".template");
-                    if !skip && self.root.join(f).is_file() {
-                        files.insert(f.to_string());
-                    }
-                }
-            }
-        }
-        files.into_iter().collect()
+        crate::detect::local_files(&self.root, self.config.copy.as_deref())
     }
 
     /// Copies `files` (relative to the main checkout) into `wt`, overwriting.
@@ -246,9 +207,6 @@ impl Clove {
 
 /// Next to each clone's worktree: KEY=VALUE lines the shell integration loads.
 pub const CLONE_ENV_FILE: &str = ".clove-env";
-
-/// Patterns for files that live only in a developer's checkout.
-const DETECT_COPY: &[&str] = &["**/.env", "**/.env.*", "**/.envrc.local", "**/.dev.vars"];
 
 pub(super) fn step_hash(step: &Step) -> String {
     use sha2::{Digest, Sha256};

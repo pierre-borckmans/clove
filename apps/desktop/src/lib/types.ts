@@ -565,7 +565,7 @@ export type Freshness = {
   cancelled_at?: number | null;
 };
 
-/** Nested projects detection left out, and why. `warn`: they get nothing warmed. */
+/** What detection left out (nested projects, a direnv step), and why. `warn`: they get nothing warmed. */
 export type NestedNote = { warn: boolean; what: string; dirs: string[] };
 
 /** Where a step comes from: an add_step named like an earlier step overrides it in place. */

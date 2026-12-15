@@ -289,6 +289,14 @@ pub fn repo(c: &Clove) -> Vec<Check> {
         },
         None,
     ));
+    if c.config.nested.envrc_left_out {
+        out.push(check(
+            "direnv",
+            Level::Warn,
+            "git doesn't track .envrc and `copy` leaves it out, so clones get no direnv steps",
+            Some("add .envrc to `copy` (setting `copy` replaces the default patterns)".into()),
+        ));
+    }
     if c.config.steps_detected {
         let plan = crate::detect::plan(&c.root, c.config.nested_installs);
         // Ones the config already warms (an [[add_step]] watching their files) are fine.
