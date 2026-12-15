@@ -1,0 +1,232 @@
+.releases.wrap {
+  width: var(--reference-width);
+}
+.releases .reference-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.releases .reference-head nav {
+  display: flex;
+  align-items: center;
+  gap: 12px 25px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  color: var(--secondary);
+}
+.releases :where(.reference-head nav a:last-child) {
+  color: var(--link);
+}
+.releases .reference-head .active {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--link);
+  text-underline-offset: 6px;
+}
+.releases > ol {
+  margin: 70px auto 110px;
+  max-width: 1020px;
+}
+.release {
+  display: grid;
+  grid-template-columns: minmax(120px, 17%) clamp(118px, 13vw, 180px) minmax(0, 1fr);
+  --bud: #97ce95;
+  --axis: 16px;
+  scroll-margin-top: 30px;
+}
+.release:first-child {
+  --bud: #ffdc85;
+}
+.release-version {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding-top: 2px;
+}
+.release-version a {
+  font:
+    500 22px / 1.35 "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    Menlo,
+    monospace;
+  color: var(--link);
+  letter-spacing: -0.04em;
+}
+.release-version time {
+  font-size: 15px;
+  color: var(--secondary);
+}
+.release-version span {
+  color: var(--bud);
+  font-size: 14px;
+}
+.release-sprig {
+  position: relative;
+  pointer-events: none;
+}
+.release-stem,
+.release-bud {
+  position: absolute;
+  top: var(--axis);
+  left: 50%;
+  width: min(74%, 120px);
+  transform: translateX(-50%);
+  color: var(--bud);
+}
+.release-stem {
+  color: #6ea980;
+  height: calc(100% + 1px);
+}
+.release-bud {
+  overflow: visible;
+  transform: translate(-50%, -72.22%);
+}
+.release:nth-child(even) .release-sprig {
+  transform: scaleX(-1);
+}
+.release:last-child .release-stem {
+  display: none;
+}
+.release:first-child .release-bud {
+  filter: drop-shadow(0 0 10px #acff7544);
+}
+.release-shoot {
+  transition:
+    transform 0.4s ease,
+    filter 0.4s ease;
+}
+.release:is(:hover, :target) .release-shoot {
+  transform: rotate(-5deg) scale(1.09);
+  filter: brightness(1.28);
+}
+.release article {
+  min-width: 0;
+  padding-bottom: 60px;
+}
+.releases .release h2 {
+  font-size: clamp(24px, 2.2vw, 33px);
+  letter-spacing: -0.04em;
+  line-height: 1.13;
+  font-weight: 600;
+}
+.release p {
+  margin-block: 12px;
+  line-height: 1.57;
+  max-width: 65ch;
+}
+.release code {
+  font-size: 0.91em;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #dbf5bf;
+}
+.release-links {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  color: var(--link);
+  font-size: 15px;
+  gap: 6px 24px;
+}
+.release-links summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  width: fit-content;
+}
+.release-links summary::-webkit-details-marker {
+  display: none;
+}
+.release-links summary::before {
+  content: "";
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  width: 7px;
+  height: 7px;
+  transform: rotate(-45deg);
+}
+.release-links details[open] summary::before {
+  transform: rotate(45deg);
+}
+.release-links ul {
+  margin-block: 12px;
+}
+.release-links li {
+  border-top: 1px solid var(--hair);
+  padding-block: 9px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.release-links li span {
+  color: var(--link);
+  font-family: monospace;
+}
+.release-links details + a,
+.release-links li a:last-child {
+  color: var(--secondary);
+}
+.release-links summary:hover {
+  color: var(--ink);
+}
+.release-links li a:last-child {
+  display: inline-block;
+}
+@media (max-width: 760px) {
+  .releases > ol {
+    margin-block: 34px 60px;
+  }
+  .releases .reference-head nav {
+    font-size: 14px;
+    column-gap: 16px;
+  }
+
+  .release {
+    grid-template-columns: 60px minmax(0, 1fr);
+    --axis: 12px;
+  }
+  .release-version {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: center;
+    padding: 0;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .release-version a {
+    font-size: 18px;
+  }
+  .release-version time {
+    font-size: 14px;
+  }
+  .release-sprig {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    margin-left: -18px;
+  }
+  .release-stem,
+  .release-bud {
+    width: 70px;
+  }
+  .release article {
+    padding-bottom: 42px;
+  }
+  .release p {
+    font-size: 16px;
+  }
+  .release-links {
+    font-size: 14px;
+    column-gap: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .release-shoot {
+    transition: none;
+  }
+}
