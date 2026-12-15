@@ -18,7 +18,7 @@ export function sanitize(branch: string) {
 }
 
 export function NewCloneDialog() {
-  const { newClone } = useUi();
+  const newClone = useUi((s) => s.newClone);
   const open = !!newClone;
   return (
     <Dialog open={open} onOpenChange={(o) => !o && setUi({ newClone: null })}>

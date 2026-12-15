@@ -410,8 +410,11 @@ export function SessionsSection({ root, name, max = 4 }: { root: string; name: s
 
 /** A small pill for a clone's row: how many sessions, the best title on hover. */
 export function SessionsPill({ root, name, links }: { root: string; name: string; links: SessionLink[] | undefined }) {
+  return links?.length ? <SessionsPillShown root={root} name={name} links={links} /> : null;
+}
+
+function SessionsPillShown({ root, name, links }: { root: string; name: string; links: SessionLink[] }) {
   const open = useOpenSessions(root);
-  if (!links?.length) return null;
   const best = bestSession(links);
   const live = links.some((l) => l.live);
   return (

@@ -7,6 +7,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme}
+      // Unset, sonner reads the page's direction with getComputedStyle on every
+      // render, forcing a style pass over the whole page per toast update.
+      dir="ltr"
       className="toaster group"
       closeButton
       duration={4000}

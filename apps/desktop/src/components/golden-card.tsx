@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useNow } from "@/hooks/use-now";
 import { ago, bytes, ms, shortSha } from "@/lib/format";
-import { startOp, useOps } from "@/lib/ops";
+import { startOp, useOpStates } from "@/lib/ops";
 import { copyText, useRefreshProgress } from "@/lib/queries";
 import {
   backgroundBuild,
@@ -25,7 +25,7 @@ import { RefreshSteps } from "./refresh-steps";
 const STEP_SHADES = ["bg-bottle", "bg-peel", "bg-bottle/55", "bg-foreground/45", "bg-foreground/25"];
 
 export function GoldenCard({ status }: { status: RepoStatus }) {
-  const ops = useOps();
+  const ops = useOpStates();
   const qc = useQueryClient();
   const refreshing = ops.find((o) => isGoldenOp(o, status.root));
   const bg = backgroundBuild(status, ops);

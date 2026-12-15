@@ -2,7 +2,7 @@ import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState }
 import { useCloneActions } from "@/hooks/use-clone-actions";
 import { actionForKey } from "@/lib/clone-actions";
 import type { TreeRow } from "@/lib/fork-tree";
-import { useOps } from "@/lib/ops";
+import { useOpStates } from "@/lib/ops";
 import type { CloneInfo } from "@/lib/types";
 import { setBulbs, setMarked, setUi, useMarked } from "@/lib/ui";
 
@@ -35,7 +35,7 @@ export function useCloneListKeys({
     [root],
   );
   const anchor = useRef<number | null>(null);
-  const ops = useOps();
+  const ops = useOpStates();
   const actions = useCloneActions(root, shown[selected]);
 
   useEffect(() => {

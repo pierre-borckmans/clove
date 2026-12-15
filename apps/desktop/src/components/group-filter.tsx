@@ -18,7 +18,7 @@ import { GroupDot } from "./groups";
 
 /** `root`'s group filter (empty: all), with names of groups that are gone dropped. */
 export function useGroupFilter(root: string | undefined): readonly string[] {
-  const filter = useUi().groupFilter[root ?? ""] ?? [];
+  const filter = useUi((s) => s.groupFilter[root ?? ""]) ?? [];
   const groups = useGroups(root).data?.groups;
   const live = filter.filter((g) => g === UNGROUPED || !groups || groups.some((x) => x.name === g));
   useEffect(() => {

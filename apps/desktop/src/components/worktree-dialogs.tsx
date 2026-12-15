@@ -49,7 +49,7 @@ function Changes({ lines, total }: { lines: string[]; total: number }) {
  * go fail on their own without stopping the rest.
  */
 export function RemoveWorktreeDialog() {
-  const { removeWorktree } = useUi();
+  const removeWorktree = useUi((s) => s.removeWorktree);
   const [deleteBranch, setDeleteBranch] = useState(true);
   const [force, setForce] = useState(false);
   const [unlock, setUnlock] = useState(false);
@@ -201,7 +201,7 @@ export function RemoveWorktreeDialog() {
 
 /** Turns a plain git worktree into a clone on the same branch. */
 export function AdoptDialog() {
-  const { adopt } = useUi();
+  const adopt = useUi((s) => s.adopt);
   const w = adopt?.worktree;
   const blocker = w?.adopt_blocker ?? (w && !w.branch ? `${w.name} is detached; a clone takes a branch` : null);
   const moving = w && !blocker && w.dirty ? (w.changes_total ?? 1) : 0;

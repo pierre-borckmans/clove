@@ -25,7 +25,8 @@ const DONE_FOR = 3000;
  */
 export function OpsPanel() {
   const ops = useOps();
-  const { activity, addRepo } = useUi();
+  const activity = useUi((s) => s.activity);
+  const addRepo = useUi((s) => s.addRepo);
   useOpToasts(ops, activity || !!addRepo);
   const visible = ops.slice(0, 4);
 
@@ -37,7 +38,7 @@ export function OpsPanel() {
   return (
     <div className="pointer-events-none absolute right-4 bottom-4 z-40 flex w-[380px] flex-col gap-2">
       {activity && (
-        <div className="pointer-events-auto flex items-center justify-between rounded-lg border bg-popover py-1 pr-1 pl-3 text-[12px] text-muted-foreground shadow-sm backdrop-blur-xl">
+        <div className="pointer-events-auto flex items-center justify-between rounded-lg border bg-popover py-1 pr-1 pl-3 text-[12px] text-muted-foreground shadow-sm">
           <span>Recent activity</span>
           <button
             type="button"
@@ -55,7 +56,7 @@ export function OpsPanel() {
         <OpCard key={op.id} op={op} />
       ))}
       {activity && visible.length === 0 && (
-        <div className="pointer-events-auto flex gap-3 rounded-xl border bg-popover px-3.5 py-3 shadow-[0_8px_30px_-6px_rgb(0_0_0/0.18),0_2px_6px_-2px_rgb(0_0_0/0.08)] backdrop-blur-xl animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
+        <div className="pointer-events-auto flex gap-3 rounded-xl border bg-popover px-3.5 py-3 shadow-[0_8px_30px_-6px_rgb(0_0_0/0.18),0_2px_6px_-2px_rgb(0_0_0/0.08)] animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
           <Activity className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <div className="text-[12.5px] leading-relaxed text-muted-foreground">
             Nothing has run since the app opened. New clones, refreshes, updates and removals show up here as they run.{" "}
@@ -139,7 +140,7 @@ export function OpCard({ op, embedded }: { op: Op; embedded?: boolean }) {
       className={cn(
         "pointer-events-auto overflow-hidden",
         !embedded &&
-          "rounded-xl border bg-popover shadow-[0_8px_30px_-6px_rgb(0_0_0/0.18),0_2px_6px_-2px_rgb(0_0_0/0.08)] backdrop-blur-xl animate-in fade-in-0 slide-in-from-bottom-2 duration-300",
+          "rounded-xl border bg-popover shadow-[0_8px_30px_-6px_rgb(0_0_0/0.18),0_2px_6px_-2px_rgb(0_0_0/0.08)] animate-in fade-in-0 slide-in-from-bottom-2 duration-300",
       )}
     >
       {!embedded && (

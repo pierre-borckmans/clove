@@ -20,7 +20,7 @@ type Repo = { root: string; name: string };
 type Stage = { kind: "choose" } | { kind: "preview"; dir: string } | { kind: "building"; repo: Repo; opId: string };
 
 export function AddRepoDialog() {
-  const { addRepo } = useUi();
+  const addRepo = useUi((s) => s.addRepo);
   const [stage, setStage] = useState<Stage>({ kind: "choose" });
 
   useEffect(() => {

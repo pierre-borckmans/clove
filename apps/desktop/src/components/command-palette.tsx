@@ -58,7 +58,7 @@ import { RepoMark } from "./sidebar";
 type Page = { kind: "root" } | { kind: "clone"; repo: RepoSummary; clone: CloneInfo } | { kind: "apps" };
 
 export function CommandPalette() {
-  const { palette } = useUi();
+  const palette = useUi((s) => s.palette);
   const [page, setPage] = useState<Page>({ kind: "root" });
   const [query, setQuery] = useState("");
 

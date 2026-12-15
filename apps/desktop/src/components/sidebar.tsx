@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { bytes } from "@/lib/format";
-import { useOps } from "@/lib/ops";
+import { useOpStates } from "@/lib/ops";
 import { MOD } from "@/lib/platform";
 import { useHistory, useRepoList, useRepos, useService, useSetRepoOrder, useTrash } from "@/lib/queries";
 import { dropIndex, moveItem, shiftFor } from "@/lib/repo-order";
@@ -42,7 +42,7 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
   // Names from the quick list until `repos` has each one's state.
   const { data: list } = useRepoList();
   const rows: (RepoRef & Partial<RepoSummary>)[] = repos ?? list ?? [];
-  const ops = useOps();
+  const ops = useOpStates();
   const params = useParams({ strict: false }) as { repoId?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const running = ops.filter((o) => o.status === "running");

@@ -24,7 +24,7 @@ import { busy } from "@/components/processes";
 import { Shortcut } from "@/components/shortcut";
 import { Button } from "@/components/ui/button";
 import { type Box, useMapCamera } from "@/hooks/use-map-camera";
-import { startOp, useOps } from "@/lib/ops";
+import { startOp, useOpStates } from "@/lib/ops";
 import { usePrefs } from "@/lib/prefs";
 import { openIn, useGroupColors, useGroups, usePrCheck, useProcesses, usePrs, useRefreshProgress } from "@/lib/queries";
 import { backgroundBuild, isGoldenOp, refreshLabel } from "@/lib/refresh";
@@ -92,9 +92,8 @@ export function RepoGraph({
   /** Close the menu with its animation (the menu removes itself when done). */
   const dismissRadial = useCallback(() => setRadial((r) => (r && !r.closing ? { ...r, closing: true } : r)), []);
   const prefs = usePrefs();
-  const { openBulbs: allOpen, closedBulbs: allClosed } = useUi();
-  const openList = allOpen[status.root];
-  const closedList = allClosed[status.root];
+  const openList = useUi((s) => s.openBulbs[status.root]);
+  const closedList = useUi((s) => s.closedBulbs[status.root]);
   const openBulbs = useMemo(() => new Set(openList ?? []), [openList]);
   const closedBulbs = useMemo(() => new Set(closedList ?? []), [closedList]);
   const { data: prs } = usePrs(status.root);
@@ -107,7 +106,7 @@ export function RepoGraph({
   const groupColorNames = useGroups(status.root).data?.groups;
   usePrCheck(status.root);
   const { data: procs } = useProcesses(status.root);
-  const ops = useOps();
+  const ops = useOpStates();
   const refreshOp = ops.find((o) => isGoldenOp(o, status.root));
   // Another process's build (the service) lights the bulb the same way.
   const bg = backgroundBuild(status, ops);

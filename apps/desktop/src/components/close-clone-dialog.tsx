@@ -19,7 +19,7 @@ import { setUi, useUi } from "@/lib/ui";
 
 /** Closes a clone's PR, then removes it and its branches (`clove close`), after listing what it will do. */
 export function CloseCloneDialog() {
-  const { close } = useUi();
+  const close = useUi((s) => s.close);
   const c = close?.clone;
   const { data: prs } = usePrs(close?.root);
   const [keepRemote, setKeepRemote] = useState(false);

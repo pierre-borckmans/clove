@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { tildify } from "@/lib/format";
-import { useOps } from "@/lib/ops";
+import { useOpStates } from "@/lib/ops";
 import { FILE_MANAGER } from "@/lib/platform";
 import { APP_LABELS, usePrefs } from "@/lib/prefs";
 import { copyPath, copyText, openIn } from "@/lib/queries";
@@ -37,7 +37,7 @@ import { cn } from "@/lib/utils";
  * ones made before clove, by agents, or by other tools.
  */
 export function WorktreeList({ root, worktrees }: { root: string; worktrees: OtherWorktree[] }) {
-  const ops = useOps();
+  const ops = useOpStates();
   // Worktrees picked for a bulk remove, by path.
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {

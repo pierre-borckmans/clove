@@ -11,7 +11,7 @@ import { api } from "@/lib/api";
 import { listen } from "@/lib/bridge";
 import { busyNote, keptBusy, progressText, staleNote } from "@/lib/cleanup";
 import { bytes, tildify } from "@/lib/format";
-import { startOp, useOps } from "@/lib/ops";
+import { startOp, useOpStates } from "@/lib/ops";
 import { keys, useHistory, useRepos } from "@/lib/queries";
 import { restoreAllFromTrash } from "@/lib/restore";
 import { toast } from "@/lib/toast";
@@ -196,7 +196,7 @@ function RepoCleanup({
 }) {
   const qc = useQueryClient();
   const [appliedAt, setAppliedAt] = useState(0);
-  const ops = useOps();
+  const ops = useOpStates();
   const forcing = (name: string) =>
     ops.some(
       (o) =>

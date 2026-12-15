@@ -42,7 +42,7 @@ function removalText(many: boolean, keepSecs: number, freed: string): string {
 export const BRANCH_RULE = "Unless it has unpushed commits the base lacks: then clove keeps it.";
 
 export function RemoveCloneDialog() {
-  const { remove } = useUi();
+  const remove = useUi((s) => s.remove);
   const [deleteBranch, setDeleteBranch] = useState(true);
   const [force, setForce] = useState(false);
   const [withForks, setWithForks] = useState(true);
