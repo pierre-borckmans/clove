@@ -57,6 +57,8 @@ test("Git intro leads to the feature map and respects motion preferences", async
       "tools",
       "cost",
       "pressure",
+      "sweep",
+      "warm",
       "clone",
     ]) {
       await page.locator(`[data-jump="${id}"]`).click();
@@ -87,10 +89,10 @@ test("Git intro leads to the feature map and respects motion preferences", async
     );
   assert.match(await page.locator('[data-beat="tools"]').textContent(), /Nix shell/);
   assert.match(
-    await page.locator('[data-beat="clone"]').textContent(),
+    await page.locator('[data-beat="warm"]').textContent(),
     /direnv or mise.*buf generate/,
   );
-  for (const beat of ["cold", "clone"])
+  for (const beat of ["cold", "warm", "clone"])
     assert.ok(
       (await page.locator(`[data-beat="${beat}"] code`).allTextContents()).includes(".env"),
     );
@@ -100,18 +102,28 @@ test("Git intro leads to the feature map and respects motion preferences", async
     page.locator('[aria-current="step"] i').evaluate((el) => el.getAnimations()[0].finish());
   await advance();
   await page.locator('[data-beat="pressure"]').waitFor();
-  assert.match(
-    await page.locator(".story-beat:visible p").textContent(),
-    /clear out the old worktrees/,
-  );
-  const names = await page
-    .locator(".worktree-load > g > text:not(.disk-warning)")
-    .allTextContents();
+  const names = await page.locator(".build-branch").allTextContents();
   assert.equal(names.length, 4);
   assert.deepEqual(await page.locator(".ready-clones text").allTextContents(), names);
   await advance();
+  await page.locator('[data-beat="sweep"]').waitFor();
+  assert.match(await page.locator(".story-beat:visible p").textContent(), /check for local edits/);
+  await advance();
+  await page.locator('[data-beat="warm"]').waitFor();
+  assert.deepEqual(await page.locator(".warm-detail").allTextContents(), [
+    ".env",
+    "direnv → Nix",
+    "uv · go · pnpm",
+    "buf generate",
+  ]);
+  assert.equal(
+    await page.locator(".ready-clones").evaluate((el) => getComputedStyle(el).opacity),
+    "0",
+  );
+  await advance();
   await page.locator('[data-beat="clone"]').waitFor();
   assert.equal(await scene(), "clone");
+  assert.equal(await page.locator(".fresh-leaf .clone-cost .stopwatch-hand").count(), names.length);
   assert.match(
     await page.locator(".story-beat:visible p").textContent(),
     /golden image.*copy-on-write/,
@@ -164,6 +176,12 @@ test("Git intro leads to the feature map and respects motion preferences", async
   await page.getByRole("button", { name: "Replay intro" }).click();
   await page.locator('[data-jump="cold"]').click();
   assert.equal(await scene(), "cold");
+  await page.locator('[data-jump="warm"]').click();
+  assert.equal(await scene(), "warm");
+  assert.equal(
+    await page.locator(".image-ready").evaluate((el) => getComputedStyle(el).opacity),
+    "1",
+  );
   await page.locator('[data-jump="clone"]').click();
   assert.equal(await scene(), "clone");
   assert.equal(
@@ -194,7 +212,7 @@ test("Dev scrubber keeps a single drag across scenes and restores exact timestam
   });
   t.after(() => server.close());
   await server.listen();
-  await page.goto(`${server.resolvedUrls.local[0]}?t=56.905`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${server.resolvedUrls.local[0]}?t=70.605`, { waitUntil: "domcontentloaded" });
   const slider = page.getByRole("slider", { name: "Scrub intro" });
   const time = page.getByLabel("Time in seconds");
   const layer = () =>
@@ -205,24 +223,31 @@ test("Dev scrubber keeps a single drag across scenes and restores exact timestam
   await slider.waitFor();
   const first = await layer();
   assert.notEqual(first, "none");
-  assert.equal(await time.inputValue(), "56.905");
+  assert.equal(await time.inputValue(), "70.605");
   const box = await slider.boundingBox();
   const move = (fraction) =>
     page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2, { steps: 5 });
   await move(0);
   await page.mouse.down();
-  for (const [fraction, scene] of [
-    [0.22, "checkout"],
-    [0.31, "worktrees"],
-    [0.39, "cold"],
-    [0.49, "setup"],
-    [0.59, "tools"],
-    [0.68, "cost"],
-    [0.79, "pressure"],
-    [0.9, "clone"],
-    [1, "clone"],
-    [0.39, "cold"],
-    [0, "agents"],
+  const middle = await page.locator("[data-jump]").evaluateAll(
+    (buttons, end) => {
+      let ms = 0;
+      return Object.fromEntries(
+        buttons.map(({ dataset }) => {
+          const duration = Number(dataset.ms);
+          const fraction = (ms + duration / 2) / end;
+          ms += duration;
+          return [dataset.jump, fraction];
+        }),
+      );
+    },
+    Number(await slider.getAttribute("max")),
+  );
+  for (const [scene, fraction] of [
+    ...Object.entries(middle),
+    ["clone", 1],
+    ["cold", middle.cold],
+    ["agents", 0],
   ]) {
     await move(fraction);
     assert.equal(await page.locator(".botanical").getAttribute("data-scene"), scene);
@@ -334,13 +359,51 @@ test("Dev scrubber keeps a single drag across scenes and restores exact timestam
   assert.ok(two < three && three < (await pressure()));
   assert.equal(await opacity(".extra-build.fourth"), 1);
   assert.equal(await opacity(".disk-warning"), 1);
-  await enterTime(56.905);
+  const full = await pressure();
+  await enterTime(54.78);
+  assert.equal(await opacity(".fourth .merged-badge"), 1);
+  assert.equal(await pressure(), full);
+  await enterTime(56.4);
+  assert.equal(await opacity(".broom"), 1);
+  assert.equal(await opacity(".extra-build:not(.fourth) .old-worktree"), 0);
+  assert.equal(await opacity(".fourth .old-worktree"), 1);
+  assert.equal(await pressure(), three);
+  await enterTime(58.25);
+  assert.equal(await opacity(".fourth .old-worktree"), 0);
+  assert.equal(await opacity(".space-recovered"), 1);
+  assert.equal(await pressure(), two);
+  await enterTime(51.8);
+  assert.equal(await pressure(), full);
+  assert.equal(await opacity(".extra-build:not(.fourth) .old-worktree"), 1);
+  assert.equal(await opacity(".broom"), 0);
+  for (const [seconds, count] of [
+    [60.5, 0],
+    [61.9, 1],
+    [63.2, 2],
+    [64.55, 3],
+    [65.9, 4],
+  ]) {
+    await enterTime(seconds);
+    assert.equal(await opacity(".ready-clones"), 0);
+    assert.equal(await opacity(".image-ready"), 0);
+    const checks = await page
+      .locator(".warm-check")
+      .evaluateAll(
+        (nodes) => nodes.filter((node) => getComputedStyle(node).opacity === "1").length,
+      );
+    assert.equal(checks, count);
+  }
+  await enterTime(66.8);
+  assert.equal(await opacity(".image-ready"), 1);
+  assert.equal(await opacity(".ready-clones"), 0);
+  await enterTime(70.605);
+  assert.equal(await opacity(".prepare-image"), 0);
   assert.equal(await opacity(".worktree-load"), 0);
   assert.equal(await opacity(".golden-source"), 1);
   assert.ok((await opacity(".sprouting-clone:first-child .fresh-leaf")) > 0);
   assert.equal(await opacity(".sprouting-clone:last-child .fresh-leaf"), 0);
   await page.keyboard.press("ArrowDown");
-  assert.equal(await time.inputValue(), "61.600");
+  assert.equal(await time.inputValue(), "75.300");
   await page.keyboard.press("Home");
   assert.equal(await time.inputValue(), "0.000");
   await page.locator('[data-jump="worktrees"]').click();
@@ -348,11 +411,11 @@ test("Dev scrubber keeps a single drag across scenes and restores exact timestam
   await page.getByRole("button", { name: "Pause intro" }).waitFor();
   await page.keyboard.press("Space");
   await page.getByRole("button", { name: "Play intro", exact: true }).waitFor();
-  await time.fill("56.905");
+  await time.fill("70.605");
   await time.press("Enter");
   assert.equal(await layer(), first);
-  assert.equal(new URL(page.url()).searchParams.get("t"), "56.905");
-  await time.fill("62.7");
+  assert.equal(new URL(page.url()).searchParams.get("t"), "70.605");
+  await time.fill("76.4");
   await time.press("Enter");
   await slider.press("Space");
   await slider.waitFor({ state: "hidden" });

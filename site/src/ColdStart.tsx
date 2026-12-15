@@ -87,16 +87,32 @@ function steps() {
     },
     {
       id: "pressure",
-      actionMs: 6100,
+      actionMs: 4600,
       title: "You add",
       em: "more worktrees.",
+      body: "The fans spin up as your laptop builds the same project again. Each copy takes up space.",
+    },
+    {
+      id: "sweep",
+      actionMs: 4600,
+      title: "You clean up",
+      em: "after your agents.",
+      body: "After every merge, you check for local edits and remove the old worktree to free up space.",
+    },
+    {
+      id: "warm",
+      actionMs: 6800,
+      title: "Clove builds",
+      em: "one golden image.",
       body: (
         <>
           <span className="initial-action">
-            The fans spin up as your laptop builds the same project again. Each copy takes up space.
+            Starting from <code>main</code>, Clove copies <code>.env</code> and loads your tools
+            through direnv or mise.
           </span>{" "}
           <span className="consequence">
-            Even after you merge, you still have to clear out the old worktrees.
+            Clove installs dependencies and runs{" "}
+            <code className="whitespace-nowrap">buf generate</code> inside the project’s Nix shell.
           </span>
         </>
       ),
@@ -112,13 +128,13 @@ function steps() {
       body: (
         <>
           <span className="initial-action">
-            Clove prepares one golden image. Its{" "}
-            <span className="whitespace-nowrap">copy-on-write</span> clones reuse dependencies and
-            spare your CPU a rebuild.
+            Each clone shares the golden image’s files through{" "}
+            <span className="whitespace-nowrap">copy-on-write</span>, sparing your CPU another
+            build.
           </span>{" "}
           <span className="consequence">
-            Clove copies <code>.env</code> and runs setup through direnv or mise. Now{" "}
-            <code className="whitespace-nowrap">buf generate</code> works.
+            Each clone gets the latest <code>.env</code>. Clove reruns only the steps whose inputs
+            changed.
           </span>
         </>
       ),
@@ -235,6 +251,163 @@ function BuildCost() {
 
 const branches = ["feat/login", "fix/cache", "docs/api", "fix/search"];
 
+const warmSteps = [
+  { title: "Copy local files", detail: ".env", icon: "env", color: "#a7eab3" },
+  { title: "Load dev shell", detail: "direnv → Nix", icon: "shell", color: "#96dfec" },
+  { title: "Install dependencies", detail: "uv · go · pnpm", icon: "packages", color: "#ffda8b" },
+  { title: "Generate Go code", detail: "buf generate", icon: "proto", color: "#c7caff" },
+];
+
+function WarmIcon({ icon }: { icon: string }) {
+  if (icon === "packages")
+    return (
+      <g transform="translate(-41 -12)">
+        <g color="#e7a6eb">
+          <Tool name="uv" size={24} />
+        </g>
+        <g color="#7ee1f1" transform="translate(27 -4)">
+          <Tool name="go" size={32} />
+        </g>
+        <g color="#f7ca6b" transform="translate(62 0)">
+          <Tool name="pnpm" size={24} />
+        </g>
+      </g>
+    );
+  if (icon === "shell")
+    return (
+      <path
+        d="M-14-10 -4 0 -14 10M1 10H15"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    );
+  return (
+    <g transform="scale(1.45) translate(-12 -12)">
+      <SetupIcon kind={icon} />
+    </g>
+  );
+}
+
+function PrepareImage() {
+  return (
+    <g className="prepare-image">
+      <text className="init-command" y="-234">
+        <tspan fill="#f3cf86">$</tspan> clove init
+      </text>
+      <circle r="60" stroke="#71915e" strokeWidth="3" strokeOpacity=".32" />
+      {warmSteps.map(({ title, detail, icon, color }, i) => {
+        const side = i % 2 ? 1 : -1;
+        const upper = i < 2;
+        const x = side * 177;
+        const y = upper ? -158 : 86;
+        const path = upper
+          ? `M${x} -158 C${side * 56} -158 ${side * 99} -95 ${side * 42} -42`
+          : `M${x} 86 C${side * 67} 86 ${side * 93} 91 ${side * 42} 42`;
+        return (
+          <g
+            className="warm-step"
+            key={icon}
+            color={color}
+            style={{ "--order": i } as CSSProperties}
+          >
+            <path
+              className="warm-link"
+              d={path}
+              pathLength="1"
+              stroke="currentColor"
+              strokeOpacity=".68"
+              strokeWidth="1.7"
+            />
+            <path className="track-light" d={path} pathLength="1" strokeWidth="3" />
+            <path
+              className="warm-arc"
+              d="M-60 0A60 60 0 0 1 0-60"
+              transform={`rotate(${[0, 90, 270, 180][i]})`}
+              pathLength="1"
+              stroke="#ffdb83"
+              strokeWidth="3"
+            />
+            <g transform={`translate(${x} ${y})`}>
+              <g className="warm-item">
+                <ellipse rx="87" ry="69" fill="url(#halo)" />
+                <rect
+                  x={icon === "packages" ? -58 : -31}
+                  y="-31"
+                  width={icon === "packages" ? 116 : 62}
+                  height="62"
+                  rx="31"
+                  fill="#102b20"
+                  stroke="currentColor"
+                  strokeOpacity=".66"
+                  strokeWidth="1.5"
+                />
+                <WarmIcon icon={icon} />
+                <text className="warm-name" y="65">
+                  {title}
+                </text>
+                <text className="warm-detail" y="94">
+                  {detail}
+                </text>
+              </g>
+              <g transform={`translate(${icon === "packages" ? 50 : 23} -23)`}>
+                <g className="warm-check">
+                  <circle r="12" fill="#bcf1a2" stroke="#122d20" strokeWidth="2" />
+                  <path
+                    d="M-5 0L-1 4 5-4"
+                    stroke="#113f28"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              </g>
+            </g>
+          </g>
+        );
+      })}
+      <text className="image-ready" y="245">
+        Golden image ready
+      </text>
+    </g>
+  );
+}
+
+function CloneCost() {
+  return (
+    <g
+      className="clone-cost"
+      stroke="#d4ffa9"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect
+        x="-40"
+        y="-21"
+        width="80"
+        height="42"
+        rx="21"
+        fill="#103b2a"
+        strokeWidth="1.2"
+        strokeOpacity=".9"
+      />
+      <g transform="translate(-16 2)">
+        <path d="M-3-15H3M0-15v3M9-9l2-2M-12-5h-5m3 5h-6m8 5h-4" />
+        <circle r="11" fill="#103b2a" />
+        <path className="stopwatch-hand" d="M0 0L6-5" strokeWidth="2.6" />
+        <circle r="1.6" fill="#d4ffa9" stroke="none" />
+      </g>
+      <g transform="translate(17 0)">
+        <path d="M-11 6v3a11 4 0 0 0 22 0V6a11 4 0 0 1-22 0Z" fill="#aaf284" stroke="none" />
+        <ellipse rx="11" ry="4" cy="-9" />
+        <path d="M-11-9V9a11 4 0 0 0 22 0V-9M-11 0a11 4 0 0 0 22 0" />
+      </g>
+    </g>
+  );
+}
+
 function ReadyClones() {
   const leaves = ["worktrees", "setup", "agent", "cleanup"];
   return (
@@ -258,14 +431,7 @@ function ReadyClones() {
               <g className="fresh-leaf">
                 <use href={`#blade-${leaves[i]}`} />
                 <g transform={`translate(0 -79) rotate(${-angle})`}>
-                  <circle r="19" fill="#143e2c" stroke="#d0ffa2" />
-                  <path
-                    d="M-8 0L-2 6 9-6"
-                    stroke="#d3ffa6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="3"
-                  />
+                  <CloneCost />
                 </g>
               </g>
             </g>
@@ -363,6 +529,45 @@ function Laptop() {
       <text className="disk-warning" y="243">
         Disk nearly full
       </text>
+      <text className="space-recovered" y="243">
+        Disk space reclaimed
+      </text>
+    </g>
+  );
+}
+
+function Broom() {
+  return (
+    <g className="broom" strokeLinejoin="round" strokeLinecap="round">
+      <defs>
+        <linearGradient id="straw" x2="1" y2=".3">
+          <stop stopColor="#e3a652" />
+          <stop offset=".46" stopColor="#ffe99e" />
+          <stop offset="1" stopColor="#cd813c" />
+        </linearGradient>
+      </defs>
+      <path d="M0-51V-143" stroke="#ffe0a2" strokeWidth="10" />
+      <path d="M2-51V-142" stroke="#b37c45" strokeWidth="4" />
+      <circle cy="-142" r="2" fill="#573e2b" />
+      <path
+        d="M-14-47Q-13-61 0-61Q13-61 14-47L32-6Q5 5-36-5Q-19-24-14-47Z"
+        fill="url(#straw)"
+        stroke="#ffdf95"
+        strokeWidth="2"
+      />
+      <path
+        d="M-24-4Q-14-17-10-37M-12-2Q-6-21-5-38M-2-2L1-27M9-2L6-36M21-4L11-39"
+        stroke="#aa652d"
+        strokeWidth="2"
+        opacity=".8"
+      />
+      <path
+        d="M-15-49Q0-45 15-49L18-39Q0-34-18-39Z"
+        fill="#256953"
+        stroke="#adf6c3"
+        strokeWidth="2"
+      />
+      <path d="M-17-33Q0-28 17-33" stroke="#875229" strokeWidth="2" />
     </g>
   );
 }
@@ -379,7 +584,7 @@ function WorktreeLoad() {
           >
             <path d="M225-112C225-54 110-88 110-28" />
           </g>
-          <text x={i ? 225 : -225} y="-230">
+          <text className="build-branch" x={i ? 225 : -225} y="-230">
             {branch}
           </text>
         </g>
@@ -391,17 +596,46 @@ function WorktreeLoad() {
             stroke="currentColor"
             strokeWidth="2"
           />
-          <text x={i ? 75 : -75} y="-230">
-            {branch}
-          </text>
-          <g transform={`translate(${i ? 75 : -75} -180) scale(.7)`}>
-            {[60, 45, 30, 15, 0].map((y) => (
-              <use key={y} href="#glass-layer" y={y} />
-            ))}
-            <BuildCost />
+          <g transform={`translate(${i ? 75 : -75} -180)`}>
+            <g className="old-worktree">
+              <text className="build-branch" y="-50">
+                {branch}
+              </text>
+              <g transform="scale(.7)">
+                {[60, 45, 30, 15, 0].map((y) => (
+                  <use key={y} href="#glass-layer" y={y} />
+                ))}
+                <BuildCost />
+              </g>
+              <g className="merged-badge">
+                <rect
+                  x="-53"
+                  y="-19"
+                  width="106"
+                  height="33"
+                  rx="16.5"
+                  stroke="#bbeaa5"
+                  fill="#13392e"
+                />
+                <text y="5">Merged</text>
+              </g>
+            </g>
+            <g className="sweep-dust" fill="#ffd185">
+              <circle cx="-24" cy="33" r="3" />
+              <circle cx="2" cy="12" r="2" />
+              <path d="M-7 43l4 4-4 4-4-4ZM25 20l5 5-5 5-5-5Z" />
+              <path
+                d="M-29 17Q-5 36 33 32M8 41Q25 44 43 37"
+                stroke="#ffe39d"
+                strokeWidth="1.8"
+                fill="none"
+                strokeLinecap="round"
+              />
+            </g>
           </g>
         </g>
       ))}
+      <Broom />
       <Laptop />
     </g>
   );
@@ -601,6 +835,7 @@ function GitGraph() {
           </g>
         </g>
       ))}
+      <PrepareImage />
       <ReadyClones />
       <g className="git-base">
         <g className="git-mark">
@@ -617,7 +852,9 @@ function GitGraph() {
           <g transform="translate(-23 -23)">
             <Mark size={46} />
           </g>
-          <text y="73">Golden image</text>
+          <text className="image-label" y="73">
+            Golden image
+          </text>
           {time && disk && cloneTime && cloneDisk ? (
             <g className="clone-numbers">
               <text y="114">Gitea on macOS</text>

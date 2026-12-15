@@ -365,7 +365,13 @@
     opacity: 1;
   }
 }
-:is([data-scene="cost"], [data-scene="pressure"], [data-scene="clone"]) {
+:is(
+  [data-scene="cost"],
+  [data-scene="pressure"],
+  [data-scene="sweep"],
+  [data-scene="warm"],
+  [data-scene="clone"]
+) {
   .setup-cost,
   .shared-blocks {
     opacity: 1;
@@ -403,7 +409,7 @@
   stroke-dasharray: 0.52 0.48;
   opacity: 0.7;
 }
-:is([data-scene="pressure"], [data-scene="clone"]) {
+:is([data-scene="pressure"], [data-scene="sweep"], [data-scene="warm"], [data-scene="clone"]) {
   .agent-column {
     translate: -225px -180px;
     scale: 0.7;
@@ -419,8 +425,44 @@
     opacity: 0;
   }
 }
-[data-scene="pressure"] .worktree-load {
+:is([data-scene="pressure"], [data-scene="sweep"]) .worktree-load {
   opacity: 1;
+}
+.broom,
+.sweep-dust,
+.merged-badge,
+.space-recovered {
+  opacity: 0;
+}
+.git-graph .merged-badge text {
+  font:
+    550 19px var(--face),
+    sans-serif;
+  fill: #c3f6ad;
+}
+.git-graph .space-recovered {
+  font:
+    500 23px var(--face),
+    sans-serif;
+  fill: #b6e6ad;
+}
+.broom {
+  filter: drop-shadow(0 3px 4px #07130cb3);
+}
+:is([data-scene="sweep"], [data-scene="warm"]) {
+  .extra-build > path,
+  .old-worktree,
+  .disk-warning,
+  .exhaust,
+  .fan-heat {
+    opacity: 0;
+  }
+  .used-space {
+    scale: 0.53 1;
+  }
+  .space-recovered {
+    opacity: 1;
+  }
 }
 .ready-clones {
   color: #47bc74;
@@ -444,13 +486,31 @@
     sans-serif;
   fill: #c6f4b4;
 }
-[data-scene="clone"] {
-  .skip-label {
-    display: none;
-  }
-  .explore-label {
-    display: inline;
-  }
+.prepare-image,
+.image-label,
+.clone-numbers {
+  opacity: 0;
+}
+.git-graph .warm-name {
+  font:
+    500 23px var(--face),
+    sans-serif;
+  letter-spacing: -0.025em;
+  fill: #f3f8e9;
+}
+.git-graph .warm-detail {
+  fill: currentColor;
+}
+.git-graph .init-command {
+  font-size: 24px;
+}
+.git-graph .image-ready {
+  font:
+    500 25px var(--face),
+    sans-serif;
+  fill: #f3d48b;
+}
+:is([data-scene="warm"], [data-scene="clone"]) {
   .opening em {
     color: #b5ed9f;
   }
@@ -460,7 +520,27 @@
     transform-origin: 0 105px;
     scale: 0.24;
   }
-  .golden-source,
+  .golden-source {
+    opacity: 1;
+  }
+}
+[data-scene="warm"] {
+  .git-base {
+    transform: translateY(0);
+  }
+  .prepare-image {
+    opacity: 1;
+  }
+}
+[data-scene="clone"] {
+  .skip-label {
+    display: none;
+  }
+  .explore-label {
+    display: inline;
+  }
+  .image-label,
+  .clone-numbers,
   .ready-clones {
     opacity: 1;
   }
@@ -499,7 +579,7 @@
     justify-content: center;
   }
   .story-timeline button {
-    width: clamp(10px, 3.2vw, 36px);
+    width: clamp(8px, 2.6vw, 36px);
   }
   .skip-intro {
     margin-left: 4px;
@@ -757,8 +837,8 @@
       animation-name: disk-fill;
     }
   }
-  [data-beat="pressure"] {
-    --caption-change: 3.65s;
+  [data-beat="warm"] {
+    --caption-change: 2.45s;
   }
   [data-beat="clone"] {
     --caption-change: 2.25s;
@@ -805,15 +885,59 @@
       animation: story-enter 0.35s calc(var(--first) + 3.26s) backwards;
     }
   }
-  .cold-start [data-scene="clone"] {
+  .cold-start [data-scene="sweep"] {
+    --brush: calc(var(--visual-start) + 0.8s);
+    .extra-build {
+      --hit: calc(var(--brush) + 0.75s);
+    }
+    .fourth {
+      --hit: calc(var(--brush) + 1.95s);
+    }
+    .merged-badge {
+      animation: unfurl 0.34s var(--visual-start) backwards;
+      opacity: 1;
+    }
+    .fourth .merged-badge {
+      animation-delay: calc(var(--visual-start) + 0.42s);
+    }
+    .broom {
+      animation: sweep 3s var(--brush) ease-in-out both;
+    }
+    .old-worktree {
+      animation: clear-build 0.5s var(--hit) ease-in both;
+    }
+    .old-worktree > text {
+      animation: story-appear 0.2s calc(var(--hit) - 0.44s) reverse forwards;
+    }
+    .extra-build > path {
+      transition: opacity 0.32s var(--hit);
+    }
+    .sweep-dust {
+      animation: sweep-dust 0.53s calc(var(--hit) + 0.16s) ease-out both;
+    }
+    .used-space {
+      animation: free-space 2.4s calc(var(--brush) + 0.98s) ease-in-out both;
+    }
+    .disk-warning {
+      transition: opacity 0.3s calc(var(--brush) + 0.93s);
+    }
+    .space-recovered {
+      animation: story-enter 0.38s calc(var(--brush) + 2.64s) backwards;
+    }
+    .rotor {
+      animation: fan-coast 1.3s ease-out both;
+    }
+    .fan-heat,
+    .exhaust {
+      transition: opacity 1s;
+    }
+  }
+  .cold-start [data-scene="warm"] {
     .worktree-load,
     .git-lane {
       transition:
         opacity 0.54s 0.15s,
         scale 0.72s cubic-bezier(0.53, 0, 0.4, 1);
-    }
-    .rotor {
-      animation: fan-coast 0.72s ease-out both;
     }
     .git-base {
       transition-delay: 0.55s;
@@ -821,8 +945,44 @@
     .golden-source {
       animation: unfurl 0.68s 0.56s ease-out backwards;
     }
-    .golden-source > text {
-      animation: story-appear 0.4s var(--visual-start) backwards;
+    .init-command {
+      animation: story-appear 0.4s 1.4s backwards;
+    }
+    .warm-step {
+      --start: calc(var(--visual-start) + 0.18s + var(--order) * 1.32s);
+    }
+    .warm-item {
+      animation: story-enter 0.4s var(--start) backwards;
+    }
+    .warm-link,
+    .warm-arc {
+      stroke-dasharray: 1;
+      animation: draw-track 0.53s calc(var(--start) + 0.35s) ease-in-out backwards;
+    }
+    .warm-arc {
+      animation-delay: calc(var(--start) + 0.86s);
+      filter: drop-shadow(0 0 4px #ffcd5e85);
+    }
+    .warm-step .track-light {
+      animation: clone-flash 0.64s calc(var(--start) + 0.35s) ease-in-out both;
+    }
+    .warm-check {
+      animation: unfurl 0.34s calc(var(--start) + 0.82s) cubic-bezier(0.15, 0.83, 0.3, 1.35)
+        backwards;
+    }
+    .image-ready {
+      animation: story-enter 0.42s calc(var(--visual-start) + 5.55s) backwards;
+    }
+  }
+  .cold-start [data-scene="clone"] {
+    .prepare-image {
+      transition: opacity 0.48s 0.26s;
+    }
+    .git-base {
+      transition-delay: 0.65s;
+    }
+    .image-label {
+      animation: story-appear 0.4s 1.32s backwards;
     }
     .sprouting-clone {
       --grow: calc(var(--first) + 0.54s + var(--order) * 0.52s);
@@ -833,6 +993,13 @@
     }
     .fresh-leaf {
       animation: unfurl 0.7s calc(var(--grow) + 0.28s) cubic-bezier(0.15, 0.83, 0.3, 1.18) backwards;
+    }
+    .clone-cost {
+      animation: unfurl 0.26s calc(var(--grow) + 0.65s) ease-out backwards;
+    }
+    .stopwatch-hand {
+      animation: clock-turn 0.35s calc(var(--grow) + 0.8s) ease-out backwards;
+      --sweep: 52deg;
     }
     .ready-clones text {
       animation: story-appear 0.38s calc(var(--grow) + 0.72s) backwards;
@@ -854,12 +1021,85 @@
       .disk-fill,
       .worktree-load,
       .worktree-load *,
+      .prepare-image *,
       .ready-clones *,
       .golden-source,
       .golden-source > text,
       .clone-numbers
     ) {
     animation-play-state: paused;
+  }
+}
+@keyframes sweep {
+  0% {
+    opacity: 0;
+    transform: translate(-50px, -130px) rotate(25deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-22px, -109px) rotate(12deg);
+  }
+  23% {
+    transform: translate(-19px, -105px) rotate(9deg);
+  }
+  36% {
+    transform: translate(-126px, -110px) rotate(50deg);
+  }
+  44% {
+    transform: translate(-107px, -130px) rotate(56deg);
+  }
+  58% {
+    transform: translate(123px, -110px) rotate(5deg);
+  }
+  63% {
+    transform: translate(126px, -105px) rotate(3deg);
+  }
+  76% {
+    transform: translate(18px, -110px) rotate(45deg);
+  }
+  86% {
+    opacity: 1;
+    transform: translate(-43px, -117px) rotate(38deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-49px, -137px) rotate(32deg);
+  }
+}
+@keyframes clear-build {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-55px, 46px) rotate(-17deg) scale(0.3);
+  }
+}
+@keyframes sweep-dust {
+  from {
+    opacity: 0;
+    transform: translate(20px, 12px) scale(0.6);
+  }
+  34% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-46px, 0) scale(1.25);
+  }
+}
+@keyframes free-space {
+  0% {
+    scale: 0.96 1;
+  }
+  21%,
+  50% {
+    scale: 0.75 1;
+  }
+  71%,
+  100% {
+    scale: 0.53 1;
   }
 }
 @keyframes fan-coast {
@@ -1047,6 +1287,7 @@
       .track-light,
       .git-history,
       .golden-source text,
+      .prepare-image,
       .worktree-load,
       .ready-clones,
       .main-ref,
@@ -1063,7 +1304,7 @@
     transform: translateY(0);
     transition: transform 0.53s cubic-bezier(0.44, 0, 0.2, 1);
   }
-  .from-git:where(:not([data-scene="clone"])) .git-mark {
+  .from-git:where(:not([data-scene="warm"], [data-scene="clone"])) .git-mark {
     animation: git-center 0.64s ease both;
   }
   .from-git .agent-column,
