@@ -19,6 +19,7 @@ test("Core pages are published", () => {
     "docs/reference/configuration/",
     "docs/design/checkpoints/",
     "benchmarks/",
+    "releases/",
   ])
     assert.ok(paths.includes(path), path);
 });
@@ -28,6 +29,7 @@ for (const path of paths) {
     const page = await html(path);
     assert.match(page, /<h1[ >]/);
     assert.match(page, /href="\/workflows\/"/);
+    assert.match(page, /href="\/releases\/"/);
     for (const [, url] of page.matchAll(/(?:href|src)="([/#][^"]*)"/g)) {
       const [file, id] = url.split("#");
       if (file && !file.endsWith("/")) {

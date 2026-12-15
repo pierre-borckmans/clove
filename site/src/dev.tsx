@@ -6,6 +6,7 @@ import { App } from "./App";
 import { Benchmarks } from "./Benchmarks";
 import { Docs } from "./Docs";
 import { pageFor } from "./pages";
+import { ReleaseHistory } from "./ReleaseHistory";
 import { Workflows } from "./Workflows";
 
 export function mountDev() {
@@ -15,11 +16,28 @@ export function mountDev() {
   const root = createRoot(el);
   const bench = /^\/benchmarks\/?$/.test(location.pathname);
   const workflows = /^\/workflows\/?$/.test(location.pathname);
-  const title = workflows ? "Workflows" : bench ? "Benchmarks" : page?.title;
+  const releases = /^\/releases\/?$/.test(location.pathname);
+  const title = releases
+    ? "Release notes"
+    : workflows
+      ? "Workflows"
+      : bench
+        ? "Benchmarks"
+        : page?.title;
   if (title) document.title = `${title} · clove`;
   flushSync(() =>
     root.render(
-      workflows ? <Workflows /> : bench ? <Benchmarks /> : page ? <Docs page={page} /> : <App />,
+      releases ? (
+        <ReleaseHistory />
+      ) : workflows ? (
+        <Workflows />
+      ) : bench ? (
+        <Benchmarks />
+      ) : page ? (
+        <Docs page={page} />
+      ) : (
+        <App />
+      ),
     ),
   );
 }

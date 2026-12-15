@@ -7,6 +7,7 @@ import "./intro.css";
 import "./product.css";
 import "./library.css";
 import "./report.css";
+import "./releases.css";
 import { enhance } from "./enhance";
 
 if (import.meta.env.DEV) {

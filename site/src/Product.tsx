@@ -5,7 +5,7 @@ import { GithubIcon } from "./icons";
 import { LeafMark } from "./Leaves";
 import { CloneName, Mark, SuggestionLabel } from "./visuals";
 
-export function Nav({ current }: { current?: "workflows" | "docs" | "benchmarks" }) {
+export function Nav({ current }: { current?: "workflows" | "docs" | "benchmarks" | "releases" }) {
   return (
     <nav className="topline wrap" aria-label="Main">
       <a className="wordmark" href="/">
@@ -17,6 +17,9 @@ export function Nav({ current }: { current?: "workflows" | "docs" | "benchmarks"
       </a>
       <a href="/benchmarks/" aria-current={current === "benchmarks" ? "page" : undefined}>
         Benchmarks
+      </a>
+      <a href="/releases/" aria-current={current === "releases" ? "page" : undefined}>
+        Releases
       </a>
       <a href="/docs/" aria-current={current === "docs" ? "page" : undefined}>
         Docs
@@ -39,6 +42,7 @@ export function Footer() {
       <span>Open source under MIT</span>
       <a href="/workflows/">Workflows</a>
       <a href="/benchmarks/">Benchmarks</a>
+      <a href="/releases/">Releases</a>
       <a href="/docs/#quick-start">Quick start</a>
       <a href={REPO}>GitHub</a>
     </footer>
@@ -321,6 +325,7 @@ export function Product() {
         <div>
           <h2>Try it on a branch.</h2>
           <p>After installing Clove, run these commands from a Git repository on macOS or Linux.</p>
+          <a href="/releases/">Releases</a>
           <a href="/docs/#quick-start">Quick start and requirements</a>
         </div>
         <dl>
