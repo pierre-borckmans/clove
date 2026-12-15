@@ -49,7 +49,7 @@
 }
 .bud {
   color: #19573a;
-  transform-origin: 0 31px;
+  transform-origin: 0 0;
   pointer-events: visiblePainted;
 }
 .sprout:hover .bud {
@@ -241,7 +241,9 @@
       color 0.16s ease;
   }
   .bud {
+    --bend: calc(3.15deg * cos(var(--angle) + 12deg));
     transition:
+      --bend 0.28s ease,
       transform 0.3s ease,
       color 0.3s ease;
   }
@@ -255,14 +257,15 @@
         translate var(--grow);
     }
     .stem {
-      animation: sprout-stem 0.37s ease-out var(--delay) backwards;
+      animation: sprout-stem 0.26s ease-out var(--delay) backwards;
     }
     .bud {
-      animation: open-bud 0.3s cubic-bezier(0.19, 0.8, 0.24, 1.18) calc(190ms + var(--delay))
-        backwards;
+      animation:
+        open-bud 0.3s cubic-bezier(0.19, 0.8, 0.24, 1.18) calc(260ms + var(--delay)) backwards,
+        leaf-breeze 7.8s ease-in-out calc(1.3s + 0.32s * sin(var(--angle) + 12deg)) infinite;
     }
     .sprout span {
-      animation: show-bud 0.22s ease-out calc(265ms + var(--delay)) backwards;
+      animation: show-bud 0.22s ease-out calc(335ms + var(--delay)) backwards;
     }
   }
 }

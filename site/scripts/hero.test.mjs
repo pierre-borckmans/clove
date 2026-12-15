@@ -153,11 +153,13 @@ test("Git intro leads to the feature map and respects motion preferences", async
     page.locator(".sky").evaluate((sky) => ({
       stars: ["::before", "::after"].map((layer) => getComputedStyle(sky, layer).animationName),
       leaf: getComputedStyle(sky.querySelector(".vein-light")).animationName,
+      breeze: getComputedStyle(sky.querySelector(".blade")).animationName,
       pollen: getComputedStyle(sky.querySelector(".pollen circle")).animationName,
     }));
   assert.deepEqual(await motion(), {
     stars: ["starlight", "starlight"],
     leaf: "light-vein",
+    breeze: "leaf-breeze",
     pollen: "pollen-drift",
   });
   await page.locator('label[for="select-setup"] span').click();
@@ -174,6 +176,40 @@ test("Git intro leads to the feature map and respects motion preferences", async
   assert.ok(growth.delays.every((delay, i) => !i || delay > growth.delays[i - 1]));
   await page.locator('label[for="setup-suggest"] span').click();
   assert.equal(await selected(), "setup-suggest");
+  await page.waitForFunction(() => {
+    const group = document.querySelector(".leaf-group:has(input:checked)");
+    const still = (selector) =>
+      getComputedStyle(group.querySelector(selector)).getPropertyValue("--bend") === "0deg";
+    return still(".blade") && still(".topic-choice:checked + .sprout .bud");
+  });
+  assert.match(
+    await page
+      .locator(".sprout:visible .bud")
+      .first()
+      .evaluate((el) => getComputedStyle(el).animationName),
+    /leaf-breeze/,
+  );
+  const checkJoins = async () => {
+    const gaps = await page
+      .locator(".leaf-group:has(input:checked) .sprout")
+      .evaluateAll((sprouts) =>
+        sprouts.map((sprout) => {
+          const stem = sprout.querySelector(".stem");
+          const tip = stem
+            .getPointAtLength(stem.getTotalLength())
+            .matrixTransform(stem.getScreenCTM());
+          const bud = sprout.querySelector(".bud");
+          const root = new DOMPoint(0, 0).matrixTransform(bud.getScreenCTM());
+          return Math.hypot(tip.x - root.x, tip.y - root.y);
+        }),
+      );
+    assert.equal(gaps.length, 4);
+    assert.ok(
+      gaps.every((gap) => gap < 0.1),
+      gaps.join(", "),
+    );
+  };
+  await checkJoins();
   await page.locator(".leaf-detail:visible .scene-nav label").click();
   assert.equal(await selected(), "select-setup");
   await page.mouse.click(8, 8);
@@ -199,8 +235,16 @@ test("Git intro leads to the feature map and respects motion preferences", async
     "1",
   );
   await page.keyboard.press("Escape");
-  assert.deepEqual(await motion(), { stars: ["none", "none"], leaf: "none", pollen: "none" });
-  await page.locator('label[for="select-agent"] span').click();
+  assert.deepEqual(await motion(), {
+    stars: ["none", "none"],
+    leaf: "none",
+    breeze: "none",
+    pollen: "none",
+  });
+  for (const id of ["worktrees", "prs", "cleanup", "forks", "setup", "agent"]) {
+    await page.locator(`label[for="select-${id}"] span`).click();
+    await checkJoins();
+  }
   await page.locator('label[for="agent-live"] .bud-icon').click();
   assert.equal(await selected(), "agent-live");
   await page.locator(".leaf-detail:visible h2").click();

@@ -484,15 +484,54 @@
     transform: scale(0.96);
   }
 }
+@property --bend {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
 @media (prefers-reduced-motion: no-preference) {
   .primary-stem {
     transition: transform var(--grow);
   }
   .blade {
+    --angle: calc(var(--order) * 60deg);
+    --bend: calc(2.3deg * cos(var(--angle) + 12deg));
+    animation: leaf-breeze 9.6s ease-in-out calc(1.5s + 0.46s * sin(var(--angle) + 12deg)) infinite;
     transition:
       transform var(--grow),
+      --bend 0.28s ease,
       color 0.35s ease,
       filter 0.35s ease;
+  }
+  .leaf-group:has(input:checked) .blade,
+  .topic-choice:checked + .sprout .bud,
+  .specimen:hover :is(.blade, .bud),
+  input:focus-visible + .specimen :is(.blade, .bud) {
+    --bend: 0deg;
+  }
+}
+@keyframes leaf-breeze {
+  0%,
+  40%,
+  53%,
+  82%,
+  100% {
+    rotate: 0deg;
+  }
+  11% {
+    rotate: var(--bend);
+  }
+  22% {
+    rotate: calc(-0.38 * var(--bend));
+  }
+  31% {
+    rotate: calc(0.16 * var(--bend));
+  }
+  63% {
+    rotate: calc(0.6 * var(--bend));
+  }
+  73% {
+    rotate: calc(-0.18 * var(--bend));
   }
 }
 .plant {

@@ -86,8 +86,11 @@ export function Blade({ feature }: { feature: keyof typeof blades }) {
   );
 }
 
+const budCenterY = 55;
+export const budRoot = 86 - budCenterY;
+
 const buds = [
-  { shape: CLOVE_PATH, veins: "M50 10Q38 50 50 85M50 10Q18 74 50 85M50 10Q81 68 50 85" },
+  { shape: CLOVE_PATH, veins: "M50 10Q38 50 50 86M50 10Q18 74 50 86M50 10Q81 68 50 86" },
   {
     shape: "M53 8C60 35 81 62 67 79C60 90 38 90 32 77C22 55 42 38 53 8Z",
     veins:
@@ -100,13 +103,13 @@ const buds = [
   },
   {
     shape: "M51 8C57 28 73 42 69 69C66 94 32 90 30 71C27 42 47 28 51 8Z",
-    veins: "M51 10Q58 47 50 85M51 10Q19 60 50 85M51 10Q78 58 50 85M51 10Q35 55 50 85",
+    veins: "M51 10Q58 47 50 86M51 10Q19 60 50 86M51 10Q78 58 50 86M51 10Q35 55 50 86",
   },
 ];
 export function Bud({ index }: { index: number }) {
   const { shape, veins } = buds[index];
   return (
-    <g transform="translate(-50 -55)">
+    <g transform={`translate(-50 -${budCenterY})`}>
       <path d={shape} fill="currentColor" stroke="#aeeba6" strokeWidth="1.3" />
       <path d={shape} fill="url(#tissue)" opacity=".55" />
       <path d={veins} fill="none" stroke="#e5ffef" strokeWidth=".65" opacity=".3" />
