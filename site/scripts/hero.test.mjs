@@ -4,12 +4,35 @@ import test from "node:test";
 import { createServer, preview } from "vite";
 import { openPage } from "./test-browser.mjs";
 
+test("Escape skips both the first intro and a replay without clicking the controls", async (t) => {
+  const page = await openPage(t);
+  if (!page) return;
+  const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  t.after(() => server.close());
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.getByRole("link", { name: "Watch intro" }).click();
+  await page.waitForURL("**/explore/");
+
+  const skip = async () => {
+    await page.locator(".story-controls").waitFor();
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".story-controls").isVisible(), false);
+    assert.equal(await page.locator(".plant").isVisible(), true);
+    assert.equal(await page.locator("#overview:focus").count(), 1);
+  };
+  await skip();
+  await page.getByRole("button", { name: "Replay intro" }).click();
+  await skip();
+});
+
 test("Git intro leads to the feature map and respects motion preferences", async (t) => {
   const page = await openPage(t);
   if (!page) return;
   const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
   t.after(() => server.close());
   await page.goto(server.resolvedUrls.local[0], { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: "Watch intro" }).click();
+  await page.waitForURL("**/explore/");
   assert.equal(await page.locator(".intro-scrub").count(), 0);
   const scene = () => page.locator(".story-beat:visible").getAttribute("data-beat");
   assert.equal(await scene(), "agents");
@@ -275,7 +298,6 @@ test("Git intro leads to the feature map and respects motion preferences", async
   assert.equal(await selected(), "overview");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.evaluate(() => sessionStorage.removeItem("clove-intro"));
   await page.reload({ waitUntil: "domcontentloaded" });
   assert.equal(await page.locator(".opening").isVisible(), false);
   await page.getByRole("button", { name: "Replay intro" }).click();
@@ -327,6 +349,78 @@ test("Git intro leads to the feature map and respects motion preferences", async
   assert.equal(await selected(), "agent-live");
   await page.locator(".leaf-detail:visible h2").click();
   assert.equal(await selected(), "overview");
+});
+
+test("The intro seeks within and across chapters while preserving playback speed and pause", async (t) => {
+  const page = await openPage(t);
+  if (!page) return;
+  const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  t.after(() => server.close());
+  await page.goto(`${server.resolvedUrls.local[0]}explore/?intro`);
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator(".play-intro").click();
+  const speed = page.getByLabel("Intro playback speed");
+  await page.mouse.move(0, 0);
+  for (const control of await page.locator(".story-controls :is(button, select)").all()) {
+    await control.focus();
+    assert.equal(await control.evaluate((el) => getComputedStyle(el).outlineStyle), "none");
+    assert.equal(await page.locator(".story-stamp").isVisible(), false);
+  }
+  await speed.selectOption("2");
+  const timeline = page.locator(".story-timeline");
+  const box = await timeline.boundingBox();
+  const durations = await page
+    .locator("[data-jump]")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => [button.dataset.jump, Number(button.dataset.ms)]),
+    );
+  const duration = durations.reduce((sum, [, ms]) => sum + ms, 0);
+  const move = (ms) => page.mouse.move(box.x + (box.width * ms) / duration, box.y + box.height / 2);
+  const current = timeline.locator('[aria-current="step"]');
+  const clock = () => current.locator("i").evaluate((el) => el.getAnimations()[0].currentTime);
+  const scene = () => current.getAttribute("data-jump");
+  await move(0);
+  await page.mouse.down();
+  let start = 0;
+  for (const [name, ms] of durations) {
+    await move(start + ms / 2);
+    assert.equal(await scene(), name);
+    assert.ok(Math.abs((await clock()) - ms / 2) < 20);
+    assert.deepEqual(await timeline.boundingBox(), box);
+    start += ms;
+  }
+  const fourth = page.locator(".extra-build.fourth");
+  await move(51800);
+  assert.equal(await fourth.evaluate((el) => getComputedStyle(el).opacity), "1");
+  await move(48500);
+  assert.equal(await fourth.evaluate((el) => getComputedStyle(el).opacity), "0");
+  await page.mouse.up();
+  const before = await clock();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await clock(), before + 100);
+  await page.keyboard.press("Shift+ArrowLeft");
+  assert.equal(await clock(), before - 900);
+  await page.keyboard.press("Space");
+  await move(38000);
+  await page.mouse.down();
+  await move(39700);
+  await page.mouse.up();
+  await page.locator('[data-jump="cost"][aria-current]').waitFor();
+  const rates = () =>
+    page
+      .locator(".botanical")
+      .evaluate((el) => [
+        ...new Set(el.getAnimations({ subtree: true }).map((a) => a.playbackRate)),
+      ]);
+  assert.deepEqual(await rates(), [2]);
+  await speed.selectOption("1.5");
+  assert.deepEqual(await rates(), [1.5]);
+  await page.getByRole("button", { name: "Pause intro" }).click();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("End");
+  assert.equal(await scene(), "peace");
+  await page.keyboard.press("Home");
+  assert.equal(await scene(), "agents");
 });
 
 test("Dev scrubber keeps a single drag across scenes and restores exact timestamps", async (t) => {
@@ -588,7 +682,7 @@ test("Experiments keeps the viewing preference and plays only the current leaf",
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(`${server.resolvedUrls.local[0]}#select-forks`);
+  await page.goto(`${server.resolvedUrls.local[0]}explore/#select-forks`);
   const demo = page.locator("[data-demo]:visible");
   const select = (name) => page.locator(`label[for="${name}"] span`).click();
   const view = (name) => demo.locator(`[data-view="${name}"]`).click();
@@ -662,7 +756,7 @@ test("Diff loops the guided tour from the clone list through the changed lines",
   t.after(() => server.close());
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(`${server.resolvedUrls.local[0]}#forks-diff`);
+  await page.goto(`${server.resolvedUrls.local[0]}explore/#forks-diff`);
   const demo = page.locator("[data-demo=diff]");
   const play = demo.locator("[data-play]");
   const video = demo.locator("video");
@@ -708,7 +802,7 @@ test("Switching recording tabs preserves both playback and the toolbar state", a
   if (!page) return;
   const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
   t.after(() => server.close());
-  await page.goto(`${server.resolvedUrls.local[0]}#forks-diff`);
+  await page.goto(`${server.resolvedUrls.local[0]}explore/#forks-diff`);
   const demo = page.locator("[data-demo=diff]");
   const play = demo.locator("[data-play]");
   await demo.locator("video").evaluate((v) => v.play());
@@ -781,7 +875,7 @@ test("Tour scrubber seeks in both directions and keeps the key and caption in sy
   t.after(() => server.close());
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(`${server.resolvedUrls.local[0]}#forks-diff`);
+  await page.goto(`${server.resolvedUrls.local[0]}explore/#forks-diff`);
   const demo = page.locator("[data-demo=diff]");
   const slider = demo.getByRole("slider");
   const cue = demo.locator("[data-cue]");
@@ -837,7 +931,7 @@ test("Leaf tours load on demand and a desktop-only view preserves the terminal p
   page.on("request", (r) => {
     if (r.url().includes("/demos/")) assets.push(r.url());
   });
-  await page.goto(`${server.resolvedUrls.local[0]}#agent-sessions`);
+  await page.goto(`${server.resolvedUrls.local[0]}explore/#agent-sessions`);
   const demo = page.locator("[data-demo]:visible");
   await demo.locator("video").waitFor();
   assert.ok(

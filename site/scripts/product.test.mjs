@@ -9,7 +9,7 @@ test("The first product section switches between the map, terminal UI and CLI", 
   const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
   t.after(() => server.close());
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(`${server.resolvedUrls.local[0]}#surfaces`);
+  await page.goto(`${server.resolvedUrls.local[0]}explore/#surfaces`);
   const tour = page.locator("main > section:first-child");
   const zoom = tour.locator("a.surface-zoom:visible");
   assert.equal(await tour.getAttribute("id"), "surfaces");
@@ -31,13 +31,44 @@ test("The first product section switches between the map, terminal UI and CLI", 
   assert.equal(await zoom.getAttribute("href"), "/shots/app-map.png");
 });
 
+test("The interface carousel keeps the same frame and workflow position as clips load", async (t) => {
+  const page = await openPage(t, { reducedMotion: "reduce" });
+  if (!page) return;
+  const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  t.after(() => server.close());
+  await page.goto(`${server.resolvedUrls.local[0]}explore/#surfaces`);
+  await page.evaluate(() => document.fonts.ready);
+  const frames = page.locator(".previews");
+  const layout = () =>
+    frames.evaluate((el) => ({
+      heights: [...el.children].map((panel) => panel.offsetHeight),
+      below: document.querySelector(".tour .tasks").offsetTop,
+    }));
+  for (const width of [1553, 1000, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const initial = await layout();
+    assert.equal(new Set(initial.heights).size, 1);
+    for (const view of ["tui-main", "cli", "app-repo"]) {
+      await page.locator(`[name=screen]#${view}`).evaluate((button) => button.click());
+      assert.deepEqual(await layout(), initial);
+      if (view === "cli") {
+        for (const clip of ["new", "checkpoint", "trash", "ls"]) {
+          await page.locator(`[data-cast="${clip}"]`).click();
+          await frames.locator(".ap-term").waitFor();
+          assert.deepEqual(await layout(), initial);
+        }
+      }
+    }
+  }
+});
+
 test("Agent branches open individually and distinguish T3 Code from agents install", async (t) => {
   const page = await openPage(t);
   if (!page) return;
   const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
   t.after(() => server.close());
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(`${server.resolvedUrls.local[0]}#agents`);
+  await page.goto(`${server.resolvedUrls.local[0]}explore/#agents`);
   const list = page.locator(".integrations");
   assert.equal(await list.locator(".branch-leaf").count(), 5);
   assert.ok(
@@ -79,7 +110,7 @@ test("Setup command blocks copy just the command on narrow screens", async (t) =
       },
     });
   });
-  await page.goto(`${server.resolvedUrls.local[0]}#start`);
+  await page.goto(`${server.resolvedUrls.local[0]}explore/#start`);
   for (const command of ["clove init", "clove new feat/login", "clove agents install"]) {
     const block = page.locator("#start .workflow-command").filter({ hasText: command });
     assert.equal(await block.locator("pre code").textContent(), command);

@@ -3,6 +3,7 @@
 
 import { benchTooltips } from "./bench/tooltip";
 import { introDebug } from "./introDebug";
+import { introTimeline } from "./introTimeline";
 import { leafDemos } from "./leafDemos";
 
 function copyButtons() {
@@ -174,7 +175,6 @@ function casts() {
   const tabs = frame?.querySelector<HTMLElement>("[data-cast-tabs]");
   if (!frame || !screen || !tabs || !("IntersectionObserver" in window)) return;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const narrow = window.matchMedia("(max-width: 640px)").matches;
 
   type Player = { dispose(): void };
   let lib: Promise<typeof import("asciinema-player")> | undefined;
@@ -191,10 +191,7 @@ function casts() {
       autoPlay: !still,
       loop: !still,
       idleTimeLimit: 2,
-      // On a phone, 100 columns fit to width are unreadable: keep the text
-      // size and scroll sideways instead.
-      fit: narrow ? false : "width",
-      terminalFontSize: narrow ? "10px" : "12px",
+      fit: "both",
       terminalLineHeight: 1.15,
       theme: "clove",
       terminalFontFamily: "var(--font-mono)",
@@ -298,6 +295,7 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
   const steps = [...opening.querySelectorAll<HTMLElement>("[data-beat]")];
   const jumps = [...opening.querySelectorAll<HTMLButtonElement>("[data-jump]")];
   let index = 0;
+  let handoff: Animation | undefined;
   function reveal() {
     const graph = map.querySelector<SVGSVGElement>(".git-graph");
     const start = graph?.getBoundingClientRect();
@@ -307,7 +305,7 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
       const end = graph.getBoundingClientRect();
       const dx = start.x - end.x + (start.width - end.width) / 2;
       const dy = start.y - end.y + (start.height - end.height) / 2;
-      graph.animate(
+      handoff = graph.animate(
         [
           { transform: `translate(${dx}px, ${dy}px) scale(${start.width / end.width})` },
           { transform: "none" },
@@ -318,9 +316,6 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
   }
   function complete() {
     if (opening?.contains(document.activeElement)) overview.focus({ preventScroll: true });
-    try {
-      sessionStorage.setItem("clove-intro", "seen");
-    } catch {}
   }
   function showClove() {
     if (!root.contains("cold-start")) return;
@@ -328,7 +323,6 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
     complete();
   }
   function showStep(i: number) {
-    if (i === steps.length) return showClove();
     index = i;
     map.dataset.scene = steps[i].dataset.beat;
     map.style.setProperty("--beat-time", `${jumps[i].dataset.ms}ms`);
@@ -342,36 +336,40 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
     map.classList.toggle("intro-paused", paused);
     pause?.setAttribute("aria-label", paused ? "Play intro" : "Pause intro");
   }
-  function play() {
+  const play = () => {
+    handoff?.cancel();
     map.classList.remove("from-git");
-    showStep(0);
-    setPaused(reduced.matches);
     root.add("cold-start");
-  }
-  if (import.meta.env.DEV && !reduced.matches) {
+    player.start(reduced.matches);
+    (reduced.matches ? jumps[0] : pause).focus({ preventScroll: true });
+  };
+  if (import.meta.env.DEV && !reduced.matches && new URLSearchParams(location.search).has("t")) {
     const finish = introDebug(map, showStep, reveal, setPaused, complete);
     reduced.addEventListener("change", finish);
     return finish;
   }
+  const player = introTimeline(map, jumps, showStep, setPaused);
   map.classList.add("intro-ready");
-  if (root.contains("cold-start")) play();
+  if (root.contains("cold-start")) {
+    const url = new URL(location.href);
+    url.searchParams.delete("intro");
+    history.replaceState(history.state, "", url);
+    play();
+  }
   opening.addEventListener("animationend", (event) => {
     if (
       event.animationName === "story-progress" &&
       root.contains("cold-start") &&
       jumps[index].contains(event.target as Node)
     ) {
-      showStep(index + 1);
+      if (index + 1 === steps.length) showClove();
+      else player.enter(index + 1);
     }
   });
-  jumps.forEach((button, i) => {
-    button.addEventListener("click", () => showStep(i));
-  });
-  pause.addEventListener("click", () => setPaused(!map.classList.contains("intro-paused")));
+  pause.addEventListener("click", player.toggle);
   opening.querySelector(".skip-intro")?.addEventListener("click", showClove);
   map.querySelector(".replay-intro")?.addEventListener("click", () => {
     play();
-    (reduced.matches ? jumps[0] : pause).focus({ preventScroll: true });
     map.scrollIntoView({ block: "nearest", behavior: reduced.matches ? "instant" : "smooth" });
   });
   reduced.addEventListener("change", showClove);

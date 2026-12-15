@@ -4,6 +4,7 @@ import "./scenes.css";
 import "./sprouts.css";
 import "./leafDemos.css";
 import "./intro.css";
+import "./welcome.css";
 import "./product.css";
 import "./library.css";
 import "./report.css";

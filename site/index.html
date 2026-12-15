@@ -37,14 +37,15 @@
     <script>
       // Reveals start hidden only when JS runs; without it the page shows as is.
       document.documentElement.classList.add("js");
-      if (
-        location.pathname === "/" &&
-        !location.hash &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        try {
-          if (!sessionStorage.getItem("clove-intro")) document.documentElement.classList.add("cold-start");
-        } catch {}
+      if (location.pathname === "/") {
+        const openSection = () => {
+          if (location.hash) location.replace(`/explore/${location.search}${location.hash}`);
+        };
+        openSection();
+        window.addEventListener("hashchange", openSection);
+      }
+      if (/^\/explore\/?$/.test(location.pathname) && new URLSearchParams(location.search).has("intro")) {
+        document.documentElement.classList.add("cold-start");
       }
     </script>
     <style>

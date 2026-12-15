@@ -600,12 +600,8 @@ html:not(.js) .spark {
 
 /* Recorded CLI clips (casts.tsx). */
 .cast-screen {
-  min-height: 12rem;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-.cast-screen:empty {
-  aspect-ratio: 16 / 7;
+  min-height: 0;
+  overflow: hidden;
 }
 .cast-tab {
   color: var(--muted);
