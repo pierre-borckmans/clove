@@ -1,3 +1,6 @@
+html:has(.report) {
+  --report-controls: 62px;
+}
 .report {
   --color-ink: var(--ink);
   --color-ink-2: var(--secondary);
@@ -10,7 +13,11 @@
   --color-red: var(--red);
 }
 .report .bench {
+  display: contents;
   font-variant-numeric: tabular-nums;
+}
+.report .reference-head,
+.report .bench main {
   width: var(--reference-width);
   margin-inline: auto;
 }
@@ -20,24 +27,68 @@
   align-items: center;
   gap: 18px;
 }
+.bench:has(#os-macos:checked) [data-os="linux"],
+.bench:has(#os-linux:checked) [data-os="macos"] {
+  display: none;
+}
+.report-bar {
+  top: var(--reference-header);
+  height: var(--report-controls);
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(20px, 4vw, 60px);
+}
+.report-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin-inline: auto;
+  width: var(--reference-width);
+  border-block: 1px solid var(--hair);
+  pointer-events: none;
+  z-index: -1;
+}
+.report-bar:not(.at-start)::after {
+  width: 100%;
+  border-color: #b7e7c51f;
+}
 .report .os-switch {
-  border-radius: 10px;
-  background: #051710;
-  font-family: inherit;
-  font-weight: 550;
+  flex: none;
+  min-width: max-content;
+  display: flex;
+  border-radius: 11px;
+  gap: 2px;
+  border: 1px solid #acd1b530;
+  background: #020d0970;
+  padding: 3px;
+  margin: 0;
   font-size: 14px;
-  backdrop-filter: none;
-  padding: 4px;
+  font-weight: 500;
+  line-height: 1;
 }
-.report .os-switch label {
-  padding: 7px 12px;
-  border-radius: 8px;
+.os-switch label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding-inline: 12px;
+  color: var(--secondary);
+  border-radius: 7px;
 }
-.report .bench:has(#os-macos:checked) label[for="os-macos"],
-.report .bench:has(#os-linux:checked) label[for="os-linux"] {
+.os-switch label:hover {
+  color: var(--ink);
+  background: #ffffff08;
+}
+.os-switch label:has(:checked) {
   background: #234934;
   color: var(--spring);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 1px #b9f5ae1c;
+}
+.os-switch label:has(:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
 }
 .bench-numbers {
   margin: 38px 0 22px;
@@ -95,49 +146,48 @@
   margin-top: 10px;
   max-width: 74ch;
 }
-.report-bar {
-  position: sticky;
-  z-index: 10;
-  top: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  border-block: 1px solid var(--hair);
-  background: var(--paper);
-}
 .report-nav {
   display: flex;
+  height: 100%;
+  align-items: stretch;
   gap: clamp(16px, 2.1vw, 30px);
   font-size: 15px;
   font-weight: 500;
   color: var(--secondary);
-  overflow: auto;
-  scrollbar-width: thin;
-  scroll-snap-type: x proximity;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
 }
 .report-nav a {
+  display: flex;
+  align-items: center;
   flex: none;
-  scroll-snap-align: start;
-  padding: 20px 0;
-  border-bottom: 2px solid transparent;
+  position: relative;
+  white-space: nowrap;
 }
 .report-nav a:focus-visible {
   outline-offset: -2px;
   outline-width: 2px;
 }
-.report-nav a:hover {
+.report-nav a:hover,
+.report-nav .active {
   text-decoration: none;
   color: var(--spring);
 }
-.report-nav .active {
-  border-color: currentColor;
-  color: var(--spring);
+.report-nav .active::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
 }
 .report-section {
   margin-top: 44px;
   padding-bottom: 32px;
-  scroll-margin-top: 14px;
+}
+.report .repo-card {
+  scroll-margin-top: 0;
 }
 .report-section h2 {
   font-size: clamp(31px, 3vw, 44px);
@@ -245,16 +295,11 @@
   }
 }
 @media (max-width: 880px) {
+  html:has(.report) {
+    --report-controls: 56px;
+  }
   .report-bar {
-    gap: 16px;
-  }
-  .report-nav {
-    scrollbar-width: none;
-    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
-    padding-right: 18px;
-  }
-  .report-nav a {
-    padding-block: 17px;
+    gap: 14px;
   }
   .report-intro {
     font-size: 16px;
@@ -281,11 +326,14 @@
     font-size: 12px;
   }
   .report .os-switch {
-    font-size: 14px;
+    font-size: 13px;
   }
   .report .os-switch label {
-    padding: 6px;
+    padding-inline: 7px;
     gap: 5px;
+  }
+  .report-bar {
+    gap: 4px;
   }
   .report table,
   .report .repo-card table {
@@ -302,5 +350,16 @@
   }
   .report .repo-card .spread {
     min-width: 1.2rem;
+  }
+}
+
+@media (max-width: 490px) {
+  html:has(.report) {
+    --report-controls: 52px;
+  }
+}
+@media (max-width: 355px) {
+  .report .os-switch svg {
+    display: none;
   }
 }

@@ -1,5 +1,6 @@
 import { Footer, Nav } from "./Product";
 import { ReferenceHead } from "./ReferenceHead";
+import { SectionNav } from "./SectionNav";
 
 const chapters = [
   ["agents", "Parallel agents"],
@@ -51,13 +52,7 @@ export function Workflows() {
           repository you’ve <a href="/docs/#quick-start">set up with Clove</a>.
         </ReferenceHead>
         <div className="chapter-layout">
-          <nav aria-label="Workflows">
-            {chapters.map(([id, label]) => (
-              <a key={id} href={`#${id}`} data-toc={id}>
-                {label}
-              </a>
-            ))}
-          </nav>
+          <SectionNav title="Workflows" links={chapters} />
           <div>
             <section id="agents">
               <h2>Give each agent its own branch</h2>

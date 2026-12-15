@@ -2,6 +2,7 @@ import { REPO } from "./components";
 import releases from "./data/releases.json";
 import { Blade } from "./LeafArt";
 import { Footer, Nav } from "./Product";
+import { SectionNav } from "./SectionNav";
 import { CLOVE_PATH } from "./visuals";
 
 type Release = (typeof releases)[number];
@@ -32,9 +33,9 @@ function Growth() {
   );
 }
 
-function Sprig({ latest }: { latest: boolean }) {
+function Sprig({ latest, release }: { latest: boolean; release: Release }) {
   return (
-    <div className="release-sprig" aria-hidden="true">
+    <div className="release-sprig">
       <svg
         aria-hidden="true"
         className="release-stem"
@@ -49,6 +50,16 @@ function Sprig({ latest }: { latest: boolean }) {
           vectorEffect="non-scaling-stroke"
         />
       </svg>
+      {release.pulls.length > 0 && (
+        <button
+          type="button"
+          className="release-toggle"
+          hidden
+          aria-label={`Pull requests for ${release.tag}`}
+          aria-expanded="false"
+          aria-controls={`pulls-${release.tag}`}
+        />
+      )}
       <svg aria-hidden="true" className="release-bud" viewBox="-60 -65 120 90">
         <g className="release-shoot">
           {latest ? (
@@ -80,41 +91,71 @@ function Change({ release, latest }: { release: Release; latest: boolean }) {
   const { tag, title, summary, pulls, published } = release;
   return (
     <li id={tag} className="release">
-      <div className="release-version">
-        <a href={`#${tag}`} aria-label={`Link to ${tag}`}>
-          {tag}
-        </a>
-        <time dateTime={published}>{when(published, true)}</time>
-        {latest && <span>Latest</span>}
-      </div>
-      <Sprig latest={latest} />
+      <Sprig latest={latest} release={release} />
       <article>
-        <h2>{title || `Clove ${tag}`}</h2>
-        {summary && (
-          <p>
-            {summary.split("`").map((part, i) => (i % 2 ? <code key={part}>{part}</code> : part))}
-          </p>
-        )}
+        <div className="release-copy">
+          <svg
+            className="release-branch"
+            aria-hidden="true"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+          >
+            <path d="M0 0 C8 28 100 8 100 100" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <div className="release-version">
+            <a href={`#${tag}`} aria-label={`Link to ${tag}`}>
+              {tag}
+            </a>
+            <time dateTime={published}>{when(published, true)}</time>
+            {latest && <span>Latest</span>}
+          </div>
+          <h2>{title || `Clove ${tag}`}</h2>
+          {summary && (
+            <p>
+              {summary.split("`").map((part, i) => (i % 2 ? <code key={part}>{part}</code> : part))}
+            </p>
+          )}
+        </div>
         <div className="release-links">
           {pulls.length > 0 && (
-            <details open={!summary}>
+            <details id={`pulls-${tag}`}>
               <summary aria-label={`Pull requests in ${tag} (${pulls.length})`}>
                 {pulls.length} pull request{pulls.length > 1 && "s"}
               </summary>
               <ul>
-                {pulls.map(({ number, title, author }) => (
+                {pulls.map(({ number, title, author, commit }, index) => (
                   <li key={number}>
-                    <a href={`${REPO}/pull/${number}`}>
-                      <span>#{number}</span> {title}
-                    </a>{" "}
-                    <a href={`https://github.com/${author}`}>@{author}</a>
+                    <a
+                      className="pull-link"
+                      href={`${REPO}/pull/${number}`}
+                      title={`Pull request by @${author}`}
+                    >
+                      <svg aria-hidden="true" className="pull-leaf">
+                        {index < pulls.length - 1 && <line x1="0" x2="0" y1="0" y2="100%" />}
+                        <g className="pull-shoot">
+                          <path vectorEffect="non-scaling-stroke" d="M0 0 C0 19 10 27 19 25" />
+                          <g transform="translate(19 25) rotate(67) scale(.17)">
+                            <use href={index % 2 ? "#blade-forks" : "#blade-agent"} />
+                          </g>
+                        </g>
+                      </svg>
+                      <span>#{number}</span>
+                      <span>{title.replace(/^[a-z]+(?:\([^)]+\))?!?:\s+/, "")}</span>
+                    </a>
+                    <a
+                      className="pull-commit"
+                      href={`${REPO}/commit/${commit}`}
+                      aria-label={`View commit ${commit.slice(0, 7)} for PR #${number}`}
+                    >
+                      {commit.slice(0, 7)}
+                    </a>
                   </li>
                 ))}
               </ul>
             </details>
           )}
           <a href={`${REPO}/releases/tag/${tag}`} aria-label={`Release ${tag} on GitHub`}>
-            Release on GitHub ↗
+            <span>Release on </span>GitHub ↗
           </a>
         </div>
       </article>
@@ -134,21 +175,22 @@ export function ReleaseHistory() {
           <h1>
             Release <em>notes</em>
           </h1>
-          <nav aria-label="Releases by month">
-            {months.map(({ tag, published }) => (
-              <a key={tag} href={`#${tag}`} data-toc={tag}>
-                {when(published)}
-              </a>
-            ))}
-            <a href={`${REPO}/releases.atom`}>Atom feed ↗</a>
-          </nav>
+          <a className="release-feed" href={`${REPO}/releases.atom`}>
+            Atom feed ↗
+          </a>
         </header>
         <Growth />
-        <ol>
-          {releases.map((release, i) => (
-            <Change key={release.tag} release={release} latest={i === 0} />
-          ))}
-        </ol>
+        <div className="chapter-layout">
+          <SectionNav
+            title="By month"
+            links={months.map(({ tag, published }) => [tag, when(published)])}
+          />
+          <ol>
+            {releases.map((release, i) => (
+              <Change key={release.tag} release={release} latest={i === 0} />
+            ))}
+          </ol>
+        </div>
       </main>
       <Footer />
     </div>

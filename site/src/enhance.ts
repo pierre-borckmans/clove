@@ -53,26 +53,58 @@ function navState() {
   ).observe(top);
 }
 
-/** Highlights the docs section being read in "on this page". Reads the
- * scroll position, never sets it. */
 function tocSpy() {
   const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-toc]")];
-  if (!links.length) return;
+  const header = document.querySelector<HTMLElement>(".reference .topline");
+  if (!header && !links.length) return;
   const heads = links
     .map((a) => document.getElementById(a.dataset.toc ?? ""))
     .filter((h): h is HTMLElement => !!h);
+  const bar = document.querySelector<HTMLElement>(".report-bar");
+  const intro = document.querySelector<HTMLElement>(".report .reference-head");
+  const nav = document.querySelector<HTMLElement>(".report-nav, .chapter-layout .section-nav");
+  const picker = document.createElement("select");
+  if (nav) {
+    picker.setAttribute("aria-label", nav.getAttribute("aria-label") ?? "Section");
+    picker.add(new Option("Jump to…", ""));
+    picker.options[0].disabled = true;
+    for (const link of links) picker.add(new Option(link.textContent ?? "", link.hash));
+    picker.onchange = () => {
+      location.hash = picker.value;
+    };
+    nav.append(picker);
+  }
   let queued = false;
   const update = () => {
     queued = false;
-    const line = window.innerHeight * 0.3;
+    let line = window.innerHeight * 0.3;
+    const headerHeight = header?.offsetHeight ?? 0;
+    header?.classList.toggle("at-start", window.scrollY <= 0);
+    if (bar && intro)
+      bar.classList.toggle("at-start", intro.getBoundingClientRect().bottom > headerHeight);
+    const offset =
+      headerHeight + (bar?.offsetHeight ?? (picker.offsetHeight ? (nav?.offsetHeight ?? 0) : 0));
+    line = Math.max(line, offset + 32);
     // The last heading above a line a third of the way down the screen; at the
     // very bottom of the page, the last one.
     let current = heads[0];
     for (const h of heads) if (h.getBoundingClientRect().top <= line) current = h;
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4)
       current = heads[heads.length - 1];
-    for (const a of links) a.classList.toggle("active", a.dataset.toc === current?.id);
+    for (const a of links) {
+      const active = a.dataset.toc === current?.id;
+      if (active === a.classList.contains("active")) continue;
+      a.classList.toggle("active", active);
+      if (active) a.setAttribute("aria-current", "location");
+      else a.removeAttribute("aria-current");
+    }
+    if (nav && current) {
+      const value = current.getBoundingClientRect().top > line ? "" : `#${current.id}`;
+      if (picker.value !== value) picker.value = value;
+    }
   };
+  window.addEventListener("resize", update);
+  bar?.addEventListener("change", update);
   window.addEventListener(
     "scroll",
     () => {
@@ -354,7 +386,71 @@ function featureLeaves() {
   });
 }
 
+function releaseBranches() {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  for (const leaf of document.querySelectorAll<HTMLButtonElement>(".release-toggle")) {
+    const details = document.getElementById(leaf.getAttribute("aria-controls") ?? "");
+    const summary = details?.querySelector("summary");
+    const list = details?.querySelector("ul");
+    if (!(details instanceof HTMLDetailsElement) || !summary || !list) continue;
+    const reach = 280;
+    const step = Math.min(105, 540 / Math.max(1, list.children.length - 1));
+    details.closest("article")?.style.setProperty("--reach", `${reach}ms`);
+    list.style.setProperty("--step", `${step}ms`);
+    list.querySelectorAll("li").forEach((row, i) => {
+      row.style.setProperty("--sprout", `${reach + i * step}ms`);
+    });
+    let motion: Animation | undefined;
+    leaf.hidden = false;
+    leaf.onclick = () => summary.click();
+    details.ontoggle = () =>
+      leaf.setAttribute(
+        "aria-expanded",
+        String(details.open && !details.hasAttribute("data-closing")),
+      );
+    summary.onclick = (event) => {
+      event.preventDefault();
+      const opening = !details.open || details.hasAttribute("data-closing");
+      const fresh = !details.open;
+      const from = fresh ? 0 : list.getBoundingClientRect().height;
+      const opacity = fresh ? "1" : getComputedStyle(list).opacity;
+      if (motion) {
+        motion.onfinish = null;
+        motion.cancel();
+        motion = undefined;
+      }
+      leaf.setAttribute("aria-expanded", String(opening));
+      if (reduced.matches) {
+        details.open = opening;
+        details.removeAttribute("data-closing");
+        return;
+      }
+      details.open = true;
+      details.toggleAttribute("data-closing", !opening);
+      const height = list.scrollHeight;
+      motion = list.animate(
+        [
+          { height: `${from}px`, opacity },
+          { height: opening ? `${height}px` : "0px", opacity: opening ? 1 : 0 },
+        ],
+        {
+          delay: fresh ? reach - 35 : 0,
+          duration: fresh ? 330 + (list.children.length - 1) * step : 235,
+          fill: "backwards",
+          easing: "cubic-bezier(.22,.7,.25,1)",
+        },
+      );
+      motion.onfinish = () => {
+        details.open = opening;
+        details.removeAttribute("data-closing");
+        motion = undefined;
+      };
+    };
+  }
+}
+
 export function enhance() {
+  releaseBranches();
   featureLeaves();
   guideSearch();
   videoDialog();

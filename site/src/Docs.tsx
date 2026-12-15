@@ -1,7 +1,7 @@
 import { REPO } from "./components";
 import { Footer, Nav } from "./Product";
 import { type DocPage, groups, pages } from "./pages";
-import { CLOVE_PATH } from "./visuals";
+import { SectionNav } from "./SectionNav";
 
 const href = (slug: string) => (slug ? `/docs/${slug}/` : "/docs/");
 
@@ -9,7 +9,7 @@ function Links({ current }: { current: DocPage }) {
   return (
     <>
       {groups.map(([group, slugs]) => (
-        <div key={group} className="guide-group">
+        <div key={group} className="guide-group stem-nav">
           <p>{group}</p>
           {slugs.map((slug) => {
             const entry = pages.find((p) => p.slug === slug);
@@ -20,11 +20,6 @@ function Links({ current }: { current: DocPage }) {
                   href={href(slug)}
                   aria-current={current === entry ? "page" : undefined}
                 >
-                  {current === entry && (
-                    <svg width="11" height="16" viewBox="15 0 70 100" aria-hidden="true">
-                      <path d={CLOVE_PATH} fill="currentColor" transform="rotate(32 50 50)" />
-                    </svg>
-                  )}
                   {entry.label}
                 </a>
               )
@@ -99,6 +94,9 @@ export function Docs({ page }: { page: DocPage }) {
       <Nav current="docs" />
       <div className="guide-layout">
         <GuideNav page={page} />
+        {sections.length > 1 && (
+          <SectionNav title="On this page" links={sections.map((h) => [h.id, h.text])} />
+        )}
         <main>
           <h1>
             {page.slug ? (
@@ -127,16 +125,6 @@ export function Docs({ page }: { page: DocPage }) {
             {page.slug ? "View source on GitHub" : "Read the project README"}
           </a>
         </main>
-        {sections.length > 1 && (
-          <aside>
-            <p>On this page</p>
-            {sections.map((h) => (
-              <a key={h.id} href={`#${h.id}`} data-toc={h.id}>
-                {h.text}
-              </a>
-            ))}
-          </aside>
-        )}
       </div>
       <Footer />
     </div>

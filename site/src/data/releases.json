@@ -6,9 +6,10 @@
     "summary": "Clove now copies `.envrc` by default even when Git ignores it. That keeps `clove init` from failing when direnv looks for the file.",
     "pulls": [
       {
+        "author": "pierre-borckmans",
+        "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
         "number": 134,
-        "title": "fix(direnv): copy a git-ignored .envrc into the golden image",
-        "author": "pierre-borckmans"
+        "title": "fix(direnv): copy a git-ignored .envrc into the golden image"
       }
     ]
   },
@@ -19,24 +20,28 @@
     "summary": "Cargo can reuse more of the golden image’s build output in a fresh clone. The Linux app no longer crashes on pages that need GPU compositing.",
     "pulls": [
       {
-        "number": 130,
-        "title": "ci: time-limit and retry apt-get installs",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 129,
-        "title": "fix(agents): skip symlinked instruction files and keep going",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 131,
-        "title": "fix(app): stop the Linux app crashing when a page needs GPU compositing",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "82308dede0e6c363eb2bfc5312efd893b5467d97",
         "number": 132,
-        "title": "perf(cargo): keep the golden image's target/ fresh in clones",
-        "author": "pierre-borckmans"
+        "title": "perf(cargo): keep the golden image's target/ fresh in clones"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "3d1ec7f45f915f321bb2e796a8770a5d58bc6a73",
+        "number": 131,
+        "title": "fix(app): stop the Linux app crashing when a page needs GPU compositing"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d96c315af5c129a724ae7041557128c0bd39bc08",
+        "number": 129,
+        "title": "fix(agents): skip symlinked instruction files and keep going"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "51855b2115bd1062f4764355e5b40677df2291a7",
+        "number": 130,
+        "title": "ci: time-limit and retry apt-get installs"
       }
     ]
   },
@@ -47,39 +52,46 @@
     "summary": "Use `clove new --path` with tools that choose their own checkout location. You can also install and upgrade the Linux desktop app through Homebrew.",
     "pulls": [
       {
-        "number": 122,
-        "title": "feat: clove new --path for tools that pick the worktree location",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 118,
-        "title": "feat: bench releases on Linux in a VM",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 121,
-        "title": "fix(site): stop long commands overlapping their descriptions in docs",
-        "author": "dakshshah96"
-      },
-      {
-        "number": 125,
-        "title": "docs: refresh README, screenshots and casts; mention T3 Code",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 126,
-        "title": "docs: re-record the CLI casts",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 127,
-        "title": "fix: keep image private-size measurement off clove new and ls (#123)",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "championswimmer",
+        "commit": "b209e6eeb189dd2ac9fc33bbf6216cc49f48144a",
         "number": 52,
-        "title": "feat: distribute Linux desktop app via Homebrew cask and support upgrades",
-        "author": "championswimmer"
+        "title": "feat: distribute Linux desktop app via Homebrew cask and support upgrades"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "a5ca5a8772b44b33c068147e8b6b3aa5ec2ef44e",
+        "number": 127,
+        "title": "fix: keep image private-size measurement off clove new and ls (#123)"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "5d5635d7db69c09b2904c3d780972a6dde5296aa",
+        "number": 126,
+        "title": "docs: re-record the CLI casts"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "cc18fe34c20c604cfa615540b7be43a35254aa2f",
+        "number": 125,
+        "title": "docs: refresh README, screenshots and casts; mention T3 Code"
+      },
+      {
+        "author": "dakshshah96",
+        "commit": "e8dd1f2a61e3082f1ea5caeee82d0d00db4b6b56",
+        "number": 121,
+        "title": "fix(site): stop long commands overlapping their descriptions in docs"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "e9f7a8568fe1e56b46e9d85b9d0c4a9e68519dd3",
+        "number": 118,
+        "title": "feat: bench releases on Linux in a VM"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "3b9561c732d513294ba17709834374f4d284e40a",
+        "number": 122,
+        "title": "feat: clove new --path for tools that pick the worktree location"
       }
     ]
   },
@@ -90,19 +102,22 @@
     "summary": "Use `{repo_parent_slug}` and `{repo_id}` in `clone_root` to tell repositories with the same name apart.",
     "pulls": [
       {
-        "number": 117,
-        "title": "chore: bench releases on a dedicated Mac",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 119,
-        "title": "feat: {repo_parent_slug} and {repo_id} in clone_root",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "0fd9adf7c7fd49d5d03580d6ef22ee8ecb8f8f94",
         "number": 120,
-        "title": "fix: show a running golden build on the empty map",
-        "author": "pierre-borckmans"
+        "title": "fix: show a running golden build on the empty map"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "633e5be5c5c5872f5350b68b06c978fc743dbf8b",
+        "number": 119,
+        "title": "feat: {repo_parent_slug} and {repo_id} in clone_root"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "767ed619c22abda605695ea0c2e3bced3a52d4dd",
+        "number": 117,
+        "title": "chore: bench releases on a dedicated Mac"
       }
     ]
   },
@@ -113,19 +128,22 @@
     "summary": "Clove names the processes holding a clone open and offers to force removal.",
     "pulls": [
       {
-        "number": 112,
-        "title": "fix: say who holds a busy clone and offer force remove",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 115,
-        "title": "refactor: put GitHub behind a Forge trait",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "915388fbb4bb66351f7d79ddf3fcf4891d0317a5",
         "number": 116,
-        "title": "fix: keep fsmonitor out of every git call clove makes",
-        "author": "pierre-borckmans"
+        "title": "fix: keep fsmonitor out of every git call clove makes"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "8dd25bcf56a3857266663d24bdca182ac6b7fdca",
+        "number": 115,
+        "title": "refactor: put GitHub behind a Forge trait"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "3391a2365dd346a4e6b38deecb78330f8f67de43",
+        "number": 112,
+        "title": "fix: say who holds a busy clone and offer force remove"
       }
     ]
   },
@@ -136,9 +154,10 @@
     "summary": "The release workflow can sign the macOS CLI on any runner.",
     "pulls": [
       {
+        "author": "pierre-borckmans",
+        "commit": "1a22255c0b36c32afacd03404dd774818ef342c3",
         "number": 111,
-        "title": "fix: sign the macOS CLI on any runner",
-        "author": "pierre-borckmans"
+        "title": "fix: sign the macOS CLI on any runner"
       }
     ]
   },
@@ -149,19 +168,22 @@
     "summary": "Follow a golden image refresh live, even when another process started it.",
     "pulls": [
       {
-        "number": 108,
-        "title": "feat: show a refresh's steps live, whoever runs it",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 109,
-        "title": "feat: make the app's update button invite the update",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "0d6b436528af590e93f7e74cc88a7fb7af13c670",
         "number": 110,
-        "title": "ci: run the macOS CI and release jobs on Namespace",
-        "author": "pierre-borckmans"
+        "title": "ci: run the macOS CI and release jobs on Namespace"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "862a52c85d6e2e25d121e216d32427f87357a0dc",
+        "number": 109,
+        "title": "feat: make the app's update button invite the update"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "fd83c67e9923f99b25b56ac7aa9b72c8789e4759",
+        "number": 108,
+        "title": "feat: show a refresh's steps live, whoever runs it"
       }
     ]
   },
@@ -172,24 +194,28 @@
     "summary": "Clove keeps removed clones for a day and frees space sooner if your disk fills up. WSL clones now work with Docker Desktop.",
     "pulls": [
       {
-        "number": 105,
-        "title": "fix: WSL clones work with Docker Desktop",
-        "author": "ChristianMurphy"
-      },
-      {
-        "number": 104,
-        "title": "fix: unmount detaches the image even when its disk is briefly held",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 106,
-        "title": "fix: make desktop toasts dismissable and quieter",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "84f2b3aa005951e74b4c0233f05b102665039ea6",
         "number": 107,
-        "title": "feat: keep removed clones one day and free the trash earlier on a full disk",
-        "author": "pierre-borckmans"
+        "title": "feat: keep removed clones one day and free the trash earlier on a full disk"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "c01babadd3749e8546a7e4ec240e842fc9bc0007",
+        "number": 106,
+        "title": "fix: make desktop toasts dismissable and quieter"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "8747de3c7bb3e20650404142cacef988e587af96",
+        "number": 104,
+        "title": "fix: unmount detaches the image even when its disk is briefly held"
+      },
+      {
+        "author": "ChristianMurphy",
+        "commit": "3e2755efa0e0b30a28424fd61a6e41b7cebd7290",
+        "number": 105,
+        "title": "fix: WSL clones work with Docker Desktop"
       }
     ]
   },
@@ -200,14 +226,16 @@
     "summary": "See and stop a refresh running in another process. Use `clove deinit --all` to remove a repository from Clove in one step.",
     "pulls": [
       {
-        "number": 102,
-        "title": "feat: remove a repo from clove in one step (deinit --all)",
-        "author": "pierre-borckmans"
+        "author": "pierre-borckmans",
+        "commit": "0fdb278912186c0d94ca95748239ab79f519711a",
+        "number": 103,
+        "title": "feat: show and cancel a refresh another process runs"
       },
       {
-        "number": 103,
-        "title": "feat: show and cancel a refresh another process runs",
-        "author": "pierre-borckmans"
+        "author": "pierre-borckmans",
+        "commit": "4829bf4d1f1f7fdcc17253fd829def09846c8d88",
+        "number": 102,
+        "title": "feat: remove a repo from clove in one step (deinit --all)"
       }
     ]
   },
@@ -218,14 +246,16 @@
     "summary": "Zoom in without losing sharpness. Labels stay clear of each clove’s status badges.",
     "pulls": [
       {
-        "number": 100,
-        "title": "fix: keep the map crisp when zoomed in",
-        "author": "pierre-borckmans"
+        "author": "pierre-borckmans",
+        "commit": "ba816fb53d2765d5d2339b7b2eccb082cf66ca41",
+        "number": 101,
+        "title": "fix: map labels no longer cover a clove's badges"
       },
       {
-        "number": 101,
-        "title": "fix: map labels no longer cover a clove's badges",
-        "author": "pierre-borckmans"
+        "author": "pierre-borckmans",
+        "commit": "e9874b258dbea792a2146643f50e05c7a14157b6",
+        "number": 100,
+        "title": "fix: keep the map crisp when zoomed in"
       }
     ]
   },
@@ -236,9 +266,10 @@
     "summary": "When one detected subproject fails to warm up, Clove can still finish building the golden image.",
     "pulls": [
       {
+        "author": "pierre-borckmans",
+        "commit": "eeaa387a007c35406b0dfcac3b9a69778ee870c6",
         "number": 99,
-        "title": "fix: a detected nested project that fails to warm no longer fails the golden image",
-        "author": "pierre-borckmans"
+        "title": "fix: a detected nested project that fails to warm no longer fails the golden image"
       }
     ]
   },
@@ -249,14 +280,16 @@
     "summary": "Cleanup and pull request checks measure only merged clones and show progress as they run.",
     "pulls": [
       {
-        "number": 96,
-        "title": "perf: cleanup and PR checks measure only merged clones, and show progress",
-        "author": "pierre-borckmans"
+        "author": "pierre-borckmans",
+        "commit": "67c6b4c26f73b6ed353876eae34c85594edbd1da",
+        "number": 97,
+        "title": "fix: retry image attach for longer and keep hdiutil's error"
       },
       {
-        "number": 97,
-        "title": "fix: retry image attach for longer and keep hdiutil's error",
-        "author": "pierre-borckmans"
+        "author": "pierre-borckmans",
+        "commit": "40f3f9d72964b509b35ffc3541d3f75684b7d17a",
+        "number": 96,
+        "title": "perf: cleanup and PR checks measure only merged clones, and show progress"
       }
     ]
   },
@@ -267,19 +300,22 @@
     "summary": "Organize clones by topic. Each group stays together on the map and in the list.",
     "pulls": [
       {
-        "number": 93,
-        "title": "ci(release): wait for Apple's notary verdicts from Linux",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 95,
-        "title": "fix: gc listings no longer queue on the repo lock, and a refresh's new generation is safe from gc",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "ceb5badea0397d019a74aedeb13839f7ac0a9306",
         "number": 94,
-        "title": "feat: group clones by topic, clustered on the map and in the list",
-        "author": "pierre-borckmans"
+        "title": "feat: group clones by topic, clustered on the map and in the list"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "2aaa6f56976da45ea0a44e1608f4df01158ceca4",
+        "number": 95,
+        "title": "fix: gc listings no longer queue on the repo lock, and a refresh's new generation is safe from gc"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "9b0a3100dc154e65a6727fae5f7db89fb391c767",
+        "number": 93,
+        "title": "ci(release): wait for Apple's notary verdicts from Linux"
       }
     ]
   },
@@ -290,14 +326,16 @@
     "summary": "See how much disk space your clones use in one repository or across all of them. Clove counts shared copy-on-write data once.",
     "pulls": [
       {
-        "number": 91,
-        "title": "feat: disk usage per repo and across repos, counting copy-on-write once",
-        "author": "pierre-borckmans"
+        "author": "pierre-borckmans",
+        "commit": "a4cb637f15c7e018c56f16608898850d8e5d5f09",
+        "number": 92,
+        "title": "feat(app): editor and terminal pickers in the title bar, more apps"
       },
       {
-        "number": 92,
-        "title": "feat(app): editor and terminal pickers in the title bar, more apps",
-        "author": "pierre-borckmans"
+        "author": "pierre-borckmans",
+        "commit": "8f9cc340a37464f7feb8d5c1fb1a752ea8402a1b",
+        "number": 91,
+        "title": "feat: disk usage per repo and across repos, counting copy-on-write once"
       }
     ]
   },
@@ -308,34 +346,40 @@
     "summary": "Work with Clove on other machines over SSH. The desktop app also gets a new icon.",
     "pulls": [
       {
-        "number": 82,
-        "title": "feat(site): benchmarks against worktree tools on 12 repos, and the release history",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 86,
-        "title": "feat(app): new app icon, a bevelled c holding a gold clove",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 87,
-        "title": "fix(app): keep the suggestions dialog within its width",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 88,
-        "title": "refactor(app): move the app's commands into a clove-api crate",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 89,
-        "title": "feat: drive clove on other machines over ssh",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "120ea9e365ab3eb8dc43f7de4d2f3437d71d0428",
         "number": 90,
-        "title": "fix(release): stamp clove-api's lockfile entries too",
-        "author": "pierre-borckmans"
+        "title": "fix(release): stamp clove-api's lockfile entries too"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "1672cc3e421a06a99aa0a61076f1dbdb9bc7e18e",
+        "number": 89,
+        "title": "feat: drive clove on other machines over ssh"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "7256c002ff93ea44fdbc778b6a88fb63c28fbe19",
+        "number": 88,
+        "title": "refactor(app): move the app's commands into a clove-api crate"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "7e4878976068a0fd596078fff49676415618d216",
+        "number": 87,
+        "title": "fix(app): keep the suggestions dialog within its width"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d8549c552b70ef6233589e5b2e26782a58e42bd5",
+        "number": 86,
+        "title": "feat(app): new app icon, a bevelled c holding a gold clove"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "9e49e3dfbe7cb073420d11093c2ebb1abe0b8336",
+        "number": 82,
+        "title": "feat(site): benchmarks against worktree tools on 12 repos, and the release history"
       }
     ]
   },
@@ -346,29 +390,34 @@
     "summary": "Clove can suggest setup commands from past sessions and detect nested projects at any depth.",
     "pulls": [
       {
-        "number": 79,
-        "title": "feat: clove close closes a clone's PR and removes it with its branches",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 77,
-        "title": "fix: say rm --force sends uncommitted changes to the trash",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 80,
-        "title": "feat: setup suggestions from agent sessions",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 81,
-        "title": "ci: one macOS job for the Rust workspace and the desktop app",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "3d97d87942c4b6064c87b3f8a30c6c5f445b8050",
         "number": 78,
-        "title": "feat: detect nested projects at any depth, and let add_step replace a detected step",
-        "author": "pierre-borckmans"
+        "title": "feat: detect nested projects at any depth, and let add_step replace a detected step"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "88bc795f27a3367fc22efdb77da149d144cec4a0",
+        "number": 81,
+        "title": "ci: one macOS job for the Rust workspace and the desktop app"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "0340a45f7aa3d1047f08cd019dacee7bcaf4bea3",
+        "number": 80,
+        "title": "feat: setup suggestions from agent sessions"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "0d39c89198137872044ec0b738edffc31a83aa82",
+        "number": 77,
+        "title": "fix: say rm --force sends uncommitted changes to the trash"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "6b9ae0ce50f50e21bb26f29b4f28f4469f061a8c",
+        "number": 79,
+        "title": "feat: clove close closes a clone's PR and removes it with its branches"
       }
     ]
   },
@@ -379,49 +428,58 @@
     "summary": "Reorder repositories in the desktop app, TUI or CLI. Removing a large clone is faster, too.",
     "pulls": [
       {
-        "number": 67,
-        "title": "test(agents): an outdated Pi extension is replaced on upgrade",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 68,
-        "title": "fix(linux): say when the kernel has no btrfs, and give the distro's install command",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 69,
-        "title": "docs(readme): screenshot, quick start up front, grouped features, folded prior art",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 70,
-        "title": "docs(site): current screenshots, recent features and a mobile layout fix",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 71,
-        "title": "docs(cli): recorded CLI demos on the site and in the README",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 73,
-        "title": "feat: reorder repos in the app sidebar, the TUI and the CLI",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 72,
-        "title": "feat(bench): benchmark clove against git worktree add on public repos",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 75,
-        "title": "perf(core): clove rm in 2 s on a 36k-file repo (was 6 to 8 s)",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "3a911a303e6c69e3889bcf83a2b467df17c9be58",
         "number": 76,
-        "title": "fix(desktop): stop measuring every trashed clone's size on each refetch",
-        "author": "pierre-borckmans"
+        "title": "fix(desktop): stop measuring every trashed clone's size on each refetch"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "08653aca742cb6fde7da3261c0310140781d3e61",
+        "number": 75,
+        "title": "perf(core): clove rm in 2 s on a 36k-file repo (was 6 to 8 s)"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "cba43b33e6e0608794c3a75d6da6aac1103cc87c",
+        "number": 72,
+        "title": "feat(bench): benchmark clove against git worktree add on public repos"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "79cf013bafa99d2ea9413a3faa33670bf4bbd614",
+        "number": 73,
+        "title": "feat: reorder repos in the app sidebar, the TUI and the CLI"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "ffce40db2fdef0785cb9f6b62be06b4573cdf7d2",
+        "number": 71,
+        "title": "docs(cli): recorded CLI demos on the site and in the README"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "7cf1ec6d0bf68f5d371f538a5db64d93b23bf24a",
+        "number": 70,
+        "title": "docs(site): current screenshots, recent features and a mobile layout fix"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d1f1c78d9a64276fb79558c6e8f52a86675e2aa7",
+        "number": 69,
+        "title": "docs(readme): screenshot, quick start up front, grouped features, folded prior art"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "6d87a9cc76503766fd85cdd588700284a4bb621a",
+        "number": 68,
+        "title": "fix(linux): say when the kernel has no btrfs, and give the distro's install command"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "81889e70e62bc42b7cb5b8653ebda9ae04248cec",
+        "number": 67,
+        "title": "test(agents): an outdated Pi extension is replaced on upgrade"
       }
     ]
   },
@@ -432,74 +490,88 @@
     "summary": "Removed clones go to the trash with their checkpoints intact. Each clone keeps the same `CLOVE_ID` through renames and restores.",
     "pulls": [
       {
-        "number": 53,
-        "title": "fix(upgrade): don't call an app left open pending",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 54,
-        "title": "docs: generated commands and configuration reference with a CI check",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 55,
-        "title": "feat: clone identity variables and teardown hooks",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 56,
-        "title": "docs(site): share image, robots, sitemap and llms.txt for discoverability",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 57,
-        "title": "chore: neutral example paths and test strings, logo licence notes",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 58,
-        "title": "test(e2e): coverage guard, the e2e rule, deeper scenarios",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 59,
-        "title": "feat: trash for removed clones, with restore",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 60,
-        "title": "fix(cli): sessions --last counts shown lines; separate hook --dir from -C",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 62,
-        "title": "feat: CLOVE_ID, a clone identity that survives renames and restores",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 61,
-        "title": "feat: checkpoints survive the trash",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 63,
-        "title": "fix(desktop): keep the ops card's output box at a fixed height",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 64,
-        "title": "fix(core): retry image create and attach when hdiutil fails transiently",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 65,
-        "title": "feat(agents): tell agents when their PR is merged or closed",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "8ec3ee8856c4b35d5bd9844f78b0940a3cf1ab1b",
         "number": 66,
-        "title": "feat(agents): keep installed agent setup up to date after upgrades",
-        "author": "pierre-borckmans"
+        "title": "feat(agents): keep installed agent setup up to date after upgrades"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "9f165232b474688c6267ca50b8fb6703a9762835",
+        "number": 65,
+        "title": "feat(agents): tell agents when their PR is merged or closed"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "87463e765558463c77f56fd85e84b0a2d88d7696",
+        "number": 64,
+        "title": "fix(core): retry image create and attach when hdiutil fails transiently"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "2725621ed724e5ac2836c6e1869e3e2751948757",
+        "number": 63,
+        "title": "fix(desktop): keep the ops card's output box at a fixed height"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "878ba618ec483637a00e562b14d949b4e045940f",
+        "number": 61,
+        "title": "feat: checkpoints survive the trash"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "ec60c557f7ecd17a7e7d585b2091124cb1651c3c",
+        "number": 62,
+        "title": "feat: CLOVE_ID, a clone identity that survives renames and restores"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "4d7484b8031f64b87898f12a62bf3981672fc5e6",
+        "number": 60,
+        "title": "fix(cli): sessions --last counts shown lines; separate hook --dir from -C"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "cf78f6450fc097d65546ae17815b0b2568ce9afb",
+        "number": 59,
+        "title": "feat: trash for removed clones, with restore"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "68041934f34af1027c736063c0642fb27ec9d8ff",
+        "number": 58,
+        "title": "test(e2e): coverage guard, the e2e rule, deeper scenarios"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "7aa1a488197ec95890f0a09819cc4e57e38bb7d9",
+        "number": 57,
+        "title": "chore: neutral example paths and test strings, logo licence notes"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "766a3919bb0df57938ffedcee72f1936a9a33152",
+        "number": 56,
+        "title": "docs(site): share image, robots, sitemap and llms.txt for discoverability"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "fabcd293e1cec41c6fe9d4f7740c869ea461b3dc",
+        "number": 55,
+        "title": "feat: clone identity variables and teardown hooks"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "5c8b316cfe6bd57705f39ea1bd5e97f37195a1e5",
+        "number": 54,
+        "title": "docs: generated commands and configuration reference with a CI check"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "6b55a3a36eb2e6533181a91a0c693135da2029e4",
+        "number": 53,
+        "title": "fix(upgrade): don't call an app left open pending"
       }
     ]
   },
@@ -510,84 +582,100 @@
     "summary": "Clove flags pull requests for you and your agents. OpenCode and Pi can also create, list and remove clones directly.",
     "pulls": [
       {
-        "number": 35,
-        "title": "docs: agent sessions, processes and rename in the README, docs and site",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 36,
-        "title": "refactor(desktop): shared clone actions, typed commands, vitest",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 37,
-        "title": "fix(core): stop rm and gc from deleting clones that hold work",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 38,
-        "title": "refactor: typed refusals and shared list logic in clove-core",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 40,
-        "title": "feat(agents): clove_new, clove_list and clove_remove tools for OpenCode and Pi",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 42,
-        "title": "docs: add a prior art section to the README and site",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 39,
-        "title": "feat: publish the CLI to npm as @pborck/clove",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 41,
-        "title": "feat: bench_new example times clove new + rm step by step",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 47,
-        "title": "refactor(core): split ops, narrow Store to a Layout, folder-store lifecycle tests",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 49,
-        "title": "feat: check for releases every 5 minutes via the latest-release redirect",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 44,
-        "title": "chore: AGENTS.md rules, a PR template, and a check that feat PRs update the docs",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 48,
-        "title": "refactor(cli): split main.rs into one module per command, typed --json output",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 46,
-        "title": "refactor: one agent registry and open-with apps in clove-core",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 45,
-        "title": "test: black-box CLI scenarios on macOS and Linux",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 50,
-        "title": "refactor(tui): split by feature, bind keys once, draw from &App",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "de0aff00d27dc69c56fee151a8d763eec4b530a5",
         "number": 43,
-        "title": "feat: flag clone PRs that need attention, for people and agents",
-        "author": "pierre-borckmans"
+        "title": "feat: flag clone PRs that need attention, for people and agents"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "a011c87025c694f7bda52486a3d5ca9c3ac58db9",
+        "number": 50,
+        "title": "refactor(tui): split by feature, bind keys once, draw from &App"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "fa9557f8f461a1e4c5cd71d2695d56204f31a6c3",
+        "number": 45,
+        "title": "test: black-box CLI scenarios on macOS and Linux"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "5181e4f8575b5b1975fef2ec5d21949613aa3bd3",
+        "number": 46,
+        "title": "refactor: one agent registry and open-with apps in clove-core"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "684f797f5c35a36db3bf7f9c223fec3a99f858f6",
+        "number": 48,
+        "title": "refactor(cli): split main.rs into one module per command, typed --json output"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d0c5e96d49b78a3c76b3c758a2c2757d1ac5027c",
+        "number": 44,
+        "title": "chore: AGENTS.md rules, a PR template, and a check that feat PRs update the docs"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d9feb97c9aa3350561d9df66737ca29464192adb",
+        "number": 49,
+        "title": "feat: check for releases every 5 minutes via the latest-release redirect"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d01445f90ddcc1db64b17413bb91fda0d9e3aac6",
+        "number": 47,
+        "title": "refactor(core): split ops, narrow Store to a Layout, folder-store lifecycle tests"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "39a19e0ff2a7eed44b726745c168d001e0e8ea9c",
+        "number": 41,
+        "title": "feat: bench_new example times clove new + rm step by step"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "7230fa95c91012127fac73d067d5df41903a6b20",
+        "number": 39,
+        "title": "feat: publish the CLI to npm as @pborck/clove"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "a27078c4b1559add834c32f9daefe5aeb9c53754",
+        "number": 42,
+        "title": "docs: add a prior art section to the README and site"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "510c1b2f87141281fddf270b61373aaaf221518e",
+        "number": 40,
+        "title": "feat(agents): clove_new, clove_list and clove_remove tools for OpenCode and Pi"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d93a9e0f7e74a898b2dd703eee31d1c751facc05",
+        "number": 38,
+        "title": "refactor: typed refusals and shared list logic in clove-core"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "1d167f02dcea8e3d0413c16f712136eb79029237",
+        "number": 37,
+        "title": "fix(core): stop rm and gc from deleting clones that hold work"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "9b9c5e7dd73a48b40c167f2f61107edafc3e359b",
+        "number": 36,
+        "title": "refactor(desktop): shared clone actions, typed commands, vitest"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "9cdbcd541ec17e7ee65798e8968dfda6c669e9cd",
+        "number": 35,
+        "title": "docs: agent sessions, processes and rename in the README, docs and site"
       }
     ]
   },
@@ -598,29 +686,34 @@
     "summary": "Read and resume sessions from the clone they belong to. You can also rename clones and stop processes using them.",
     "pulls": [
       {
-        "number": 30,
-        "title": "feat: rename clones, in the CLI, the TUI and the app",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 31,
-        "title": "feat: show and stop the processes using a clone",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 32,
-        "title": "fix(desktop): the image's bulb in light mode",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 34,
-        "title": "build: smaller debug targets for the app and the CLI",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "9596437cb1c790daa28171eefd173e28125f7a97",
         "number": 33,
-        "title": "feat: link agent sessions to clones, read and resume them",
-        "author": "pierre-borckmans"
+        "title": "feat: link agent sessions to clones, read and resume them"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "747a8a3e42fe28682812a5c6ee577b0df9c00e61",
+        "number": 34,
+        "title": "build: smaller debug targets for the app and the CLI"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "60782e4834b6a851473a3ec4b5185be980773d36",
+        "number": 32,
+        "title": "fix(desktop): the image's bulb in light mode"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "4f612d5f171585399441320bd485866ac5abb0e3",
+        "number": 31,
+        "title": "feat: show and stop the processes using a clone"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "74c5b04bca5afc2182fe9648d5b78a1f69477baa",
+        "number": 30,
+        "title": "feat: rename clones, in the CLI, the TUI and the app"
       }
     ]
   },
@@ -631,19 +724,22 @@
     "summary": "The background service picks up opened and merged pull requests within a minute.",
     "pulls": [
       {
-        "number": 27,
-        "title": "feat(service): notice opened and merged PRs within a minute",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 28,
-        "title": "fix(service): keep macOS folder grants across upgrades",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "c5b3b1b79644f1134d8300a299c8f8d90a5f995b",
         "number": 29,
-        "title": "feat(desktop): show update progress, and quit only to swap the app",
-        "author": "pierre-borckmans"
+        "title": "feat(desktop): show update progress, and quit only to swap the app"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "ab54f6d947ebe3ffffef2f3d8853a1dc28331178",
+        "number": 28,
+        "title": "fix(service): keep macOS folder grants across upgrades"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "cc994ab8553b1ca735feeac132859c2d79854b91",
+        "number": 27,
+        "title": "feat(service): notice opened and merged PRs within a minute"
       }
     ]
   },
@@ -654,14 +750,16 @@
     "summary": "Create a checkpoint or fork a clone to try another approach in the CLI, TUI or desktop app.",
     "pulls": [
       {
-        "number": 25,
-        "title": "feat: checkpoints and forks in the CLI, TUI and app; the map as one SVG scene with a garlic bulb",
-        "author": "pierre-borckmans"
+        "author": "pierre-borckmans",
+        "commit": "8042387f051087ed5f16d9692e5aab6bad1ddbeb",
+        "number": 26,
+        "title": "feat(site): the intro video with the new map and a forks and checkpoints scene"
       },
       {
-        "number": 26,
-        "title": "feat(site): the intro video with the new map and a forks and checkpoints scene",
-        "author": "pierre-borckmans"
+        "author": "pierre-borckmans",
+        "commit": "ffcd7b4467fa0a63e147e6e3cd42f590bca790b8",
+        "number": 25,
+        "title": "feat: checkpoints and forks in the CLI, TUI and app; the map as one SVG scene with a garlic bulb"
       }
     ]
   },
@@ -672,19 +770,22 @@
     "summary": "Clove detects 15 more toolchains. Drag cloves on the map to create or remove clones.",
     "pulls": [
       {
-        "number": 21,
-        "title": "feat: toolchain registry, with 15 more toolchains detected",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 23,
-        "title": "fix: an updated clone takes the current generation; the update dialog covers the CLI",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "6e639ea3289d20ad93cecac04083df0a09481bfe",
         "number": 24,
-        "title": "feat(desktop): pull cloves off the map to remove or create clones; op cards stack as toasts",
-        "author": "pierre-borckmans"
+        "title": "feat(desktop): pull cloves off the map to remove or create clones; op cards stack as toasts"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "27334935ea9037ce40c3c77cfb8524ab2afd9f20",
+        "number": 23,
+        "title": "fix: an updated clone takes the current generation; the update dialog covers the CLI"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "650fcba99c15279c5f016f3daf9fe2ea9e8c7a87",
+        "number": 21,
+        "title": "feat: toolchain registry, with 15 more toolchains detected"
       }
     ]
   },
@@ -695,9 +796,10 @@
     "summary": "Explore the repository and its clones together in the desktop app’s new map view.",
     "pulls": [
       {
+        "author": "pierre-borckmans",
+        "commit": "b64bc5be86aa6f852b5b0a5eaa6bdd55ffbd55ed",
         "number": 22,
-        "title": "feat(desktop): repository map view and app polish",
-        "author": "pierre-borckmans"
+        "title": "feat(desktop): repository map view and app polish"
       }
     ]
   },
@@ -708,14 +810,16 @@
     "summary": "Clove adds integrations and hooks for both agents. Python clones reuse the prepared virtual environment.",
     "pulls": [
       {
-        "number": 5,
-        "title": "feat: add first-class OpenCode and Pi agent support and hooks",
-        "author": "championswimmer"
+        "author": "pierre-borckmans",
+        "commit": "575dd241b978ff9f0b6f24cf77b3a3c7422af088",
+        "number": 20,
+        "title": "perf: move golden venvs into the clone instead of re-syncing"
       },
       {
-        "number": 20,
-        "title": "perf: move golden venvs into the clone instead of re-syncing",
-        "author": "pierre-borckmans"
+        "author": "championswimmer",
+        "commit": "56ff7ff61ab0e09fb14803471617953bed81835c",
+        "number": 5,
+        "title": "feat: add first-class OpenCode and Pi agent support and hooks"
       }
     ]
   },
@@ -726,19 +830,22 @@
     "summary": "Select multiple clones for removal. Clove also deletes their branches by default.",
     "pulls": [
       {
-        "number": 17,
-        "title": "fix: offer a release only once its app is in the tap",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 18,
-        "title": "fix: drop PYTHONPATH from uv sync",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "ac5a1f04711ddb9c128a945aedb2823b2044f96d",
         "number": 19,
-        "title": "feat: remove several clones at once, deleting branches by default",
-        "author": "pierre-borckmans"
+        "title": "feat: remove several clones at once, deleting branches by default"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "3ac1c03ee3e49eca02b1b504abac7ce8c33a5733",
+        "number": 18,
+        "title": "fix: drop PYTHONPATH from uv sync"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "4e093dbda5b43d366d1398d05673606a38b532b3",
+        "number": 17,
+        "title": "fix: offer a release only once its app is in the tap"
       }
     ]
   },
@@ -749,9 +856,10 @@
     "summary": "Clove keeps a spare mounted so `clove new` can skip the mount step.",
     "pulls": [
       {
+        "author": "pierre-borckmans",
+        "commit": "34462a899f9f09e48ae826e3f9c5ad7fd09c9d71",
         "number": 16,
-        "title": "perf: keep a mounted spare clone so clove new skips the mount",
-        "author": "pierre-borckmans"
+        "title": "perf: keep a mounted spare clone so clove new skips the mount"
       }
     ]
   },
@@ -762,9 +870,10 @@
     "summary": "Check for a new release and upgrade both with one click.",
     "pulls": [
       {
+        "author": "pierre-borckmans",
+        "commit": "2ae9af7ee491aaec1d6abe1d9b78b04c7dbf5462",
         "number": 15,
-        "title": "feat: check for updates and upgrade the CLI and app in one click",
-        "author": "pierre-borckmans"
+        "title": "feat: check for updates and upgrade the CLI and app in one click"
       }
     ]
   },
@@ -775,29 +884,34 @@
     "summary": "Inspect clone timings and statistics in the CLI, TUI and desktop app.",
     "pulls": [
       {
-        "number": 10,
-        "title": "ci: the release tag sets the version, no bump PR needed",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 11,
-        "title": "feat: clone timings and stats in the CLI, TUI and app",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 12,
-        "title": "fix(packaging): cask depends_on macos in Homebrew's current form",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 13,
-        "title": "perf: clove new in ~1 s on a fresh golden image (was ~2 s)",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "27c84d546b55968c5601f7c5487dff03e7e23125",
         "number": 14,
-        "title": "perf: fast app launch, saved clone status and sizes",
-        "author": "pierre-borckmans"
+        "title": "perf: fast app launch, saved clone status and sizes"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "398de6fee8dadcca2a05be42bd7c265f92752a70",
+        "number": 13,
+        "title": "perf: clove new in ~1 s on a fresh golden image (was ~2 s)"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "b5dff620b8e62dd39f39478dba0a44fdb369b70f",
+        "number": 12,
+        "title": "fix(packaging): cask depends_on macos in Homebrew's current form"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "a5c16f45aa88f8c7f0e752e68daf54e0012a32b7",
+        "number": 11,
+        "title": "feat: clone timings and stats in the CLI, TUI and app"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "e8abfa7f7a19eb75cee9033826001e2d0dc59175",
+        "number": 10,
+        "title": "ci: the release tag sets the version, no bump PR needed"
       }
     ]
   },
@@ -808,19 +922,22 @@
     "summary": "Read a clone’s diff in the app or TUI, or run `clove diff` in your terminal.",
     "pulls": [
       {
-        "number": 6,
-        "title": "feat(app): diff viewer, title bar, collapsible sidebar, appearance",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 8,
-        "title": "feat(tui, cli): diff view for a clone's changes, and clove diff",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "998a0fa2af7934c8911f12ace4f334833fbc7e3c",
         "number": 9,
-        "title": "release: 0.1.22",
-        "author": "pierre-borckmans"
+        "title": "release: 0.1.22"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "a243880e969d377b1f6ca530b263929c43983e0e",
+        "number": 8,
+        "title": "feat(tui, cli): diff view for a clone's changes, and clove diff"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "bd3ebefd372343629c051110b5e0dd5bf29ba928",
+        "number": 6,
+        "title": "feat(app): diff viewer, title bar, collapsible sidebar, appearance"
       }
     ]
   },
@@ -831,19 +948,22 @@
     "summary": "Linux users can now manage clones from the desktop app.",
     "pulls": [
       {
-        "number": 2,
-        "title": "feat(site): rebuild clove.fast around the intro video, with real docs",
-        "author": "pierre-borckmans"
-      },
-      {
-        "number": 3,
-        "title": "feat(desktop): the app on Linux",
-        "author": "pierre-borckmans"
-      },
-      {
+        "author": "pierre-borckmans",
+        "commit": "edc1145aadd93e4d209e9d696caa636318a4083d",
         "number": 4,
-        "title": "release: 0.1.21",
-        "author": "pierre-borckmans"
+        "title": "release: 0.1.21"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "2f67b32b9f1388e64e10bb994010ea6d75f588d9",
+        "number": 3,
+        "title": "feat(desktop): the app on Linux"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "4fe788053397c7e419789c9f6e2a96e0d4cad721",
+        "number": 2,
+        "title": "feat(site): rebuild clove.fast around the intro video, with real docs"
       }
     ]
   },
@@ -866,7 +986,14 @@
     "published": "2026-11-26T16:52:09Z",
     "title": "More precise process cleanup",
     "summary": "Garbage collection no longer lists unrelated system processes as leftovers from a clone at the filesystem root.",
-    "pulls": []
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "9f0b0e4831001b3a338cfc4a7cf1d3fa4fcbbee7",
+        "number": 1,
+        "title": "docs(readme): fold the macOS and Linux requirements under Install"
+      }
+    ]
   },
   {
     "tag": "v0.1.16",

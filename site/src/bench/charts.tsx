@@ -5,6 +5,7 @@ import { MARKS, Mark } from "../brand-icons";
 import {
   bytes,
   type Cell,
+  defaultOs,
   done,
   fastestOther,
   OS_LABEL,
@@ -90,14 +91,21 @@ export function Legend({ ids }: { ids: string[] }) {
   );
 }
 
-/** The macOS / Linux switch: labels for the two radios at the top of the page. */
-export function OsSwitch({ className = "" }: { className?: string }) {
+export function OsSwitch() {
+  const first = defaultOs();
   return (
-    <fieldset className={`os-switch ${className}`}>
+    <fieldset className="os-switch">
       <legend className="sr-only">Platform</legend>
       {OSES.map((os) => (
         <label key={os} htmlFor={`os-${os}`}>
-          <Mark name={os} size={13} />
+          <input
+            className="sr-only"
+            type="radio"
+            name="bench-os"
+            id={`os-${os}`}
+            defaultChecked={os === first}
+          />
+          <Mark name={os} size={14} />
           {OS_LABEL[os]}
         </label>
       ))}

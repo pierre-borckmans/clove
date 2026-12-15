@@ -10,7 +10,6 @@ import {
   bytes,
   CROSS_CHECK,
   cloveVersion,
-  defaultOs,
   done,
   hostOf,
   machineById,
@@ -360,24 +359,12 @@ function Item({ children }: { children: ReactNode }) {
 }
 
 export function Benchmarks() {
-  const first = defaultOs();
   const summaries = { macos: summarize("macos"), linux: summarize("linux") };
   const generated = suite.generated_at.slice(0, 10);
   return (
     <div className="home reference report">
       <Nav current="benchmarks" />
       <div className="bench">
-        {OSES.map((os) => (
-          <input
-            key={os}
-            className="os-radio"
-            type="radio"
-            name="bench-os"
-            id={`os-${os}`}
-            defaultChecked={os === first}
-            aria-label={OS_LABEL[os]}
-          />
-        ))}
         <ReferenceHead
           chart
           title={

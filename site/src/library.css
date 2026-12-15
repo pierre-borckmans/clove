@@ -100,10 +100,10 @@
   line-height: 1.04;
 }
 .guide-nav,
-.guide-layout aside {
+.section-nav {
   position: sticky;
-  top: 24px;
-  max-height: calc(100vh - 48px);
+  top: calc(var(--reference-header) + 22px);
+  max-height: calc(100svh - var(--reference-header) - 46px);
   overflow: auto;
   scrollbar-width: thin;
   padding: 6px 8px 12px;
@@ -143,43 +143,11 @@
 .guide-results {
   margin-top: 24px;
 }
-.guide-group p,
-.guide-layout aside p {
-  font-size: 15px;
-  line-height: 1.3;
-  margin: 0 0 8px;
-  font-weight: 550;
-  color: var(--ink);
-}
-.guide-nav a:where(:not([hidden])),
-.guide-layout :where(aside) a {
+.guide-results a:where(:not([hidden])) {
   display: block;
   color: var(--secondary);
-  font-size: 14.5px;
-  line-height: 1.35;
-  padding: 6px 10px;
-  border-radius: 6px;
-  overflow-wrap: anywhere;
-}
-.guide-nav [aria-current="page"] {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--spring);
-  background: color-mix(in srgb, var(--link) 10%, transparent);
-  font-weight: 550;
-}
-.guide-layout aside .active {
-  color: var(--spring);
-}
-.guide-layout :where(aside) a {
   font-size: 14px;
-  border-left: 2px solid var(--hair);
-  border-radius: 0;
-}
-.guide-layout aside .active {
-  border-color: currentColor;
-  font-weight: 600;
+  padding: 6px 10px;
 }
 .guide-mobile,
 .guide-results:not([hidden]) ~ .guide-desktop,
@@ -464,7 +432,7 @@
     grid-template-columns: 220px minmax(0, 1fr);
     column-gap: 36px;
   }
-  .guide-layout aside {
+  .guide-layout .section-nav {
     display: none;
   }
 }
@@ -533,9 +501,6 @@
     padding: 14px 12px;
   }
 }
-.guide-nav a:hover,
-.guide-layout aside a:hover,
-.chapter-layout nav a:hover {
-  text-decoration: none;
+.guide-results a:hover {
   color: var(--spring);
 }

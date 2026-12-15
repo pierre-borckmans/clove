@@ -171,30 +171,6 @@
 .workflows {
   width: var(--reference-width);
 }
-.chapter-layout {
-  display: grid;
-  grid-template-columns: 23% minmax(0, 1fr);
-  gap: 5%;
-  padding: 52px 0 100px;
-  border-top: 1px solid var(--hair);
-}
-.chapter-layout nav {
-  align-self: start;
-  position: sticky;
-  top: 40px;
-  display: grid;
-}
-.chapter-layout nav a {
-  padding: 9px 16px;
-  color: var(--secondary);
-  border-left: 2px solid var(--hair);
-  font-size: 16px;
-}
-.chapter-layout nav a.active {
-  border-color: currentColor;
-  color: var(--spring);
-  font-weight: 550;
-}
 .workflows :where(section) + section {
   padding-top: 56px;
   margin-top: 56px;
@@ -260,24 +236,6 @@
 }
 .workflows summary {
   font-weight: 550;
-}
-@media (max-width: 980px) {
-  .chapter-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
-    padding-top: 24px;
-  }
-  .chapter-layout nav {
-    display: flex;
-    flex-wrap: wrap;
-    position: static;
-    gap: 8px 20px;
-  }
-  .chapter-layout nav a {
-    padding: 3px 0;
-    border: 0;
-    font-size: 15px;
-  }
 }
 @media (max-width: 640px) {
   .workflows section p {
