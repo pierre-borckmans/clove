@@ -202,8 +202,19 @@ function guideSearch() {
 }
 
 function featureLeaves() {
-  const map = document.querySelector(".botanical");
+  const map = document.querySelector<HTMLElement>(".botanical");
   if (!map) return;
+  map.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const back =
+      map
+        .querySelector<HTMLInputElement>(".topic-choice:checked")
+        ?.closest(".leaf-group")
+        ?.querySelector<HTMLInputElement>("input") ??
+      map.querySelector<HTMLInputElement>("#overview");
+    back?.click();
+    back?.focus({ preventScroll: true });
+  });
   map.addEventListener("change", (event) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || input.name !== "feature") return;

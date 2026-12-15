@@ -1,7 +1,7 @@
 import { byOs, bytes, done } from "./bench/data";
 import { CloneName, Mark, SuggestionLabel } from "./visuals";
 
-function Threads({ merge = false }: { merge?: boolean }) {
+export function Threads({ merge = false }: { merge?: boolean }) {
   return (
     <svg
       className="threads"
@@ -86,6 +86,31 @@ export function AgentPair() {
       <figcaption>
         Two Vite servers <b>Using CLOVE_PORT_OFFSET</b>
       </figcaption>
+    </figure>
+  );
+}
+
+export function SetupOverview() {
+  return (
+    <figure className="scene">
+      <div className="twins">
+        <div className="branch-node">
+          <code>pnpm install</code>
+          <span>Dependencies</span>
+        </div>
+        <div className="branch-node">
+          <code>make generate</code>
+          <span>Generated files</span>
+        </div>
+      </div>
+      <Threads merge />
+      <div className="scene-result">
+        <strong>
+          <Mark size={24} />
+          Golden image
+        </strong>
+        <span>Ready for new worktrees</span>
+      </div>
     </figure>
   );
 }
@@ -176,6 +201,71 @@ export function Prune() {
       ))}
       <figcaption>
         Recover from trash <code>clove restore feat-login</code>
+      </figcaption>
+    </figure>
+  );
+}
+
+export function AgentOverview() {
+  return (
+    <figure className="scene">
+      <div className="twins">
+        {["Claude Code", "Codex"].map((name, i) => (
+          <div className="mini-shell" key={name}>
+            <strong>
+              <img
+                alt=""
+                src={i ? "/agents/codex.svg" : "/agents/claude.svg"}
+                width="19"
+                height="19"
+              />
+              {name}
+            </strong>
+            <CloneName>{i ? "fix/cache" : "feat/login"}</CloneName>
+            <code>{i ? "$ pnpm test" : "$ pnpm dev"}</code>
+            <code>{i ? "✓ 8 passed" : "localhost:5183"}</code>
+          </div>
+        ))}
+      </div>
+      <figcaption>
+        Two live sessions <b>Separate working files</b>
+      </figcaption>
+    </figure>
+  );
+}
+export function Experiments() {
+  return (
+    <figure className="scene">
+      <div className="scene-result">
+        <CloneName>feat-login</CloneName>
+        <span>Checkpoint · before-refactor</span>
+      </div>
+      <Threads />
+      <div className="twins">
+        <div className="branch-node">
+          <CloneName>login-passkey</CloneName>
+          <span>+84 lines · −12</span>
+        </div>
+        <div className="branch-node">
+          <CloneName>login-link</CloneName>
+          <span>+52 lines · −24</span>
+        </div>
+      </div>
+    </figure>
+  );
+}
+export function Management() {
+  return (
+    <figure className="scene">
+      {["feat/login", "fix/cache", "docs/api"].map((name, i) => (
+        <div className="prune-line" key={name}>
+          <CloneName>{name}</CloneName>
+          <span>{["Billing", "Billing", "Docs"][i]}</span>
+          <b>{["Merged", ":5273", ":3000"][i]}</b>
+        </div>
+      ))}
+      <figcaption>
+        2 groups <b>3 worktrees</b>
       </figcaption>
     </figure>
   );

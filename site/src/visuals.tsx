@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
-const CLOVE_PATH = "M50 8 C62 28 74 52 70 76 C68 90 32 90 30 76 C26 52 38 28 50 8Z";
+export const CLOVE_PATH = "M50 8 C62 28 74 52 70 76 C68 90 32 90 30 76 C26 52 38 28 50 8Z";
 
 export function SuggestionLabel({ children }: { children: string }) {
   return (

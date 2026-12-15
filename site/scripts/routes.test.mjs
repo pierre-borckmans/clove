@@ -80,8 +80,30 @@ test("Every leaf has a labelled control, visual example and destination", async 
   for (const [, id] of controls) {
     assert.ok(page.includes(`for="select-${id}"`), id);
     const example = page.split(`id="about-${id}"`)[1].split('class="leaf-example"')[0];
-    assert.match(example, /<figure class="scene">/);
+    assert.match(example, /<figure class="scene/);
     assert.ok(example.includes(`id="description-${id}"`));
     assert.ok(example.includes('for="overview"'));
+  }
+});
+
+test("Each feature opens four topics with examples and a way back", async () => {
+  const page = await html("");
+  const topics = {
+    worktrees: ["cow", "speed", "sharing", "bench"],
+    agent: ["integrations", "parallel", "sessions", "live"],
+    setup: ["detect", "suggest", "refresh", "custom"],
+    prs: ["tracking", "checks", "alerts", "conflicts"],
+    forks: ["fork", "checkpoint", "rewind", "diff"],
+    cleanup: ["map", "processes", "usage", "prune"],
+  };
+  for (const [feature, ids] of Object.entries(topics)) {
+    for (const id of ids) {
+      assert.ok(page.includes(`id="${feature}-${id}" aria-controls="detail-${id}"`), id);
+      assert.ok(page.includes(`for="${feature}-${id}"`), id);
+      const detail = page.split(`id="detail-${id}"`)[1].split('class="leaf-example"')[0];
+      assert.match(detail, /<figure class="scene/);
+      assert.ok(detail.includes(`for="select-${feature}"`), id);
+      assert.ok(detail.includes(`id="description-${id}"`), id);
+    }
   }
 });

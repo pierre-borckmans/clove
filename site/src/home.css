@@ -232,7 +232,7 @@
   color: var(--ink);
   --bottle: #edcf72;
 }
-.botanical > input {
+.botanical input[name="feature"] {
   grid-area: 1 / 2;
   justify-self: center;
 }
@@ -326,24 +326,19 @@
   color: #dcf6d3;
 }
 .specimen:hover span {
-  text-decoration: underline;
-  text-underline-offset: 5px;
+  color: #b6ff92;
 }
 .specimen:hover .blade {
   color: #308e56;
 }
-.botanical input:checked + .specimen .blade {
+.leaf-group:has(input:checked) .primary .blade {
   transform: scale(1);
   color: #c6f368;
   filter: drop-shadow(0 0 13px #b1f78252);
 }
-.botanical input:checked + .specimen .medallion {
+.leaf-group:has(input:checked) .primary .medallion {
   stroke: #e9ffba;
   fill: #20492c;
-}
-.specimen:hover span,
-.botanical input:checked + .specimen span {
-  color: #d0f998;
 }
 .botanical input:focus-visible + .specimen span {
   outline: 2px solid #ebd581;
@@ -392,7 +387,7 @@
   .sky {
     background: radial-gradient(ellipse 82% 39% at 50% 58%, #174b36, #091812 83%);
   }
-  .botanical > input {
+  .botanical input[name="feature"] {
     grid-area: 2 / 1;
   }
   .botanical {
@@ -515,8 +510,7 @@
   font-size: 15px;
 }
 .scene-nav label:hover {
-  color: var(--ink);
-  text-decoration: underline;
+  color: var(--pale);
 }
 .leaf-number {
   color: var(--gold);
