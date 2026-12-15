@@ -214,8 +214,8 @@ export function DotPlot({
 }) {
   return (
     <div className="dotplot" data-os={os}>
-      <div className="grid grid-cols-1 gap-x-4 pb-1 sm:grid-cols-[8.5rem_minmax(0,1fr)_12.5rem]">
-        <span className="hidden sm:block" />
+      <div className="grid grid-cols-1 gap-x-4 pb-1 md:grid-cols-[8.5rem_minmax(0,1fr)_12.5rem]">
+        <span className="hidden md:block" />
         <AxisLabels axis={axis} top />
       </div>
       {runs.map((run, i) => {
@@ -236,7 +236,7 @@ export function DotPlot({
             key={run.repo.id}
             data-reveal
             style={delay(i * 40)}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-t border-rule py-2.5 sm:grid-cols-[8.5rem_minmax(0,1fr)_12.5rem]"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-t border-rule py-2.5 md:grid-cols-[8.5rem_minmax(0,1fr)_12.5rem]"
           >
             <a
               href={`#repo-${run.repo.id}`}
@@ -247,7 +247,7 @@ export function DotPlot({
               </span>
               <span className="truncate">{run.repo.id}</span>
             </a>
-            <div className="order-last col-span-2 sm:order-none sm:col-span-1">
+            <div className="order-last col-span-2 md:order-none md:col-span-1">
               {marks.length ? (
                 <div
                   className="track"
@@ -290,8 +290,8 @@ export function DotPlot({
           </div>
         );
       })}
-      <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-[8.5rem_minmax(0,1fr)_12.5rem]">
-        <span className="hidden sm:block" />
+      <div className="grid grid-cols-1 gap-x-4 md:grid-cols-[8.5rem_minmax(0,1fr)_12.5rem]">
+        <span className="hidden md:block" />
         <AxisLabels axis={axis} />
       </div>
     </div>
@@ -371,7 +371,7 @@ function RowTip({
           </li>
         ))}
       </ul>
-      <p className="tip-foot">bars on the chart's log scale; whisker: middle half of runs</p>
+      <p className="tip-foot">The line spans the middle half of runs on a log scale.</p>
     </div>
   );
 }

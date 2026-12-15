@@ -1,4 +1,5 @@
 import { Footer, Nav } from "./Product";
+import { ReferenceHead } from "./ReferenceHead";
 
 const chapters = [
   ["agents", "Parallel agents"],
@@ -9,6 +10,19 @@ const chapters = [
   ["setup", "Repo setup"],
   ["machines", "Remote machines"],
 ];
+
+function Command({ children }: { children: string }) {
+  return (
+    <div className="workflow-command">
+      <pre>
+        <code>{children}</code>
+      </pre>
+      <button type="button" aria-label={`Copy ${children}`} data-copy={children} hidden>
+        Copy
+      </button>
+    </div>
+  );
+}
 
 function Shot({ id, alt }: { id: string; alt: string }) {
   const [width, height] =
@@ -23,16 +37,19 @@ function Shot({ id, alt }: { id: string; alt: string }) {
 
 export function Workflows() {
   return (
-    <div className="home">
+    <div className="home reference walkthrough">
       <Nav current="workflows" />
       <main className="workflows wrap">
-        <header>
-          <h1>Clove workflows</h1>
-          <p>
-            Follow a branch from the first agent session to the merged pull request. Each example
-            starts in a repository you’ve <a href="/docs/#quick-start">set up with Clove</a>.
-          </p>
-        </header>
+        <ReferenceHead
+          title={
+            <>
+              Clove <em>workflows</em>
+            </>
+          }
+        >
+          Run agents in parallel, review their changes and clean up after a merge. Start in a
+          repository you’ve <a href="/docs/#quick-start">set up with Clove</a>.
+        </ReferenceHead>
         <div className="chapter-layout">
           <nav aria-label="Workflows">
             {chapters.map(([id, label]) => (
@@ -43,18 +60,16 @@ export function Workflows() {
           </nav>
           <div>
             <section id="agents">
-              <h2>Give two agents separate branches.</h2>
+              <h2>Give each agent its own branch</h2>
               <p>
                 Start these commands in separate terminals. Each agent gets a regular Git worktree,
                 so one can change dependencies while the other runs tests.
               </p>
-              <pre>
-                <code>{"clove new feat/login -x claude\nclove new fix/cache -x codex"}</code>
-              </pre>
+              <Command>clove new feat/login -x claude</Command>
+              <Command>clove new fix/cache -x codex</Command>
               <p>
-                Run <code>clove agents install</code> to integrate Claude Code, Codex, OpenCode and
-                Pi. To find a conversation later, use <code>clove sessions</code>. Clove reads local
-                session logs from Claude Code, Codex, Pi and Antigravity.
+                Run <code>clove sessions</code> to find a conversation later. Clove reads local logs
+                from Claude Code, Codex, Pi and Antigravity.
               </p>
               <Shot
                 id="app-sessions"
@@ -67,9 +82,7 @@ export function Workflows() {
                   example, with <a href="/docs/commands/#shell-integration">shell integration</a>{" "}
                   enabled, run this inside each Vite project.
                 </p>
-                <pre>
-                  <code>pnpm dev --port $((5173 + CLOVE_PORT_OFFSET))</code>
-                </pre>
+                <Command>pnpm dev --port $((5173 + CLOVE_PORT_OFFSET))</Command>
                 <p>
                   <code>clove ps</code> shows the process and port in each worktree.{" "}
                   <a href="/docs/configuration/#clone-identity-and-teardown">
@@ -78,12 +91,13 @@ export function Workflows() {
                 </p>
               </details>
               <p>
-                <a href="/docs/agents/">Agent integrations</a> and{" "}
-                <a href="/docs/commands/#agent-sessions">resuming sessions</a>
+                Run <code>clove agents install</code> to{" "}
+                <a href="/docs/agents/">connect Claude Code, Codex, OpenCode or Pi</a>. Learn how to{" "}
+                <a href="/docs/commands/#agent-sessions">resume a session</a> in its worktree.
               </p>
             </section>
             <section id="review">
-              <h2>Find the agent behind a failing PR.</h2>
+              <h2>Find the agent behind a failing PR</h2>
               <p>
                 Run <code>clove prs</code> to see failed checks, unresolved threads, requested
                 changes and merge conflicts alongside the associated session. Claude Code and Pi can
@@ -104,18 +118,13 @@ export function Workflows() {
               </p>
             </section>
             <section id="fork">
-              <h2>Try two approaches before you commit.</h2>
+              <h2>Try two approaches before you commit</h2>
               <p>
                 Save a checkpoint of your login work, then fork the current state into two
                 worktrees. Both start with your uncommitted changes, ignored files and Git index.
               </p>
-              <pre>
-                <code>
-                  {
-                    "clove checkpoint feat-login before-refactor\nclove fork feat-login login-passkey login-link"
-                  }
-                </code>
-              </pre>
+              <Command>clove checkpoint feat-login before-refactor</Command>
+              <Command>clove fork feat-login login-passkey login-link</Command>
               <p>
                 To put the original back, run <code>clove rewind feat-login before-refactor</code>.
                 By default Clove keeps the state it replaces as <code>before-rewind</code>.
@@ -123,11 +132,11 @@ export function Workflows() {
               <p>
                 Checkpoints and forks are experimental.{" "}
                 <a href="/docs/design/checkpoints/">Read the rules and known limits</a> or{" "}
-                <a href="/casts/checkpoint.gif">watch a checkpoint and rewind</a>.
+                <a href="/#forks-rewind">watch a rewind</a>.
               </p>
             </section>
             <section id="cleanup">
-              <h2>Clean up after a merge.</h2>
+              <h2>Clean up after a merge</h2>
               <p>
                 <code>clove prune</code> checks GitHub for merged pull requests, including squash
                 merges. It leaves worktrees with local edits or newer commits for you to review.
@@ -145,7 +154,7 @@ export function Workflows() {
               <a href="/docs/cleanup/">Configure cleanup and retention</a>
             </section>
             <section id="disk">
-              <h2>See what you’d actually free.</h2>
+              <h2>See what you’d actually free</h2>
               <p>
                 Adding up folder sizes counts the same data many times. In this example, 293 GB of
                 files occupy 35 GB. The Disk view and <code>clove du</code> separate shared data
@@ -160,15 +169,14 @@ export function Workflows() {
               </p>
             </section>
             <section id="setup">
-              <h2>Turn repeated fixes into setup steps.</h2>
+              <h2>Turn repeated fixes into setup steps</h2>
               <p>
                 If agents keep generating a Prisma client or building a workspace package by hand,
                 run <code>clove suggest</code>. It finds repeated fixes in local session logs and
                 shows the commands and errors behind each suggestion.
               </p>
-              <pre>
-                <code>{"clove config\nclove suggest"}</code>
-              </pre>
+              <Command>clove config</Command>
+              <Command>clove suggest</Command>
               <p>
                 Review the detected tools with <code>clove config</code>. Share custom steps in{" "}
                 <code>.clove.toml</code>. Run <code>clove service install</code> to keep the
@@ -181,7 +189,7 @@ export function Workflows() {
               </p>
             </section>
             <section id="machines">
-              <h2>Keep the worktrees on another machine.</h2>
+              <h2>Keep the worktrees on another machine</h2>
               <p>
                 Use the desktop app on your laptop while a Linux box or another Mac holds the repo.
                 Add the SSH destination once and switch machines from the sidebar, the terminal UI

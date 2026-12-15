@@ -27,8 +27,7 @@
 }
 .feature p,
 .mechanism p,
-.try-it p,
-.workflows p {
+.try-it p {
   line-height: 1.55;
   font-size: 18px;
   margin-block: 18px;
@@ -170,70 +169,86 @@
   margin-top: 22px;
 }
 .workflows {
-  max-width: 1120px;
-}
-.workflows header {
-  padding: 70px 0 42px;
-  border-bottom: 1px solid var(--hair);
-}
-.workflows h1 {
-  font-size: clamp(42px, 6.6vw, 88px);
-}
-.workflows header p {
-  max-width: 58ch;
-  font-size: 21px;
+  width: var(--reference-width);
 }
 .chapter-layout {
   display: grid;
   grid-template-columns: 23% minmax(0, 1fr);
   gap: 5%;
-  padding: 60px 0 100px;
+  padding: 52px 0 100px;
+  border-top: 1px solid var(--hair);
 }
 .chapter-layout nav {
   align-self: start;
   position: sticky;
-  top: 56px;
+  top: 40px;
   display: grid;
-  gap: 4px;
 }
 .chapter-layout nav a {
-  padding: 8px 0 8px 16px;
+  padding: 9px 16px;
   color: var(--secondary);
   border-left: 2px solid var(--hair);
   font-size: 16px;
 }
 .chapter-layout nav a.active {
-  border-color: var(--link);
-  color: var(--ink);
-  font-weight: 600;
+  border-color: currentColor;
+  color: var(--spring);
+  font-weight: 550;
 }
 .workflows :where(section) + section {
-  padding-top: 68px;
-  margin-top: 68px;
+  padding-top: 56px;
+  margin-top: 56px;
   border-top: 1px solid var(--hair);
 }
 .workflows h2 {
-  font-size: clamp(30px, 3.5vw, 46px);
-  max-width: 24ch;
+  font-size: clamp(30px, 3vw, 44px);
+  letter-spacing: -0.05em;
+  font-weight: 550;
+}
+.workflows section p {
+  margin-block: 18px;
+  font-size: 18px;
+  max-width: 65ch;
 }
 .workflows code {
-  font-size: 0.89em;
+  font-size: 0.88em;
   overflow-wrap: anywhere;
 }
 .workflows :where(p) code {
   color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  background: var(--surface);
   padding: 2px 4px;
   border-radius: 4px;
 }
-.workflows pre {
-  overflow: auto;
-  background: #102d22;
-  color: #e8f7da;
+.workflow-command {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  background: #06120d;
+  border: 1px solid var(--hair);
   border-radius: 12px;
-  padding: 20px 24px;
-  line-height: 1.9;
-  margin: 25px 0;
+  padding: 14px 20px;
+}
+.workflow-command:has(+ .workflow-command) {
+  border-radius: 12px 12px 0 0;
+}
+.workflow-command + .workflow-command {
+  border-radius: 0 0 12px 12px;
+  border-top: 0;
+}
+.workflow-command pre {
+  overflow: auto;
+  color: #e8f7da;
+}
+.workflow-command pre::before {
+  content: "$ ";
+  color: #edcf72;
+}
+.workflow-command button {
+  flex: none;
+  min-width: 46px;
+  text-align: right;
 }
 .workflow-shot {
   display: block;
@@ -245,23 +260,12 @@
 }
 .workflows summary {
   font-weight: 550;
-  cursor: pointer;
-}
-.workflows section {
-  scroll-margin-top: 15px;
 }
 @media (max-width: 980px) {
-  .feature,
-  .mechanism .wrap,
-  .try-it {
-    grid-template-columns: 1fr;
-    gap: 32px;
-    padding-block: 64px;
-  }
   .chapter-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
-    padding-top: 30px;
+    gap: 36px;
+    padding-top: 24px;
   }
   .chapter-layout nav {
     display: flex;
@@ -270,13 +274,36 @@
     gap: 8px 20px;
   }
   .chapter-layout nav a {
+    padding: 3px 0;
     border: 0;
-    padding: 4px 0;
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    font-size: 15px;
   }
-  .workflows header {
-    padding-block: 42px 22px;
+}
+@media (max-width: 640px) {
+  .workflows section p {
+    font-size: 16px;
+  }
+  .workflow-command {
+    padding: 14px 12px;
+    gap: 8px;
+  }
+  .workflow-command pre {
+    font-size: 15px;
+    white-space: pre-wrap;
+  }
+  .workflows :where(section) + section {
+    margin-top: 38px;
+    padding-top: 38px;
+  }
+}
+
+@media (max-width: 980px) {
+  .feature,
+  .mechanism .wrap,
+  .try-it {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-block: 64px;
   }
 }
 @media (max-width: 640px) {
@@ -302,9 +329,7 @@
   .tour p,
   .feature p,
   .mechanism p,
-  .try-it p,
-  .workflows p,
-  .workflows header p {
+  .try-it p {
     font-size: 16px;
   }
   .comparison {
@@ -317,14 +342,6 @@
   .comparison td,
   .comparison tbody th {
     font-size: 15px;
-  }
-  .workflows pre {
-    font-size: 15px;
-    padding: 14px;
-  }
-  .workflows :where(section) + section {
-    margin-top: 44px;
-    padding-top: 44px;
   }
   .previews img,
   .workflow-shot img {

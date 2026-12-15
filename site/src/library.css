@@ -1,5 +1,69 @@
-.library,
-.report {
+.reference {
+  isolation: isolate;
+  position: relative;
+  --spring: #b5ed9f;
+  --reference-width: min(90%, 1170px);
+  background: radial-gradient(ellipse 66% 560px at 72% 0, #16563a65, transparent), var(--paper);
+}
+.reference::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 480px;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(1.3px at 6% 40%, #d2fbd2 50%, transparent) 0 0 / 139px 197px,
+    radial-gradient(1px at 45% 80%, #b6ffbf 60%, transparent) 0 0 / 167px 93px,
+    radial-gradient(1.7px at 87% 11%, #ffe195 55%, transparent) 0 0 / 267px 233px,
+    radial-gradient(5px at 87% 11%, #ffe19542, transparent) 0 0 / 267px 233px;
+  opacity: 0.46;
+  mask-image: radial-gradient(ellipse 43% 55% at 76% 38%, black, transparent);
+}
+.reference-head {
+  position: relative;
+  padding-block: 56px 44px;
+}
+.reference-head h1,
+.guide-layout h1 {
+  font-size: clamp(42px, 5.25vw, 74px);
+  font-weight: 550;
+  letter-spacing: -0.063em;
+}
+.reference-head em,
+.guide-layout h1 em {
+  color: var(--spring);
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: 1.04em;
+  letter-spacing: -0.065em;
+}
+.reference-head p {
+  margin: 20px 0 0;
+  max-width: 62ch;
+  font-size: clamp(17px, 1.42vw, 20px);
+}
+.reference-art {
+  position: absolute;
+  width: 25%;
+  right: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+@media (min-width: 881px) {
+  .reference-head:has(.reference-art) > div {
+    width: 70%;
+  }
+}
+@media (max-width: 880px) {
+  .reference-head {
+    padding-block: 32px;
+  }
+  .reference-art {
+    display: none;
+  }
+}
+.reference:is(.library, .report, .walkthrough) {
   --muted: var(--secondary);
   --ink-2: var(--secondary);
   --dim: var(--secondary);
@@ -8,20 +72,20 @@
   --surface: color-mix(in srgb, var(--ink) 4%, var(--paper));
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 }
-.library .topline,
-.report .topline {
-  border-bottom: 1px solid var(--hair);
-  height: 80px;
-  width: min(92%, 1400px);
+.library::before {
+  opacity: 0.2;
+}
+.library {
+  background: radial-gradient(ellipse 75% 460px at 37% 0, #16563a40, transparent), var(--paper);
 }
 .guide-layout {
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr) 180px;
   column-gap: clamp(34px, 4.4vw, 86px);
   align-items: start;
-  width: min(92%, 1400px);
+  width: min(90%, 1360px);
   margin: 0 auto;
-  padding-block: 54px 100px;
+  padding-block: 44px 100px;
 }
 .guide-layout main {
   max-width: 760px;
@@ -30,7 +94,8 @@
   min-width: 0;
 }
 .guide-layout h1 {
-  font-size: clamp(40px, 4vw, 62px);
+  font-size: clamp(36px, 4vw, 58px);
+  overflow-wrap: anywhere;
   letter-spacing: -0.05em;
   line-height: 1.04;
 }
@@ -41,16 +106,34 @@
   max-height: calc(100vh - 48px);
   overflow: auto;
   scrollbar-width: thin;
-  padding: 4px 6px 12px;
+  padding: 6px 8px 12px;
+}
+.guide-search {
+  position: relative;
+}
+.guide-search:has(input[hidden]) {
+  display: none;
+}
+.guide-search svg {
+  color: var(--secondary);
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
 }
 .guide-nav input {
   font-size: 14px;
   width: 100%;
-  padding: 11px 12px;
+  padding: 10px 12px 10px 40px;
   border: 1px solid var(--hair);
   border-radius: 8px;
-  background: var(--surface);
+  background: #09161180;
   color: var(--ink);
+}
+.guide-nav input:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
 }
 .guide-nav input::placeholder {
   color: var(--secondary);
@@ -65,7 +148,7 @@
   font-size: 15px;
   line-height: 1.3;
   margin: 0 0 8px;
-  font-weight: 650;
+  font-weight: 550;
   color: var(--ink);
 }
 .guide-nav a:where(:not([hidden])),
@@ -79,13 +162,15 @@
   overflow-wrap: anywhere;
 }
 .guide-nav [aria-current="page"] {
-  color: var(--link);
-  background: color-mix(in srgb, var(--link) 13%, transparent);
-  font-weight: 620;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--spring);
+  background: color-mix(in srgb, var(--link) 10%, transparent);
+  font-weight: 550;
 }
-.guide-nav :where(a[aria-current="page"]:not([hidden])),
 .guide-layout aside .active {
-  color: var(--link);
+  color: var(--spring);
 }
 .guide-layout :where(aside) a {
   font-size: 14px;
@@ -127,12 +212,12 @@
 .library .doc h4 {
   position: relative;
   color: var(--ink);
-  font-weight: 620;
+  font-weight: 550;
   letter-spacing: -0.032em;
   line-height: 1.25;
 }
 .library .doc h2 {
-  font-size: 31px;
+  font-size: 32px;
   margin-top: 1.7em;
 }
 .library .doc h3 {
@@ -197,7 +282,7 @@
 }
 .doc pre,
 .doc .code {
-  background: #10281e;
+  background: #06120d;
   color: #eef8ec;
   border-radius: 11px;
   --dim: #b3cab9;
@@ -215,6 +300,7 @@
   padding: 17px 20px;
 }
 .doc .code {
+  border: 1px solid var(--hair);
   overflow: hidden;
 }
 .doc .code-head {
@@ -225,14 +311,52 @@
   font-weight: 510;
   border-bottom: 1px solid var(--rule);
   padding: 8px 19px;
+  background: #10251c;
   color: var(--muted);
 }
+.doc .code-head span {
+  font-family: var(--font-mono);
+}
+.workflow-command button,
 .doc .code-head button {
   cursor: pointer;
-  color: var(--ink);
+  text-transform: capitalize;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 510;
+}
+.workflow-command button:hover,
+.doc .code-head button:hover {
+  text-decoration: none;
+  color: var(--spring);
 }
 .doc .code pre {
   border-radius: 0;
+}
+.reference :is(.doc, .workflows, .guide-mobile, .run-notes) summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.reference :is(.doc, .workflows, .guide-mobile, .run-notes) summary::-webkit-details-marker {
+  display: none;
+}
+.reference :is(.doc, .workflows, .guide-mobile, .run-notes) summary::before {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  color: var(--link);
+  transform: rotate(45deg);
+}
+.guide-mobile[open] > summary::before,
+.reference :is(.doc, .workflows, .run-notes) details[open] > summary::before {
+  transform: rotate(135deg);
 }
 .doc details {
   padding: 12px 0;
@@ -260,6 +384,9 @@
   vertical-align: top;
   min-width: 110px;
   overflow-wrap: normal;
+}
+.doc table :is(td, th):first-child {
+  min-width: 138px;
 }
 .doc td:last-child {
   min-width: 245px;
@@ -390,8 +517,25 @@
 }
 
 @media (max-width: 600px) {
+  .doc table :is(td, th):first-child {
+    position: sticky;
+    left: 0;
+    max-width: 138px;
+    background: var(--paper);
+    box-shadow: 1px 0 var(--hair);
+    overflow-wrap: anywhere;
+  }
+  .doc table th:first-child {
+    background: var(--surface);
+  }
   .doc pre {
-    font-size: clamp(11px, 3.2vw, 14px);
+    font-size: 13px;
     padding: 14px 12px;
   }
+}
+.guide-nav a:hover,
+.guide-layout aside a:hover,
+.chapter-layout nav a:hover {
+  text-decoration: none;
+  color: var(--spring);
 }

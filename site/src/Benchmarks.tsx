@@ -1,7 +1,7 @@
 // /benchmarks/: the suite (scripts/bench, bench-suite.json), then bench_new per
 // release (bench-history.json). See docs/benchmarks.md.
 //
-// The macOS/Linux switch is two radios at the top of <main>; CSS shows the
+// The macOS/Linux switch is two radios at the top of .bench; CSS shows the
 // blocks for the checked one (`data-os`). No JavaScript, so it prerenders.
 import type { ReactNode } from "react";
 import { DotPlot, delay, diskAxis, Legend, Marker, OsSwitch, timeAxis } from "./bench/charts";
@@ -33,6 +33,7 @@ import { RepoCards } from "./bench/repos";
 import { Mark } from "./brand-icons";
 import { REPO } from "./components";
 import { Footer, Nav } from "./Product";
+import { ReferenceHead } from "./ReferenceHead";
 
 const code = (s: string) => <code className="font-mono text-[0.88em] text-ink">{s}</code>;
 
@@ -62,7 +63,7 @@ function HeroStats({ os, s }: { os: Os; s: Summary }) {
     .filter((r) => done(r.cells.clove) === null || done(r.cells["git-worktree"]) === null)
     .map((r) => r.repo.id);
   return (
-    <div data-os={os}>
+    <div className="report-summary" data-os={os}>
       {s.repos ? (
         <dl className="bench-numbers">
           <div>
@@ -76,10 +77,10 @@ function HeroStats({ os, s }: { os: Os; s: Summary }) {
             </dd>
           </div>
           <div>
-            <dt>Faster than the best alternative</dt>
+            <dt>Faster than the next best</dt>
             <dd>
               <strong>{s.vsBest ? times(s.vsBest) : "–"}</strong>
-              <small>Median speedup over the fastest other tool on each repo</small>
+              <small>Median speedup over the fastest alternative on each repo</small>
             </dd>
           </div>
           <div>
@@ -87,13 +88,15 @@ function HeroStats({ os, s }: { os: Os; s: Summary }) {
             <dd>
               <strong>{s.diskClove !== null ? bytes(s.diskClove) : "–"}</strong>
               <small>
-                Median across {s.diskRepos} repos vs{" "}
-                {s.diskWorktree !== null ? bytes(s.diskWorktree) : "–"} for Git + setup
+                Median vs {s.diskWorktree !== null ? bytes(s.diskWorktree) : "–"} for Git + setup.
+                {s.diskClove !== null &&
+                  s.diskClove < 20 * 2 ** 20 &&
+                  " Below the 20 MB noise floor."}
               </small>
             </dd>
           </div>
           <div>
-            <dt>Repos where Clove was fastest</dt>
+            <dt>Repos where Clove led</dt>
             <dd>
               <strong>
                 {s.cloveFastest} <span>of {s.compared}</span>
@@ -131,26 +134,17 @@ function Section({
   id,
   title,
   copy,
-  aside,
   children,
 }: {
   id: string;
   title: string;
   copy: ReactNode;
-  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section id={id} className="report-section">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-        <div className="min-w-0 max-w-[44rem]">
-          <h2 className="m-0 text-[1.9rem] leading-[1.1] font-semibold tracking-[-0.04em] sm:text-[2.5rem]">
-            {title}
-          </h2>
-          <div className="mt-4 text-[1.02rem] leading-[1.6] text-ink-2">{copy}</div>
-        </div>
-        {aside}
-      </div>
+      <h2>{title}</h2>
+      <p className="report-intro">{copy}</p>
       <div className="mt-8">{children}</div>
     </section>
   );
@@ -196,8 +190,8 @@ function PlotCard({
 const ABOUT: Record<string, ReactNode> = {
   "git-worktree": (
     <>
-      {code("git worktree add -b")}, copy the env files, run the setup script. What you'd do by
-      hand. The baseline.
+      Run {code("git worktree add -b")}, copy the environment files and run the setup script. We use
+      this as the baseline.
     </>
   ),
   clove: (
@@ -208,14 +202,14 @@ const ABOUT: Record<string, ReactNode> = {
   ),
   "clove-spare": (
     <>
-      The same, with a clone already mounted before the run, untimed. macOS only: on Linux a clone
-      is a btrfs snapshot, with nothing to mount.
+      Clove mounts a spare clone before timing starts on macOS. Linux uses btrfs snapshots and needs
+      no spare.
     </>
   ),
   worktrunk: (
     <>
-      {code("wt switch --create")} with two blocking hooks: one reflinks every ignored file from the
-      main checkout, the other runs the setup script.
+      {code("wt switch --create")} uses two blocking hooks. The first reflinks ignored files from
+      the main checkout and the second runs the setup script.
     </>
   ),
   gtr: (
@@ -232,8 +226,8 @@ const ABOUT: Record<string, ReactNode> = {
   ),
   rift: (
     <>
-      {code("rift create --copy-all")} makes a copy-on-write copy of the whole warm checkout. Then{" "}
-      {code("git switch -c")} and the setup script. It needs reflinks: btrfs or XFS on Linux.
+      {code("rift create --copy-all")} clones a warm checkout using reflinks, followed by{" "}
+      {code("git switch -c")} and the setup script. On Linux this requires btrfs or XFS.
     </>
   ),
 };
@@ -308,8 +302,8 @@ function CrossCheck() {
                   <th className="pb-1.5 font-normal">repo</th>
                   <th className="pb-1.5 text-right font-normal">worktree</th>
                   <th className="pb-1.5 text-right font-normal">clove</th>
-                  <th className="pb-1.5 text-right font-normal">here</th>
-                  <th className="pb-1.5 text-right font-normal">on the VM</th>
+                  <th className="pb-1.5 text-right font-normal">runner</th>
+                  <th className="pb-1.5 text-right font-normal">local VM</th>
                 </tr>
               </thead>
               <tbody>
@@ -370,7 +364,7 @@ export function Benchmarks() {
   const summaries = { macos: summarize("macos"), linux: summarize("linux") };
   const generated = suite.generated_at.slice(0, 10);
   return (
-    <div className="home report">
+    <div className="home reference report">
       <Nav current="benchmarks" />
       <div className="bench">
         {OSES.map((os) => (
@@ -384,47 +378,48 @@ export function Benchmarks() {
             aria-label={OS_LABEL[os]}
           />
         ))}
-        <header className="report-head">
-          <div className="report-title">
-            <h1>Worktree benchmarks</h1>
-            <OsSwitch />
-          </div>
-          <p>
-            How long until you can run the code? We compared Clove, Git and four other tools on{" "}
-            {suite.repos.length} repositories, including dependency installs, code generation and
-            builds.
-          </p>
+        <ReferenceHead
+          chart
+          title={
+            <>
+              Worktree <em>benchmarks</em>
+            </>
+          }
+        >
+          We compared Clove, Git and four other tools on {suite.repos.length} repositories. Setup
+          time includes installing dependencies, generating code and building the project.
+        </ReferenceHead>
+        <div className="report-bar">
+          <OsSwitch />
+          <nav className="report-nav" aria-label="Benchmark sections">
+            {[
+              ["time", "Setup time"],
+              ["disk", "Disk space"],
+              ["repos", "Repositories"],
+              ["contenders", "Tools"],
+              ["ci", "GitHub Actions"],
+              ["releases", "By version"],
+              ["method", "Method"],
+            ].map(([id, label]) => (
+              <a key={id} href={`#${id}`} data-toc={id}>
+                {label}
+              </a>
+            ))}
+          </nav>
+        </div>
+        <main>
           {OSES.map((os) => (
             <HeroStats key={os} os={os} s={summaries[os]} />
           ))}
-        </header>
-        <nav className="report-nav" aria-label="Benchmark sections">
-          {[
-            ["time", "Setup time"],
-            ["disk", "Disk space"],
-            ["repos", "Repositories"],
-            ["contenders", "Tools"],
-            ["ci", "GitHub Actions"],
-            ["releases", "Releases"],
-            ["method", "Method"],
-          ].map(([id, label]) => (
-            <a key={id} href={`#${id}`} data-toc={id}>
-              {label}
-            </a>
-          ))}
-        </nav>
-        <main>
           <Section
             id="time"
             title="Time to a usable worktree"
             copy={
               <>
-                Each mark shows one tool’s median time with warm package caches. Further left is
-                faster. The time axis uses a logarithmic scale. Select a repository for its full
-                results.
+                Each mark shows the median with warm package caches. Faster runs sit further left on
+                the logarithmic scale. Select a repository to compare tools.
               </>
             }
-            aside={<OsSwitch />}
           >
             <PlotCard metric="ready_s" title="Median time" ids={TIME_IDS} />
           </Section>
@@ -438,7 +433,6 @@ export function Benchmarks() {
                 disk, so anything under 20 MB is noise.
               </>
             }
-            aside={<OsSwitch />}
           >
             <PlotCard metric="disk_bytes" title="Median disk usage" ids={DISK_IDS} />
           </Section>
@@ -451,7 +445,6 @@ export function Benchmarks() {
                 a repository’s setup to see which commands ran.
               </>
             }
-            aside={<OsSwitch />}
           >
             <RepoCards repos={suite.repos} />
           </Section>
@@ -460,8 +453,8 @@ export function Benchmarks() {
             title="What each tool does"
             copy={
               <>
-                Every tool runs the same setup script, set up the way its docs recommend. The full
-                configs are in each result file.
+                We configured each tool according to its documentation and ran the same setup script
+                for each one. The result files include the full configurations.
               </>
             }
           >
@@ -472,9 +465,8 @@ export function Benchmarks() {
             title="On GitHub's runners"
             copy={
               <>
-                The same suite on GitHub Actions, on fewer repos. These runners are small shared
-                VMs, slower and noisier than the VMs above. The last column is the same speed-up
-                measured on the VM, for comparison.
+                We repeated a subset of the tests on shared GitHub Actions runners. The final two
+                columns compare Clove’s speedup over Git on the runner and on our local VM.
               </>
             }
           >
@@ -482,7 +474,6 @@ export function Benchmarks() {
           </Section>
           <Section
             id="releases"
-            aside={releasePlatforms.length > 1 ? <OsSwitch /> : null}
             title={
               releasePlatforms.length === 1
                 ? `Release history on ${OS_LABEL[releasePlatforms[0]]}`
@@ -526,18 +517,18 @@ export function Benchmarks() {
               <Item>We ran the virtual machines on one Mac. Absolute times vary by hardware.</Item>
             </ul>
             <p className="mt-8 font-mono text-[0.7rem] leading-[1.8] text-dim">
-              data {generated}:{" "}
+              {generated} ·{" "}
               <a
                 className="text-muted hover:text-ink"
                 href={`${REPO}/blob/main/site/src/data/bench-suite.json`}
               >
                 bench-suite.json
               </a>{" "}
-              · harness:{" "}
+              ·{" "}
               <a className="text-muted hover:text-ink" href={`${REPO}/tree/main/scripts/bench`}>
                 scripts/bench
               </a>{" "}
-              · raw results:{" "}
+              ·{" "}
               <a
                 className="text-muted hover:text-ink"
                 href={`${REPO}/tree/main/scripts/bench/results`}

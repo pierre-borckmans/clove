@@ -1,6 +1,7 @@
 import { REPO } from "./components";
 import { Footer, Nav } from "./Product";
 import { type DocPage, groups, pages } from "./pages";
+import { CLOVE_PATH } from "./visuals";
 
 const href = (slug: string) => (slug ? `/docs/${slug}/` : "/docs/");
 
@@ -19,6 +20,11 @@ function Links({ current }: { current: DocPage }) {
                   href={href(slug)}
                   aria-current={current === entry ? "page" : undefined}
                 >
+                  {current === entry && (
+                    <svg width="11" height="16" viewBox="15 0 70 100" aria-hidden="true">
+                      <path d={CLOVE_PATH} fill="currentColor" transform="rotate(32 50 50)" />
+                    </svg>
+                  )}
                   {entry.label}
                 </a>
               )
@@ -33,13 +39,27 @@ function Links({ current }: { current: DocPage }) {
 function GuideNav({ page }: { page: DocPage }) {
   return (
     <nav className="guide-nav" aria-label="Documentation">
-      <input
-        hidden
-        data-guide-search
-        type="search"
-        placeholder="Find a guide or command"
-        aria-label="Find a guide or command"
-      />
+      <div className="guide-search">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          aria-hidden="true"
+        >
+          <circle cx="10.5" cy="10.5" r="7" />
+          <path d="M16 16l5 5" strokeLinecap="round" />
+        </svg>
+        <input
+          hidden
+          data-guide-search
+          type="search"
+          placeholder="Search docs"
+          aria-label="Find a guide or command"
+        />
+      </div>
       <div className="guide-results" hidden data-guide-results>
         {pages.map((p) => (
           <div key={p.slug}>
@@ -75,23 +95,31 @@ export function Docs({ page }: { page: DocPage }) {
   const sections = page.headings.filter((h) => h.depth === 2);
   const source = page.slug ? `docs/${page.slug}.md` : "README.md";
   return (
-    <div className="home library">
+    <div className="home reference library">
       <Nav current="docs" />
       <div className="guide-layout">
         <GuideNav page={page} />
         <main>
-          <h1>{page.title}</h1>
+          <h1>
+            {page.slug ? (
+              page.title
+            ) : (
+              <>
+                Get <em>started</em>
+              </>
+            )}
+          </h1>
           {/* biome-ignore lint/security/noDangerouslySetInnerHtml: repository Markdown rendered at build time */}
           <article className="doc" dangerouslySetInnerHTML={{ __html: page.html }} />
           <nav className="pager" aria-label="Related docs">
             {prev && (
               <a href={href(prev.slug)}>
-                Previous <strong>{prev.label}</strong>
+                ← Previous <strong>{prev.label}</strong>
               </a>
             )}
             {next && (
               <a rel="next" href={href(next.slug)}>
-                Next <strong>{next.label}</strong>
+                Next → <strong>{next.label}</strong>
               </a>
             )}
           </nav>

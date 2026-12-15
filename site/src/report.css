@@ -8,65 +8,41 @@
   --color-paper: var(--paper);
   --color-peel: var(--peel);
   --color-red: var(--red);
-  --bar-width: min(90%, 1170px);
 }
 .report .bench {
   font-variant-numeric: tabular-nums;
-}
-.report-head,
-.report-nav,
-.report-section {
-  width: var(--bar-width);
+  width: var(--reference-width);
   margin-inline: auto;
 }
-.report-head {
-  padding: 68px 0 30px;
-}
-.report-title,
 .run-notes {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
   gap: 18px;
 }
-.report h1 {
-  font-size: clamp(43px, 5vw, 74px);
-  letter-spacing: -0.06em;
-  line-height: 1.04;
-}
-.report-head > p {
-  max-width: 65ch;
-  font-size: 19px;
-  line-height: 1.55;
-  margin-top: 20px;
-}
 .report .os-switch {
-  border-radius: 11px;
-  background: var(--surface);
+  border-radius: 10px;
+  background: #051710;
   font-family: inherit;
   font-weight: 550;
-  font-size: 15px;
+  font-size: 14px;
   backdrop-filter: none;
   padding: 4px;
 }
 .report .os-switch label {
-  padding: 9px 16px;
+  padding: 7px 12px;
   border-radius: 8px;
 }
 .report .bench:has(#os-macos:checked) label[for="os-macos"],
 .report .bench:has(#os-linux:checked) label[for="os-linux"] {
-  background: var(--link);
-  color: var(--paper);
+  background: #234934;
+  color: var(--spring);
   box-shadow: none;
 }
 .bench-numbers {
-  margin: 38px 0 19px;
+  margin: 38px 0 22px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: var(--surface);
-  border-radius: 16px;
-  padding: 27px 0;
 }
 .bench-numbers div {
   padding: 0 24px;
@@ -77,9 +53,15 @@
 .bench-numbers div + div {
   border-left: 1px solid var(--hair);
 }
+.bench-numbers div:first-child {
+  padding-left: 0;
+}
+.bench-numbers div:last-child {
+  padding-right: 0;
+}
 .bench-numbers dt {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 550;
   letter-spacing: -0.022em;
   line-height: 1.35;
 }
@@ -89,8 +71,8 @@
 .bench-numbers strong {
   order: -1;
   font-size: clamp(38px, 3.8vw, 56px);
-  color: var(--link);
-  font-weight: 550;
+  color: var(--spring);
+  font-weight: 500;
   letter-spacing: -0.055em;
   line-height: 1.1;
 }
@@ -113,36 +95,62 @@
   margin-top: 10px;
   max-width: 74ch;
 }
-.report-nav {
+.report-bar {
   position: sticky;
-  top: 0;
   z-index: 10;
+  top: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 27px;
-  background: var(--paper);
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
   border-block: 1px solid var(--hair);
+  background: var(--paper);
+}
+.report-nav {
+  display: flex;
+  gap: clamp(16px, 2.1vw, 30px);
   font-size: 15px;
-  font-weight: 550;
+  font-weight: 500;
   color: var(--secondary);
+  overflow: auto;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
 }
 .report-nav a {
-  padding: 16px 0;
+  flex: none;
+  scroll-snap-align: start;
+  padding: 20px 0;
   border-bottom: 2px solid transparent;
 }
+.report-nav a:focus-visible {
+  outline-offset: -2px;
+  outline-width: 2px;
+}
+.report-nav a:hover {
+  text-decoration: none;
+  color: var(--spring);
+}
 .report-nav .active {
-  border-color: var(--link);
-  color: var(--link);
+  border-color: currentColor;
+  color: var(--spring);
 }
 .report-section {
-  padding: 52px 0 32px;
+  margin-top: 44px;
+  padding-bottom: 32px;
+  scroll-margin-top: 14px;
 }
 .report-section h2 {
   font-size: clamp(31px, 3vw, 44px);
-  letter-spacing: -0.045em;
+  font-weight: 550;
+  letter-spacing: -0.05em;
+}
+.report-intro {
+  margin-top: 14px;
+  max-width: 74ch;
+  font-size: 17px;
 }
 .report-section h3 {
-  font-weight: 600;
+  font-weight: 550;
 }
 .report .glass {
   border: 1px solid var(--hair);
@@ -167,7 +175,7 @@
 .report .glass figcaption {
   font-size: 16px;
   font-family: inherit;
-  font-weight: 600;
+  font-weight: 550;
 }
 .report .dotplot a,
 .report table {
@@ -219,62 +227,46 @@
 .report #method p {
   overflow-wrap: anywhere;
 }
-@media (max-width: 980px) {
-  .report-head {
-    padding: 42px 0 24px;
-  }
+@media (max-width: 1040px) {
   .bench-numbers {
     grid-template-columns: 1fr 1fr;
     gap: 26px 0;
   }
   .bench-numbers div:nth-child(odd) {
     border: none;
+    padding-left: 0;
+  }
+  .bench-numbers div:nth-child(even) {
+    padding-right: 0;
   }
   .report-nav {
-    gap: 0 18px;
+    gap: 16px;
     font-size: 14px;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 880px) {
+  .report-bar {
+    gap: 16px;
+  }
   .report-nav {
-    position: static;
-    gap: 12px 20px;
-    padding: 14px 0;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+    padding-right: 18px;
   }
   .report-nav a {
-    padding: 0;
+    padding-block: 17px;
   }
-  .report-title {
-    display: contents;
-  }
-  .report-head {
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-  }
-  .report-title h1 {
-    order: -2;
-  }
-  .report-head > p {
-    order: -1;
-    font-size: 17px;
-    margin-bottom: 20px;
-  }
-  .report-head > [data-os] {
-    width: 100%;
+  .report-intro {
+    font-size: 16px;
   }
   .bench-numbers {
-    margin-top: 20px;
+    margin-top: 26px;
   }
   .report .glass {
     overflow-x: auto;
   }
 }
 @media (max-width: 580px) {
-  .bench-numbers {
-    padding-block: 20px;
-    border-radius: 10px;
-  }
   .bench-numbers div {
     padding-inline: 13px;
     gap: 7px;
@@ -292,14 +284,18 @@
     font-size: 14px;
   }
   .report .os-switch label {
-    padding: 8px 13px;
+    padding: 6px;
+    gap: 5px;
   }
   .report table,
   .report .repo-card table {
     font-size: 11px;
   }
   .report-section {
-    padding: 42px 0 12px;
+    padding-bottom: 12px;
+  }
+  .report .repo-card p.font-mono {
+    font-size: 12px;
   }
   .report .repo-card {
     padding: 14px;
