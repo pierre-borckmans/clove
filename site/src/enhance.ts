@@ -203,17 +203,31 @@ function guideSearch() {
 
 function featureLeaves() {
   const map = document.querySelector<HTMLElement>(".botanical");
-  if (!map) return;
+  const overview = map?.querySelector<HTMLInputElement>("#overview");
+  if (!map || !overview) return;
+
+  document.addEventListener("click", (event) => {
+    if (overview.checked || event.defaultPrevented || !(event.target instanceof Element)) return;
+    if (
+      event.target.closest(
+        "a, button, input, label, select, textarea, summary, dialog, [role=button], [contenteditable], [data-cast-screen]",
+      )
+    )
+      return;
+    if (window.getSelection()?.isCollapsed === false) return;
+    // Reset without triggering the change handler's scroll when reading further down.
+    overview.checked = true;
+  });
+
   map.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     const back =
       map
         .querySelector<HTMLInputElement>(".topic-choice:checked")
         ?.closest(".leaf-group")
-        ?.querySelector<HTMLInputElement>("input") ??
-      map.querySelector<HTMLInputElement>("#overview");
-    back?.click();
-    back?.focus({ preventScroll: true });
+        ?.querySelector<HTMLInputElement>("input") ?? overview;
+    back.click();
+    back.focus({ preventScroll: true });
   });
   map.addEventListener("change", (event) => {
     const input = event.target;

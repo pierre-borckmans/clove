@@ -211,17 +211,49 @@
     radial-gradient(ellipse 42% 72% at 73% 44%, #18543870, transparent),
     linear-gradient(155deg, #0d2019, #071610 80%);
 }
-.sky:before {
+.sky::before,
+.sky::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(1.3px 1.3px at 6% 40%, #d2fbd2 50%, transparent) 0 0 / 139px 197px,
-    radial-gradient(1.7px 1.7px at 87% 11%, #ffe195 55%, transparent) 0 0 / 267px 233px,
-    radial-gradient(1px 1px at 45% 80%, #b6ffbf 60%, transparent) 0 0 / 167px 93px;
   opacity: 0.45;
   mask-image: radial-gradient(ellipse 46% 52% at 75% 47%, #000 38%, transparent);
+}
+.sky::before {
+  background:
+    radial-gradient(1.3px 1.3px at 6% 40%, #d2fbd2 50%, transparent) 0 0 / 139px 197px,
+    radial-gradient(1px 1px at 45% 80%, #b6ffbf 60%, transparent) 0 0 / 167px 93px;
+}
+.sky::after {
+  background:
+    radial-gradient(1.7px 1.7px at 87% 11%, #ffe195 55%, transparent) 0 0 / 267px 233px,
+    radial-gradient(5px 5px at 87% 11%, #ffe19542, transparent) 0 0 / 267px 233px,
+    radial-gradient(1px 1px at 22% 64%, #fff4cd 45%, transparent) 0 0 / 211px 159px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sky::before {
+    animation: starlight 8.7s ease-in-out -2s infinite;
+  }
+  .sky::after {
+    animation: starlight 6.1s ease-in-out -4.7s infinite reverse;
+  }
+}
+@keyframes starlight {
+  0%,
+  100% {
+    opacity: 0.33;
+  }
+  24% {
+    opacity: 0.56;
+  }
+  54% {
+    opacity: 0.39;
+  }
+  73% {
+    opacity: 0.65;
+  }
 }
 .topline {
   font-weight: 460;
@@ -386,6 +418,10 @@
 @media (max-width: 900px) {
   .sky {
     background: radial-gradient(ellipse 82% 39% at 50% 58%, #174b36, #091812 83%);
+  }
+  .sky::before,
+  .sky::after {
+    mask-image: radial-gradient(ellipse 70% 40% at 50% 72%, #000 35%, transparent);
   }
   .botanical input[name="feature"] {
     grid-area: 2 / 1;
@@ -585,4 +621,62 @@
 }
 .lead-in p + p {
   margin-top: 0.7em;
+}
+
+.pollen,
+.vein-light {
+  pointer-events: none;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #overview:checked + .plant .pollen {
+    opacity: 1;
+    transition: opacity 0.8s;
+  }
+  #overview:checked + .plant .pollen circle {
+    animation: pollen-drift 7.6s ease-in-out infinite;
+  }
+  #overview:checked + .plant .pollen circle + circle {
+    animation-duration: 9.5s;
+    animation-direction: reverse;
+  }
+  #overview:checked ~ .leaf-group .vein-light {
+    animation: light-vein 9s linear calc(0.7s + var(--order) * 1.5s) infinite;
+  }
+}
+@keyframes pollen-drift {
+  0% {
+    opacity: 0;
+    transform: translate(-6px, 28px);
+  }
+  30% {
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate(10px, -5px);
+  }
+  72% {
+    opacity: 0.56;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-2px, -50px);
+  }
+}
+@keyframes light-vein {
+  0% {
+    stroke-dashoffset: 14;
+    opacity: 0;
+  }
+  3% {
+    opacity: 0.92;
+  }
+  13% {
+    opacity: 0.82;
+  }
+  18%,
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
 }

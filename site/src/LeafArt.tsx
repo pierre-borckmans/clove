@@ -2,7 +2,7 @@ import { CLOVE_PATH } from "./visuals";
 
 type Outline = [number, number, number, number];
 
-const blades = {
+export const blades = {
   worktrees: {
     left: [-66, -22, -70, -95],
     right: [104, -42, 10, -133],

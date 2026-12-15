@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Blade } from "./LeafArt";
+import { Blade, blades } from "./LeafArt";
 import { AgentOverview, Experiments, Management, Review, SetupOverview, WarmImage } from "./Scenes";
 import { LeafDetail, Sprouts } from "./Sprouts";
 import * as topics from "./Topics";
@@ -110,6 +110,12 @@ function LeafPlate() {
         {features.map(({ id }) => (
           <Blade key={id} feature={id} />
         ))}
+        <radialGradient id="pollen-light">
+          <stop stopColor="#fffcc2" />
+          <stop offset=".18" stopColor="#ffed89" />
+          <stop offset=".28" stopColor="#ffdb6e" stopOpacity=".4" />
+          <stop offset="1" stopColor="#ffdb6e" stopOpacity="0" />
+        </radialGradient>
         <radialGradient id="bulb-fill" cx=".35" cy=".2" r=".8">
           <stop stopColor="#fff4b6" />
           <stop offset="1" stopColor="#bc8d33" />
@@ -125,6 +131,14 @@ function LeafPlate() {
             <path d="M-5 -189h10M0 -184v-10" opacity=".66" />
             <circle className={`tick-${i}`} cy="-219" r="2" fill="#cae9bb" opacity=".7" />
             <path d="M-23 -43 Q-38 -99 0 -150 Q37 -98 23 -43" opacity=".23" />
+          </g>
+        ))}
+      </g>
+      <g className="pollen" fill="url(#pollen-light)">
+        {features.map(({ id }, i) => (
+          <g key={id} transform={`rotate(${i * 60 + 30})`}>
+            <circle r="7" cx="-7" cy="-109" style={{ animationDelay: `${-i * 2.7}s` }} />
+            <circle r="4.5" cx="16" cy="-164" style={{ animationDelay: `${-i * 3.4 - 1.8}s` }} />
           </g>
         ))}
       </g>
@@ -185,6 +199,17 @@ export function Leaves({ children }: { children: ReactNode }) {
                 <g transform={`rotate(${angle})`}>
                   <g className="blade">
                     <use href={`#blade-${id}`} y="-45" />
+                    <path
+                      className="vein-light"
+                      d={blades[id].rib}
+                      transform="translate(0 -45)"
+                      pathLength="100"
+                      fill="none"
+                      stroke="#fff9af"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeDasharray="14 120"
+                    />
                     <g transform={`translate(0 -126) rotate(${-angle})`}>
                       <circle r="23" className="medallion" />
                       <path
