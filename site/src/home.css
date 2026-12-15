@@ -215,51 +215,51 @@
 .sky::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -10px;
   z-index: -1;
   pointer-events: none;
   opacity: 0.45;
   mask-image: radial-gradient(ellipse 46% 52% at 75% 47%, #000 38%, transparent);
 }
 .sky::before {
-  background:
-    radial-gradient(1.3px 1.3px at 6% 40%, #d2fbd2 50%, transparent) 0 0 / 139px 197px,
-    radial-gradient(1px 1px at 45% 80%, #b6ffbf 60%, transparent) 0 0 / 167px 93px;
+  background: url("./stars.svg") center;
 }
 .sky::after {
-  background:
-    radial-gradient(1.7px 1.7px at 87% 11%, #ffe195 55%, transparent) 0 0 / 267px 233px,
-    radial-gradient(5px 5px at 87% 11%, #ffe19542, transparent) 0 0 / 267px 233px,
-    radial-gradient(1px 1px at 22% 64%, #fff4cd 45%, transparent) 0 0 / 211px 159px;
+  background: url("./fireflies.svg") center;
 }
 @media (prefers-reduced-motion: no-preference) {
   .sky::before {
-    animation: starlight 8.7s ease-in-out -2s infinite;
+    animation: starlight 16s ease-in-out -2s infinite;
   }
   .sky::after {
-    animation: starlight 6.1s ease-in-out -4.7s infinite reverse;
+    animation: starlight 11s ease-in-out -4.7s infinite reverse;
   }
 }
 @keyframes starlight {
   0%,
   100% {
-    opacity: 0.33;
+    opacity: 0.35;
+    transform: translate(-7px, 2px);
   }
   24% {
     opacity: 0.56;
+    transform: translate(-2px, -4px);
   }
   54% {
     opacity: 0.39;
+    transform: translate(7px, -1px);
   }
   73% {
-    opacity: 0.65;
+    opacity: 0.62;
+    transform: translate(3px, 5px);
   }
 }
 .topline {
   font-weight: 460;
   color: #d8eade;
 }
-.topline .wordmark {
+.topline .wordmark,
+.meet-name .wordmark {
   font-weight: 620;
   color: var(--ink);
   --bottle: #edcf72;

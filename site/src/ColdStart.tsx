@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { byOs, bytes, done } from "./bench/data";
 import { Mark as Tool } from "./brand-icons";
-import { bladeIconTransform } from "./LeafArt";
+import { bladeIconTransform, blades } from "./LeafArt";
 import { Mark } from "./visuals";
 
 export const introLeadMs = 1900;
@@ -25,7 +25,11 @@ function steps() {
       actionMs: 7300,
       title: "You’re running",
       em: "multiple agents.",
-      body: "Claude is adding passkeys while Codex fixes a caching bug.",
+      body: (
+        <>
+          <b>Claude</b> is adding passkeys while <b>Codex</b> fixes a caching bug.
+        </>
+      ),
     },
     {
       id: "checkout",
@@ -34,9 +38,13 @@ function steps() {
       em: "a checkout.",
       body: (
         <>
-          <span className="initial-action">Claude starts editing the login flow.</span>{" "}
+          <span className="initial-action">
+            Claude starts editing the <b>login flow</b>.
+          </span>{" "}
           <span className="consequence">
-            Codex switches branches. Claude’s edits land on the wrong one.
+            Codex <b>switches branches</b>.
+            <br />
+            Claude’s edits land on the <strong>wrong branch</strong>.
           </span>
         </>
       ),
@@ -46,7 +54,12 @@ function steps() {
       actionMs: 3300,
       title: "So, you give each agent",
       em: "a worktree.",
-      body: "Each agent gets a separate directory and can switch branches independently.",
+      body: (
+        <>
+          Each agent gets a <b>separate directory</b> and can switch branches{" "}
+          <strong>independently</strong>.
+        </>
+      ),
     },
     {
       id: "cold",
@@ -55,8 +68,10 @@ function steps() {
       em: "start cold.",
       body: (
         <>
-          Git brings the source code. Installed packages, generated files and your local{" "}
-          <code>.env</code> stay behind.
+          Git brings <b>only the source code</b>.
+          <br />
+          Installed packages, generated files and your local <code>.env</code>{" "}
+          <strong>stay behind</strong>.
         </>
       ),
     },
@@ -65,14 +80,26 @@ function steps() {
       actionMs: 4700,
       title: "Each agent",
       em: "starts over.",
-      body: "Claude sets up the web app and API. Codex figures out how to generate Go code from .proto files.",
+      body: (
+        <>
+          Claude sets up the <b>web app and API</b>.
+          <br />
+          Codex figures out how to <strong>generate Go code</strong> from <code>.proto</code> files.
+        </>
+      ),
     },
     {
       id: "tools",
       actionMs: 4100,
       title: "Codex can’t find",
       em: "buf.",
-      body: "The Protobuf generator lives in the project’s Nix shell. Codex hasn’t loaded it.",
+      body: (
+        <>
+          The Protobuf generator lives in the project’s <b>Nix shell</b>.
+          <br />
+          Codex <strong>hasn’t loaded it</strong>.
+        </>
+      ),
     },
     {
       id: "cost",
@@ -81,8 +108,8 @@ function steps() {
       em: disk ? `${bytes(disk)} on disk.` : "More disk space.",
       body: (
         <>
-          To check out and build <a href="/benchmarks/#repo-gitea">Gitea on macOS</a> in a fresh Git
-          worktree.
+          We checked out and built <a href="/benchmarks/#repo-gitea">Gitea on macOS</a> in a{" "}
+          <b>fresh Git worktree</b>.
         </>
       ),
     },
@@ -91,14 +118,37 @@ function steps() {
       actionMs: 4600,
       title: "You add",
       em: "more worktrees.",
-      body: "The fans spin up as your laptop builds the same project again. Each copy takes up space.",
+      body: (
+        <>
+          The fans spin up as your laptop <b>builds the same project again</b>.
+          <br />
+          Each copy <strong>takes up disk space</strong>.
+        </>
+      ),
     },
     {
       id: "sweep",
       actionMs: 4600,
-      title: "You clean up",
-      em: "after your agents.",
-      body: "After every merge, you check for local edits and remove the old worktree to free up space.",
+      title: "Cleanup becomes",
+      em: "a manual chore.",
+      body: (
+        <>
+          You <b>check for local edits</b> and remove the worktree.
+          <br />
+          Repeat <strong>after every merge</strong>.
+        </>
+      ),
+    },
+    {
+      id: "meet",
+      actionMs: 3100,
+      title: "Meet",
+      em: "Clove.",
+      body: (
+        <>
+          Your agents’ <strong>new best friend.</strong>
+        </>
+      ),
     },
     {
       id: "warm",
@@ -108,12 +158,18 @@ function steps() {
       body: (
         <>
           <span className="initial-action">
-            Starting from <code>main</code>, Clove copies <code>.env</code> and loads your tools
-            through direnv or mise.
+            Starting from <code>main</code>, Clove{" "}
+            <b>
+              copies <code>.env</code>
+            </b>{" "}
+            and <strong>loads your tools</strong> through direnv or mise.
           </span>{" "}
           <span className="consequence">
-            Clove installs dependencies and runs{" "}
-            <code className="whitespace-nowrap">buf generate</code> inside the project’s Nix shell.
+            Clove <b>installs dependencies</b> and runs{" "}
+            <strong>
+              <code className="whitespace-nowrap">buf generate</code>
+            </strong>{" "}
+            inside the project’s Nix shell.
           </span>
         </>
       ),
@@ -130,13 +186,49 @@ function steps() {
         <>
           <span className="initial-action">
             Each clone shares the golden image’s files through{" "}
-            <span className="whitespace-nowrap">copy-on-write</span>, sparing your CPU another
+            <strong className="whitespace-nowrap">copy-on-write</strong>, sparing your CPU another
             build.
           </span>{" "}
           <span className="consequence">
-            Each clone gets the latest <code>.env</code>. Clove reruns only the steps whose inputs
-            changed.
+            Each clone gets the{" "}
+            <b>
+              latest <code>.env</code>
+            </b>
+            .
+            <br />
+            Clove reruns only the steps whose <strong>inputs changed</strong>.
           </span>
+        </>
+      ),
+    },
+    {
+      id: "refresh",
+      actionMs: 3900,
+      title: "The golden image",
+      em: "stays fresh.",
+      body: (
+        <>
+          <span className="initial-action">
+            After a pull, the Clove service checks for <b>changed inputs</b>.
+          </span>{" "}
+          <span className="consequence">
+            Clove <strong>refreshes in the background</strong>.
+            <br />
+            Your active worktrees stay untouched.
+          </span>
+        </>
+      ),
+    },
+    {
+      id: "peace",
+      actionMs: 3100,
+      title: "At last,",
+      em: "peace and quiet.",
+      body: (
+        <>
+          Your agents keep <b>working in parallel</b>.
+          <br />
+          Your laptop gets a <strong>breather</strong>.
         </>
       ),
     },
@@ -408,6 +500,119 @@ function CloneCost() {
   );
 }
 
+function Bloom() {
+  return (
+    <g className="bloom">
+      <circle r="245" fill="url(#halo)" />
+      <circle r="231" stroke="#caffb7" opacity=".34" strokeDasharray="1 7" />
+      <circle r="202" stroke="#beffb2" opacity=".13" />
+      {Object.keys(blades).map((id, i) => (
+        <g key={id} transform={`rotate(${i * 60})`} style={{ "--order": i } as CSSProperties}>
+          <g transform="translate(0 -42)">
+            <g className="bloom-leaf">
+              <use
+                href={`#blade-${id}`}
+                color={["#9bdc66", "#39b780", "#277e57", "#21865b", "#37b082", "#7fc854"][i]}
+              />
+            </g>
+          </g>
+          <g transform="rotate(30)">
+            <g className="bloom-spark">
+              <circle cy="-202" r="13" fill="url(#pollen-light)" />
+              <path
+                d="M0 -216 Q1 -203 9 -202 Q1 -201 0 -188 Q-1 -201 -9 -202 Q-1 -203 0 -216"
+                fill="#ffe59a"
+              />
+            </g>
+          </g>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function BuildComparison() {
+  if (!time || !cloneTime || !disk || !cloneDisk) return null;
+  return (
+    <g className="clone-numbers">
+      <text y="109">Gitea on macOS</text>
+      <path d="M0 125v23" stroke="#bce3bd" strokeOpacity=".32" />
+      {[
+        [`${time.toFixed(2)} s`, `${cloneTime.toFixed(2)} s`],
+        [bytes(disk), bytes(cloneDisk)],
+      ].map(([before, after], i) => (
+        <g key={before} transform={`translate(${i ? 130 : -114} 137)`}>
+          <g
+            transform="translate(-109 0)"
+            stroke="#9cd8b0"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {i ? (
+              <path d="M-10-6a10 4 0 0 0 20 0a10 4 0 0 0-20 0v12a10 4 0 0 0 20 0v-12M-10 0a10 4 0 0 0 20 0" />
+            ) : (
+              <>
+                <circle r="10" />
+                <path d="M0-6V0L4 2" />
+              </>
+            )}
+          </g>
+          <text x="-18" y="7" textAnchor="end">
+            {before}
+          </text>
+          <path
+            d="M-6 0H10M5 -5L10 0 5 5"
+            stroke="#92bb9e"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <text className="clone-result" x="22" y="7" textAnchor="start">
+            {after}
+          </text>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function ImageRefresh() {
+  return (
+    <g className="image-refresh">
+      <g className="update-input">
+        <use href="#branch-icon" x="-202" y="-3" color="#b4eeca" />
+        <text x="-160" y="5">
+          main
+        </text>
+        <text className="update-file" x="-174" y="33">
+          go.mod changed
+        </text>
+      </g>
+      <g stroke="#baf19c" strokeLinecap="round" strokeLinejoin="round">
+        <path className="update-trace" pathLength="1" strokeWidth="2" d="M-113 0 H-58" />
+        <g className="refresh-ring" strokeWidth="3">
+          <path d="M-51 -12 A53 53 0 0 1 50 -18 l-12 -6 M50 -18 l2 -13 M51 12 A53 53 0 0 1-50 18l12 6M-50 18l-2 13" />
+        </g>
+        <path className="update-trace outgoing" pathLength="1" strokeWidth="2" d="M58 0 H106" />
+      </g>
+      <g className="update-ready">
+        <circle cx="130" r="12" fill="#b9f299" />
+        <path
+          d="M125 0l4 4 7-8"
+          stroke="#143722"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <text x="202" y="7">
+          Up to date
+        </text>
+      </g>
+    </g>
+  );
+}
+
 function ReadyClones() {
   const leaves = ["worktrees", "setup", "agent", "cleanup"] as const;
   return (
@@ -445,6 +650,74 @@ function ReadyClones() {
   );
 }
 
+function QuietAgents() {
+  return (
+    <g className="quiet-agents">
+      {(["claude", "codex"] as const).map((agent, i) => {
+        const side = i ? 1 : -1;
+        const leaf = i ? "setup" : "worktrees";
+        const angle = side * 42;
+        return (
+          <g key={agent} style={{ "--grow": i ? "2.05s" : "1.42s" } as CSSProperties}>
+            <path
+              d={`M${side * 8} -30 Q${side * 15} -70 ${side * 54} -94`}
+              pathLength="1"
+              stroke="#bce789"
+              strokeWidth="3"
+            />
+            <g transform={`translate(${side * 54} -94) rotate(${angle})`}>
+              <g className="quiet-leaf">
+                <use href={`#blade-${leaf}`} color={i ? "#83cc63" : "#38b67d"} />
+                <g transform={bladeIconTransform(leaf, angle)}>
+                  <circle r="33" fill="#0b3025" fillOpacity=".87" stroke="#dcffc2" />
+                  <g filter={i ? "url(#agent-white)" : undefined}>
+                    <image
+                      href={`/agents/${agent}.svg`}
+                      x={i ? -30 : -19}
+                      y={i ? -30 : -19}
+                      width={i ? 60 : 38}
+                      height={i ? 60 : 38}
+                    />
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+function QuietScreen() {
+  return (
+    <g className="quiet-screen" clipPath="url(#landscape)">
+      <defs>
+        <clipPath id="landscape">
+          <rect x="-142" y="-25" width="284" height="180" rx="9" />
+        </clipPath>
+        <linearGradient id="dawn" x2="0" y2="1">
+          <stop stopColor="#154b47" />
+          <stop offset=".46" stopColor="#77b694" />
+          <stop offset=".7" stopColor="#ffe7a4" />
+        </linearGradient>
+      </defs>
+      <rect x="-142" y="-25" width="284" height="180" fill="url(#dawn)" />
+      <path d="M-145 76 Q-94 48 -36 80 T145 54V156H-145Z" fill="#65a777" />
+      <path d="M145 70 C61 50 19 120 -145 93 V156H145Z" fill="#387e60" />
+      <path d="M-145 82 C-57 71 -16 143 145 116 V156H-145Z" fill="#225747" />
+      <path d="M145 95 C60 88 -26 161 -145 127 V156H145Z" fill="#123d36" />
+      <path
+        className="birds"
+        d="M67 20q6 0 9 6q2-6 10-7m-32 19q4 0 6 4q2-5 7-5m28-27q4 0 6 4q2-4 6-5"
+        stroke="#d7f4df"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
+
 function Laptop() {
   return (
     <g className="laptop">
@@ -477,6 +750,7 @@ function Laptop() {
         </g>
       </defs>
       <ellipse cy="183" rx="240" ry="64" fill="url(#halo)" />
+      <QuietAgents />
       <g className="exhaust">
         <use href="#airflow" />
         <use href="#airflow" transform="scale(-1 1)" />
@@ -492,27 +766,30 @@ function Laptop() {
         strokeWidth="3"
       />
       <rect x="-142" y="-25" width="284" height="180" rx="9" fill="#081b15" stroke="#5c806c" />
+      <g className="laptop-load">
+        {[-65, 65].map((x) => (
+          <g key={x} transform={`translate(${x} 49)`}>
+            <circle className="fan-heat" r="73" fill="url(#turbine)" />
+            <circle r="48" stroke="#ffcd91" strokeDasharray="1 5" strokeWidth="4" />
+            <circle r="42" stroke="#f1ca89" fill="#12241e" fillOpacity=".85" />
+            <g className="rotor" fill="#ffca86">
+              {Array.from({ length: 10 }, (_, i) => i * 36).map((angle) => (
+                <use key={angle} href="#fan-blade" transform={`rotate(${angle})`} />
+              ))}
+            </g>
+            <circle r="9" stroke="#ffda94" fill="#305046" strokeWidth="2" />
+          </g>
+        ))}
+        <g stroke="#dbe8c7" strokeWidth="2" strokeLinejoin="round">
+          <path d="M-122 126l4-11h16l4 11m-21-2h18q3 0 3 3v4q0 3-3 3h-18q-3 0-3-3v-4q0-3 3-3Z" />
+          <path d="M-117 129h3m2 0h2" />
+        </g>
+        <use href="#storage-segments" stroke="#385547" />
+        <use href="#storage-segments" stroke="url(#capacity)" clipPath="url(#used-space)" />
+      </g>
+      <QuietScreen />
       <path d="M-24-25h48v4q0 5-6 5h-36q-6 0-6-5Z" fill="#283f35" />
       <circle cy="-21" r="2" fill="#91af9f" />
-      {[-65, 65].map((x) => (
-        <g key={x} transform={`translate(${x} 49)`}>
-          <circle className="fan-heat" r="73" fill="url(#turbine)" />
-          <circle r="48" stroke="#ffcd91" strokeDasharray="1 5" strokeWidth="4" />
-          <circle r="42" stroke="#f1ca89" fill="#12241e" fillOpacity=".85" />
-          <g className="rotor" fill="#ffca86">
-            {Array.from({ length: 10 }, (_, i) => i * 36).map((angle) => (
-              <use key={angle} href="#fan-blade" transform={`rotate(${angle})`} />
-            ))}
-          </g>
-          <circle r="9" stroke="#ffda94" fill="#305046" strokeWidth="2" />
-        </g>
-      ))}
-      <g stroke="#dbe8c7" strokeWidth="2" strokeLinejoin="round">
-        <path d="M-122 126l4-11h16l4 11m-21-2h18q3 0 3 3v4q0 3-3 3h-18q-3 0-3-3v-4q0-3 3-3Z" />
-        <path d="M-117 129h3m2 0h2" />
-      </g>
-      <use href="#storage-segments" stroke="#385547" />
-      <use href="#storage-segments" stroke="url(#capacity)" clipPath="url(#used-space)" />
       <g stroke="url(#laptop-rim)" strokeLinejoin="round">
         <path
           d="M-150 161H150L185 188Q185 198 168 198H-168Q-185 198-185 188Z"
@@ -692,22 +969,28 @@ function Worktree({ agent }: { agent: keyof typeof setupSteps }) {
         ))}
         {agent === "codex" && (
           <g className="tool-error" transform="translate(-104 -18)">
-            <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M9 9l6 6m0-6-6 6" />
+            <g className="tool-branches" stroke="#88b8ac" strokeWidth="1.6" strokeLinecap="round">
+              <path pathLength="1" d="M12 -7V12H29" />
+              <path pathLength="1" d="M12 12V39Q12 47 20 47H29" />
             </g>
-            <text x="36" y="18" textAnchor="start">
-              command not found
-            </text>
+            <g className="tool-message">
+              <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <circle cx="45" cy="12" r="9" />
+                <path d="M42 9l6 6m0-6-6 6" />
+              </g>
+              <text x="64" y="18" textAnchor="start">
+                command not found
+              </text>
+            </g>
             <g className="shell-status">
               <path
-                d="M4 40l7 7-7 7m10 0h8"
+                d="M37 40l7 7-7 7m10 0h8"
                 stroke="currentColor"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              <text x="36" y="53" textAnchor="start">
+              <text x="64" y="53" textAnchor="start">
                 Nix shell inactive
               </text>
             </g>
@@ -835,6 +1118,7 @@ function GitGraph() {
           </g>
         </g>
       ))}
+      <Bloom />
       <PrepareImage />
       <ReadyClones />
       <g className="git-base">
@@ -855,15 +1139,8 @@ function GitGraph() {
           <text className="image-label" y="73">
             Golden image
           </text>
-          {time && disk && cloneTime && cloneDisk ? (
-            <g className="clone-numbers">
-              <text y="114">Gitea on macOS</text>
-              <text y="145">
-                {time.toFixed(2)} s → {cloneTime.toFixed(2)} s  ·  {bytes(disk)} →{" "}
-                {bytes(cloneDisk)}
-              </text>
-            </g>
-          ) : null}
+          <BuildComparison />
+          <ImageRefresh />
         </g>
         <g className="head-ref">
           <text className="head-before" y="111">
@@ -896,11 +1173,29 @@ export function ColdStart() {
   return (
     <>
       <section className="opening" aria-label="Why Clove">
+        <div className="intro-green" aria-hidden="true" />
         <div className="intro-vignette" aria-hidden="true" />
         {story.map(({ id, title, em, body }, i) => (
           <div className="story-beat" data-beat={id} key={id} hidden={i !== 0}>
             <h2>
-              {title} <em>{em}</em>
+              {id === "cost" && (
+                <span className="build-question" aria-hidden="true">
+                  What does <em>one build cost?</em>
+                </span>
+              )}
+              {id === "meet" ? (
+                <span className="meet-name">
+                  {title}{" "}
+                  <span className="wordmark">
+                    <Mark size={39} />
+                    <span>clove</span>
+                  </span>
+                </span>
+              ) : (
+                <span>
+                  {title} <em>{em}</em>
+                </span>
+              )}
             </h2>
             <p>{body}</p>
           </div>

@@ -14,6 +14,9 @@
   border-left: 1px solid #d7ffe13b;
   color: var(--secondary);
 }
+.opening {
+  --accent: #f1ce88;
+}
 .opening h2 {
   font-size: clamp(38px, min(4.65vw, 7.55svh), 70px);
   font-weight: 500;
@@ -21,7 +24,7 @@
   line-height: 1.14;
 }
 .opening em {
-  color: #f1ce88;
+  color: var(--accent);
   font:
     italic 400 1.04em / 1 Georgia,
     serif;
@@ -36,6 +39,22 @@
   font-size: clamp(17px, 1.42vw, 21px);
   line-height: 1.45;
   min-height: 2.9em;
+}
+.story-beat :is(.initial-action, .consequence) {
+  display: block;
+}
+.story-beat :is(b, strong) {
+  font-weight: 580;
+  color: var(--ink);
+}
+.story-beat strong {
+  color: var(--accent);
+}
+[data-beat="agents"] b:first-child {
+  color: #f4a47f;
+}
+[data-beat="agents"] b:last-child {
+  color: #8edfcc;
 }
 .opening a {
   color: var(--link);
@@ -115,6 +134,14 @@
 }
 .cold-start {
   .sky {
+    background: radial-gradient(ellipse 65% 78% at 50% 57%, #202c30, #101719 72%, #0c1114);
+  }
+  .intro-green {
+    position: absolute;
+    inset: -120px calc(50% - 50vw) 0;
+    z-index: -2;
+    pointer-events: none;
+    opacity: 0;
     background:
       radial-gradient(ellipse 52% 62% at 50% 53%, #123a2a 0%, transparent 95%),
       linear-gradient(#0b1e17, #071610);
@@ -369,8 +396,11 @@
   [data-scene="cost"],
   [data-scene="pressure"],
   [data-scene="sweep"],
+  [data-scene="meet"],
   [data-scene="warm"],
-  [data-scene="clone"]
+  [data-scene="clone"],
+  [data-scene="refresh"],
+  [data-scene="peace"]
 ) {
   .setup-cost,
   .shared-blocks {
@@ -385,6 +415,29 @@
   .source-layer {
     translate: 0 -12px;
   }
+}
+.meet-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26em;
+  vertical-align: top;
+}
+.meet-name .wordmark {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  gap: 0.13em;
+  font-size: 1em;
+  height: 1em;
+}
+.meet-name .wordmark svg {
+  width: 1.26em;
+  height: 1.26em;
+}
+.quiet-screen,
+.quiet-agents,
+.build-question {
+  display: none;
 }
 [data-scene="cost"] .build-label {
   opacity: 1;
@@ -409,7 +462,15 @@
   stroke-dasharray: 0.52 0.48;
   opacity: 0.7;
 }
-:is([data-scene="pressure"], [data-scene="sweep"], [data-scene="warm"], [data-scene="clone"]) {
+:is(
+  [data-scene="pressure"],
+  [data-scene="sweep"],
+  [data-scene="meet"],
+  [data-scene="warm"],
+  [data-scene="clone"],
+  [data-scene="refresh"],
+  [data-scene="peace"]
+) {
   .agent-column {
     translate: -225px -180px;
     scale: 0.7;
@@ -449,7 +510,7 @@
 .broom {
   filter: drop-shadow(0 3px 4px #07130cb3);
 }
-:is([data-scene="sweep"], [data-scene="warm"]) {
+:is([data-scene="sweep"], [data-scene="meet"]) {
   .extra-build > path,
   .old-worktree,
   .disk-warning,
@@ -476,16 +537,24 @@
 .git-graph .ready-clones text {
   fill: #cdf6bc;
 }
-.git-graph .clone-numbers text {
+.git-graph .golden-source .clone-numbers text,
+.git-graph .golden-source .update-file {
   font-size: 19px;
-  fill: #a7c7b5;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  fill: #abc2b6;
 }
-.git-graph .clone-numbers text:last-child {
-  font:
-    500 22px var(--face),
-    sans-serif;
-  fill: #c6f4b4;
+.git-graph .golden-source .clone-numbers .clone-result {
+  font-size: 23px;
+  font-weight: 580;
+  fill: #f0ffe6;
 }
+.git-graph .golden-source .update-ready text {
+  fill: #b9f299;
+}
+.bloom,
+.refresh-ring,
+.image-refresh,
 .prepare-image,
 .image-label,
 .clone-numbers {
@@ -510,9 +579,15 @@
     sans-serif;
   fill: #f3d48b;
 }
-:is([data-scene="warm"], [data-scene="clone"]) {
-  .opening em {
-    color: #b5ed9f;
+:is(
+  [data-scene="meet"],
+  [data-scene="warm"],
+  [data-scene="clone"],
+  [data-scene="refresh"],
+  [data-scene="peace"]
+) {
+  .opening {
+    --accent: #b5ed9f;
   }
   .worktree-load,
   .git-lane {
@@ -520,32 +595,54 @@
     transform-origin: 0 105px;
     scale: 0.24;
   }
-  .golden-source {
+  .golden-source,
+  .intro-green {
     opacity: 1;
   }
 }
-[data-scene="warm"] {
-  .git-base {
-    transform: translateY(0);
-  }
-  .prepare-image {
-    opacity: 1;
-  }
+:is([data-scene="meet"], [data-scene="warm"]) .git-base {
+  transform: translateY(0);
 }
-[data-scene="clone"] {
+[data-scene="meet"] .bloom,
+[data-scene="warm"] .prepare-image,
+[data-scene="clone"] .clone-numbers,
+[data-scene="refresh"] .image-refresh {
+  opacity: 1;
+}
+:is([data-scene="clone"], [data-scene="refresh"], [data-scene="peace"]) {
   .skip-label {
     display: none;
   }
   .explore-label {
     display: inline;
   }
+}
+:is([data-scene="clone"], [data-scene="refresh"]) {
   .image-label,
-  .clone-numbers,
   .ready-clones {
     opacity: 1;
   }
   .git-base {
     transform: translateY(105px);
+  }
+}
+[data-scene="peace"] {
+  .worktree-load {
+    opacity: 1;
+    scale: 1;
+  }
+  .worktree-load > :not(.laptop),
+  .laptop-load,
+  .disk-warning,
+  .exhaust {
+    display: none;
+  }
+  .quiet-agents,
+  .quiet-screen {
+    display: inline;
+  }
+  .git-base {
+    transform: translateY(36px) scale(0.56);
   }
 }
 @media (min-width: 830px) and (max-height: 820px) {
@@ -570,6 +667,10 @@
     display: block;
     margin-left: 0;
   }
+  .opening [data-beat="meet"] h2 {
+    line-height: 2.14;
+  }
+
   .opening p {
     min-height: 4.35em;
     max-width: 29em;
@@ -578,8 +679,11 @@
     gap: 8px;
     justify-content: center;
   }
+  .story-timeline {
+    gap: 3px;
+  }
   .story-timeline button {
-    width: clamp(8px, 2.6vw, 36px);
+    width: clamp(7px, 2.6vw, 36px);
   }
   .skip-intro {
     margin-left: 4px;
@@ -664,7 +768,7 @@
       inset: -110px calc(50% - 50vw) 0;
       z-index: -1;
       pointer-events: none;
-      background: radial-gradient(ellipse at center, #0c211a 0%, #05110d 60%, #020a07 100%);
+      background: radial-gradient(ellipse at center, #161e21 0%, #090e10 60%, #06090a 100%);
       animation: open-sky var(--prelude) ease-in-out both;
     }
     .story-beat h2 {
@@ -789,25 +893,68 @@
   .cold-start .git-lane.claude {
     transition: opacity 0.45s var(--visual-start);
   }
+  .cold-start :is([data-scene="setup"], [data-scene="tools"]) .story-beat:not([hidden]) {
+    animation: story-appear 0.38s calc(var(--beat-time) - 0.38s) ease-in reverse forwards;
+  }
   .cold-start [data-scene="tools"] {
+    --visual-start: 0.18s;
     .codex .install-action:not(.codegen) {
       transition: opacity 0.28s var(--visual-start);
     }
     .codex .codegen {
       transition: translate 0.48s var(--first) ease-in-out;
     }
-    .tool-error {
-      animation: story-enter 0.36s calc(var(--first) + 0.72s) backwards;
+    .tool-branches path {
+      stroke-dasharray: 1;
+      animation: draw-track 0.24s 0.98s ease-out backwards;
+    }
+    .tool-message {
+      animation: story-appear 0.32s 1.18s ease-out backwards;
+    }
+    .story-beat:not([hidden]) h2 {
+      animation: story-enter 0.42s 1.72s ease-out backwards;
+    }
+    .tool-branches path:where(:last-child) {
+      animation-delay: 2.4s;
     }
     .shell-status {
-      animation: story-enter 0.36s calc(var(--first) + 1.65s) backwards;
+      animation: story-appear 0.32s 2.6s ease-out backwards;
+    }
+    .story-beat:not([hidden]) p {
+      animation-delay: 3.08s;
     }
   }
   .cold-start [data-scene="cost"] {
+    .git-lane .repeat-setup {
+      transition: opacity 0.38s ease;
+    }
     .codex .repeat-setup .install-action,
     .tool-error {
-      transition-property: opacity, translate;
-      transition-delay: calc(var(--cue) + 0.32s);
+      transition:
+        opacity 0s 0.4s,
+        translate 0s 0.4s;
+    }
+    .git-lane.claude {
+      transition-delay: 0.45s;
+    }
+    .story-beat:not([hidden]) h2 {
+      display: grid;
+      animation: none;
+    }
+    .story-beat h2 > span {
+      grid-area: 1 / 1;
+    }
+    .build-question {
+      display: block;
+      animation:
+        story-enter 0.46s 0.34s ease-out backwards,
+        story-appear 0.32s 2.32s ease-in reverse forwards;
+    }
+    .story-beat:not([hidden]) p {
+      animation-delay: 1s;
+    }
+    h2 .build-question + span {
+      animation: story-enter 0.56s 2.66s ease-out backwards;
     }
   }
   [data-scene="cost"] .shared-blocks use {
@@ -932,7 +1079,23 @@
       transition: opacity 1s;
     }
   }
-  .cold-start [data-scene="warm"] {
+  .cold-start [data-scene="meet"] {
+    .intro-green {
+      animation: open-grove 1.65s 0.3s ease-out backwards;
+    }
+    .story-beat:not([hidden]) h2 {
+      animation: story-enter 0.62s 0.54s ease-out backwards;
+    }
+    .wordmark svg {
+      transform-origin: center;
+      animation: unfurl 0.54s 0.95s ease-out backwards;
+    }
+    .meet-name .wordmark span {
+      animation: story-enter 0.48s 1.19s ease-out backwards;
+    }
+    .story-beat:not([hidden]) p {
+      animation-delay: 1.88s;
+    }
     .worktree-load,
     .git-lane {
       transition:
@@ -940,10 +1103,32 @@
         scale 0.72s cubic-bezier(0.53, 0, 0.4, 1);
     }
     .git-base {
-      transition-delay: 0.55s;
+      transition: none;
     }
     .golden-source {
-      animation: unfurl 0.68s 0.56s ease-out backwards;
+      animation: unfurl 0.68s 2.18s ease-out backwards;
+    }
+    .bloom {
+      animation: story-appear 0.84s 2.32s backwards;
+    }
+    .bloom-leaf {
+      animation: bloom 0.89s calc(2.42s + var(--order) * 0.14s) cubic-bezier(0.18, 0.79, 0.27, 1.08)
+        backwards;
+    }
+    .bloom-spark {
+      transform-origin: 0 -202px;
+      animation: unfurl 0.62s calc(3.1s + var(--order) * 0.16s) ease-out backwards;
+    }
+  }
+  .cold-start [data-scene="warm"] {
+    .bloom {
+      scale: 0.2;
+      transition:
+        opacity 0.45s ease-out,
+        scale 0.63s ease-in-out;
+    }
+    .prepare-image {
+      transition: opacity 0.42s 0.32s;
     }
     .init-command {
       animation: story-appear 0.4s 1.4s backwards;
@@ -1008,6 +1193,54 @@
       animation: story-enter 0.48s calc(var(--first) + 0.85s) backwards;
     }
   }
+  .cold-start [data-scene="refresh"] {
+    .clone-numbers {
+      transition: opacity 0.35s;
+    }
+    .update-input {
+      animation: story-enter 0.48s 1.5s backwards;
+    }
+    .update-trace {
+      stroke-dasharray: 1;
+      animation: draw-track 0.4s 2s backwards;
+    }
+    .refresh-ring {
+      animation: refresh-image 1.75s 2.3s ease-in-out both;
+    }
+    .outgoing {
+      animation-delay: 3.92s;
+    }
+    .update-ready {
+      animation: story-enter 0.44s 4.22s backwards;
+    }
+  }
+  .cold-start :is(.ready-clones, .image-label, .image-refresh) {
+    transition: none;
+  }
+  .cold-start [data-scene="peace"] {
+    .ready-clones,
+    .image-label,
+    .image-refresh {
+      transition: opacity 0.42s;
+    }
+    .git-base {
+      transition: transform 0.96s 0.32s cubic-bezier(0.32, 0, 0.24, 1);
+    }
+    .laptop {
+      animation: story-enter 0.68s 0.55s ease-out backwards;
+    }
+    .quiet-agents path {
+      stroke-dasharray: 1;
+      animation: draw-track 0.48s var(--grow) backwards;
+    }
+    .quiet-leaf {
+      animation: bloom 0.85s calc(var(--grow) + 0.35s) cubic-bezier(0.18, 0.79, 0.27, 1.08)
+        backwards;
+    }
+    .birds {
+      animation: glide 3.8s 1.2s ease-out backwards;
+    }
+  }
   .cold-start
     .intro-paused
     .git-graph
@@ -1021,6 +1254,9 @@
       .disk-fill,
       .worktree-load,
       .worktree-load *,
+      .bloom,
+      .bloom *,
+      .image-refresh *,
       .prepare-image *,
       .ready-clones *,
       .golden-source,
@@ -1163,6 +1399,46 @@
     opacity: 0;
   }
 }
+@keyframes open-grove {
+  from {
+    opacity: 0;
+    scale: 1.13;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes glide {
+  from {
+    opacity: 0;
+    translate: -21px 9px;
+  }
+  28% {
+    opacity: 1;
+  }
+}
+@keyframes bloom {
+  from {
+    opacity: 0;
+    scale: 0.14 0.04;
+    rotate: -22deg;
+  }
+}
+@keyframes refresh-image {
+  0% {
+    opacity: 0;
+    rotate: -90deg;
+  }
+  18%,
+  83% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    rotate: 450deg;
+  }
+}
 @keyframes unfurl {
   from {
     scale: 0.1;
@@ -1287,6 +1563,8 @@
       .track-light,
       .git-history,
       .golden-source text,
+      .bloom,
+      .image-refresh,
       .prepare-image,
       .worktree-load,
       .ready-clones,
@@ -1304,7 +1582,16 @@
     transform: translateY(0);
     transition: transform 0.53s cubic-bezier(0.44, 0, 0.2, 1);
   }
-  .from-git:where(:not([data-scene="warm"], [data-scene="clone"])) .git-mark {
+  .from-git:where(
+      :not(
+        [data-scene="meet"],
+        [data-scene="warm"],
+        [data-scene="clone"],
+        [data-scene="refresh"],
+        [data-scene="peace"]
+      )
+    )
+    .git-mark {
     animation: git-center 0.64s ease both;
   }
   .from-git .agent-column,
