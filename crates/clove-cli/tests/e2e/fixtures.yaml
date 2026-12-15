@@ -105,3 +105,21 @@ nested_projects:
       {"name": "legacy"}
     legacy/pnpm-lock.yaml: |
       lockfileVersion: '6.0'
+
+# Detected steps only: a root `.envrc` (and a nested one) that git doesn't
+# track. Scenarios ignore them through a global excludesFile.
+direnv:
+  files:
+    .clove.toml: |
+      image_size = "2G"
+      spare = false
+      [refresh]
+      auto = false
+      max_behind = 0
+    app.txt: |
+      hello
+  local:
+    .envrc: |
+      export DEMO=1
+    tools/.envrc: |
+      export TOOLS=1

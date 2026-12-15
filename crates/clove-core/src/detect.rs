@@ -65,6 +65,8 @@ pub struct NestedPlan {
     /// Dirs with a lockfile of their own that a parent workspace lists as a
     /// member: its install covers them, so they get no step.
     pub members: Vec<Member>,
+    /// The direnv steps were dropped: see [`envrc_left_out`].
+    pub envrc_left_out: bool,
     /// What was left out and why, for init, config, status and doctor.
     pub notes: Vec<NestedNote>,
 }
@@ -243,6 +245,7 @@ fn find_steps(root: &Path, max_installs: usize) -> Detection {
         skipped_builds,
         unreadable_locks: unreadable.into_iter().map(|(d, _)| d).collect(),
         members,
+        envrc_left_out: false,
     };
 
     let mut out = vec![];
@@ -664,11 +667,91 @@ fn shell_quote(s: &str) -> String {
     }
 }
 
-pub fn resolve_exec(exec: Exec, root: &Path) -> Exec {
+/// Patterns for files that live only in a developer's checkout. A tracked
+/// `.envrc` comes with the checkout; an ignored one (a global excludesFile)
+/// only reaches the golden image this way.
+pub const DETECT_COPY: &[&str] = &[
+    "**/.env",
+    "**/.env.*",
+    "**/.envrc",
+    "**/.envrc.local",
+    "**/.dev.vars",
+];
+
+/// Untracked files in `root` matching `copy` (or [`DETECT_COPY`]). Ignored
+/// directories are not descended into.
+pub fn local_files(root: &Path, copy: Option<&[String]>) -> Vec<String> {
+    let patterns: Vec<String> = match copy {
+        Some(p) => p.to_vec(),
+        None => s(DETECT_COPY),
+    };
+    if patterns.is_empty() {
+        return vec![];
+    }
+    let specs: Vec<String> = patterns
+        .iter()
+        .map(|p| {
+            if p.contains(['*', '?', '[']) {
+                format!(":(glob){p}")
+            } else {
+                p.clone()
+            }
+        })
+        .collect();
+    let mut files = std::collections::BTreeSet::new();
+    for ignored in [false, true] {
+        let mut args = vec!["ls-files", "-z", "--others", "--exclude-standard"];
+        if ignored {
+            args.extend(["--ignored", "--directory", "--no-empty-directory"]);
+        }
+        args.push("--");
+        args.extend(specs.iter().map(String::as_str));
+        if let Ok(out) = crate::util::output(crate::git::cmd(root).args(&args)) {
+            for f in String::from_utf8_lossy(&out.stdout).split('\0') {
+                let skip = f.is_empty()
+                    || f.ends_with('/')
+                    || f.split('/').any(|c| c == "node_modules")
+                    || f.contains(".example")
+                    || f.contains(".sample")
+                    || f.contains(".template");
+                if !skip && root.join(f).is_file() {
+                    files.insert(f.to_string());
+                }
+            }
+        }
+    }
+    files.into_iter().collect()
+}
+
+/// The root `.envrc` won't be in the golden image: git doesn't track it and
+/// a configured `copy` leaves it out (the default patterns copy it). Then
+/// `direnv allow` there could only fail.
+pub fn envrc_left_out(root: &Path, copy: Option<&[String]>) -> bool {
+    let Some(copy) = copy else { return false };
+    if !root.join(".envrc").is_file() {
+        return false;
+    }
+    let tracked = crate::util::output(crate::git::cmd(root).args(["ls-files", "-z", "--", ".envrc"]))
+        .is_ok_and(|o| !o.stdout.is_empty());
+    !tracked && !local_files(root, Some(copy)).iter().any(|f| f == ".envrc")
+}
+
+/// The note `clove init`, `clove config` and the settings show when
+/// [`envrc_left_out`] drops the detected direnv steps.
+pub fn envrc_note() -> NestedNote {
+    NestedNote {
+        warn: true,
+        what: "direnv: .envrc isn't tracked and `copy` leaves it out, so clones get no direnv steps; add .envrc to `copy`"
+            .into(),
+        dirs: vec![],
+    }
+}
+
+pub fn resolve_exec(exec: Exec, root: &Path, envrc: bool) -> Exec {
     if exec != Exec::Auto {
         return exec;
     }
-    if root.join(".envrc").exists() && which("direnv").is_some() {
+    if envrc && root.join(".envrc").exists() && which("direnv").is_some() {
         Exec::Direnv
     } else if (root.join("mise.toml").exists() || root.join(".mise.toml").exists()) && which("mise").is_some()
     {

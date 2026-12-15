@@ -52,14 +52,16 @@ nested_installs = 40
 
 **Local-only files** like `.env` or `.envrc.local` never reach a fresh checkout. clove:
 
-- detects the ones git ignores (`**/.env`, `**/.env.*`, `**/.envrc.local`, `**/.dev.vars`)
+- detects the ones git ignores (`**/.env`, `**/.env.*`, `**/.envrc`, `**/.envrc.local`, `**/.dev.vars`)
 - copies them into the golden image before warming, so codegen can read them
 - copies them again into each new clone, so it gets their current contents
 
-List them yourself to override:
+A tracked `.envrc` comes with the checkout; one git ignores (say through a global `core.excludesFile`) is copied like the others, and the detected direnv steps allow it in the image and each clone.
+
+List them yourself to override. Setting `copy` replaces the default patterns, so list the ones you still want too. A `copy` that leaves out an untracked root `.envrc` drops the detected direnv steps, which could only fail without it. `clove init`, `clove config`, `clove doctor`, the terminal UI's settings and the app's settings say so; add `.envrc` to `copy` to get them back.
 
 ```toml
-copy = [".env", "apps/*/.env.local", "config/dev.secrets.json"]
+copy = [".env", "**/.envrc", "apps/*/.env.local", "config/dev.secrets.json"]
 
 [refresh]
 auto = true        # refresh in the background when `clove new` finds the image stale

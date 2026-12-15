@@ -251,7 +251,7 @@ pub const FIELDS: &[Field] = &[
         "clones",
         Kind::List,
         Is("detected"),
-        "files only your checkout has, copied into clones; comma separated pathspecs",
+        "files only your checkout has, copied into clones; comma separated pathspecs that replace the detected ones",
     ),
     field(
         "detect",
@@ -845,11 +845,18 @@ impl Config {
         let detect_on = pick(&layers, |l| l.detect).unwrap_or(true);
         let nested_installs =
             pick(&layers, |l| l.nested_installs).map_or(detect::DEFAULT_NESTED_INSTALLS, |n| n as usize);
+        let copy = pick(&layers, |l| l.copy.clone());
         let configured = layers.iter().rev().find(|l| !l.steps.is_empty());
         let (steps, steps_detected, nested) = match configured {
             Some(l) => (l.steps.clone(), false, Default::default()),
             None if detect_on => {
-                let d = detect::detect(repo_root, nested_installs);
+                let mut d = detect::detect(repo_root, nested_installs);
+                let direnv = |s: &Step| s.tool.as_deref() == Some("direnv");
+                if d.steps.iter().any(direnv) && detect::envrc_left_out(repo_root, copy.as_deref()) {
+                    d.steps.retain(|s| !direnv(s));
+                    d.plan.envrc_left_out = true;
+                    d.plan.notes.push(detect::envrc_note());
+                }
                 (d.steps, true, d.plan)
             }
             None => (vec![], false, Default::default()),
@@ -870,7 +877,7 @@ impl Config {
             fetch: pick(&layers, |l| l.fetch).unwrap_or(true),
             fetch_interval: pick(&layers, |l| l.fetch_interval).unwrap_or(300),
             spare: pick(&layers, |l| l.spare).unwrap_or(true),
-            exec: detect::resolve_exec(exec, repo_root),
+            exec: detect::resolve_exec(exec, repo_root, !nested.envrc_left_out),
             env,
             steps,
             step_origins,
@@ -878,7 +885,7 @@ impl Config {
             steps_detected,
             nested_installs,
             nested,
-            copy: pick(&layers, |l| l.copy.clone()),
+            copy,
             refresh: RefreshPolicy {
                 auto: pick(&layers, |l| l.refresh.as_ref().and_then(|r| r.auto)).unwrap_or(true),
                 max_age_secs: match pick(&layers, |l| l.refresh.as_ref().and_then(|r| r.max_age.clone())) {
@@ -1288,5 +1295,66 @@ mod duration_tests {
         assert_eq!(super::parse_duration("12h").unwrap(), 43_200);
         assert_eq!(super::parse_duration("2d").unwrap(), 172_800);
         assert!(super::parse_duration("soon").is_err());
+    }
+}
+
+#[cfg(test)]
+mod envrc_tests {
+    use super::*;
+
+    /// A repo with a root `.envrc`, tracked or ignored, and the team's `copy`.
+    fn envrc_repo(tracked: bool, copy: Option<&str>) -> (tempfile::TempDir, Config) {
+        let d = tempfile::tempdir().unwrap();
+        let r = d.path();
+        crate::git::run_ok(r, &["init", "-q"]).unwrap();
+        std::fs::write(r.join(".envrc"), "export A=1\n").unwrap();
+        if tracked {
+            crate::git::run_ok(r, &["add", ".envrc"]).unwrap();
+        } else {
+            std::fs::write(r.join(".git/info/exclude"), ".envrc\n").unwrap();
+        }
+        if let Some(c) = copy {
+            std::fs::write(r.join(REPO_FILE), format!("copy = [{c:?}]\n")).unwrap();
+        }
+        let c = Config::load(r, "clove-envrc-test", || "HEAD".into()).unwrap();
+        (d, c)
+    }
+
+    fn direnv_steps(c: &Config) -> Vec<&str> {
+        c.steps
+            .iter()
+            .filter(|s| s.tool.as_deref() == Some("direnv"))
+            .map(|s| s.name.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn direnv_steps_need_an_envrc_the_image_gets() {
+        // Ignored, default patterns: copied, so direnv is warmed.
+        let (d, c) = envrc_repo(false, None);
+        assert_eq!(direnv_steps(&c), ["direnv-allow", "direnv"]);
+        assert!(!c.nested.envrc_left_out);
+        assert_eq!(detect::local_files(d.path(), None), [".envrc"]);
+
+        // Tracked: the checkout brings it, and it isn't copied again.
+        let (d, c) = envrc_repo(true, Some(".env"));
+        assert_eq!(direnv_steps(&c), ["direnv-allow", "direnv"]);
+        assert!(detect::local_files(d.path(), None).is_empty());
+
+        // Ignored, and a `copy` that lists it.
+        let (_d, c) = envrc_repo(false, Some(".envrc"));
+        assert_eq!(direnv_steps(&c), ["direnv-allow", "direnv"]);
+
+        // Ignored, and a `copy` that leaves it out: no steps that could only fail, and a note why.
+        let (_d, c) = envrc_repo(false, Some(".env"));
+        assert!(direnv_steps(&c).is_empty(), "{:?}", c.steps);
+        assert!(c.nested.envrc_left_out);
+        assert_ne!(c.exec, Exec::Direnv);
+        assert!(
+            c.nested
+                .notes
+                .iter()
+                .any(|n| n.warn && n.what.contains("add .envrc to `copy`"))
+        );
     }
 }

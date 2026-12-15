@@ -625,7 +625,7 @@ fn preview_lines<'a>(pr: &InitPreview, iw: usize, max_steps: usize) -> Vec<Line<
     }
     for n in &pr.nested_notes {
         let s = format!("{}: {}", n.what, n.dirs.join(", "));
-        lines.push(kv("nested", vec![Span::styled(trunc(&s, iw - 8), muted())]));
+        lines.push(kv("skipped", vec![Span::styled(trunc(&s, iw - 8), muted())]));
     }
     if !pr.copy.is_empty() {
         lines.push(kv("copy", vec![Span::raw(trunc(&pr.copy.join(", "), iw - 8))]));

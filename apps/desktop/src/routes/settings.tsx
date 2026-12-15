@@ -372,7 +372,7 @@ function RepoSections({ cfg, root, name }: { cfg: RepoConfig; root: string; name
             </Row>
           )}
           {sec === "steps" && c.nested.notes.length > 0 && (
-            <Row label="Nested projects">
+            <Row label="Skipped">
               <div className="text-[12.5px]">
                 <NestedNotes notes={c.nested.notes} />
               </div>

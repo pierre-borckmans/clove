@@ -1,6 +1,6 @@
 import type { NestedNote } from "@/lib/types";
 
-/** Nested projects detection left out, each listed: nothing is dropped without a word. */
+/** What detection left out (nested projects, a direnv step), each listed: nothing is dropped without a word. */
 export function NestedNotes({ notes }: { notes: NestedNote[] }) {
   return (
     <div className="flex flex-col gap-1.5">

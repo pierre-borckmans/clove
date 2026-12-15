@@ -18,7 +18,7 @@ Keys of `~/.config/clove/config.toml`, `.clove.toml` and `~/.config/clove/repos/
 | `spare` | bool | `true` | keep one clone mounted ahead of time so new skips the mount (macOS) |
 | `exec` | `auto`, `direnv`, `mise`, `none` | `auto` | wrap step commands in direnv or mise; auto picks from the repo |
 | `env` | table of strings | empty | extra environment for every step and clove run: NAME=value, ... |
-| `copy` | list of strings | detected | files only your checkout has, copied into clones; comma separated pathspecs |
+| `copy` | list of strings | detected | files only your checkout has, copied into clones; comma separated pathspecs that replace the detected ones |
 | `update.strategy` | `rebase`, `merge` | `rebase` | how clove update brings a clone's branch onto the latest base |
 | `update.resolver` | string | `claude` | offered when an update stops on conflicts: run in the clone with a prompt; e.g. claude --model opus, codex; off turns it off |
 
