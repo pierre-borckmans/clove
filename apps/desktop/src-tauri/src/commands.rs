@@ -11,6 +11,7 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
 pub type CmdResult<T> = Result<T, CmdError>;
@@ -43,11 +44,46 @@ pub struct WindowSink {
     pub machine: Option<String>,
 }
 
+/// Lines of output waiting to go out together as one `op-events`. Each event
+/// runs a script in every window on the UI thread (GTK's, on Linux), and a
+/// busy step prints hundreds of lines a second.
+#[derive(Default)]
+pub struct OutputBatch(Mutex<Vec<Value>>);
+
+const OUTPUT_EVERY: Duration = Duration::from_millis(50);
+
 impl Sink for WindowSink {
     fn emit(&self, event: &str, payload: Value) {
-        if is_active(&self.app, self.machine.as_deref()) {
-            let _ = self.app.emit(event, payload);
+        if !is_active(&self.app, self.machine.as_deref()) {
+            return;
         }
+        let batch = self.app.state::<OutputBatch>();
+        // Held while sending, so events go out in the order they came.
+        let Ok(mut lines) = batch.0.lock() else {
+            let _ = self.app.emit(event, payload);
+            return;
+        };
+        if event == "op-event" && payload["event"]["event"] == "output" {
+            lines.push(payload);
+            if lines.len() == 1 {
+                let app = self.app.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(OUTPUT_EVERY);
+                    if let Ok(mut lines) = app.state::<OutputBatch>().0.lock() {
+                        send_output(&app, &mut lines);
+                    }
+                });
+            }
+            return;
+        }
+        send_output(&self.app, &mut lines);
+        let _ = self.app.emit(event, payload);
+    }
+}
+
+fn send_output(app: &AppHandle, lines: &mut Vec<Value>) {
+    if !lines.is_empty() {
+        let _ = app.emit("op-events", std::mem::take(lines));
     }
 }
 

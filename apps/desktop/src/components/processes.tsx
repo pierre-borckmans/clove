@@ -240,7 +240,7 @@ export function InUse({ root, name, procs: all }: { root: string; name: string; 
 
 /** The processes using a clone, or every clone of a repo, to stop them. */
 export function ProcessesDialog() {
-  const { processes: open } = useUi();
+  const open = useUi((s) => s.processes);
   const root = open?.root;
   const { data, isLoading } = useProcesses(open ? root : undefined, true);
   const { data: clones } = useClones(open ? root : undefined);

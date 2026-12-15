@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useCallback, useMemo, useRef } from "react";
 import { useOpenSessions } from "@/components/sessions";
 import { type CloneAction, type CloneEffects, cloneActions } from "@/lib/clone-actions";
 import { resolveInTerminal, startOp } from "@/lib/ops";
@@ -32,28 +33,58 @@ export function useOpenDiff(root: string) {
  * query (the popover never shows that action and shouldn't poll the index).
  */
 export function useCloneActions(root: string, c: CloneInfo | undefined, { sessions = true } = {}): CloneAction[] {
+  return useCloneActionsFor(root, { sessions, resolver: !!c?.operation })(c);
+}
+
+/**
+ * {@link useCloneActions} for many clones: a list asks once, not once per
+ * row. `resolver`: some clone stopped on conflicts, so read the repo's resolver.
+ */
+export function useCloneActionsFor(
+  root: string,
+  { sessions = true, resolver: needResolver = false } = {},
+): (c: CloneInfo | undefined) => CloneAction[] {
   const prefs = usePrefs();
   const mount = useMountToggle(root);
   const openDiff = useOpenDiff(root);
   const openSessions = useOpenSessions(root);
   const qc = useQueryClient();
-  const clones = useClones(root).data ?? [];
+  const clones = useClones(root).data ?? NO_CLONES;
   const linked = useSessions(sessions ? root : undefined).data;
-  const links = linked && c ? (linked[c.name] ?? []) : undefined;
-  const resolver = useRepoConfig(c?.operation ? root : undefined).data?.config.update?.resolver;
-  const fx: CloneEffects = {
-    openIn: (path, app) => void openIn(path, app),
-    copyText: (text, toast) => void copyText(text, toast),
-    openDiff,
-    openSessions,
-    startOp: (req) => void startOp(req),
-    resolve: resolveInTerminal,
-    checkpoint: (r, name) => void checkpointNow(qc, r, name),
-    fork: forkClone,
-    mount: (v) => mount.mutate(v),
-    setUi,
-    setBulbs,
-  };
-  if (!c) return [];
-  return cloneActions(c, { root, clones, editor: prefs.editor, terminal: prefs.terminal, links, resolver }, fx);
+  const resolver = useRepoConfig(needResolver ? root : undefined).data?.config.update?.resolver;
+  // The effects read these when they run, so the builder below stays the same
+  // across renders and memoized rows can skip theirs.
+  const live = useRef({ mount: mount.mutate, openDiff, openSessions, qc });
+  live.current = { mount: mount.mutate, openDiff, openSessions, qc };
+  const fx = useMemo<CloneEffects>(
+    () => ({
+      openIn: (path, app) => void openIn(path, app),
+      copyText: (text, toast) => void copyText(text, toast),
+      openDiff: (c) => live.current.openDiff(c),
+      openSessions: (clone, id) => live.current.openSessions(clone, id),
+      startOp: (req) => void startOp(req),
+      resolve: resolveInTerminal,
+      checkpoint: (r, name) => void checkpointNow(live.current.qc, r, name),
+      fork: forkClone,
+      mount: (v) => live.current.mount(v),
+      setUi,
+      setBulbs,
+    }),
+    [],
+  );
+  const { editor, terminal } = prefs;
+  return useCallback(
+    (c: CloneInfo | undefined) => {
+      if (!c) return [];
+      const links = linked ? (linked[c.name] ?? []) : undefined;
+      return cloneActions(
+        c,
+        { root, clones, editor, terminal, links, resolver: c.operation ? resolver : undefined },
+        fx,
+      );
+    },
+    [root, clones, editor, terminal, linked, resolver, fx],
+  );
 }
+
+const NO_CLONES: CloneInfo[] = [];

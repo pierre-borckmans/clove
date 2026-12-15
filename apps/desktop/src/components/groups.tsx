@@ -232,7 +232,7 @@ export function GroupMenuItems({ root, name }: { root: string; name: string }) {
  * new one typed in. Opened by "New group…", the `g` key and the map's menu.
  */
 export function GroupPickDialog() {
-  const { groupPick } = useUi();
+  const groupPick = useUi((s) => s.groupPick);
   const root = groupPick?.root ?? "";
   const clones = groupPick?.clones ?? [];
   const fileAll = useFileClones(root);
@@ -343,7 +343,7 @@ export function GroupPickDialog() {
 
 /** Renames a group and picks its colour (`clove group --rename`, `--color`). */
 export function GroupEditDialog() {
-  const { groupEdit } = useUi();
+  const groupEdit = useUi((s) => s.groupEdit);
   const qc = useQueryClient();
   const root = groupEdit?.root ?? "";
   const g = useGroups(groupEdit ? root : undefined).data?.groups.find((x) => x.name === groupEdit?.name);

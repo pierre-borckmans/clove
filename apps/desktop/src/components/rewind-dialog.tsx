@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
  * (what the last rewind replaced) is listed too, so a rewind can be undone.
  */
 export function RewindDialog() {
-  const { rewind } = useUi();
+  const rewind = useUi((s) => s.rewind);
   const qc = useQueryClient();
   const root = rewind?.root;
   const clone = rewind?.clone;

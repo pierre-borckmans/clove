@@ -29,7 +29,7 @@ function sanitize(s: string) {
  * them, and "Rename anyway" passes force.
  */
 export function RenameCloneDialog() {
-  const { rename } = useUi();
+  const rename = useUi((s) => s.rename);
   const qc = useQueryClient();
   const c = rename?.clone;
   const [name, setName] = useState("");

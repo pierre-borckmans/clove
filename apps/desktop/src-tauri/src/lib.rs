@@ -173,6 +173,7 @@ pub fn run() {
         .plugin(tauri_plugin_positioner::init())
         .manage(PopoverState(Mutex::new(None)))
         .manage(commands::Active::default())
+        .manage(commands::OutputBatch::default())
         .manage(remote::Connections::default())
         .invoke_handler(tauri::generate_handler![
             commands::call,

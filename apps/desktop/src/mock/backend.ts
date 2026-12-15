@@ -70,6 +70,16 @@ import { mockStats } from "./stats";
 import { mockSuggestions } from "./suggestions";
 
 const repos = seed();
+// `?many=200`: the first repo gets that many more clones, to try long lists.
+const MANY = Number(new URLSearchParams(globalThis.location?.search).get("many")) || 0;
+if (MANY) {
+  const r = [...repos.values()][0];
+  const tops = r.clones.filter((c) => !c.forked_from);
+  for (let i = 0; i < MANY; i++) {
+    const c = tops[i % tops.length];
+    r.clones.push({ ...c, name: `${c.name}-${i + 1}`, branch: c.branch && `${c.branch}-${i + 1}` });
+  }
+}
 seedBuilds([...repos.keys()][0]);
 if (repos.has(BG_INIT_ROOT)) seedInit(BG_INIT_ROOT);
 /** Roots in the order `set_repo_order` saved; others follow by name. */

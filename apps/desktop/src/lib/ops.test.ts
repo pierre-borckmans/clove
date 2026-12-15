@@ -97,6 +97,17 @@ describe("op state", () => {
     expect(out[0]).toBe("50");
   });
 
+  it("takes lines of output in batches", () => {
+    fire("op-started", { id: "4", at: 600, op: { kind: "refresh", root: "/code/mono" } });
+    fire("op-event", { id: "4", at: 601, event: { event: "start", step: "build" } });
+    fire("op-events", [
+      { id: "4", at: 602, event: { event: "output", step: "build", line: "a" } },
+      { id: "4", at: 603, event: { event: "output", step: "build", line: "b" } },
+    ]);
+    expect(op("4")?.steps[0].output).toEqual(["a", "b"]);
+    forgetOp("4");
+  });
+
   it("ignores events for ops it never saw start", () => {
     const before = getOps();
     fire("op-event", { id: "nope", at: 1, event: { event: "start", step: "x" } });

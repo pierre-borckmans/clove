@@ -6,7 +6,7 @@ import { cycleAppearance } from "@/hooks/use-theme";
 import { api } from "@/lib/api";
 import { isTauri } from "@/lib/bridge";
 import { useMachine } from "@/lib/machine";
-import { useOps } from "@/lib/ops";
+import { useOpStates } from "@/lib/ops";
 import { isMac } from "@/lib/platform";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { useClones, useRepo, useService, useUpgrade } from "@/lib/queries";
@@ -163,7 +163,7 @@ function OpenHere() {
 
 /** Operations in flight, or once they're done, a way back to them; opens the activity panel. */
 function Running() {
-  const ops = useOps();
+  const ops = useOpStates();
   const running = ops.filter((o) => o.status === "running");
   const failed = ops.some((o) => o.status === "error");
   if (running.length === 0) {

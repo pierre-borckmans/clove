@@ -55,7 +55,7 @@ function onStep(steps: Step[], e: CloveEvent): Step[] {
  * installs, the download page otherwise.
  */
 export function UpgradeDialog() {
-  const { upgrade: open } = useUi();
+  const open = useUi((s) => s.upgrade);
   const { data: s } = useUpgrade();
   const qc = useQueryClient();
   const check = useCheckUpgradeNow();

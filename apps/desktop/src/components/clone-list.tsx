@@ -3,12 +3,13 @@ import { Fragment, useMemo, useRef, useState } from "react";
 import { forest, isFolded } from "@/components/map/lineage";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCloneActionsFor } from "@/hooks/use-clone-actions";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { type TreeRow, treeRows } from "@/lib/fork-tree";
 import { sections } from "@/lib/groups";
 import { FILE_MANAGER } from "@/lib/platform";
 import { APP_LABELS, usePrefs } from "@/lib/prefs";
-import { useGroupColors, useGroups, usePrCheck, useProcesses, usePrs } from "@/lib/queries";
+import { useGroupColors, useGroups, usePrCheck, useProcesses, usePrs, useSessions } from "@/lib/queries";
 import type { CloneInfo } from "@/lib/types";
 import { setBulbs, setUi, useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -34,10 +35,12 @@ export function CloneList({
   const { data: prs } = usePrs(root);
   usePrCheck(root);
   const { data: procs } = useProcesses(root);
+  // Asked once for the list: per row, hundreds of rows meant thousands of query observers.
+  const actionsFor = useCloneActionsFor(root, { resolver: clones.some((c) => c.operation) });
+  const linked = useSessions(root).data;
 
-  const { openBulbs, closedBulbs } = useUi();
-  const openList = openBulbs[root];
-  const closedList = closedBulbs[root];
+  const openList = useUi((s) => s.openBulbs[root]);
+  const closedList = useUi((s) => s.closedBulbs[root]);
   // Forks sit under their parent, a level in per fork of a fork; a branch is
   // never split. A filter keeps a match's ancestors (dimmed) for the path.
   const tree = useMemo(
@@ -49,7 +52,7 @@ export function CloneList({
   const grouped = clones.some((c) => c.group);
   const groups = useGroups(root).data;
   const colors = useGroupColors(root);
-  const foldedList = useUi().foldedGroups[root];
+  const foldedList = useUi((s) => s.foldedGroups[root]);
   const folded = useMemo(() => new Set(foldedList ?? []), [foldedList]);
   const secs = useMemo(() => {
     if (!grouped) return [{ group: null, items: tree }];
@@ -87,6 +90,30 @@ export function CloneList({
 
   const list = useCloneListKeys({ root, clones, rows, parents, setAllForks });
   const { selected, setSelected, picked, setPicked, pickedClones, removing, removePicked } = list;
+  // Rows are memoized: hand them handlers that stay the same and read the list as it is now.
+  const live = useRef({ list, indexOf, picked, subtreeParents });
+  live.current = { list, indexOf, picked, subtreeParents };
+  const handlers = useMemo(
+    () => ({
+      toggle: (name: string, open: boolean, all: boolean) =>
+        setBulbs(root, all ? live.current.subtreeParents(name) : [name], !open),
+      pick: (name: string, range: boolean) => {
+        const { list, indexOf } = live.current;
+        const i = indexOf.get(name) ?? 0;
+        if (range) list.pickRange(i);
+        else list.togglePick(i);
+      },
+      select: (name: string, e: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) => {
+        live.current.list.select(live.current.indexOf.get(name) ?? 0, e);
+        listRef.current?.focus();
+      },
+      dragNames: (name: string) => {
+        const { picked } = live.current;
+        return picked.has(name) ? [...picked] : [name];
+      },
+    }),
+    [root],
+  );
 
   useHotkey({ key: "/" }, () => filterRef.current?.focus());
 
@@ -220,7 +247,7 @@ export function CloneList({
                         clone={c}
                         root={root}
                         tree={treeShown ? row : undefined}
-                        onToggle={(all) => setBulbs(root, all ? subtreeParents(c.name) : [c.name], !row.open)}
+                        onToggle={handlers.toggle}
                         selected={i === selected}
                         picked={picked.has(c.name)}
                         picking={picked.size > 0}
@@ -228,12 +255,11 @@ export function CloneList({
                         stale={goldenGeneration !== null && c.golden_generation < goldenGeneration}
                         check={prs?.get(c.name)}
                         procs={procs?.[c.name]}
-                        onPick={(range) => (range ? list.pickRange(i) : list.togglePick(i))}
-                        onSelect={(e) => {
-                          list.select(i, e);
-                          listRef.current?.focus();
-                        }}
-                        dragNames={picked.has(c.name) ? [...picked] : [c.name]}
+                        onPick={handlers.pick}
+                        onSelect={handlers.select}
+                        dragNames={handlers.dragNames}
+                        actionsFor={actionsFor}
+                        links={linked?.[c.name]}
                         apart={
                           grouped && row.depth > 0 && (c.group ?? null) !== s.group
                             ? { group: c.group ?? null, color: c.group ? colors.get(c.group) : undefined }

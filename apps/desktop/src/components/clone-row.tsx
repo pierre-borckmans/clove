@@ -10,16 +10,14 @@ import {
   History,
   TriangleAlert,
 } from "lucide-react";
-import { type MouseEvent, type ReactNode, useState } from "react";
+import { type MouseEvent, memo, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useCloneActions } from "@/hooks/use-clone-actions";
 import { attentionText } from "@/lib/attention";
 import { type CloneAction, type CloneActionId, pick } from "@/lib/clone-actions";
 import type { TreeRow } from "@/lib/fork-tree";
 import { bytes, since } from "@/lib/format";
-import { useSessions } from "@/lib/queries";
-import type { CloneInfo, CloneProcess, MergeCheck } from "@/lib/types";
+import type { CloneInfo, CloneProcess, MergeCheck, SessionLink } from "@/lib/types";
 import { setUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { CloneMenu, CloneMenuItems } from "./clone-menu";
@@ -73,7 +71,42 @@ export function PickBox({
 /** The drag payload of clone rows: their names, as JSON. */
 export const CLONES_MIME = "application/x-clove-clones";
 
-export function CloneRow({
+/** Re-renders only when what it shows changes: a list can hold hundreds. */
+export const CloneRow = memo(CloneRowView, (a, b) => {
+  for (const k of Object.keys(b) as (keyof CloneRowProps)[]) {
+    if (k !== "apart" && a[k] !== b[k]) return false;
+  }
+  return a.apart?.group === b.apart?.group && a.apart?.color === b.apart?.color && !a.apart === !b.apart;
+});
+
+type CloneRowProps = {
+  clone: CloneInfo;
+  root: string;
+  /** Its actions: the list's one builder, shared by every row. */
+  actionsFor: (c: CloneInfo) => CloneAction[];
+  /** The agent sessions linked to it. */
+  links: SessionLink[] | undefined;
+  /** Its place in the fork tree, when the list shows one. */
+  tree?: TreeRow;
+  /** Folds its forks when `open` (they show now), else unfolds them; `all`: its whole subtree (Option-click). */
+  onToggle: (name: string, open: boolean, all: boolean) => void;
+  selected: boolean;
+  picked: boolean;
+  picking: boolean;
+  busy: boolean;
+  stale: boolean;
+  check?: MergeCheck;
+  /** The processes using it, from the last scan. */
+  procs?: CloneProcess[];
+  onPick: (name: string, range: boolean) => void;
+  onSelect: (name: string, e: MouseEvent) => void;
+  /** What dragging it carries to a group's section: it, or every picked clone. */
+  dragNames?: (name: string) => string[];
+  /** A fork filed apart from the section it lists in (its parent's): its own group. */
+  apart?: { group: string | null; color?: string };
+};
+
+function CloneRowView({
   clone: c,
   root,
   tree,
@@ -89,33 +122,13 @@ export function CloneRow({
   onSelect,
   dragNames,
   apart,
-}: {
-  clone: CloneInfo;
-  root: string;
-  /** Its place in the fork tree, when the list shows one. */
-  tree?: TreeRow;
-  /** Fold or unfold its forks; `all`: its whole subtree (Option-click). */
-  onToggle: (all: boolean) => void;
-  selected: boolean;
-  picked: boolean;
-  picking: boolean;
-  busy: boolean;
-  stale: boolean;
-  check?: MergeCheck;
-  /** The processes using it, from the last scan. */
-  procs?: CloneProcess[];
-  onPick: (range: boolean) => void;
-  onSelect: (e: MouseEvent) => void;
-  /** What dragging it carries to a group's section: it, or every picked clone. */
-  dragNames?: string[];
-  /** A fork filed apart from the section it lists in (its parent's): its own group. */
-  apart?: { group: string | null; color?: string };
-}) {
+  actionsFor,
+  links,
+}: CloneRowProps) {
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-  const actions = useCloneActions(root, c);
+  const actions = actionsFor(c);
   const act = (id: CloneActionId) => pick(actions, id);
   const remove = act("remove");
-  const links = useSessions(root).data?.[c.name];
   const failed = c.failed_steps.length > 0;
   const state = busy ? "busy" : c.issue ? "warn" : !c.mounted ? "unmounted" : failed ? "warn" : "mounted";
   return (
@@ -124,7 +137,7 @@ export function CloneRow({
       tabIndex={-1}
       aria-selected={selected}
       data-selected={selected}
-      onMouseDown={onSelect}
+      onMouseDown={(e) => onSelect(c.name, e)}
       onContextMenu={(e) => {
         // Right-click: the ••• menu's items, at the pointer (the mouse-down selected the row).
         e.preventDefault();
@@ -134,11 +147,11 @@ export function CloneRow({
       draggable={!!dragNames}
       onDragStart={(e) => {
         if (!dragNames) return;
-        e.dataTransfer.setData(CLONES_MIME, JSON.stringify(dragNames));
+        e.dataTransfer.setData(CLONES_MIME, JSON.stringify(dragNames(c.name)));
         e.dataTransfer.effectAllowed = "move";
       }}
       className={cn(
-        "group grid h-[52px] items-center gap-x-4 border-b px-4 transition-colors last:border-b-0",
+        "group grid h-[52px] items-center gap-x-4 border-b px-4 transition-colors [contain-intrinsic-size:auto_52px] [content-visibility:auto] last:border-b-0",
         COLS,
         picked ? "bg-primary/[0.06]" : selected ? "bg-foreground/[0.04]" : "hover:bg-foreground/[0.025]",
         busy && "opacity-55",
@@ -150,7 +163,12 @@ export function CloneRow({
           <CloneMenuItems clone={c} root={root} />
         </PointerMenu>
       )}
-      <PickBox checked={picked} visible={selected || picking} label={`Select ${c.name}`} onToggle={onPick} />
+      <PickBox
+        checked={picked}
+        visible={selected || picking}
+        label={`Select ${c.name}`}
+        onToggle={(range) => onPick(c.name, range)}
+      />
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="flex items-center">
@@ -171,7 +189,7 @@ export function CloneRow({
       </Tooltip>
 
       <div className="flex min-w-0 items-center self-stretch">
-        {tree && <TreeGutter row={tree} name={c.name} onToggle={onToggle} />}
+        {tree && <TreeGutter row={tree} name={c.name} onToggle={(all) => onToggle(c.name, tree.open, all)} />}
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className={cn("truncate text-[13px] font-medium", !c.mounted && "text-muted-foreground")}>

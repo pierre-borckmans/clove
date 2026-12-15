@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 
 /** Stops using clove on a repo (`clove deinit --all`), after listing what goes and what work would be lost. */
 export function RemoveRepoDialog() {
-  const { removeRepo } = useUi();
+  const removeRepo = useUi((s) => s.removeRepo);
   const root = removeRepo?.root;
   const plan = useDeinitPlan(root);
   const [force, setForce] = useState(false);

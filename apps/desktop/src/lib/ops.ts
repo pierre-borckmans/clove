@@ -56,11 +56,34 @@ export type Op = {
 
 const ops = new Map<string, Op>();
 let snapshot: Op[] = [];
+/** `snapshot` as of the last change other than a line of output. */
+let states: Op[] = [];
 const subs = new Set<() => void>();
+const stateSubs = new Set<() => void>();
+let flush: (() => void) | null = null;
 
-function emit() {
+const nextFrame =
+  typeof requestAnimationFrame === "function" ? requestAnimationFrame : (f: () => void) => setTimeout(f, 16);
+
+/** Lines of output reach views once a frame at most: a busy step prints hundreds a second. */
+function emit(outputOnly = false) {
   snapshot = [...ops.values()].sort((a, b) => b.startedAt - a.startedAt);
+  if (outputOnly) {
+    if (!flush) {
+      const f = () => {
+        if (flush !== f) return;
+        flush = null;
+        for (const s of subs) s();
+      };
+      flush = f;
+      nextFrame(f);
+    }
+    return;
+  }
+  flush = null;
+  states = snapshot;
   for (const s of subs) s();
+  for (const s of stateSubs) s();
 }
 
 function subscribe(cb: () => void) {
@@ -68,8 +91,22 @@ function subscribe(cb: () => void) {
   return () => subs.delete(cb);
 }
 
+function subscribeStates(cb: () => void) {
+  stateSubs.add(cb);
+  return () => stateSubs.delete(cb);
+}
+
+/** Every op, re-rendering on each line of output too (once a frame). */
 export function useOps(): Op[] {
   return useSyncExternalStore(subscribe, () => snapshot);
+}
+
+/**
+ * Every op, re-rendering when one starts, moves to another step or ends, not
+ * on its output: for views that don't show output, like the clone list.
+ */
+export function useOpStates(): Op[] {
+  return useSyncExternalStore(subscribeStates, () => states);
 }
 
 export const getOps = (): Op[] => snapshot;
@@ -112,13 +149,13 @@ export function describe(req: OpRequest): { title: string; subject: string } {
   }
 }
 
-function update(id: string, f: (op: Op) => void) {
+function update(id: string, f: (op: Op) => void, outputOnly = false) {
   const op = ops.get(id);
   if (!op) return;
   const next = { ...op, steps: [...op.steps], warnings: [...op.warnings], notes: [...op.notes] };
   f(next);
   ops.set(id, next);
-  emit();
+  emit(outputOnly);
 }
 
 /** Takes a finished operation off the list, Activity included (its ✕). */
@@ -170,52 +207,60 @@ export function wireOps(qc: QueryClient, hooks: Hooks) {
     });
     emit();
   });
-  void listen<OpEvent>("op-event", ({ id, at, event }) => {
-    update(id, (op) => {
-      const last = (name: string) => {
-        for (let i = op.steps.length - 1; i >= 0; i--) {
-          if (op.steps[i].name === name) {
-            op.steps[i] = { ...op.steps[i] };
-            return op.steps[i];
-          }
-        }
-        return undefined;
-      };
-      switch (event.event) {
-        case "start":
-          op.steps.push({ name: event.step, start: at, output: [] });
-          break;
-        case "done": {
-          const s = last(event.step);
-          if (s) {
-            s.end = at;
-            s.took = event.took;
-          }
-          break;
-        }
-        case "skip":
-          op.steps.push({ name: event.step, start: at, end: at, skipped: event.reason, output: [] });
-          break;
-        case "output": {
-          const s = last(event.step);
-          if (s) s.output = [...s.output.slice(-199), event.line];
-          break;
-        }
-        case "warn":
-          // A step's error starts with its label: it stopped there.
-          for (let i = 0; i < op.steps.length; i++) {
-            const s = op.steps[i];
-            if (s.end === undefined && event.message.startsWith(`${s.name} failed`)) {
-              op.steps[i] = { ...s, end: at, failed: true };
+  const onEvent = ({ id, at, event }: OpEvent) =>
+    update(
+      id,
+      (op) => {
+        const last = (name: string) => {
+          for (let i = op.steps.length - 1; i >= 0; i--) {
+            if (op.steps[i].name === name) {
+              op.steps[i] = { ...op.steps[i] };
+              return op.steps[i];
             }
           }
-          op.warnings.push(event.message);
-          break;
-        case "info":
-          op.notes.push(event.message);
-          break;
-      }
-    });
+          return undefined;
+        };
+        switch (event.event) {
+          case "start":
+            op.steps.push({ name: event.step, start: at, output: [] });
+            break;
+          case "done": {
+            const s = last(event.step);
+            if (s) {
+              s.end = at;
+              s.took = event.took;
+            }
+            break;
+          }
+          case "skip":
+            op.steps.push({ name: event.step, start: at, end: at, skipped: event.reason, output: [] });
+            break;
+          case "output": {
+            const s = last(event.step);
+            if (s) s.output = [...s.output.slice(-199), event.line];
+            break;
+          }
+          case "warn":
+            // A step's error starts with its label: it stopped there.
+            for (let i = 0; i < op.steps.length; i++) {
+              const s = op.steps[i];
+              if (s.end === undefined && event.message.startsWith(`${s.name} failed`)) {
+                op.steps[i] = { ...s, end: at, failed: true };
+              }
+            }
+            op.warnings.push(event.message);
+            break;
+          case "info":
+            op.notes.push(event.message);
+            break;
+        }
+      },
+      event.event === "output",
+    );
+  void listen<OpEvent>("op-event", onEvent);
+  // The app sends lines of output in batches, a few per second.
+  void listen<OpEvent[]>("op-events", (events) => {
+    for (const e of events) onEvent(e);
   });
   void listen<OpFinished>("op-finished", (e) => {
     update(e.id, (op) => {

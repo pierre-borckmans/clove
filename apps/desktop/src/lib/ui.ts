@@ -54,7 +54,7 @@ const FILTER_KEY = "clove.groupFilter";
 
 /** The clones picked in `root`, in the list or on the map. */
 export function useMarked(root: string): readonly string[] {
-  return useUi().marked[root] ?? NONE;
+  return useUi((s) => s.marked[root]) ?? NONE;
 }
 
 /** Sets the clones picked in `root`; a function gets the current ones. */
@@ -163,12 +163,17 @@ export function getUi() {
   return state;
 }
 
-export function useUi(): UiState {
-  return useSyncExternalStore(
-    (cb) => {
-      subs.add(cb);
-      return () => subs.delete(cb);
-    },
-    () => state,
-  );
+function subscribe(cb: () => void) {
+  subs.add(cb);
+  return () => {
+    subs.delete(cb);
+  };
+}
+
+/**
+ * The part of the state `select` picks. A component re-renders only when that
+ * part changes, so opening a dialog doesn't re-render a long list.
+ */
+export function useUi<T>(select: (s: UiState) => T): T {
+  return useSyncExternalStore(subscribe, () => select(state));
 }
