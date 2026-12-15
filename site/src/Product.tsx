@@ -14,15 +14,37 @@ export function Nav({ current }: { current?: "workflows" | "docs" | "benchmarks"
         <Mark size={39} />
         clove
       </a>
-      <a href="/workflows/" aria-current={current === "workflows" ? "page" : undefined}>
-        Workflows
-      </a>
-      <a href="/benchmarks/" aria-current={current === "benchmarks" ? "page" : undefined}>
-        Benchmarks
-      </a>
-      <a href="/releases/" aria-current={current === "releases" ? "page" : undefined}>
-        Releases
-      </a>
+      <button
+        className="nav-toggle"
+        type="button"
+        popoverTarget="site-links"
+        aria-label="Site menu"
+      >
+        <svg
+          aria-hidden="true"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+        >
+          <path d="M3 7h18M3 12h18M3 17h18" />
+          <path d="M5 5l14 14M19 5 5 19" />
+        </svg>
+      </button>
+      <div id="site-links">
+        <a href="/workflows/" aria-current={current === "workflows" ? "page" : undefined}>
+          Workflows
+        </a>
+        <a href="/benchmarks/" aria-current={current === "benchmarks" ? "page" : undefined}>
+          Benchmarks
+        </a>
+        <a href="/releases/" aria-current={current === "releases" ? "page" : undefined}>
+          Releases
+        </a>
+      </div>
       <a href="/docs/" aria-current={current === "docs" ? "page" : undefined}>
         Docs
       </a>
@@ -404,8 +426,10 @@ export function Product() {
         <div>
           <h2>Try it on a branch.</h2>
           <p>After installing Clove, run these commands from a Git repository on macOS or Linux.</p>
-          <a href="/releases/">Releases</a>
-          <a href="/docs/#quick-start">Quick start and requirements</a>
+          <div className="setup-links">
+            <a href="/docs/#quick-start">Quick start and requirements</a>
+            <a href="/releases/">Releases</a>
+          </div>
         </div>
         <dl>
           <dt>

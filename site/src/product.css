@@ -460,27 +460,6 @@
     border-radius: 6px;
   }
 }
-@media (max-width: 410px) {
-  .topline {
-    font-size: 12px;
-    gap: 10px;
-  }
-  .topline .wordmark {
-    font-size: 21px;
-  }
-  .topline svg {
-    width: 17px;
-  }
-  .topline .wordmark svg {
-    width: 25px;
-  }
-}
-@media (max-width: 355px) {
-  .topline a:last-child {
-    display: none;
-  }
-}
-
 .workflow-shot img,
 .previews img {
   height: auto;
@@ -825,4 +804,36 @@
 .home .try-it a:hover,
 .home .mechanism a:hover {
   text-decoration-thickness: 2px;
+}
+
+.setup-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+@media (max-width: 640px) {
+  .setup-links {
+    font-size: 15px;
+    gap: 8px 20px;
+  }
+  .home footer {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 0 8px;
+    padding-block: 22px;
+  }
+  .home footer span {
+    grid-column: span 2;
+    width: auto;
+    font-size: 13px;
+  }
+  .home footer a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .home footer .wordmark {
+    font-size: 23px;
+  }
 }

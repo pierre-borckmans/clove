@@ -106,7 +106,17 @@ export function leafDemos(map: HTMLElement) {
     if (saved === "cli" || saved === "tui") preferred = saved;
   } catch {}
 
-  let wantsPlayback = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let wantsPlayback = !reduced.matches;
+  reduced.addEventListener("change", () => {
+    if (!reduced.matches) return;
+    map
+      .querySelector<HTMLButtonElement>(
+        'input:checked + .specimen + .leaf-detail [data-play][data-playing="true"]',
+      )
+      ?.click();
+    wantsPlayback = false;
+  });
   let dispose: (() => void) | undefined;
   let revision = 0;
 
@@ -147,9 +157,13 @@ export function leafDemos(map: HTMLElement) {
       video.loop = true;
       video.playsInline = true;
       video.preload = "metadata";
-      if (!wantsPlayback) {
+      let showingPoster = !wantsPlayback;
+      if (showingPoster) {
         const image = figure.querySelector("img");
-        if (image) image.loading = "eager";
+        if (image) {
+          image.loading = "eager";
+          caption.textContent = image.alt;
+        }
         video.poster = `${base}.png`;
       }
       video.src = `${base}.mp4`;
@@ -174,9 +188,17 @@ export function leafDemos(map: HTMLElement) {
         );
         markSteps();
       };
-      cues.track.oncuechange = () => {
+      const showCue = () => {
+        if (showingPoster || current !== revision) return;
         const cue = cues.track.activeCues?.[0] as VTTCue | undefined;
         if (cue) annotate(caption, cue.text);
+      };
+      cues.track.oncuechange = showCue;
+      video.onplaying = video.onseeked = () => {
+        if (!showingPoster) return;
+        showingPoster = false;
+        caption.replaceChildren();
+        showCue();
       };
       video.onplay = () => playing(true);
       video.onpause = () => playing(false);
@@ -304,7 +326,21 @@ export function leafDemos(map: HTMLElement) {
       dialog.addEventListener("click", (event) => {
         if (event.target === dialog) dialog.close();
       });
+      const viewport = figure.querySelector<HTMLElement>(".demo-window");
+      const zoom = document.createElement("button");
+      zoom.type = "button";
+      zoom.className = "demo-zoom";
+      zoom.textContent = "2×";
+      zoom.setAttribute("aria-label", "Double recording size");
+      zoom.setAttribute("aria-pressed", "false");
+      zoom.onclick = () => {
+        const enlarged = zoom.getAttribute("aria-pressed") !== "true";
+        zoom.setAttribute("aria-pressed", String(enlarged));
+        if (viewport) viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+      };
+      toolbar.insertBefore(zoom, expand);
       dialog.addEventListener("close", () => {
+        zoom.remove();
         dialog.replaceWith(figure);
         expand.title = "Enlarge example";
         expand.setAttribute("aria-label", expand.title);

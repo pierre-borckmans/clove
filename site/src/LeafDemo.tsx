@@ -76,9 +76,11 @@ export function LeafDemo({ id }: { id: keyof typeof examples }) {
           <DemoIcon d="M5 5l14 14m0-14L5 19" />
         </button>
       </div>
-      <div className="demo-stage">
-        <img src={`/demos/${id}.png`} alt={example.image} loading="lazy" />
-        <div data-terminal="" inert aria-hidden="true" />
+      <div className="demo-window">
+        <div className="demo-stage">
+          <img src={`/demos/${id}.png`} alt={example.image} loading="lazy" />
+          <div data-terminal="" inert aria-hidden="true" />
+        </div>
       </div>
       <figcaption>
         <span data-cue="" />
