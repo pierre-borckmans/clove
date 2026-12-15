@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { createServer, preview } from "vite";
@@ -493,4 +493,233 @@ test("Dev scrubber keeps a single drag across scenes and restores exact timestam
   await slider.press("Space");
   await slider.waitFor({ state: "hidden" });
   await page.locator("h1").waitFor();
+});
+
+test("Experiments keeps the viewing preference and plays only the current leaf", async (t) => {
+  const page = await openPage(t);
+  if (!page) return;
+  const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  t.after(() => server.close());
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`${server.resolvedUrls.local[0]}#select-forks`);
+  const demo = page.locator("[data-demo]:visible");
+  const select = (name) => page.locator(`label[for="${name}"] span`).click();
+  const view = (name) => demo.locator(`[data-view="${name}"]`).click();
+  const surface = () => demo.locator("[aria-pressed=true]").getAttribute("data-view");
+  const terminal = demo.locator(".ap-term");
+  const play = demo.locator("[data-play]");
+  const expand = demo.locator("[data-expand]");
+  assert.equal(await surface(), "app");
+  for (const id of ["forks", "fork", "checkpoint", "rewind", "diff"]) {
+    if (id !== "forks") {
+      await select(`forks-${id}`);
+      assert.equal(await surface(), "tui");
+    }
+    await view("app");
+    const image = demo.locator("img");
+    assert.equal(await image.getAttribute("src"), `/demos/${id}.png`);
+    await image.evaluate((img) => img.decode());
+    assert.equal(await play.isVisible(), true);
+    assert.equal(await demo.locator("video").evaluate((v) => v.paused), true);
+    for (const choice of ["cli", "tui"]) {
+      await view(choice);
+      await terminal.waitFor();
+      await page.waitForFunction(() =>
+        document.querySelector("[data-demo] .ap-term")?.textContent?.trim(),
+      );
+      assert.equal(await page.locator("[data-demo] .ap-term").count(), 1);
+      assert.equal(await demo.locator(".ap-overlay-start").isVisible(), false);
+      assert.equal(await play.getAttribute("aria-label"), "Play recording");
+    }
+  }
+  await play.click();
+  await demo.locator('[data-playing="true"]').waitFor();
+  await play.click();
+  await demo.locator('[data-playing="false"]').waitFor();
+  await expand.click();
+  assert.ok(await page.locator(".demo-dialog").isVisible());
+  await page.keyboard.press("Escape");
+  await page.locator(".demo-dialog").waitFor({ state: "detached" });
+  assert.equal(await demo.getAttribute("data-demo"), "diff");
+  await select("select-setup");
+  assert.equal(await page.locator("[data-demo] .ap-term").count(), 0);
+  await select("select-forks");
+  assert.equal(await surface(), "tui");
+  await view("cli");
+  await page.reload();
+  assert.equal(await surface(), "cli");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await terminal.waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await expand.click();
+  const stage = demo.locator(".demo-stage");
+  const edges = await stage.evaluate((el) => {
+    const player = el.querySelector(".ap-player");
+    const start = player.getBoundingClientRect().left - el.getBoundingClientRect().left;
+    el.scrollLeft = el.scrollWidth;
+    const end = el.getBoundingClientRect().right - player.getBoundingClientRect().right;
+    return { start, end };
+  });
+  assert.ok(edges.start >= -1 && edges.end >= -1, JSON.stringify(edges));
+  await expand.click();
+  await page.locator(".demo-dialog").waitFor({ state: "detached" });
+  await page.mouse.click(5, 5);
+  assert.ok(await page.locator("#overview").isChecked());
+  assert.deepEqual(errors, []);
+});
+
+test("Diff loops the guided tour from the clone list through the changed lines", async (t) => {
+  const page = await openPage(t);
+  if (!page) return;
+  const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  t.after(() => server.close());
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`${server.resolvedUrls.local[0]}#forks-diff`);
+  const demo = page.locator("[data-demo=diff]");
+  const play = demo.locator("[data-play]");
+  const video = demo.locator("video");
+  const cue = (text, timeout = 4000) =>
+    demo.locator("[data-cue]").filter({ hasText: text }).waitFor({ timeout });
+  await cue("Find feat-login");
+  assert.ok(await video.evaluate((v) => v.muted && v.loop && !v.paused));
+  await cue("Open the worktree", 6000);
+  await play.click();
+  await demo.locator('[data-playing="false"]').waitFor();
+  await video.evaluate((v) => {
+    v.currentTime = v.duration - 0.8;
+  });
+  await cue("7,200");
+  await play.click();
+  await cue("Find feat-login");
+  await demo.locator('[data-view="tui"]').click();
+  assert.equal(await page.locator("[data-demo] video").count(), 0);
+  await cue("clone list");
+  const terminal = demo.locator(".ap-term");
+  const fullScreen = /repos.*clones.*feat-login.*TIMINGS.*v changes.*q quit/s;
+  assert.match(await terminal.textContent(), fullScreen);
+  const bounds = await terminal.boundingBox();
+  await cue("View the three", 5500);
+  assert.deepEqual(await terminal.boundingBox(), bounds);
+  assert.equal(await demo.locator("[data-cue] kbd").textContent(), "v");
+  assert.equal(await demo.locator(".demo-keys kbd").textContent(), "v");
+  await cue("Expand packages/auth", 6500);
+  assert.equal(await demo.locator(".demo-keys kbd").textContent(), "↵");
+  await cue("session limits", 9500);
+  assert.match(await terminal.textContent(), /maxAge.*3600.*maxAge.*7200/s);
+  await cue("clone list");
+  assert.match(await terminal.textContent(), fullScreen);
+  await demo.locator('[data-view="cli"]').click();
+  await cue("Inspect the patch", 7000);
+  await terminal.filter({ hasText: /3600.*7200/s }).waitFor();
+  await cue("Group changes");
+  assert.deepEqual(errors, []);
+});
+
+test("Switching recording tabs preserves both playback and the toolbar state", async (t) => {
+  const page = await openPage(t);
+  if (!page) return;
+  const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  t.after(() => server.close());
+  await page.goto(`${server.resolvedUrls.local[0]}#forks-diff`);
+  const demo = page.locator("[data-demo=diff]");
+  const play = demo.locator("[data-play]");
+  await demo.locator("video").evaluate((v) => v.play());
+  await play.evaluate((button) => {
+    new MutationObserver(() => (button.dataset.changed = "true")).observe(button, {
+      attributes: true,
+      attributeFilter: ["data-playing"],
+    });
+  });
+  for (const playing of [true, false, true]) {
+    if ((await play.getAttribute("data-playing")) !== String(playing)) {
+      await play.click();
+      await demo.locator(`[data-playing="${playing}"]`).waitFor();
+      await play.evaluate((button) => delete button.dataset.changed);
+    }
+    for (const surface of ["tui", "cli", "app"]) {
+      await demo.locator(`[data-view="${surface}"]`).click();
+      if (surface === "app") {
+        assert.equal(await demo.locator("video").evaluate((v) => v.paused), !playing);
+      } else {
+        await demo.locator(".ap-term").filter({ hasText: /\S/ }).waitFor();
+        if (playing) await demo.locator("[data-cue]").filter({ hasText: /\S/ }).waitFor();
+      }
+      assert.equal(
+        await play.getAttribute("aria-label"),
+        playing ? "Pause recording" : "Play recording",
+      );
+      assert.equal(await play.getAttribute("data-changed"), null);
+    }
+  }
+});
+
+test("Experiment clips have a source release and full terminal dimensions", () => {
+  const read = (file) => readFileSync(new URL(`../public/demos/${file}`, import.meta.url), "utf8");
+  const versions = JSON.parse(read("versions.json"));
+  for (const id of ["forks", "fork", "checkpoint", "rewind", "diff"]) {
+    for (const suffix of [".mp4", "-cli.cast", "-tui.cast"]) {
+      const version = versions[id + suffix];
+      assert.match(version.tag, /^v\d+\.\d+\.\d+$/);
+      assert.match(version.commit, /^[a-f0-9]{40}$/);
+    }
+    const [header, first] = read(`${id}-tui.cast`)
+      .split("\n", 2)
+      .map((line) => JSON.parse(line));
+    assert.deepEqual(header, { version: 2, width: 136, height: 40 });
+    assert.ok(first[2].includes("\x1b[?1049h"));
+  }
+});
+
+test("Tour scrubber seeks in both directions and keeps the key and caption in sync", async (t) => {
+  const page = await openPage(t);
+  if (!page) return;
+  const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  t.after(() => server.close());
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`${server.resolvedUrls.local[0]}#forks-diff`);
+  const demo = page.locator("[data-demo=diff]");
+  const slider = demo.getByRole("slider");
+  const cue = demo.locator("[data-cue]");
+  const key = demo.locator(".demo-keys kbd");
+  const seek = async (position, caption) => {
+    await demo.locator(".demo-ticks i").first().waitFor({ state: "attached" });
+    const stage = await demo.locator(".demo-stage").boundingBox();
+    assert.ok(Math.abs(stage.width / stage.height - 20 / 11) < 0.01);
+    const rect = await slider.boundingBox();
+    await slider.click({ position: { x: rect.width * position, y: rect.height / 2 } });
+    await cue.filter({ hasText: caption }).waitFor();
+    assert.equal(await demo.locator("[data-play]").getAttribute("data-playing"), "false");
+  };
+  await seek(0.9, "7,200");
+  await seek(0.25, "Open the worktree");
+  await demo.locator('[data-view="tui"]').click();
+  await seek(0.61, "Expand packages/auth");
+  assert.equal(await key.textContent(), "↵");
+  await demo
+    .locator(".ap-term")
+    .filter({ hasText: /packages\/auth.*session\.ts/s })
+    .waitFor();
+  await seek(0.04, "clone list");
+  await demo
+    .locator(".ap-term")
+    .filter({ hasText: /repos.*clones/s })
+    .waitFor();
+  assert.equal(await key.count(), 0);
+  const position = await slider.inputValue();
+  await slider.press("Shift+ArrowRight");
+  assert.equal(Number(await slider.inputValue()), Number(position) + 1);
+  await demo.locator('[data-view="cli"]').click();
+  await seek(0.91, "Inspect the patch");
+  await demo
+    .locator(".ap-term")
+    .filter({ hasText: /3600.*7200/s })
+    .waitFor();
+  await seek(0.12, "Group changes");
+  await slider.press("Space");
+  await demo.locator('[data-playing="true"]').waitFor();
+  assert.deepEqual(errors, []);
 });

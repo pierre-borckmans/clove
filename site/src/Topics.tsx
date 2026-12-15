@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { byOs, bytes, done } from "./bench/data";
-import { AgentPair, Fork, Prune, Setup, Threads } from "./Scenes";
+import { LeafDemo } from "./LeafDemo";
+import { AgentPair, Prune, Setup, Threads } from "./Scenes";
 import { CloneName, Mark } from "./visuals";
 
 export type Topic = {
@@ -432,79 +433,46 @@ export const experiments = [
   {
     id: "fork",
     label: "Fork",
-    title: "Try two approaches",
-    body: "Fork a worktree with its uncommitted edits and ignored files intact. Try passkeys in one fork and magic links in the other.",
-    command: "clove fork feat-login login-passkey login-link",
+    title: "Fork unfinished work",
+    body: "Both forks start with your local edits and ignored files. Changes you make in one stay out of the other.",
+    command: "clove fork feat-login passkey magic-link",
     href: "/workflows/#fork",
     link: "Explore experimental forks",
     icon: "M5 4v4q0 4 4 4h6q4 0 4-4V4M12 12v8M2 7l3-3 3 3m8 0 3-3 3 3",
-    Scene: Fork,
+    Scene: () => <LeafDemo id="fork" />,
   },
   {
     id: "checkpoint",
     label: "Checkpoint",
-    title: "Save the whole worktree",
-    body: "Take a local snapshot before a refactor. A checkpoint keeps your working files, including untracked files and ignored build outputs.",
+    title: "Save a checkpoint",
+    body: "Save the login form before a refactor, including untracked files and ignored builds. No commit needed.",
     command: "clove checkpoint feat-login before-refactor",
     href: "/docs/design/checkpoints/",
     link: "How checkpoints work",
     icon: "M5 3h14v18l-7-5-7 5zM9 8h6",
-    Scene: () => (
-      <Trace title="feat-login" note="before-refactor">
-        <code>✓ src/login.ts</code>
-        <code>✓ tests/passkey.ts</code>
-        <code>✓ build/</code>
-        <b>Saved locally · no commit needed</b>
-      </Trace>
-    ),
+    Scene: () => <LeafDemo id="checkpoint" />,
   },
   {
     id: "rewind",
     label: "Rewind",
-    title: "Go back to a known state",
-    body: "Rewind to a named checkpoint. Clove saves your current state as before-rewind so you can undo the rewind too.",
+    title: "Undo the refactor",
+    body: "Restore the files, index and branch from your checkpoint. Clove keeps the work you replace as before-rewind.",
     command: "clove rewind feat-login before-refactor",
     href: "/docs/design/checkpoints/",
     link: "See how to rewind safely",
     icon: "M3 12l8-7v14zM12 12l8-7v14z",
-    Scene: () => (
-      <figure className="scene">
-        <div className="twins">
-          <div className="branch-node">
-            <code>before-refactor</code>
-            <span>↶ Restored</span>
-          </div>
-          <div className="branch-node">
-            <code>before-rewind</code>
-            <span>Saved for later</span>
-          </div>
-        </div>
-        <figcaption>
-          Undo with <code>clove rewind feat-login before-rewind</code>
-        </figcaption>
-      </figure>
-    ),
+    Scene: () => <LeafDemo id="rewind" />,
   },
   {
     id: "diff",
     label: "Diff",
-    title: "See what changed by package",
-    body: "Compare the worktree with its base branch. Get a single breakdown of committed changes, local edits and new files.",
+    title: "Compare by package",
+    body: "See how the login change touches both the web app and the auth package, including local edits and new files.",
     command: "clove diff feat-login --packages",
     href: "/docs/commands/#commands",
     link: "Explore diff options",
     icon: "M4 4h16v16H4zM8 8h8M8 15h8M12 12v6",
-    Scene: () => (
-      <Rows
-        title="feat-login vs main"
-        note="Changed lines"
-        rows={[
-          [<code key="api">packages/api</code>, "+42", "−12"],
-          [<code key="web">apps/web</code>, "+86", "−31"],
-          [<code key="test">tests</code>, "+29", "−0"],
-        ]}
-      />
-    ),
+    Scene: () => <LeafDemo id="diff" />,
   },
 ];
 

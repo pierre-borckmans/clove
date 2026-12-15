@@ -3,6 +3,7 @@
 
 import { benchTooltips } from "./bench/tooltip";
 import { introDebug } from "./introDebug";
+import { leafDemos } from "./leafDemos";
 
 function copyButtons() {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
@@ -296,12 +297,23 @@ function featureLeaves() {
   const overview = map?.querySelector<HTMLInputElement>("#overview");
   if (!map || !overview) return;
   const showClove = heroIntro(map, overview);
+  const showDemo = leafDemos(map);
+  function openLinkedLeaf() {
+    const linked = document.getElementById(location.hash.slice(1));
+    if (linked instanceof HTMLInputElement && linked.name === "feature" && map?.contains(linked)) {
+      showClove?.();
+      linked.checked = true;
+    }
+    showDemo();
+  }
+  openLinkedLeaf();
+  window.addEventListener("hashchange", openLinkedLeaf);
 
   document.addEventListener("click", (event) => {
     if (event.defaultPrevented || !(event.target instanceof Element)) return;
     if (
       event.target.closest(
-        "a, button, input, label, select, textarea, summary, dialog, [role=button], [contenteditable], [data-cast-screen], .story-controls",
+        "a, button, input, label, select, textarea, summary, dialog, [role=button], [contenteditable], [data-cast-screen], [data-demo], .story-controls",
       )
     )
       return;
@@ -310,6 +322,7 @@ function featureLeaves() {
     if (overview.checked) return;
     // Reset without triggering the change handler's scroll when reading further down.
     overview.checked = true;
+    showDemo();
   });
 
   map.addEventListener("keydown", (event) => {
@@ -326,6 +339,7 @@ function featureLeaves() {
   map.addEventListener("change", (event) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || input.name !== "feature") return;
+    showDemo();
     const detail = document.getElementById(input.getAttribute("aria-controls") ?? "");
     if (
       detail &&

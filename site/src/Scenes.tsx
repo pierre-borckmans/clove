@@ -160,31 +160,6 @@ export function Review() {
   );
 }
 
-export function Fork() {
-  return (
-    <figure className="scene">
-      <div className="scene-result">
-        <CloneName>feat-login</CloneName>
-        <span>3 uncommitted files</span>
-      </div>
-      <Threads />
-      <div className="twins">
-        {["login-passkey", "login-link"].map((name, i) => (
-          <div key={name} className="branch-node">
-            <CloneName>{name}</CloneName>
-            <span>{i === 0 ? "Passkey" : "Magic link"}</span>
-            <span className="file-stack" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-          </div>
-        ))}
-      </div>
-    </figure>
-  );
-}
-
 export function Prune() {
   return (
     <figure className="scene">
@@ -230,27 +205,6 @@ export function AgentOverview() {
       <figcaption>
         Two live sessions <b>Separate working files</b>
       </figcaption>
-    </figure>
-  );
-}
-export function Experiments() {
-  return (
-    <figure className="scene">
-      <div className="scene-result">
-        <CloneName>feat-login</CloneName>
-        <span>Checkpoint · before-refactor</span>
-      </div>
-      <Threads />
-      <div className="twins">
-        <div className="branch-node">
-          <CloneName>login-passkey</CloneName>
-          <span>+84 lines · −12</span>
-        </div>
-        <div className="branch-node">
-          <CloneName>login-link</CloneName>
-          <span>+52 lines · −24</span>
-        </div>
-      </div>
     </figure>
   );
 }

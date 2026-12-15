@@ -2,6 +2,7 @@ import "./style.css";
 import "./home.css";
 import "./scenes.css";
 import "./sprouts.css";
+import "./leafDemos.css";
 import "./intro.css";
 import "./product.css";
 import "./library.css";
@@ -15,5 +16,6 @@ if (import.meta.env.DEV) {
 enhance();
 
 if (import.meta.env.DEV && location.hash) {
-  document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  const target = document.getElementById(location.hash.slice(1));
+  if (!target?.matches('input[name="feature"]')) target?.scrollIntoView();
 }

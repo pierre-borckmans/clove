@@ -155,17 +155,6 @@
 .checks span:where(:last-child) {
   color: #ffa994;
 }
-.file-stack {
-  display: flex;
-  gap: 3px;
-  margin-top: 4px;
-}
-.file-stack i {
-  width: 12px;
-  height: 16px;
-  border-radius: 1px;
-  background: linear-gradient(135deg, #a4da93 74%, #f6ffe4 75%);
-}
 .prune-line {
   display: grid;
   grid-template-columns: 39% 35% 26%;
@@ -195,9 +184,18 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .botanical :is(.leaf-detail, .lead-in) {
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 140ms ease-out,
+      visibility 0s 140ms;
+  }
   .botanical input:checked + .specimen + .leaf-detail,
   #overview:checked ~ .lead-in {
-    animation: leaf-enter 0.34s ease-out;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 200ms ease-out;
   }
   .botanical input:checked + .specimen + .leaf-detail :is(.threads, .fan-out > svg) {
     animation: grow-thread 0.62s 0.18s ease-out backwards;

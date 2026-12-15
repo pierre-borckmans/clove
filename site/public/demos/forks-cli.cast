@@ -1,0 +1,9 @@
+{"version": 2, "width": 48, "height": 6}
+[0, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove \r\n\r\n\r\n\r\n\r\n"]
+[0.292, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove l\r\n\r\n\r\n\r\n\r\n"]
+[0.334, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove ls\r\n\r\n\r\n\r\n\r\n"]
+[0.784, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove ls\r\n\r\n\u001b[0m   NAME           BRANCH                 CHANGES\u001b[0m\r\n\r\n\r\n"]
+[1.024, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove ls\r\n\r\n\u001b[0m   NAME           BRANCH                 CHANGES\u001b[0m\r\n\u001b[0;32m●\u001b[0m  \u001b[0;1mfeat-login\u001b[0m     \u001b[0;35mfeat/login\u001b[0m             \u001b[0;33mdirty\u001b[0m  \u001b[0m\r\n\r\n"]
+[1.264, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove ls\r\n\r\n\u001b[0m   NAME           BRANCH                 CHANGES\u001b[0m\r\n\u001b[0;32m●\u001b[0m  \u001b[0;1mfeat-login\u001b[0m     \u001b[0;35mfeat/login\u001b[0m             \u001b[0;33mdirty\u001b[0m  \u001b[0m\r\n\u001b[0;32m●\u001b[0m  ├─ \u001b[0;1mmagic-link\u001b[0m  \u001b[0;35mfeat/login-magic-link\u001b[0m  \u001b[0;33mdirty\u001b[0m  \u001b[0m\r\n"]
+[1.504, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove ls\r\n\r\n\u001b[0m   NAME           BRANCH                 CHANGES\u001b[0m\r\n\u001b[0;32m●\u001b[0m  \u001b[0;1mfeat-login\u001b[0m     \u001b[0;35mfeat/login\u001b[0m             \u001b[0;33mdirty\u001b[0m  \u001b[0m\r\n\u001b[0;32m●\u001b[0m  ├─ \u001b[0;1mmagic-link\u001b[0m  \u001b[0;35mfeat/login-magic-link\u001b[0m  \u001b[0;33mdirty\u001b[0m  \u001b[0m\r\n\u001b[0;32m●\u001b[0m  └─ \u001b[0;1mpasskey\u001b[0m     \u001b[0;35mfeat/login-passkey\u001b[0m     \u001b[0;33mdirty\u001b[0m  \u001b[0m"]
+[4.304, "o", "\u001b[0m"]

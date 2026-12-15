@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.500
+Find feat-login on the map.
+
+00:00:01.500 --> 00:00:03.792
+Select the worktree with local edits.
+
+00:00:03.792 --> 00:00:05.750
+Open the worktree’s changes.
+
+00:00:05.750 --> 00:00:09.417
+In Changes, group the files by package.
+
+00:00:09.417 --> 00:00:11.917
+Expand the auth package.
+
+00:00:11.917 --> 00:00:14.417
+Select session.ts to inspect the change.
+
+00:00:14.417 --> 00:00:18.250
+The session limit doubles from 3,600 to 7,200.

@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ColdStart, introLeadMs, Replay, vignetteMs } from "./ColdStart";
 import { Blade, bladeIconTransform, blades, LeafIcon } from "./LeafArt";
-import { AgentOverview, Experiments, Management, Review, SetupOverview, WarmImage } from "./Scenes";
+import { LeafDemo } from "./LeafDemo";
+import { AgentOverview, Management, Review, SetupOverview, WarmImage } from "./Scenes";
 import { LeafDetail, primaryReach, Sprouts } from "./Sprouts";
 import * as topics from "./Topics";
 import { Mark } from "./visuals";
@@ -60,10 +61,10 @@ const features = [
     id: "forks",
     topics: topics.experiments,
     href: "/workflows/#fork",
-    Scene: Experiments,
-    title: "Try a change, keep a way back",
-    body: "Checkpoint your work, fork it to test alternatives and compare the results. Rewind if you prefer the original. Forks and checkpoints are experimental.",
-    command: "clove checkpoints feat-login",
+    Scene: () => <LeafDemo id="forks" />,
+    title: "Try both approaches",
+    body: "Passkeys or magic links? Fork your unfinished login work and try each on its own branch. Forks and checkpoints are experimental.",
+    command: "clove ls",
     link: "Try an experiment",
     icon: "M5 8v1q0 3 3 3h8q3 0 3-3V8m-7 4v4M8 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0m14 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0m-7 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
   },

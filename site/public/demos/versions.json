@@ -1,0 +1,62 @@
+{
+  "checkpoint-cli.cast": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "checkpoint-tui.cast": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "checkpoint.mp4": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "diff-cli.cast": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "diff-tui.cast": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "diff.mp4": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "fork-cli.cast": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "fork-tui.cast": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "fork.mp4": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "forks-cli.cast": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "forks-tui.cast": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "forks.mp4": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "rewind-cli.cast": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "rewind-tui.cast": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  },
+  "rewind.mp4": {
+    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
+    "tag": "v0.1.51"
+  }
+}

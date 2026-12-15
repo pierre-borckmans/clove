@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
+    "demos": "uv run scripts/leaf-demos/terminal.py --app",
     "screenshots": "scripts/screenshots.sh",
     "bench:data": "python3 ../scripts/bench/run site"
   },
