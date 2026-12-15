@@ -245,6 +245,25 @@ test("Git intro leads to the feature map and respects motion preferences", async
     await page.locator(`label[for="select-${id}"] span`).click();
     await checkJoins();
   }
+  const icons = await page.locator(".specimen:visible .medallion").evaluateAll((badges) =>
+    badges.map((badge) => {
+      const leaf = badge.closest(".blade, .bud");
+      const use = leaf.querySelector("use");
+      const outline = use
+        ? document.querySelector(`${use.getAttribute("href")} path`)
+        : leaf.querySelector("path");
+      const frame = (use ?? outline).getScreenCTM().inverse().multiply(badge.getScreenCTM());
+      if (use) frame.f -= use.y.baseVal.value;
+      const radius = badge.r.baseVal.value;
+      return Array.from({ length: 16 }, (_, i) => {
+        const angle = (i * Math.PI) / 8;
+        const edge = new DOMPoint(radius * Math.cos(angle), radius * Math.sin(angle));
+        return outline.isPointInFill(edge.matrixTransform(frame));
+      }).every(Boolean);
+    }),
+  );
+  assert.equal(icons.length, 10);
+  assert.ok(icons.every(Boolean), "Icon rims stay inside all six leaf and four bud shapes");
   await page.locator('label[for="agent-live"] .bud-icon').click();
   assert.equal(await selected(), "agent-live");
   await page.locator(".leaf-detail:visible h2").click();

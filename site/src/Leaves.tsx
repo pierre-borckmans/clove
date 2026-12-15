@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ColdStart, introLeadMs, Replay, vignetteMs } from "./ColdStart";
-import { Blade, blades } from "./LeafArt";
+import { Blade, bladeIconTransform, blades, LeafIcon } from "./LeafArt";
 import { AgentOverview, Experiments, Management, Review, SetupOverview, WarmImage } from "./Scenes";
 import { LeafDetail, primaryReach, Sprouts } from "./Sprouts";
 import * as topics from "./Topics";
@@ -102,6 +102,16 @@ function LeafDefinitions() {
   return (
     <svg aria-hidden="true" width="0" height="0" className="absolute">
       <defs>
+        <linearGradient id="leaf-glass" x1=".3" y1="0" x2=".65" y2="1">
+          <stop stopColor="#5caa87" stopOpacity=".42" />
+          <stop offset=".46" stopColor="#073e30" stopOpacity=".59" />
+          <stop offset="1" stopColor="#03291e" stopOpacity=".72" />
+        </linearGradient>
+        <linearGradient id="leaf-rim" x1=".25" y1="0" x2=".75" y2="1">
+          <stop stopColor="#f1ffd8" stopOpacity=".84" />
+          <stop offset=".55" stopColor="#d2ffce" stopOpacity=".24" />
+          <stop offset="1" stopColor="#b2f6c0" stopOpacity=".5" />
+        </linearGradient>
         <linearGradient id="tissue" x1="0" x2="0.9" y1="0.2" y2="0.9">
           <stop stopColor="#b6ffab" stopOpacity=".84" />
           <stop offset=".35" stopColor="#56d899" stopOpacity=".52" />
@@ -232,17 +242,8 @@ export function Leaves({ children }: { children: ReactNode }) {
                       strokeLinecap="round"
                       strokeDasharray="14 120"
                     />
-                    <g transform={`translate(0 -126) rotate(${-angle})`}>
-                      <circle r="23" className="medallion" />
-                      <path
-                        d={icon}
-                        transform="translate(-12 -12)"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
+                    <g transform={bladeIconTransform(id, angle, -45)}>
+                      <LeafIcon icon={icon} />
                     </g>
                   </g>
                 </g>

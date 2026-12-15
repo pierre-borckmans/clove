@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { byOs, bytes, done } from "./bench/data";
 import { Mark as Tool } from "./brand-icons";
+import { bladeIconTransform } from "./LeafArt";
 import { Mark } from "./visuals";
 
 export const introLeadMs = 1900;
@@ -389,13 +390,12 @@ function CloneCost() {
         width="80"
         height="42"
         rx="21"
-        fill="#103b2a"
+        className="medallion"
         strokeWidth="1.2"
-        strokeOpacity=".9"
       />
       <g transform="translate(-16 2)">
         <path d="M-3-15H3M0-15v3M9-9l2-2M-12-5h-5m3 5h-6m8 5h-4" />
-        <circle r="11" fill="#103b2a" />
+        <circle r="11" fill="none" />
         <path className="stopwatch-hand" d="M0 0L6-5" strokeWidth="2.6" />
         <circle r="1.6" fill="#d4ffa9" stroke="none" />
       </g>
@@ -409,7 +409,7 @@ function CloneCost() {
 }
 
 function ReadyClones() {
-  const leaves = ["worktrees", "setup", "agent", "cleanup"];
+  const leaves = ["worktrees", "setup", "agent", "cleanup"] as const;
   return (
     <g className="ready-clones">
       {branches.map((branch, i) => {
@@ -430,7 +430,7 @@ function ReadyClones() {
             <g transform={`translate(${x} ${y}) rotate(${angle})`}>
               <g className="fresh-leaf">
                 <use href={`#blade-${leaves[i]}`} />
-                <g transform={`translate(0 -79) rotate(${-angle})`}>
+                <g transform={bladeIconTransform(leaves[i], angle)}>
                   <CloneCost />
                 </g>
               </g>

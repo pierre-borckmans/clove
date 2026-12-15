@@ -353,13 +353,17 @@
   transform-origin: 0 -45px;
   transform: scale(0.92);
 }
-.blade .medallion {
-  fill: #0d3527;
-  stroke: #9adea986;
+.medallion {
+  fill: url(#leaf-glass);
+  stroke: url(#leaf-rim);
+  filter: drop-shadow(0 2px 3px #01251655);
+}
+.blade-icon path,
+.bud-icon path {
+  filter: drop-shadow(0 1px 1.5px #002b21aa);
 }
 .blade path {
   pointer-events: none;
-  color: #dcf6d3;
 }
 .specimen:hover span {
   color: #b6ff92;
@@ -371,10 +375,6 @@
   transform: translateY(calc(-1 * var(--reach))) scale(1);
   color: #c6f368;
   filter: drop-shadow(0 0 13px #b1f78252);
-}
-.leaf-group:has(input:checked) .primary .medallion {
-  stroke: #e9ffba;
-  fill: #20492c;
 }
 .botanical input:focus-visible + .specimen span {
   outline: 2px solid #ebd581;

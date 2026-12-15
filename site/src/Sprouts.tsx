@@ -98,19 +98,7 @@ export function Sprouts({
               <g className="bud">
                 <g transform={`translate(0 -${budRoot})`}>
                   <circle r="37" fill="transparent" />
-                  <Bud index={i} />
-                  <g className="bud-icon" transform={`rotate(${-angle})`}>
-                    <circle r="16.5" fill="#103523" />
-                    <path
-                      d={icon}
-                      transform="translate(-12 -12)"
-                      stroke="#efffda"
-                      strokeWidth="1.9"
-                      fill="none"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </g>
+                  <Bud index={i} angle={angle} icon={icon} />
                 </g>
               </g>
             </g>

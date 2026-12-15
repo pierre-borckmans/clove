@@ -4,6 +4,7 @@ type Outline = [number, number, number, number];
 
 export const blades = {
   worktrees: {
+    center: [-1.5, -76],
     left: [-66, -22, -70, -95],
     right: [104, -42, 10, -133],
     rib: "M0 0C22-41-22-74 4-174",
@@ -12,6 +13,7 @@ export const blades = {
     accent: 4,
   },
   agent: {
+    center: [3.3, -76.9],
     left: [-74, -33, -34, -125],
     right: [77, -30, 54, -87],
     rib: "M0 0C-15-58 26-99 4-174",
@@ -20,6 +22,7 @@ export const blades = {
     accent: 6,
   },
   setup: {
+    center: [-1.1, -80.1],
     left: [-62, -26, -79, -111],
     right: [90, -37, 41, -111],
     rib: "M0 0C15-53-16-113 4-174",
@@ -28,6 +31,7 @@ export const blades = {
     accent: 5,
   },
   prs: {
+    center: [0.7, -76.7],
     left: [-80, -35, -42, -112],
     right: [84, -35, 38, -110],
     rib: "M0 0Q-5-81 4-174",
@@ -36,6 +40,7 @@ export const blades = {
     accent: 4,
   },
   forks: {
+    center: [-2.6, -77.7],
     left: [-66, -25, -72, -88],
     right: [89, -41, 18, -143],
     rib: "M0 0C32-57-34-98 4-174",
@@ -44,6 +49,7 @@ export const blades = {
     accent: 5,
   },
   cleanup: {
+    center: [6.1, -77],
     left: [-76, -34, -33, -119],
     right: [92, -43, 59, -89],
     rib: "M0 0C-23-37 33-109 4-174",
@@ -53,8 +59,40 @@ export const blades = {
   },
 } satisfies Record<
   string,
-  { left: Outline; right: Outline; rib: string; motif: string; threads: number; accent: number }
+  {
+    center: [number, number];
+    left: Outline;
+    right: Outline;
+    rib: string;
+    motif: string;
+    threads: number;
+    accent: number;
+  }
 >;
+
+const iconPull = 0.16;
+
+export function bladeIconTransform(feature: keyof typeof blades, angle: number, offsetY = 0) {
+  const [x, y] = blades[feature].center;
+  return `translate(${x * (1 - iconPull)} ${y * (1 - iconPull) + offsetY}) rotate(${-angle})`;
+}
+
+export function LeafIcon({ icon, small = false }: { icon: string; small?: boolean }) {
+  return (
+    <g className={small ? "bud-icon" : "blade-icon"}>
+      <circle r={small ? 16.5 : 23} className="medallion" />
+      <path
+        d={icon}
+        transform="translate(-12 -12)"
+        fill="none"
+        stroke="#f1ffe6"
+        strokeWidth={small ? 1.9 : 1.7}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
 
 export function Blade({ feature }: { feature: keyof typeof blades }) {
   const { left, right, rib, motif, threads, accent } = blades[feature];
@@ -90,29 +128,45 @@ const budCenterY = 55;
 export const budRoot = 86 - budCenterY;
 
 const buds = [
-  { shape: CLOVE_PATH, veins: "M50 10Q38 50 50 86M50 10Q18 74 50 86M50 10Q81 68 50 86" },
   {
+    center: [50, 54.6],
+    shape: CLOVE_PATH,
+    veins: "M50 10Q38 50 50 86M50 10Q18 74 50 86M50 10Q81 68 50 86",
+  },
+  {
+    center: [50.8, 56.3],
     shape: "M53 8C60 35 81 62 67 79C60 90 38 90 32 77C22 55 42 38 53 8Z",
     veins:
       "M53 9C60 35 39 61 50 86M53 9C50 40 23 62 50 86M53 9C68 41 72 69 50 86M53 9C61 47 62 66 50 86",
   },
   {
+    center: [50.2, 55.5],
     shape: "M46 8C58 26 79 53 71 73C64 92 32 90 29 73C24 46 46 28 46 8Z",
     veins:
       "M46 9C37 36 62 59 50 86M46 9C61 33 83 63 50 86M46 9C44 34 19 63 50 86M48 33Q55 31 58 26M52 73Q43 73 37 63",
   },
   {
+    center: [50.1, 55.3],
     shape: "M51 8C57 28 73 42 69 69C66 94 32 90 30 71C27 42 47 28 51 8Z",
     veins: "M51 10Q58 47 50 86M51 10Q19 60 50 86M51 10Q78 58 50 86M51 10Q35 55 50 86",
   },
 ];
-export function Bud({ index }: { index: number }) {
-  const { shape, veins } = buds[index];
+export function Bud({ index, angle, icon }: { index: number; angle: number; icon: string }) {
+  const {
+    shape,
+    veins,
+    center: [x, y],
+  } = buds[index];
+  const iconX = x + (50 - x) * iconPull;
+  const iconY = y + (86 - y) * iconPull;
   return (
     <g transform={`translate(-50 -${budCenterY})`}>
       <path d={shape} fill="currentColor" stroke="#aeeba6" strokeWidth="1.3" />
       <path d={shape} fill="url(#tissue)" opacity=".55" />
       <path d={veins} fill="none" stroke="#e5ffef" strokeWidth=".65" opacity=".3" />
+      <g transform={`translate(${iconX} ${iconY}) rotate(${-angle})`}>
+        <LeafIcon icon={icon} small />
+      </g>
     </g>
   );
 }
