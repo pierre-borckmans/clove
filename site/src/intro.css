@@ -129,6 +129,9 @@
   text-decoration: none;
 }
 .git-graph {
+  --label-size: 22px;
+  --detail-size: 18px;
+  --agent-size: 26px;
   overflow: visible;
   pointer-events: none;
 }
@@ -190,11 +193,15 @@
 }
 .git-graph text {
   font:
-    19px "SFMono-Regular",
-    Consolas,
-    Menlo,
-    monospace;
-  fill: #e0e7dc;
+    520 var(--label-size) var(--face),
+    sans-serif;
+  letter-spacing: -0.024em;
+  fill: #e8eee6;
+}
+.git-graph :where(.branch-name, .install-action, .head-ref, .ready-clones) text,
+.git-graph :is(.build-branch, .main-ref, .init-command, .warm-detail, .update-branch) {
+  font: 450 var(--detail-size) var(--font-mono);
+  letter-spacing: -0.04em;
 }
 .git-lane {
   --offset: 150px;
@@ -226,10 +233,10 @@
 }
 .agent-badge > text {
   font:
-    550 24px var(--face),
+    600 var(--agent-size) var(--face),
     sans-serif;
   fill: #fffef0;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
 }
 .agent-badge .git-ref {
   fill: currentColor;
@@ -276,11 +283,7 @@
 }
 .git-graph .build-label,
 .git-graph :is(.source-code, .missing-deps, .golden-source) text {
-  font:
-    500 21px var(--face),
-    sans-serif;
   fill: currentColor;
-  letter-spacing: -0.018em;
 }
 .golden-source {
   --ink: #163020;
@@ -292,11 +295,11 @@
 .project-ref {
   opacity: 0;
 }
-.git-graph .assignment text,
+.git-graph .assignment text {
+  font-size: 21px;
+  fill: currentColor;
+}
 .git-graph .project-ref {
-  font:
-    500 22px var(--face),
-    sans-serif;
   fill: currentColor;
 }
 [data-scene="agents"] {
@@ -373,6 +376,7 @@
   color: #ff9a83;
 }
 .git-graph .tool-error text {
+  font-size: 21px;
   fill: currentColor;
 }
 .shell-status {
@@ -446,9 +450,6 @@
   color: #ffd185;
 }
 .git-graph .disk-warning {
-  font:
-    500 23px var(--face),
-    sans-serif;
   fill: #ffaf83;
 }
 .used-space {
@@ -496,15 +497,11 @@
   opacity: 0;
 }
 .git-graph .merged-badge text {
-  font:
-    550 19px var(--face),
-    sans-serif;
+  font-size: 19px;
+  font-weight: 580;
   fill: #c3f6ad;
 }
 .git-graph .space-recovered {
-  font:
-    500 23px var(--face),
-    sans-serif;
   fill: #b6e6ad;
 }
 .broom {
@@ -561,22 +558,17 @@
   opacity: 0;
 }
 .git-graph .warm-name {
-  font:
-    500 23px var(--face),
-    sans-serif;
-  letter-spacing: -0.025em;
   fill: #f3f8e9;
 }
 .git-graph .warm-detail {
   fill: currentColor;
 }
 .git-graph .init-command {
-  font-size: 24px;
+  font-size: 21px;
 }
 .git-graph .image-ready {
-  font:
-    500 25px var(--face),
-    sans-serif;
+  font-size: 24px;
+  font-weight: 580;
   fill: #f3d48b;
 }
 :is(
@@ -708,21 +700,16 @@
   .codex .repeat-setup {
     translate: -22px 0;
   }
-  .git-graph text {
-    font-size: 22px;
+  .git-graph {
+    --label-size: 24px;
+    --detail-size: 19.5px;
+    --agent-size: 28px;
   }
   [data-scene="agents"] .agent-badge {
     transform: translateY(91px) scale(1.12);
   }
-  .agent-badge > text {
-    font-size: 27px;
-  }
   .git-graph .tool-error text {
-    font-size: 20px;
-  }
-  .git-graph .build-label,
-  .git-graph :is(.source-code, .missing-deps, .golden-source) text {
-    font-size: 24px;
+    font-size: 22px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

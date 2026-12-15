@@ -1,3 +1,4 @@
+import { Command } from "./components";
 import { Footer, Nav } from "./Product";
 import { ReferenceHead } from "./ReferenceHead";
 import { SectionNav } from "./SectionNav";
@@ -11,19 +12,6 @@ const chapters = [
   ["setup", "Repo setup"],
   ["machines", "Remote machines"],
 ];
-
-function Command({ children }: { children: string }) {
-  return (
-    <div className="workflow-command">
-      <pre>
-        <code>{children}</code>
-      </pre>
-      <button type="button" aria-label={`Copy ${children}`} data-copy={children} hidden>
-        Copy
-      </button>
-    </div>
-  );
-}
 
 function Shot({ id, alt }: { id: string; alt: string }) {
   const [width, height] =

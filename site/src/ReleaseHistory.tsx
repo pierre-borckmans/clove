@@ -1,6 +1,6 @@
 import { REPO } from "./components";
 import releases from "./data/releases.json";
-import { Blade } from "./LeafArt";
+import { Blade, BranchLeaf } from "./LeafArt";
 import { Footer, Nav } from "./Product";
 import { SectionNav } from "./SectionNav";
 import { CLOVE_PATH } from "./visuals";
@@ -130,15 +130,7 @@ function Change({ release, latest }: { release: Release; latest: boolean }) {
                       href={`${REPO}/pull/${number}`}
                       title={`Pull request by @${author}`}
                     >
-                      <svg aria-hidden="true" className="pull-leaf">
-                        {index < pulls.length - 1 && <line x1="0" x2="0" y1="0" y2="100%" />}
-                        <g className="pull-shoot">
-                          <path vectorEffect="non-scaling-stroke" d="M0 0 C0 19 10 27 19 25" />
-                          <g transform="translate(19 25) rotate(67) scale(.17)">
-                            <use href={index % 2 ? "#blade-forks" : "#blade-agent"} />
-                          </g>
-                        </g>
-                      </svg>
+                      <BranchLeaf index={index} count={pulls.length} />
                       <span>#{number}</span>
                       <span>{title.replace(/^[a-z]+(?:\([^)]+\))?!?:\s+/, "")}</span>
                     </a>

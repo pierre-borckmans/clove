@@ -6,6 +6,27 @@ html:has(.reference) {
   html:has(.reference) {
     scroll-behavior: smooth;
   }
+  .topline {
+    view-transition-name: site-header;
+  }
+  @media (min-width: 881px) {
+    .guide-nav {
+      view-transition-name: guide-navigation;
+    }
+  }
+  ::view-transition-group(*) {
+    animation-duration: 200ms;
+    animation-timing-function: ease-out;
+  }
+  .stem-nav a {
+    transition: color 0.18s;
+  }
+  .stem-nav a::after {
+    transition:
+      transform 0.2s,
+      width 0.2s,
+      height 0.2s;
+  }
 }
 .reference .topline,
 .report-bar {

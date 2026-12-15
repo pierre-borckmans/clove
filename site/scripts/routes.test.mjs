@@ -51,7 +51,7 @@ test("Command examples keep continuation lines and flags", async () => {
 
 test("The homepage exposes agent setup and a reviewable suggestion without JavaScript", async () => {
   const page = await html("");
-  for (const agent of ["claude-code", "codex", "opencode", "pi"]) {
+  for (const agent of ["claude-code", "codex", "opencode", "pi", "t3-code"]) {
     assert.ok(page.includes(`href="/docs/agents/#${agent}"`), agent);
   }
   assert.match(page, /<summary>Review configuration<\/summary>\s*<pre><code>\[\[add_step\]\]/);
@@ -73,12 +73,18 @@ test("The homepage compares setup time and additional disk from the benchmark su
     );
     assert.ok(comparison.includes(`${run.ready_s.median.toFixed(2)} s`));
     assert.ok(comparison.includes(`${Math.round(run.disk_bytes.median / 2 ** 20)} MB`));
-    const numbers = page.split('class="clone-numbers"')[1].split("</g>")[0];
-    assert.ok(numbers.includes(`${gitea(tool).ready_s.median.toFixed(2)} s`));
-    assert.ok(numbers.includes(`${Math.round(gitea(tool).disk_bytes.median / 2 ** 20)} MB`));
   }
   const git = gitea("git-worktree");
   const clove = gitea("clove");
+  const numbers = page.split('class="clone-numbers"')[1].split('class="image-refresh"')[0];
+  assert.deepEqual(
+    [...numbers.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map((match) => match[1]),
+    [
+      "Gitea on macOS",
+      ...[git, clove].map((run) => `${run.ready_s.median.toFixed(2)} s`),
+      ...[git, clove].map((run) => `${Math.round(run.disk_bytes.median / 2 ** 20)} MB`),
+    ],
+  );
   const cost = page.split('data-beat="cost"')[1].split("</h2>")[0];
   assert.ok(cost.includes(`${git.ready_s.median.toFixed(2)} seconds`));
   assert.ok(cost.includes(`${Math.round(git.disk_bytes.median / 2 ** 20)} MB`));

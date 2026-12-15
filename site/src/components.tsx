@@ -47,3 +47,16 @@ export function CopyCommand({
     </div>
   );
 }
+
+export function Command({ children }: { children: string }) {
+  return (
+    <div className="workflow-command">
+      <pre>
+        <code>{children}</code>
+      </pre>
+      <button type="button" aria-label={`Copy ${children}`} data-copy={children} hidden>
+        Copy
+      </button>
+    </div>
+  );
+}

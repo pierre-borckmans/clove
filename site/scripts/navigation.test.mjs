@@ -86,7 +86,7 @@ test("Release leaves and carets toggle only their own connected PRs", async (t) 
         path.getPointAtLength(length).matrixTransform(path.getScreenCTM());
       const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
       let stem = entry.querySelector(".release-branch path");
-      return [...entry.querySelectorAll(".pull-leaf")].flatMap((svg) => {
+      return [...entry.querySelectorAll(".branch-leaf")].flatMap((svg) => {
         const twig = svg.querySelector("path");
         const leaf = new DOMPoint(0, 0).matrixTransform(svg.querySelector("use").getScreenCTM());
         const joint = point(stem, stem.getTotalLength());
@@ -107,4 +107,29 @@ test("Release leaves and carets toggle only their own connected PRs", async (t) 
     assert.equal(await leaf.getAttribute("aria-expanded"), "false");
     assert.equal(await page.locator("details[open]").count(), 0);
   }
+});
+
+test("Docs preserve the sidebar position across topics and respect reduced motion", async (t) => {
+  const page = await openPage(t);
+  if (!page) return;
+  const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  t.after(() => server.close());
+  await page.setViewportSize({ width: 1366, height: 640 });
+  await page.goto(`${server.resolvedUrls.local[0]}docs/`);
+  await page.evaluate(() => document.fonts.ready);
+  const nav = page.locator(".guide-nav");
+  const y = await nav.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  assert.ok(y > 0);
+  const topic = '.guide-desktop a[href="/docs/limits/"]';
+  await page.locator(topic).click();
+  await page.waitForURL("**/docs/limits/");
+  await page.locator(`${topic}[aria-current="page"]`).waitFor();
+  assert.ok(Math.abs((await nav.evaluate((el) => el.scrollTop)) - y) <= 1);
+  const transition = () => nav.evaluate((el) => getComputedStyle(el).viewTransitionName);
+  assert.equal(await transition(), "guide-navigation");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await transition(), "none");
 });

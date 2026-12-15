@@ -10,7 +10,7 @@ export const CASTS = [
 
 export function Casts() {
   return (
-    <figure data-reveal data-casts className="term m-0">
+    <figure data-casts className="term m-0">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule px-4 py-3">
         <span className="flex gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-[#e8806f]/70" />
@@ -42,8 +42,7 @@ export function Casts() {
         </noscript>
       </div>
       <figcaption className="border-t border-rule px-4 py-3 font-mono text-[0.72rem] leading-[1.7] text-dim">
-        Recorded on Linux (btrfs) with a small demo repo. On macOS, a cold clone of a big monorepo
-        takes about a second.
+        Recorded in a small demo repo on Linux (Btrfs).
       </figcaption>
     </figure>
   );

@@ -1,7 +1,9 @@
+import type { CSSProperties } from "react";
 import { byOs, bytes, done, suite } from "./bench/data";
 import { Casts } from "./casts";
-import { REPO } from "./components";
+import { Command, REPO } from "./components";
 import { GithubIcon } from "./icons";
+import { BranchLeaf } from "./LeafArt";
 import { LeafMark } from "./Leaves";
 import { CloneName, Mark, SuggestionLabel } from "./visuals";
 
@@ -103,17 +105,41 @@ function Comparison() {
   );
 }
 
+const harnesses = {
+  "Claude Code": "claude",
+  Codex: "codex",
+  OpenCode: "opencode",
+  Pi: "pi",
+  "T3 Code": "t3-code",
+};
+
+function Harness({ name }: { name: keyof typeof harnesses }) {
+  const icon = harnesses[name];
+  return (
+    <span className="harness">
+      <img src={`/agents/${icon}.svg`} alt="" width="24" height="24" className={`mark-${icon}`} />
+      {name}
+    </span>
+  );
+}
+
 function Agents() {
   const integrations = [
     [
       "Claude Code",
       "Native hooks",
-      "Run claude --worktree as usual. Clove prepares that worktree and any worktrees Claude creates for subagents.",
+      <>
+        Run <code>claude --worktree</code> as usual. Clove prepares a worktree for Claude and one
+        for each subagent that requests it.
+      </>,
     ],
     [
       "Codex",
       "AGENTS.md",
-      "Clove adds instructions for Codex to create worktrees with clove new and check PRs with clove prs --json.",
+      <>
+        Clove teaches Codex to create worktrees with <code>clove new</code> and check pull requests
+        with <code>clove prs --json</code>.
+      </>,
     ],
     [
       "OpenCode",
@@ -125,9 +151,17 @@ function Agents() {
       "Extension",
       "Pi gets tools to create, list and remove worktrees, plus updates when a pull request needs attention.",
     ],
-  ];
+    [
+      "T3 Code",
+      "t3.json",
+      <>
+        On macOS, configure <code>worktreeLayout</code> in <code>t3.json</code>. Clove prepares a
+        worktree in the folder T3 Code picks for each thread.
+      </>,
+    ],
+  ] as const;
   return (
-    <section className="feature wrap" id="agents">
+    <section data-reveal className="feature wrap" id="agents">
       <div>
         <div className="feature-tag">
           <LeafMark feature="agent" />
@@ -148,10 +182,16 @@ function Agents() {
       </div>
       <div className="integrations">
         {integrations.map(([name, type, text], i) => (
-          <details key={name} open={i === 0} name="integration">
+          <details
+            key={name}
+            open={i === 0}
+            name="integration"
+            style={{ "--order": i } as CSSProperties}
+          >
             <summary>
-              {name}
-              <span>{type}</span>
+              <BranchLeaf index={i} count={integrations.length} />
+              <Harness name={name} />
+              <span className="integration-type">{type}</span>
             </summary>
             <p>
               {text}{" "}
@@ -171,7 +211,7 @@ function Agents() {
 
 function Suggestions() {
   return (
-    <section className="feature wrap" id="suggestions">
+    <section data-reveal className="feature wrap" id="suggestions">
       <div>
         <div className="feature-tag">
           <LeafMark feature="setup" />
@@ -227,36 +267,73 @@ watch = ["prisma"]`}</code>
 }
 
 function Surfaces() {
+  const views = [
+    ["cli", "CLI", "Command line", "M4 5l7 7-7 7m9-1h7"],
+    ["app-repo", "App", "Desktop app", "M3 4h18v12H3zM12 16v4m-5 0h10"],
+    ["tui-main", "TUI", "Terminal interface", "M3 4h18v16H3zM3 9h18M10 9v11"],
+  ];
   return (
-    <section className="tour wrap" id="surfaces">
-      <div className="feature-tag">
-        <LeafMark feature="prs" />
-        <code className="feature-cmd">clove prs</code>
-      </div>
-      <h2>Which branch needs you?</h2>
+    <section className="tour" id="surfaces">
+      <h2>
+        From the terminal <em>to the desktop.</em>
+      </h2>
       <p>
-        Spot failing checks, review requests and merge conflicts. Resume the agent session behind
-        each pull request.
+        Create a worktree in your shell. Track its pull request in the terminal UI or on the map.
       </p>
       <fieldset>
         <legend className="sr-only">Explore Clove by interface</legend>
-        <input type="radio" name="screen" defaultChecked id="app-repo" className="sr-only" />
-        <label htmlFor="app-repo">Desktop app</label>
-        <input type="radio" name="screen" id="tui-main" className="sr-only" />
-        <label htmlFor="tui-main">Terminal UI</label>
-        <input type="radio" name="screen" id="cli" className="sr-only" />
-        <label htmlFor="cli">Command line</label>
-        <div className="previews">
-          <a href="/shots/app-repo.png">
+        {views.map(([id, name, title, icon]) => (
+          <label key={id} className="surface-choice" title={title}>
+            <input
+              type="radio"
+              name="screen"
+              defaultChecked={id === "app-repo"}
+              id={id}
+              className="sr-only"
+              aria-label={title}
+            />
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d={icon} />
+            </svg>
+            {name}
+          </label>
+        ))}
+        <div className="previews" data-reveal>
+          <div className="preview cli-view">
+            <label htmlFor="cli" aria-hidden="true">
+              <img loading="lazy" src="/shots/cli-new.png" alt="" width="1060" height="570" />
+            </label>
+            <Casts />
+          </div>
+          <div className="preview app-view">
+            <label className="surface-select" htmlFor="app-repo" aria-hidden="true">
+              <span className="sr-only">Show desktop app</span>
+            </label>
             <img
               loading="lazy"
-              width="2880"
-              height="1800"
-              src="/shots/app-repo.png"
-              alt="The Clove desktop app with branches grouped by task, pull request status and disk usage"
+              width="1236"
+              height="680"
+              src="/shots/app-map.png"
+              alt="Clove’s desktop map shows four worktrees and the status of each pull request"
             />
-          </a>
-          <a href="/shots/tui-main.png">
+            <a className="surface-zoom" href="/shots/app-map.png">
+              <span className="sr-only">View the full-size map</span>
+            </a>
+          </div>
+          <div className="preview tui-view">
+            <label className="surface-select" htmlFor="tui-main" aria-hidden="true">
+              <span className="sr-only">Show terminal UI</span>
+            </label>
             <img
               loading="lazy"
               width="2576"
@@ -264,11 +341,13 @@ function Surfaces() {
               src="/shots/tui-main.png"
               alt="The terminal UI shows a failed check on the fix-cache-stampede branch and lists its worktree details"
             />
-          </a>
-          <Casts />
+            <a className="surface-zoom" href="/shots/tui-main.png">
+              <span className="sr-only">View the full-size terminal UI</span>
+            </a>
+          </div>
         </div>
       </fieldset>
-      <nav className="tasks" aria-label="Featured workflows">
+      <nav data-reveal className="tasks" aria-label="Featured workflows">
         <a href="/workflows/#review">
           <LeafMark feature="prs" />
           <strong>Pick up a PR</strong>
@@ -295,9 +374,10 @@ function Surfaces() {
 
 export function Product() {
   return (
-    <main>
+    <main className="product">
+      <Surfaces />
       <section className="mechanism" id="golden">
-        <div className="wrap">
+        <div data-reveal className="wrap">
           <div>
             <div className="feature-tag">
               <LeafMark feature="worktrees" />
@@ -320,8 +400,7 @@ export function Product() {
       </section>
       <Agents />
       <Suggestions />
-      <Surfaces />
-      <section className="try-it wrap" id="start">
+      <section data-reveal className="try-it wrap" id="start">
         <div>
           <h2>Try it on a branch.</h2>
           <p>After installing Clove, run these commands from a Git repository on macOS or Linux.</p>
@@ -330,19 +409,32 @@ export function Product() {
         </div>
         <dl>
           <dt>
-            <code>clove init</code>
+            <Command>clove init</Command>
           </dt>
           <dd>Review the detected setup and prepare the base worktree.</dd>
           <dt>
-            <code>clove new feat/login</code>
+            <Command>clove new feat/login</Command>
           </dt>
           <dd>Create a separate worktree for the login branch.</dd>
           <dt>
-            <code>clove agents install</code>
+            <Command>clove agents install</Command>
           </dt>
           <dd>
-            Optionally teach Claude Code, Codex, OpenCode and Pi to use Clove.{" "}
-            <a href="/docs/agents/">See what changes</a>
+            Optional setup for <Harness name="Claude Code" />, <Harness name="Codex" />,{" "}
+            <Harness name="OpenCode" /> and <Harness name="Pi" />.
+            <a className="agent-changes" href="/docs/agents/">
+              See what changes
+            </a>
+          </dd>
+          <dt>
+            <Harness name="T3 Code" /> on macOS
+          </dt>
+          <dd>
+            Set up a worktree per thread in{" "}
+            <a href="/docs/agents/#t3-code">
+              <code>t3.json</code>
+            </a>
+            .
           </dd>
         </dl>
       </section>

@@ -581,8 +581,8 @@ function ImageRefresh() {
   return (
     <g className="image-refresh">
       <g className="update-input">
-        <use href="#branch-icon" x="-202" y="-3" color="#b4eeca" />
-        <text x="-160" y="5">
+        <use href="#branch-icon" x="-209" y="-2" color="#b4eeca" />
+        <text className="update-branch" x="-161" y="5">
           main
         </text>
         <text className="update-file" x="-174" y="33">
@@ -605,7 +605,7 @@ function ImageRefresh() {
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <text x="202" y="7">
+        <text x="154" y="7" textAnchor="start">
           Up to date
         </text>
       </g>
@@ -651,40 +651,46 @@ function ReadyClones() {
 }
 
 function QuietAgents() {
+  const shoots = [
+    ["claude", "worktrees", -65, -96, -40, 0.96, "#38b67d", 38],
+    ["codex", "setup", 65, -96, 40, 0.96, "#83cc63", 60],
+    ["pi", "agent", 0, -117, 0, 0.82, "#a1dd65", 63],
+    ["opencode", "cleanup", -158, -80, -68, 0.84, "#64c66b", 32],
+    ["t3-code", "forks", 158, -80, 68, 0.84, "#35af7a", 39],
+  ] as const;
   return (
     <g className="quiet-agents">
-      {(["claude", "codex"] as const).map((agent, i) => {
-        const side = i ? 1 : -1;
-        const leaf = i ? "setup" : "worktrees";
-        const angle = side * 42;
-        return (
-          <g key={agent} style={{ "--grow": i ? "2.05s" : "1.42s" } as CSSProperties}>
-            <path
-              d={`M${side * 8} -30 Q${side * 15} -70 ${side * 54} -94`}
-              pathLength="1"
-              stroke="#bce789"
-              strokeWidth="3"
-            />
-            <g transform={`translate(${side * 54} -94) rotate(${angle})`}>
-              <g className="quiet-leaf">
-                <use href={`#blade-${leaf}`} color={i ? "#83cc63" : "#38b67d"} />
-                <g transform={bladeIconTransform(leaf, angle)}>
-                  <circle r="33" fill="#0b3025" fillOpacity=".87" stroke="#dcffc2" />
-                  <g filter={i ? "url(#agent-white)" : undefined}>
-                    <image
-                      href={`/agents/${agent}.svg`}
-                      x={i ? -30 : -19}
-                      y={i ? -30 : -19}
-                      width={i ? 60 : 38}
-                      height={i ? 60 : 38}
-                    />
-                  </g>
+      {shoots.map(([agent, leaf, x, y, angle, scale, color, size], i) => (
+        <g key={agent} style={{ "--grow": `${1340 + i * 320}ms` } as CSSProperties}>
+          <path
+            d={
+              Math.abs(angle) > 60
+                ? `M${x * 0.17} -30 C${x * 0.31} -87 ${x * 0.72} -45 ${x} ${y}`
+                : `M${x * 0.2} -30 Q${x * 0.48} ${y + 27} ${x} ${y}`
+            }
+            pathLength="1"
+            stroke="#bce789"
+            strokeWidth="3"
+          />
+          <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${scale})`}>
+            <g className="quiet-leaf">
+              <use href={`#blade-${leaf}`} color={color} />
+              <g transform={bladeIconTransform(leaf, angle)}>
+                <circle r="33" fill="#0b3025" fillOpacity=".87" stroke="#dcffc2" />
+                <g filter={agent === "codex" ? "url(#agent-white)" : undefined}>
+                  <image
+                    href={`/agents/${agent}.svg`}
+                    x={-size / 2}
+                    y={-size / 2}
+                    width={size}
+                    height={size}
+                  />
                 </g>
               </g>
             </g>
           </g>
-        );
-      })}
+        </g>
+      ))}
     </g>
   );
 }
@@ -1090,20 +1096,20 @@ function GitGraph() {
                 <path
                   d={
                     i
-                      ? "M-105-89a10 4 0 1 0 20 0a10 4 0 1 0-20 0v15a10 4 0 0 0 20 0v-15m-20 7a10 4 0 0 0 20 0"
-                      : "M-83-86a6 6 0 1 1-12 0a6 6 0 1 1 12 0l11 11m-5-5 4-4m-1 7 3-3"
+                      ? "M-101-89a10 4 0 1 0 20 0a10 4 0 1 0-20 0v15a10 4 0 0 0 20 0v-15m-20 7a10 4 0 0 0 20 0"
+                      : "M-73-86a6 6 0 1 1-12 0a6 6 0 1 1 12 0l11 11m-5-5 4-4m-1 7 3-3"
                   }
                   stroke="currentColor"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                <text x="15" y="-75">
+                <text x="16" y="-75">
                   {i ? "Fix the cache key" : "Add passkeys"}
                 </text>
               </g>
               <g className="branch-name">
-                <use href="#branch-icon" x="-66" y="-85" />
+                <use href="#branch-icon" x={i ? -64 : -70} y="-85" />
                 <text className="git-ref" x="14" y="-79">
                   {branches[i]}
                 </text>
@@ -1146,15 +1152,15 @@ function GitGraph() {
           <text className="head-before" y="111">
             HEAD → feat/login
           </text>
-          <g className="head-after">
+          <g className="head-after" transform="translate(16 0)">
             <text y="111">HEAD → fix/cache</text>
             <path
-              d="M-112 91 -100 113H-124Z"
+              d="M-128 91 -116 113H-140Z"
               stroke="#ffb492"
               strokeLinejoin="round"
               strokeWidth="1.8"
             />
-            <path d="M-112 99v5m0 4v.5" stroke="#ffb492" strokeLinecap="round" strokeWidth="2" />
+            <path d="M-128 99v5m0 4v.5" stroke="#ffb492" strokeLinecap="round" strokeWidth="2" />
           </g>
         </g>
         <text className="project-ref" y="99">

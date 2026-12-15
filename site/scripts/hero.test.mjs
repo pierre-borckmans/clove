@@ -49,6 +49,22 @@ test("Git intro leads to the feature map and respects motion preferences", async
     ]) {
       await page.locator(`[data-jump="${id}"]`).click();
       assert.equal(await scene(), id);
+      if (id === "checkout") {
+        const gaps = await page
+          .locator(".assignment, .branch-name, .head-after")
+          .evaluateAll((items) =>
+            items.map(
+              (item) =>
+                item.querySelector("text").getBBox().x -
+                item.querySelector("use, path").getBBox().x -
+                item.querySelector("use, path").getBBox().width,
+            ),
+          );
+        assert.ok(
+          gaps.every((gap) => gap >= 5),
+          gaps.join(","),
+        );
+      }
       if (id === "tools") {
         const timings = await page.evaluate(() =>
           [
@@ -167,7 +183,12 @@ test("Git intro leads to the feature map and respects motion preferences", async
   await page.locator('[data-beat="refresh"]').waitFor();
   await advance();
   await page.locator('[data-beat="peace"]').waitFor();
-  assert.equal(await page.locator(".quiet-agents image").count(), 2);
+  assert.deepEqual(
+    await page
+      .locator(".quiet-agents image")
+      .evaluateAll((images) => images.map((image) => image.getAttribute("href"))),
+    ["claude", "codex", "pi", "opencode", "t3-code"].map((agent) => `/agents/${agent}.svg`),
+  );
   assert.equal(await page.locator(".laptop-load").isVisible(), false);
   assert.equal(await page.locator(".disk-warning").isVisible(), false);
   await advance();

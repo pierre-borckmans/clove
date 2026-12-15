@@ -187,7 +187,8 @@ function casts() {
       // On a phone, 100 columns fit to width are unreadable: keep the text
       // size and scroll sideways instead.
       fit: narrow ? false : "width",
-      terminalFontSize: "12px",
+      terminalFontSize: narrow ? "10px" : "12px",
+      terminalLineHeight: 1.15,
       theme: "clove",
       terminalFontFamily: "var(--font-mono)",
       poster: still ? "npt:0:6" : undefined,
@@ -205,6 +206,27 @@ function casts() {
     show("new");
   });
   io.observe(frame);
+}
+
+function placeGuideNav() {
+  const sidebar = document.querySelector<HTMLElement>(".guide-nav");
+  const current = sidebar?.querySelector<HTMLElement>(".guide-desktop [aria-current]");
+  if (!sidebar || !current?.offsetHeight) return;
+  const key = "clove-guide-scroll";
+  try {
+    if (document.referrer.startsWith(`${location.origin}/docs/`)) {
+      sidebar.scrollTop = Number(sessionStorage.getItem(key));
+    }
+  } catch {}
+  window.addEventListener("pagehide", () => {
+    try {
+      sessionStorage.setItem(key, String(sidebar.scrollTop));
+    } catch {}
+  });
+  const row = current.getBoundingClientRect();
+  const bounds = sidebar.getBoundingClientRect();
+  if (row.bottom > bounds.bottom) sidebar.scrollTop += row.bottom - bounds.bottom + 12;
+  if (row.top < bounds.top) sidebar.scrollTop -= bounds.top - row.top + 6;
 }
 
 function guideSearch() {
@@ -453,6 +475,7 @@ export function enhance() {
   releaseBranches();
   featureLeaves();
   guideSearch();
+  placeGuideNav();
   videoDialog();
   casts();
   tocSpy();

@@ -94,6 +94,20 @@ export function LeafIcon({ icon, small = false }: { icon: string; small?: boolea
   );
 }
 
+export function BranchLeaf({ index, count }: { index: number; count: number }) {
+  return (
+    <svg aria-hidden="true" className="branch-leaf">
+      {index < count - 1 && <line x1="0" x2="0" y1="0" y2="100%" />}
+      <g className="branch-shoot">
+        <path vectorEffect="non-scaling-stroke" d="M0 0 C0 19 10 27 19 25" />
+        <g transform="translate(19 25) rotate(67) scale(.17)">
+          <use href={index % 2 ? "#blade-forks" : "#blade-agent"} />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 export function Blade({ feature }: { feature: keyof typeof blades }) {
   const { left, right, rib, motif, threads, accent } = blades[feature];
   const shape = `M0 0C${left} 4-174C${right[2]} ${right[3]} ${right[0]} ${right[1]} 0 0Z`;

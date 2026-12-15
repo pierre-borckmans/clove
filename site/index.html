@@ -47,9 +47,15 @@
         } catch {}
       }
     </script>
+    <style>
+      html { background-color: #091611; color-scheme: dark; }
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+      }
+    </style>
+    <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
     <div id="root"><!--app--></div>
-    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
