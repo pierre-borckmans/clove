@@ -2,6 +2,9 @@ import { byOs, bytes, done } from "./bench/data";
 import { Mark as Tool } from "./brand-icons";
 import { Mark } from "./visuals";
 
+export const introLeadMs = 1900;
+export const vignetteMs = 1800;
+
 function steps() {
   const run = byOs.macos.find((row) => row.repo.id === "gitea");
   const time = run && done(run.cells["git-worktree"]);
@@ -11,35 +14,54 @@ function steps() {
   return [
     {
       id: "agents",
-      duration: 4000,
-      title: "Two agents.",
-      em: "One checkout.",
-      body: "Codex switches branches. Claude’s login fix lands on the wrong one.",
+      actionMs: 7300,
+      title: "You’re running",
+      em: "multiple agents.",
+      body: "Claude is adding passkeys while Codex fixes a caching bug.",
+    },
+    {
+      id: "checkout",
+      actionMs: 4100,
+      title: "But they share",
+      em: "a checkout.",
+      body: (
+        <>
+          <span className="initial-action">Claude starts editing the login flow.</span>{" "}
+          <span className="consequence">
+            Codex switches branches. Claude’s edits land on the wrong one.
+          </span>
+        </>
+      ),
     },
     {
       id: "worktrees",
-      duration: 3400,
-      title: "Give each agent",
+      actionMs: 3300,
+      title: "So, you give each agent",
       em: "a worktree.",
-      body: "Now Claude and Codex can edit the same repo on separate branches.",
+      body: "Each agent gets a separate directory and can switch branches independently.",
     },
     {
       id: "cold",
-      duration: 4000,
-      title: "Both worktrees",
+      actionMs: 3300,
+      title: "But both worktrees",
       em: "start cold.",
-      body: "Git brings the code. Installed dependencies, build output and local files stay behind.",
+      body: (
+        <>
+          Git brings the source code. Installed packages, generated files and your local{" "}
+          <code>.env</code> stay behind.
+        </>
+      ),
     },
     {
       id: "setup",
-      duration: 4600,
-      title: "Same repo.",
-      em: "Same setup, twice.",
-      body: "Both agents have to rediscover the setup for Go, Python and JavaScript.",
+      actionMs: 4700,
+      title: "Each agent",
+      em: "starts over.",
+      body: "Claude sets up the web app and API. Codex figures out how to generate Go code from .proto files.",
     },
     {
       id: "cost",
-      duration: 4000,
+      actionMs: 3700,
       title: time ? `${time.toFixed(2)} seconds.` : "More time.",
       em: disk ? `${bytes(disk)} on disk.` : "More disk space.",
       body: (
@@ -51,14 +73,14 @@ function steps() {
     },
     {
       id: "clone",
-      duration: 5300,
+      actionMs: 5100,
       title: cloneTime ? `${cloneTime.toFixed(2)} seconds.` : "Set up once.",
       em: cloneDisk ? `${bytes(cloneDisk)} added.` : "Clone in seconds.",
       body: (
         <>
-          Clove builds one golden image. Each{" "}
-          <span className="whitespace-nowrap">copy-on-write</span> clone shares the installed
-          dependencies.
+          Clove prepares one golden image. Each{" "}
+          <span className="whitespace-nowrap">copy-on-write</span> clone starts with dependencies
+          installed and a fresh copy of <code>.env</code>.
         </>
       ),
     },
@@ -70,6 +92,10 @@ const diamond = "M-88 -4 -9 -39Q0 -43 9 -39L88 -4Q97 0 88 4L9 39Q0 43 -9 39L-88 
 function Engraving() {
   return (
     <defs>
+      <filter id="agent-white" colorInterpolationFilters="sRGB">
+        <feFlood floodColor="white" />
+        <feComposite in2="SourceAlpha" operator="in" />
+      </filter>
       <linearGradient id="glass-edge">
         <stop stopColor="#cdffdc" stopOpacity=".5" />
         <stop offset=".46" stopColor="#cdffdc" stopOpacity=".12" />
@@ -101,6 +127,9 @@ function Engraving() {
         <path d={diamond} transform="scale(.91 .86)" strokeOpacity=".4" />
         <path d="M-86 10 -8 45Q0 49 8 45L86 10" strokeDasharray="1 3" opacity=".74" />
       </g>
+      <clipPath id="disk-shell">
+        <path d="M-16 -12 A16 6 0 0 1 16 -12 V12 A16 6 0 0 1 -16 12Z" />
+      </clipPath>
       <g id="branch-icon" stroke="currentColor" strokeWidth="1.8">
         <path d="M-6-4V5m0-2Q6 3 6-4" />
         <circle cx="-6" cy="-7" r="3" />
@@ -118,7 +147,60 @@ function Engraving() {
   );
 }
 
-function Worktree() {
+const setupSteps = {
+  claude: [
+    ["pnpm", "pnpm install", "#f7ca6b"],
+    ["uv", "uv sync", "#e7a6eb"],
+  ],
+  codex: [
+    ["go", "go mod download", "#7ee1f1"],
+    ["proto", "buf generate", "#b3c9ff"],
+  ],
+};
+
+function SetupIcon({ kind }: { kind: string }) {
+  if (kind !== "proto" && kind !== "env") return <Tool name={kind} size={24} />;
+  return (
+    <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {kind === "proto" ? (
+        <path d="M7 6 1 12 7 18M17 6 23 12 17 18M14 3 10 21" />
+      ) : (
+        <path d="M13 2H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6l-4-4Zm-1 0v5h5M7 12h6M7 16h4M20 6h1v13" />
+      )}
+    </g>
+  );
+}
+
+function BuildCost() {
+  return (
+    <g className="setup-cost">
+      <g transform="translate(-27 -11)" stroke="currentColor" strokeLinecap="round">
+        <circle r="19" fill="#15291e" strokeWidth="2.4" />
+        <path d="M0 -15v1M15 0h-1M0 15v-1M-15 0h1" strokeWidth="1.8" />
+        <path className="clock-hour" d="M0 0L8 5" strokeWidth="3" />
+        <path className="clock-minute" d="M0 0V-11" strokeWidth="2.4" />
+        <circle r="2.1" fill="currentColor" stroke="none" />
+      </g>
+      <g transform="translate(27 -11)">
+        <g clipPath="url(#disk-shell)">
+          <path fill="#15291e" d="M-16-18H16V18H-16Z" />
+          <g className="disk-fill">
+            <path d="M-16-12H16V24H-16Z" fill="currentColor" fillOpacity=".8" />
+            <ellipse cy="-12" rx="16" ry="6" fill="#ffebae" />
+          </g>
+        </g>
+        <g stroke="currentColor" strokeWidth="2.3">
+          <ellipse cy="-12" rx="16" ry="6" />
+          <path d="M-16-12V12A16 6 0 0 0 16 12V-12" />
+        </g>
+        <path d="M-16-4a16 6 0 0 0 32 0M-16 4a16 6 0 0 0 32 0" stroke="#745c33" strokeWidth="1.6" />
+      </g>
+      <text y="149">Local build</text>
+    </g>
+  );
+}
+
+function Worktree({ agent }: { agent: keyof typeof setupSteps }) {
   return (
     <g className="worktree">
       <ellipse cy="36" rx="131" ry="81" fill="url(#halo)" />
@@ -136,7 +218,7 @@ function Worktree() {
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <text y="99">Source code</text>
+        <text y="99">Worktree</text>
       </g>
       <g className="missing-deps">
         <path
@@ -154,17 +236,13 @@ function Worktree() {
           strokeWidth="3.5"
           strokeLinecap="round"
         />
-        <text y="121">No deps</text>
+        <text y="121">{agent === "claude" ? "No packages" : "No .env"}</text>
       </g>
       <g className="repeat-setup">
-        {[
-          ["go", "go mod download", "#7ee1f1"],
-          ["uv", "uv sync", "#e7a6eb"],
-          ["pnpm", "pnpm install", "#f7ca6b"],
-        ].map(([tool, cmd, fill], i) => (
+        {[...setupSteps[agent], ["env", "Copy .env", "#afdfac"]].map(([tool, cmd, fill], i) => (
           <g key={tool} transform={`translate(-104 ${i * 35 - 53})`} color={fill}>
             <g className="install-action">
-              <Tool name={tool} size={24} />
+              <SetupIcon kind={tool} />
               <text x="36" y="18" textAnchor="start">
                 {cmd}
               </text>
@@ -172,11 +250,7 @@ function Worktree() {
           </g>
         ))}
       </g>
-      <g className="setup-cost">
-        <circle cy="-11" r="18" fill="#202c20" stroke="currentColor" strokeWidth="2.5" />
-        <path d="M0 -23V-11L8-6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-        <text y="149">Local build</text>
-      </g>
+      <BuildCost />
       <g className="clone-ready">
         <path
           d="M-15 0 -5 10 16 -10"
@@ -190,6 +264,8 @@ function Worktree() {
     </g>
   );
 }
+
+const projectCurve = "M0 156C0 88 150 138 150 55";
 
 function GitGraph() {
   return (
@@ -207,10 +283,31 @@ function GitGraph() {
           <use key={y} href="#commit-node" y={y} color="#7caf90" />
         ))}
       </g>
-      {["claude", "codex"].map((agent, i) => (
+      {(["claude", "codex"] as const).map((agent, i) => (
         <g key={agent} className={`git-lane ${agent}`}>
           <g transform={`scale(${i ? 1 : -1} 1)`}>
             <g className="lane-paths" stroke="currentColor" strokeWidth="2">
+              <g className="project-track">
+                <mask
+                  id={`grow-${agent}`}
+                  maskUnits="userSpaceOnUse"
+                  x="-4"
+                  y="51"
+                  width="158"
+                  height="110"
+                >
+                  <path
+                    className="curve-reveal"
+                    d={projectCurve}
+                    pathLength="1"
+                    stroke="white"
+                    strokeWidth="6"
+                    strokeDasharray="1"
+                  />
+                </mask>
+                <path d={projectCurve} strokeDasharray="2 5" mask={`url(#grow-${agent})`} />
+                <path className="track-light" d={projectCurve} pathLength="1" />
+              </g>
               <g className="shared-track">
                 <use href="#single-track" />
                 <use className="track-light" href="#single-track" />
@@ -238,25 +335,45 @@ function GitGraph() {
               />
               <circle cy="-194" r="43" stroke="currentColor" fill="#0c211b" strokeOpacity=".8" />
               <circle cy="-194" r="39" fill="url(#glass-face)" opacity=".55" />
-              <image
-                href={`/agents/${agent}.svg`}
-                x={i ? -38 : -24}
-                y={-194 - (i ? 38 : 24)}
-                width={i ? 76 : 48}
-                height={i ? 76 : 48}
-              />
+              <g filter={i ? "url(#agent-white)" : undefined}>
+                <image
+                  href={`/agents/${agent}.svg`}
+                  x={i ? -38 : -24}
+                  y={-194 - (i ? 38 : 24)}
+                  width={i ? 76 : 48}
+                  height={i ? 76 : 48}
+                />
+              </g>
               <text y="-112">{i ? "Codex" : "Claude Code"}</text>
-              <use href="#branch-icon" x="-66" y="-85" />
-              <text className="git-ref" x="14" y="-79">
-                {i ? "fix/cache" : "feat/login"}
-              </text>
+              <g className="assignment">
+                <path
+                  d={
+                    i
+                      ? "M-105-89a10 4 0 1 0 20 0a10 4 0 1 0-20 0v15a10 4 0 0 0 20 0v-15m-20 7a10 4 0 0 0 20 0"
+                      : "M-83-86a6 6 0 1 1-12 0a6 6 0 1 1 12 0l11 11m-5-5 4-4m-1 7 3-3"
+                  }
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <text x="15" y="-75">
+                  {i ? "Fix the cache key" : "Add passkeys"}
+                </text>
+              </g>
+              <g className="branch-name">
+                <use href="#branch-icon" x="-66" y="-85" />
+                <text className="git-ref" x="14" y="-79">
+                  {i ? "fix/cache" : "feat/login"}
+                </text>
+              </g>
             </g>
             <g className="lane-commits">
               <use href="#commit-node" y="-53" />
               <use href="#commit-node" y="9" />
               <use href="#commit-node" y="32" />
             </g>
-            <Worktree />
+            <Worktree agent={agent} />
           </g>
         </g>
       ))}
@@ -293,6 +410,9 @@ function GitGraph() {
             <path d="M-112 99v5m0 4v.5" stroke="#ffb492" strokeLinecap="round" strokeWidth="2" />
           </g>
         </g>
+        <text className="project-ref" y="99">
+          Your project
+        </text>
         <text className="main-ref" y="99">
           main
         </text>
@@ -306,6 +426,7 @@ export function ColdStart() {
   return (
     <>
       <section className="opening" aria-label="Why Clove">
+        <div className="intro-vignette" aria-hidden="true" />
         {story.map(({ id, title, em, body }, i) => (
           <div className="story-beat" data-beat={id} key={id} hidden={i !== 0}>
             <h2>
@@ -322,14 +443,14 @@ export function ColdStart() {
             </svg>
           </button>
           <div className="story-timeline">
-            {story.map(({ id, title, em, duration }, i) => (
+            {story.map(({ id, title, em, actionMs }, i) => (
               <button
                 type="button"
                 key={id}
                 aria-current={i === 0 ? "step" : undefined}
                 aria-label={`${title} ${em}`}
                 data-jump={id}
-                data-ms={duration}
+                data-ms={introLeadMs + actionMs + (i === 0 ? vignetteMs : 0)}
               >
                 <i />
               </button>
@@ -344,7 +465,7 @@ export function ColdStart() {
                 step="1"
                 defaultValue="0"
                 aria-label="Scrub intro"
-                title="Drag to pause · ← → one frame · Shift + ← → 0.1s · Space to play"
+                title="← → Frame · Shift + ← → 0.1s · ↑ ↓ Scene · Space Play / Pause"
               />
               <span className="intro-clock">
                 <input

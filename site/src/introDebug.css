@@ -67,6 +67,9 @@
   accent-color: #f3d37e;
   touch-action: none;
 }
+.home .editing-intro .intro-scrub:focus {
+  outline: none;
+}
 .intro-scrub::-webkit-slider-thumb {
   appearance: none;
   background: #ffde8d;
@@ -74,6 +77,14 @@
   width: 14px;
   border-radius: 50%;
   box-shadow: 0 0 8px #f6c88057;
+}
+.intro-scrub:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid #abea96;
+  outline-offset: 3px;
+}
+.intro-scrub:focus-visible::-moz-range-thumb {
+  outline: 2px solid #abea96;
+  outline-offset: 3px;
 }
 .intro-clock {
   font:
@@ -85,7 +96,6 @@
 .intro-time {
   color: #f9dc91;
   width: 7.5ch;
-
   padding: 0 3px;
   text-align: right;
   margin-right: 5px;
@@ -120,9 +130,10 @@
     grid-template-rows: auto auto 66px;
   }
 }
+#root .intro-reset .intro-vignette,
 #root .intro-reset .git-graph,
 #root .intro-reset .git-graph *,
-#root .intro-reset .story-beat {
+#root .intro-reset .story-beat * {
   transition: none;
   animation: none;
 }

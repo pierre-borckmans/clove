@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { ColdStart, Replay } from "./ColdStart";
+import { ColdStart, introLeadMs, Replay, vignetteMs } from "./ColdStart";
 import { Blade, blades } from "./LeafArt";
 import { AgentOverview, Experiments, Management, Review, SetupOverview, WarmImage } from "./Scenes";
 import { LeafDetail, Sprouts } from "./Sprouts";
@@ -160,7 +160,11 @@ function LeafPlate() {
 
 export function Leaves({ children }: { children: ReactNode }) {
   return (
-    <fieldset className="botanical wrap" data-scene="agents">
+    <fieldset
+      className="botanical wrap"
+      data-scene="agents"
+      style={{ "--reading": `${introLeadMs}ms`, "--vignette": `${vignetteMs}ms` } as CSSProperties}
+    >
       <legend className="sr-only">Explore Clove features</legend>
       <input
         className="sr-only"

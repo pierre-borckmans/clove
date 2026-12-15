@@ -1,3 +1,4 @@
+.intro-vignette,
 .opening,
 .git-graph,
 .replay-intro,
@@ -190,13 +191,13 @@
 .git-lane.codex {
   --x: var(--offset);
 }
-.git-lane.codex image {
-  filter: brightness(0) invert(1);
-}
 .agent-column {
   translate: var(--x) 0;
 }
-.agent-badge text:first-of-type {
+.agent-badge {
+  transform-origin: 0 -194px;
+}
+.agent-badge > text {
   font:
     550 24px var(--face),
     sans-serif;
@@ -210,6 +211,7 @@
   opacity: 0.31;
 }
 .track-light {
+  opacity: 0;
   stroke: #fffcd5;
   stroke-linecap: round;
   stroke-dasharray: 0.045 1;
@@ -256,7 +258,39 @@
   --bottle: #805923;
   color: #f9dd8e;
 }
+.assignment,
+.project-track,
+.project-ref {
+  opacity: 0;
+}
+.git-graph .assignment text,
+.git-graph .project-ref {
+  font:
+    500 22px var(--face),
+    sans-serif;
+  fill: currentColor;
+}
 [data-scene="agents"] {
+  .project-track {
+    opacity: 0.55;
+  }
+  .assignment,
+  .project-ref {
+    opacity: 1;
+  }
+  .git-history,
+  .main-ref,
+  .worktree,
+  .split-track,
+  .branch-name,
+  .lane-commits {
+    opacity: 0;
+  }
+  .agent-badge {
+    transform: translateY(81px) scale(1.25);
+  }
+}
+[data-scene="checkout"] {
   .git-base {
     transform: translateY(67px) scale(1.3);
   }
@@ -383,7 +417,7 @@
     justify-content: center;
   }
   .story-timeline button {
-    width: clamp(16px, 5.4vw, 36px);
+    width: clamp(13px, 4.65vw, 36px);
   }
   .skip-intro {
     margin-left: 4px;
@@ -408,7 +442,10 @@
   .git-graph text {
     font-size: 22px;
   }
-  .agent-badge text:first-of-type {
+  [data-scene="agents"] .agent-badge {
+    transform: translateY(91px) scale(1.12);
+  }
+  .agent-badge > text {
     font-size: 27px;
   }
   .git-graph :is(.source-code, .missing-deps, .setup-cost, .clone-ready, .golden-source) text {
@@ -416,100 +453,278 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .story-beat:not([hidden]) {
-    animation: story-enter 0.44s ease-out;
+  .story-beat:not([hidden]) h2 {
+    animation: story-heading 0.42s ease-out backwards;
   }
-  .worktree,
-  .source-layer,
-  .git-base,
-  .lane-commits,
-  .head-ref,
-  .main-ref,
-  .git-mark,
-  .shared-track {
+  .story-beat:not([hidden]) p {
+    animation: story-enter 0.42s 0.74s ease-out backwards;
+  }
+  .story-beat[data-beat="checkout"] p {
+    display: grid;
+    align-content: start;
+  }
+  [data-beat="checkout"] p span {
+    grid-area: 1 / 1;
+  }
+  .story-beat:not([hidden]) .initial-action {
+    animation: story-appear 0.26s calc(var(--visual-start) + 1.33s) reverse forwards;
+  }
+  .story-beat:not([hidden]) .consequence {
+    animation: story-appear 0.38s calc(var(--visual-start) + 1.6s) both;
+  }
+  .cold-start .botanical {
+    --visual-start: calc(var(--reading) + var(--prelude, 0ms));
+    --first: calc(var(--visual-start) + 0.28s);
+    --cue: var(--first);
+    --interval: 1.08s;
+  }
+  .cold-start .codex {
+    --cue: calc(var(--first) + var(--interval));
+  }
+  .cold-start .git-base {
+    transition: transform 0.65s var(--visual-start) cubic-bezier(0.15, 0.77, 0.24, 1);
+  }
+  .cold-start [data-scene="agents"] {
+    --interval: 3.08s;
+    --prelude: var(--vignette);
+    .intro-vignette {
+      display: block;
+      position: absolute;
+      inset: -110px calc(50% - 50vw) 0;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, #0c211a 0%, #05110d 60%, #020a07 100%);
+      animation: open-sky var(--prelude) ease-in-out both;
+    }
+    .story-beat h2 {
+      animation: story-enter 0.42s var(--prelude) ease-out backwards;
+    }
+    .story-beat p {
+      animation-delay: calc(var(--prelude) + 0.74s);
+    }
+    .git-base {
+      animation: story-enter 0.5s var(--visual-start) backwards;
+    }
+    .project-track {
+      --grow: 0.72s calc(var(--cue) + 0.16s) cubic-bezier(0.36, 0.04, 0.45, 1) both;
+    }
+    .curve-reveal {
+      animation: draw-track var(--grow);
+    }
+    .project-track .track-light {
+      animation: clone-flash var(--grow);
+    }
+    .agent-badge {
+      animation: agent-enter 0.71s calc(var(--cue) + 0.9s) cubic-bezier(0.18, 0.75, 0.3, 1)
+        backwards;
+    }
+    .assignment {
+      --task-start: calc(var(--cue) + 2s);
+      animation: story-enter 0.41s var(--task-start) ease-out both;
+    }
+    .assignment text {
+      animation: story-appear 0.52s calc(var(--task-start) + 0.27s) ease-out both;
+    }
+  }
+  .cold-start [data-scene="checkout"] {
+    --interval: 1.1s;
+    .git-history {
+      animation: story-appear 0.45s var(--visual-start) backwards;
+    }
+    .agent-badge {
+      transition: transform 0.48s var(--cue) ease;
+    }
+    .assignment {
+      transition: opacity 0.25s var(--cue);
+    }
+    .branch-name {
+      transition: opacity 0.32s calc(var(--cue) + 0.24s);
+    }
+    .shared-track {
+      animation: story-appear 0.36s calc(var(--cue) + 0.34s) backwards;
+    }
+    .shared-track .track-light {
+      opacity: 1;
+      animation: git-trace 0.74s calc(var(--cue) + 0.42s) ease-in-out reverse both;
+    }
+    .branch-switch {
+      animation: switch-pulse 0.94s calc(var(--visual-start) + 2.28s) ease-out;
+    }
+    .head-before {
+      animation: before-switch 3.04s calc(var(--visual-start) - 0.7s) ease both;
+    }
+    .head-after {
+      animation: story-enter 0.35s calc(var(--visual-start) + 2.34s) ease-out backwards;
+    }
+  }
+  .cold-start :is(.head-ref, .project-ref, .main-ref, .git-mark) {
+    transition: opacity 0.32s var(--visual-start);
+  }
+  .cold-start .head-ref {
+    transition-delay: calc(var(--visual-start) + 0.56s);
+  }
+  .cold-start
+    .git-lane
+    :is(
+      .project-track,
+      .shared-track,
+      .split-track,
+      .setup-track,
+      .worktree,
+      .lane-commits,
+      .source-code,
+      .missing-deps,
+      .repeat-setup,
+      .setup-cost,
+      .shared-blocks,
+      .clone-ready
+    ) {
     transition:
-      transform 0.68s cubic-bezier(0.15, 0.77, 0.24, 1),
-      translate 0.56s ease,
-      opacity 0.33s ease;
+      opacity 0.3s var(--cue),
+      color 0.45s var(--cue);
   }
-  .split-track {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 0;
-    transition: stroke-dashoffset 0.72s ease-out;
+  .cold-start .source-layer {
+    transition: translate 0.55s var(--cue) ease;
   }
-  [data-scene="agents"] .split-track {
-    stroke-dashoffset: 1;
+  .cold-start [data-scene="worktrees"] {
+    .shared-track,
+    .head-ref {
+      transition-delay: var(--visual-start);
+    }
+    .split-track > :where(use:first-child) {
+      animation: draw-track 0.62s var(--cue) ease-out backwards;
+      stroke-dasharray: 1;
+    }
+    .lane-commits,
+    .worktree {
+      transition-delay: calc(var(--cue) + 0.36s);
+    }
   }
-  .cold-start .track-light {
-    animation: git-trace 2.5s linear infinite;
+  .cold-start [data-scene="cold"] .missing-deps {
+    transition-delay: calc(var(--cue) + 0.35s);
   }
-  .cold-start .codex .track-light {
-    animation-delay: -0.57s;
-  }
-  .cold-start [data-scene="clone"] .track-light {
-    animation: clone-flash 0.9s 0.6s ease-out both;
-  }
-  .cold-start [data-scene="agents"] .shared-track .track-light {
-    animation: git-trace 1.8s 0.52s ease-in-out reverse both;
-  }
-  .cold-start [data-scene="agents"] .claude .shared-track .track-light {
-    animation-delay: 0s;
-  }
-  .cold-start [data-scene="agents"] .branch-switch {
-    animation: switch-pulse 0.94s 1.65s ease-out;
-  }
-  .cold-start [data-scene="agents"] .head-before {
-    animation: before-switch 1.8s ease both;
-  }
-  .cold-start [data-scene="agents"] .head-after {
-    animation: story-enter 0.35s 1.8s ease-out backwards;
-  }
-  [data-scene="worktrees"] .worktree {
-    animation: story-enter 0.55s 0.12s both;
-  }
-  [data-scene="cold"] .missing-deps {
-    animation: story-enter 0.45s 0.2s backwards;
+  .cold-start [data-scene="setup"] {
+    --interval: 1.85s;
   }
   [data-scene="setup"] .install-action {
-    animation: story-enter 0.38s 0.28s backwards;
+    animation: story-enter 0.38s calc(var(--cue) + 0.28s) backwards;
   }
   [data-scene="setup"] .repeat-setup > g:nth-child(2) .install-action {
-    animation-delay: 0.72s;
+    animation-delay: calc(var(--cue) + 0.71s);
   }
   [data-scene="setup"] .repeat-setup > g:nth-child(3) .install-action {
-    animation-delay: 1.16s;
+    animation-delay: calc(var(--cue) + 1.14s);
   }
   [data-scene="cost"] .shared-blocks use {
-    animation: story-enter 0.45s backwards;
+    animation: story-enter 0.45s var(--cue) backwards;
   }
   [data-scene="cost"] .shared-blocks use:nth-child(2) {
-    animation-delay: 0.13s;
+    animation-delay: calc(var(--cue) + 0.13s);
   }
   [data-scene="cost"] .shared-blocks use:nth-child(3) {
-    animation-delay: 0.26s;
+    animation-delay: calc(var(--cue) + 0.26s);
   }
   [data-scene="cost"] .shared-blocks use:nth-child(4) {
-    animation-delay: 0.39s;
+    animation-delay: calc(var(--cue) + 0.39s);
   }
-  [data-scene="clone"] .shared-blocks {
-    transition:
-      translate 0.72s cubic-bezier(0.44, 0, 0.2, 1),
-      scale 0.72s ease;
+  .cold-start [data-scene="cost"] .git-lane .setup-cost {
+    --build-start: calc(var(--cue) + 0.76s);
+    transition-delay: calc(var(--cue) + 0.62s);
+    .clock-minute,
+    .clock-hour,
+    .disk-fill {
+      animation: clock-turn 1.06s var(--build-start) cubic-bezier(0.36, 0.04, 0.48, 1) both;
+    }
+    .clock-hour {
+      --sweep: 60deg;
+    }
+    .disk-fill {
+      animation-name: disk-fill;
+    }
   }
-  .cold-start [data-scene="clone"] .golden-source {
-    animation: story-appear 0.4s 0.53s ease both;
-  }
-  [data-scene="clone"] .split-track {
-    transition: stroke 0.55s 0.45s;
-  }
-  .cold-start [data-scene="clone"] .clone-ready {
-    animation: story-appear 0.4s 1.04s ease both;
+  .cold-start [data-scene="clone"] {
+    --interval: 0.93s;
+    .git-lane .shared-blocks {
+      transition:
+        translate 0.68s var(--cue) cubic-bezier(0.44, 0, 0.2, 1),
+        scale 0.68s var(--cue) ease;
+    }
+    .git-lane .split-track {
+      transition: stroke 0.55s calc(var(--cue) + 1.64s);
+    }
+    .golden-source {
+      animation: story-appear 0.4s calc(var(--visual-start) + 0.98s) ease both;
+    }
+    .split-track .track-light {
+      animation: clone-flash 0.8s calc(var(--cue) + 1.7s) ease-out both;
+    }
+    .git-lane .clone-ready {
+      transition-delay: calc(var(--cue) + 2.31s);
+    }
+    .git-lane .worktree {
+      transition-delay: calc(var(--cue) + 2.15s);
+    }
   }
   .cold-start
     .intro-paused
     .git-graph
-    :is(.track-light, .head-before, .head-after, .branch-switch) {
+    :is(
+      .track-light,
+      .head-before,
+      .head-after,
+      .branch-switch,
+      .clock-hour,
+      .clock-minute,
+      .disk-fill
+    ) {
     animation-play-state: paused;
+  }
+}
+@keyframes clock-turn {
+  from {
+    transform: rotate(calc(-1 * var(--sweep, 720deg)));
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@keyframes disk-fill {
+  from {
+    transform: translateY(36px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes open-sky {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+}
+@keyframes story-heading {
+  from {
+    opacity: 0.55;
+    translate: 0 6px;
+  }
+}
+@keyframes agent-enter {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+    scale: 0.75;
+  }
+}
+@keyframes draw-track {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }
 @keyframes story-progress {
@@ -587,6 +802,10 @@
       .head-ref
     ) {
     transition: opacity 0.24s;
+    opacity: 0;
+  }
+  .from-git .project-ref,
+  .from-git .project-track {
     opacity: 0;
   }
   .from-git .git-base {

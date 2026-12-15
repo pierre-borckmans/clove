@@ -143,7 +143,7 @@ export function introDebug(
     time.select();
   });
   time.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") time.blur();
+    if (event.key === "Enter") slider.focus({ preventScroll: true });
   });
   time.addEventListener("blur", () => {
     if (scene < 0) return;
@@ -152,15 +152,43 @@ export function introDebug(
     timestamp(position);
   });
   document.addEventListener("keydown", (event) => {
-    if (scene < 0 || event.altKey || event.metaKey || event.ctrlKey || event.target === time)
+    if (
+      scene < 0 ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.target === time ||
+      event.defaultPrevented
+    )
       return;
-    if (event.code === "Space" && !(event.target instanceof HTMLButtonElement)) {
+    if (
+      event.target instanceof Element &&
+      event.target.closest("a, button, input, textarea, [contenteditable]") &&
+      !event.target.closest(".story-controls")
+    )
+      return;
+    const key = event.key;
+    if (key === " " || event.code === "Space") {
       event.preventDefault();
-      toggle();
+      if (!event.repeat) toggle();
+      return;
     }
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    const previous = starts[Math.max(0, scene - 1)];
+    const next = starts[scene + 1] ?? end;
+    const jumpsByKey: Record<string, number> = {
+      Home: 0,
+      End: end,
+      ArrowUp: previous,
+      ArrowDown: next,
+      PageUp: previous,
+      PageDown: next,
+    };
+    if (Object.hasOwn(jumpsByKey, key)) {
       event.preventDefault();
-      const direction = event.key === "ArrowLeft" ? -1 : 1;
+      seek(jumpsByKey[key]);
+    } else if (key === "ArrowLeft" || key === "ArrowRight") {
+      event.preventDefault();
+      const direction = key === "ArrowLeft" ? -1 : 1;
       seek(
         event.shiftKey
           ? position + direction * 100
