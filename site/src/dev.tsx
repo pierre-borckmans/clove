@@ -3,7 +3,7 @@ import "./introDebug.css";
 // Dev server only: the production build ships prerendered HTML and no React.
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
+import { App, Welcome } from "./App";
 import { Benchmarks } from "./Benchmarks";
 import { Docs } from "./Docs";
 import { enhance } from "./enhance";
@@ -16,6 +16,7 @@ function mountDev() {
   if (!el) return;
   const page = pageFor(location.pathname);
   const root = createRoot(el);
+  const welcome = location.pathname === "/" && !new URLSearchParams(location.search).has("t");
   const bench = /^\/benchmarks\/?$/.test(location.pathname);
   const workflows = /^\/workflows\/?$/.test(location.pathname);
   const releases = /^\/releases\/?$/.test(location.pathname);
@@ -29,7 +30,9 @@ function mountDev() {
   if (title) document.title = `${title} · clove`;
   flushSync(() =>
     root.render(
-      releases ? (
+      welcome ? (
+        <Welcome />
+      ) : releases ? (
         <ReleaseHistory />
       ) : workflows ? (
         <Workflows />

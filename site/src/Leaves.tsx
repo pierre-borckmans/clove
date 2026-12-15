@@ -99,7 +99,7 @@ export function LeafMark({ feature }: { feature: (typeof features)[number]["id"]
   );
 }
 
-function LeafDefinitions() {
+export function LeafDefinitions() {
   return (
     <svg aria-hidden="true" width="0" height="0" className="absolute">
       <defs>

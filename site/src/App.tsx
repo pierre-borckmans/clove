@@ -1,5 +1,6 @@
 import { INSTALL } from "./components";
-import { Leaves } from "./Leaves";
+import { Laptop } from "./Laptop";
+import { LeafDefinitions, Leaves } from "./Leaves";
 import { Footer, Nav, Product } from "./Product";
 import { VideoDialog } from "./video";
 
@@ -54,7 +55,10 @@ export function App() {
               Give each coding agent a copy-on-write worktree with dependencies installed and caches
               warm.
             </p>
-            <p>Run them in parallel right away, without duplicating gigabytes on disk.</p>
+            <p>
+              Run them in parallel without duplicating gigabytes on disk or rebuilding everything
+              from scratch.
+            </p>
             <Install />
           </header>
         </Leaves>
@@ -62,6 +66,58 @@ export function App() {
       <Product />
       <VideoDialog />
       <Footer />
+    </div>
+  );
+}
+
+export function Welcome() {
+  return (
+    <div className="home sky welcome">
+      <Nav />
+      <main>
+        <header>
+          <h1>
+            More agents. <em>Same laptop.</em>
+          </h1>
+          <p>
+            Every agent wants its own worktree.
+            <br />
+            Your laptop wants a break.
+          </p>
+          <p className="welcome-payoff">
+            clove makes worktrees <strong>fast to create and cheap to keep.</strong>
+          </p>
+        </header>
+        <div className="welcome-art">
+          <LeafDefinitions />
+          <div className="welcome-laptop">
+            <svg viewBox="-300 -265 600 470" fill="none" aria-hidden="true">
+              <Laptop quiet />
+            </svg>
+            <a className="watch-intro" href="/explore/?intro">
+              Watch intro
+            </a>
+          </div>
+        </div>
+        <a className="explore" href="/explore/">
+          Explore Clove
+          <svg width="29" height="22" viewBox="0 0 32 24" color="#20633d" aria-hidden="true">
+            <path
+              d="M3 15C11 15 11 12 19 12H29M23 6L29 12 23 18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              className="arrow-leaf"
+              d="M7 14.5C3 10 8 5 15 4Q15 12 7 14.5Z"
+              fill="currentColor"
+            />
+          </svg>
+        </a>
+      </main>
     </div>
   );
 }

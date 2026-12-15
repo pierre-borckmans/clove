@@ -67,9 +67,6 @@
   accent-color: #f3d37e;
   touch-action: none;
 }
-.home .editing-intro .intro-scrub:focus {
-  outline: none;
-}
 .intro-scrub::-webkit-slider-thumb {
   appearance: none;
   background: #ffde8d;
@@ -77,14 +74,6 @@
   width: 14px;
   border-radius: 50%;
   box-shadow: 0 0 8px #f6c88057;
-}
-.intro-scrub:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid #abea96;
-  outline-offset: 3px;
-}
-.intro-scrub:focus-visible::-moz-range-thumb {
-  outline: 2px solid #abea96;
-  outline-offset: 3px;
 }
 .intro-clock {
   font:
@@ -130,14 +119,6 @@
     grid-template-rows: auto auto 66px;
   }
 }
-#root .intro-reset .intro-vignette,
-#root .intro-reset .git-graph,
-#root .intro-reset .git-graph *,
-#root .intro-reset .story-beat * {
-  transition: none;
-  animation: none;
-}
-
 @media (max-width: 829px), (max-height: 570px) {
   .editing-intro .story-controls {
     position: relative;

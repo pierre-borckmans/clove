@@ -13,6 +13,7 @@ const paths = [...sitemap.matchAll(/<loc>https:\/\/clove\.fast\/([^<]*)<\/loc>/g
 test("Core pages are published", () => {
   for (const path of [
     "",
+    "explore/",
     "workflows/",
     "docs/",
     "docs/reference/commands/",
@@ -31,13 +32,14 @@ for (const path of paths) {
     assert.match(page, /href="\/workflows\/"/);
     assert.match(page, /href="\/releases\/"/);
     for (const [, url] of page.matchAll(/(?:href|src)="([/#][^"]*)"/g)) {
-      const [file, id] = url.split("#");
+      const [pathWithQuery, fragment] = url.split("#");
+      const [file] = pathWithQuery.split("?");
       if (file && !file.endsWith("/")) {
         await access(new URL(file.slice(1), root));
         continue;
       }
       const target = file ? await html(file.slice(1)) : page;
-      if (id) assert.ok(target.includes(`id="${id}"`), url);
+      if (fragment) assert.ok(target.includes(`id="${fragment}"`), url);
     }
   });
 }
@@ -49,8 +51,8 @@ test("Command examples keep continuation lines and flags", async () => {
   assert.match(guide, /deletes for good instead/);
 });
 
-test("The homepage exposes agent setup and a reviewable suggestion without JavaScript", async () => {
-  const page = await html("");
+test("The Explore page exposes agent setup and a reviewable suggestion without JavaScript", async () => {
+  const page = await html("explore/");
   for (const agent of ["claude-code", "codex", "opencode", "pi", "t3-code"]) {
     assert.ok(page.includes(`href="/docs/agents/#${agent}"`), agent);
   }
@@ -58,8 +60,8 @@ test("The homepage exposes agent setup and a reviewable suggestion without JavaS
   assert.match(page, /pnpm exec prisma generate/);
 });
 
-test("The homepage compares setup time and additional disk from the benchmark suite", async () => {
-  const page = await html("");
+test("The Explore page compares setup time and additional disk from the benchmark suite", async () => {
+  const page = await html("explore/");
   const suite = JSON.parse(
     await readFile(new URL("../src/data/bench-suite.json", import.meta.url), "utf8"),
   );
@@ -98,7 +100,7 @@ test("The homepage compares setup time and additional disk from the benchmark su
 });
 
 test("Every leaf has a labelled control, visual example and destination", async () => {
-  const page = await html("");
+  const page = await html("explore/");
   assert.match(page, /id="overview"[^>]+checked/);
   const controls = [...page.matchAll(/id="select-([a-z]+)" aria-controls="about-\1"/g)];
   assert.equal(controls.length, 6);
@@ -112,7 +114,7 @@ test("Every leaf has a labelled control, visual example and destination", async 
 });
 
 test("Each feature opens four topics with examples and a way back", async () => {
-  const page = await html("");
+  const page = await html("explore/");
   const topics = {
     worktrees: ["cow", "speed", "sharing", "bench"],
     agent: ["integrations", "parallel", "sessions", "live"],

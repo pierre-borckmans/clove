@@ -172,6 +172,8 @@
 .preview {
   grid-area: 1 / 1;
   width: 63%;
+  aspect-ratio: 20 / 11;
+  min-height: 210px;
   position: relative;
   background: #0e1512;
   border: 1px solid #a1c9a76b;
@@ -197,6 +199,7 @@
 }
 .preview > label {
   display: block;
+  height: 100%;
 }
 .surface-zoom,
 .surface-select {
@@ -213,6 +216,8 @@
 }
 .preview img {
   width: 100%;
+  height: 100%;
+  object-fit: contain;
   border-radius: 5px;
 }
 .tour:has(#cli:checked) .cli-view,
@@ -226,9 +231,14 @@
   & > label {
     display: none;
   }
-  & .surface-zoom,
-  & [data-casts] {
+  & .surface-zoom {
     display: block;
+  }
+  & [data-casts] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    position: absolute;
+    inset: 0;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -241,6 +251,7 @@
 }
 .workflow-shot img {
   width: 100%;
+  height: auto;
   border-radius: 13px;
   box-shadow: 0 12px 35px #06141a22;
 }
@@ -259,7 +270,28 @@
   color-scheme: dark;
 }
 .previews .cast-tab {
-  padding: 7px 10px;
+  padding: 6px 9px;
+}
+.previews .term > div:first-child,
+.previews :where(.term) figcaption {
+  padding-block: 8px;
+}
+.previews .cast-screen .ap-wrapper {
+  align-items: center;
+}
+@media (max-width: 700px), (981px <= width <= 1140px) {
+  .previews .term > div:first-child > span:not([data-cast-tabs]) {
+    display: none;
+  }
+  .previews [data-cast-tabs] {
+    margin-inline: auto;
+  }
+  .previews :where(.term) figcaption {
+    padding: 5px 0;
+    font-size: clamp(9px, 2.7vw, 12px);
+    text-align: center;
+    letter-spacing: -0.035em;
+  }
 }
 .read-more {
   font-size: 16px;
@@ -424,16 +456,27 @@
   .topline a:last-child span {
     display: none;
   }
+  .previews .cast-screen {
+    container-type: size;
+    overflow: auto;
+  }
+  .previews .cast-screen .ap-wrapper {
+    min-width: 550px;
+    min-height: 280px;
+  }
+  .previews .ap-wrapper:not(:fullscreen) .ap-overlay-start {
+    max-width: 100cqw;
+    max-height: 100cqh;
+  }
+  .previews .ap-overlay-start .ap-play-button {
+    height: 48px;
+  }
   .previews .cast-tab {
-    padding: 6px;
+    padding: 6px 4px;
     font-size: 10px;
   }
-  .previews [data-cast-tabs] {
-    margin-inline: auto;
-  }
   .previews .term > div:first-child {
-    justify-content: center;
-    padding: 10px 6px;
+    padding: 4px;
   }
   .surface-choice {
     padding: 9px 12px;
@@ -459,10 +502,6 @@
   .workflow-shot img {
     border-radius: 6px;
   }
-}
-.workflow-shot img,
-.previews img {
-  height: auto;
 }
 .comparison td {
   width: 31%;

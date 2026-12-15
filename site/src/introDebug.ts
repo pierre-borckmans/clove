@@ -1,3 +1,5 @@
+import { resetScene, sceneStarts } from "./introTimeline";
+
 export function introDebug(
   map: HTMLElement,
   showStep: (index: number) => void,
@@ -11,12 +13,10 @@ export function introDebug(
     if (!node) throw new Error(`Missing intro control ${selector}`);
     return node;
   }
-  const graph = control<SVGSVGElement>(".git-graph");
   const slider = control<HTMLInputElement>(".intro-scrub");
   const time = control<HTMLInputElement>(".intro-time");
   const jumps = [...map.querySelectorAll<HTMLButtonElement>("[data-jump]")];
-  const starts = [0];
-  for (const jump of jumps) starts.push(starts[starts.length - 1] + Number(jump.dataset.ms));
+  const starts = sceneStarts(jumps);
   const end = starts[starts.length - 1] + 1400;
   slider.max = String(end);
   control(".intro-duration").textContent = `/ ${(end / 1000).toFixed(3)}s`;
@@ -39,14 +39,10 @@ export function introDebug(
   }
 
   function prepare(i: number) {
-    // CSS transitions need the same starting style even when seeking backwards.
     for (const animation of animations) animation.cancel();
     root.add("cold-start");
     map.classList.remove("from-git");
-    map.classList.add("intro-reset");
-    showStep(Math.max(0, i - 1));
-    graph.getBoundingClientRect();
-    map.classList.remove("intro-reset");
+    resetScene(map, showStep, i);
     if (i === jumps.length) reveal();
     else showStep(i);
     animations = map.getAnimations({ subtree: true });

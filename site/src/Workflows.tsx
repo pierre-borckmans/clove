@@ -115,7 +115,7 @@ export function Workflows() {
               <p>
                 Checkpoints and forks are experimental.{" "}
                 <a href="/docs/design/checkpoints/">Read the rules and known limits</a> or{" "}
-                <a href="/#forks-rewind">watch a rewind</a>.
+                <a href="/explore/#forks-rewind">watch a rewind</a>.
               </p>
             </section>
             <section id="cleanup">

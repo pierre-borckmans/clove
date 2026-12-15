@@ -3,7 +3,7 @@ import test from "node:test";
 import { preview } from "vite";
 import { openPage } from "./test-browser.mjs";
 
-async function mobilePage(t) {
+async function mobilePage(t, load = (page, url) => page.goto(url)) {
   const page = await openPage(t, {
     hasTouch: true,
     isMobile: true,
@@ -12,14 +12,72 @@ async function mobilePage(t) {
   if (!page) return;
   const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
   t.after(() => server.close());
-  await page.goto(server.resolvedUrls.local[0]);
+  await load(page, server.resolvedUrls.local[0]);
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
 
+test("First load and replay start with an empty stage, even during the handoff to the map", async (t) => {
+  const page = await mobilePage(t, async (page, url) => {
+    const { promise, resolve } = Promise.withResolvers();
+    await page.route("**/assets/*.js", async (route) => {
+      await promise;
+      await route.continue();
+    });
+    try {
+      await page.goto(`${url}explore/?intro`, { waitUntil: "commit" });
+      await page.locator(".git-graph").waitFor({ state: "attached" });
+      assert.equal(await page.locator(".git-graph").isVisible(), false);
+      assert.equal(await page.locator(".story-controls").isVisible(), false);
+    } finally {
+      resolve();
+    }
+    await page.waitForLoadState("domcontentloaded");
+  });
+  if (!page) return;
+  const assertClean = async () => {
+    assert.equal(await page.locator(".botanical").getAttribute("data-scene"), "agents");
+    assert.equal(await page.locator(".git-graph").isVisible(), true);
+    const visible = await page
+      .locator(
+        ".lane-commits, .worktree, .git-history, .ready-clones, .bloom, .prepare-image, .worktree-load, .agent-badge, .git-base",
+      )
+      .evaluateAll((nodes) =>
+        nodes
+          .filter((el) => getComputedStyle(el).opacity !== "0")
+          .map((el) => el.getAttribute("class")),
+      );
+    assert.deepEqual(visible, []);
+    assert.equal(await page.locator(".git-graph").evaluate((el) => el.getAnimations().length), 0);
+    assert.equal(await page.locator(".story-stamp").textContent(), "");
+  };
+  await assertClean();
+  assert.deepEqual(await page.locator(".intro-speed option").allTextContents(), [
+    "1×",
+    "1.25×",
+    "1.5×",
+    "2×",
+  ]);
+  for (const scene of ["worktrees", "peace"]) {
+    await page.locator(`[data-jump="${scene}"]`).tap();
+    await page.locator(".skip-intro").tap();
+    if (scene === "peace") await page.locator(".git-graph").waitFor({ state: "hidden" });
+    await page.locator(".replay-intro").evaluate((button) => button.click());
+    await assertClean();
+  }
+});
+
 test("Every intro scene fits above its controls or beside them in landscape", async (t) => {
   const page = await mobilePage(t);
   if (!page) return;
+  await page.locator(".watch-intro").tap();
+  await page.waitForURL("**/explore/");
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => {
+    const button = document.querySelector(".play-intro");
+    const { x, y, width, height } = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
   await page.locator(".play-intro").tap();
   for (const [width, height] of [
     [320, 568],
@@ -82,6 +140,7 @@ test("The full flower fits on a phone and expanded recordings pan independently 
   const page = await mobilePage(t);
   if (!page) return;
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator(".explore").tap();
   const plant = await page.locator(".plant").boundingBox();
   assert.ok(plant.y + plant.height <= 844);
   await page.locator('label[for="select-forks"] span').tap();
@@ -108,4 +167,66 @@ test("The full flower fits on a phone and expanded recordings pan independently 
   await demo.locator("[data-expand]").tap();
   await page.locator(".demo-dialog").waitFor({ state: "detached" });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+});
+
+test("The welcome page fits on one screen and Explore skips the intro", async (t) => {
+  const page = await mobilePage(t);
+  if (!page) return;
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [568, 320],
+    [768, 1024],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const dimensions = await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.scrollHeight,
+    ]);
+    assert.deepEqual(dimensions, [width, height]);
+    for (const selector of [".watch-intro", ".explore"]) {
+      const box = await page.locator(selector).boundingBox();
+      assert.ok(box.y >= 0 && box.y + box.height <= height, selector);
+    }
+  }
+  assert.equal(await page.locator(".opening, .product, footer").count(), 0);
+  assert.equal(await page.locator(".quiet-agents image").count(), 5);
+  await page.getByRole("link", { name: "Explore Clove" }).tap();
+  await page.waitForURL("**/explore/");
+  await page.locator(".plant").waitFor();
+  assert.equal(await page.locator(".story-controls").isVisible(), false);
+  await page.goBack();
+  await page.locator(".watch-intro").waitFor();
+  await page.goto(new URL("/#select-forks", page.url()).href);
+  await page.waitForURL("**/explore/#select-forks");
+  assert.ok(await page.locator("#select-forks").isChecked());
+});
+
+test("The laptop arrives before the stems and leaves, with a still version for reduced motion", async (t) => {
+  const page = await mobilePage(t);
+  if (!page) return;
+  const timings = await page.locator(".welcome-laptop").evaluate((laptop) => {
+    const start = (node) => Number.parseFloat(getComputedStyle(node).animationDelay);
+    return {
+      laptop: getComputedStyle(laptop).animationName,
+      pulse: getComputedStyle(laptop.querySelector(".watch-intro"), "::before").animationName,
+      shoots: [...laptop.querySelectorAll(".quiet-agents > g")].map((shoot) => [
+        start(shoot.querySelector("path")),
+        start(shoot.querySelector(".quiet-leaf")),
+      ]),
+    };
+  });
+  assert.equal(timings.laptop, "laptop-arrival");
+  assert.equal(timings.pulse, "play-pulse");
+  assert.equal(new Set(timings.shoots.map(([stem]) => stem)).size, 5);
+  for (const [stem, leaf] of timings.shoots) assert.ok(leaf > stem && stem > 0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(
+    await page
+      .locator(".welcome-laptop")
+      .evaluate((el) => el.getAnimations({ subtree: true }).length),
+    0,
+  );
+  assert.equal(await page.locator(".quiet-leaf:visible").count(), 5);
 });
