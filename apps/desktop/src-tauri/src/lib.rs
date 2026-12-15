@@ -1,6 +1,7 @@
 pub mod app_icon;
 pub mod commands;
 pub mod remote;
+pub mod render;
 pub mod upgrade;
 
 use std::sync::Mutex;
@@ -175,6 +176,7 @@ pub fn run() {
         .manage(commands::Active::default())
         .manage(commands::OutputBatch::default())
         .manage(remote::Connections::default())
+        .manage(render::Render::default())
         .invoke_handler(tauri::generate_handler![
             commands::call,
             commands::machines,
@@ -198,11 +200,14 @@ pub fn run() {
             upgrade::start_upgrade,
             upgrade::restart_app,
             upgrade::open_release,
+            render::render_info,
             open_main,
             hide_popover,
             quit,
         ])
         .setup(|app| {
+            #[cfg(target_os = "linux")]
+            render::start_probe(app.handle());
             clove_api::watch_repos(std::sync::Arc::new(commands::WindowSink {
                 app: app.handle().clone(),
                 machine: None,

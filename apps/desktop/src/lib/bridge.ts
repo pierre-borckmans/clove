@@ -31,6 +31,7 @@ const APP_COMMANDS = new Set<string>([
   "start_upgrade",
   "restart_app",
   "open_release",
+  "render_info",
   "open_main",
   "hide_popover",
   "quit",

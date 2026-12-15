@@ -144,7 +144,7 @@ export function CopyButton({ text, label, className }: { text: string; label: st
       size="icon-xs"
       aria-label={label}
       title={label}
-      className={cn("bg-background/80 text-muted-foreground backdrop-blur-sm", className)}
+      className={cn("bg-background/80 text-muted-foreground backdrop-blur-sm reduced:bg-background", className)}
       onClick={(e) => {
         e.stopPropagation();
         void api.copy(text).then(() => {

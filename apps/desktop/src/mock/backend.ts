@@ -32,6 +32,7 @@ import type {
   OpRequest,
   Refs,
   Renamed,
+  RenderInfo,
   RepoCandidate,
   RepoConfig,
   RepoRef,
@@ -375,6 +376,20 @@ const PR_SLOW_MS = Number(new URLSearchParams(globalThis.location?.search).get("
 /** `?prsfail=1`: cleanup's GitHub lookup fails as when gh is logged out. */
 const PR_FAIL = !!new URLSearchParams(globalThis.location?.search).get("prsfail");
 /** `?duslow=2000`: disk measures take seconds, to see their loading states. */
+/** `?gpu=software|unknown` plays a Linux box whose WebKit paints on the CPU, or can't say. */
+function mockRenderInfo(): RenderInfo {
+  const gpu = new URLSearchParams(globalThis.location?.search).get("gpu");
+  if (gpu === "software")
+    return {
+      gpu,
+      source: "webkit",
+      view_transitions: false,
+      reasons: ["WebKit: hardware acceleration off", "WEBKIT_DISABLE_DMABUF_RENDERER is set"],
+    };
+  if (gpu === "unknown") return { gpu, source: "heuristic", view_transitions: false, reasons: [] };
+  return { gpu: "hardware", source: "platform", view_transitions: true, reasons: [] };
+}
+
 const DU_SLOW_MS = Number(new URLSearchParams(globalThis.location?.search).get("duslow")) || 0;
 
 /** Mirrors clove_core::repo::sanitize_name. */
@@ -1498,6 +1513,7 @@ const commands: CommandHandlers = {
   },
   start_op: (a) => startOp(a.op),
   upgrade_status: () => mockUpgrade(),
+  render_info: () => mockRenderInfo(),
   check_upgrade: () => mockUpgrade(),
   clear_upgrade_error: () => null,
   upgrade_cli: async () => {
