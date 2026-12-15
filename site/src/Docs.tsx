@@ -77,7 +77,9 @@ function GuideNav({ page }: { page: DocPage }) {
       </div>
       <details className="guide-mobile">
         <summary>Browse docs</summary>
-        <Links current={page} />
+        <div className="guide-topics">
+          <Links current={page} />
+        </div>
       </details>
     </nav>
   );

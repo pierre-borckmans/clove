@@ -370,3 +370,16 @@
     }
   }
 }
+
+@media (max-width: 360px), (min-width: 641px) and (max-width: 740px) and (max-height: 560px) {
+  .botanical .specimen span {
+    min-height: 24px;
+    padding-inline: 1px;
+  }
+  .leaf-group:has(input:checked) .primary span {
+    transform: translate(-50%, -50%);
+  }
+  .botanical:has([data-side="nw"] input:checked) [data-side="sw"] .primary {
+    --label-y: 82%;
+  }
+}

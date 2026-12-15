@@ -202,8 +202,75 @@ html:has(.reference) {
     --reference-header: 68px;
   }
 }
-@media (max-width: 490px) {
+
+.nav-toggle {
+  display: none;
+}
+#site-links:not([popover]) {
+  display: contents;
+}
+@media (max-width: 640px) {
   html:has(.reference) {
-    --reference-header: 80px;
+    --reference-header: 58px;
+  }
+  .home .topline {
+    height: 58px;
+    gap: 6px;
+    font-size: 15px;
+  }
+  .topline a,
+  .nav-toggle {
+    min-height: 44px;
+    justify-content: center;
+  }
+  .topline a:not(.wordmark) {
+    min-width: 44px;
+  }
+  .topline:has([popover]) .nav-toggle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    order: 1;
+  }
+  .topline:not(:has([popover])) {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    font-size: 13px;
+    height: auto;
+  }
+  .topline:not(:has([popover])) .wordmark {
+    flex-basis: calc(100% - 52px);
+    justify-content: start;
+  }
+  .topline:not(:has([popover])) :is(#site-links a, [href="/docs/"]) {
+    order: 1;
+  }
+  .nav-toggle path:last-child,
+  .topline:has(:popover-open) .nav-toggle path:first-child {
+    display: none;
+  }
+  .topline:has(:popover-open) .nav-toggle path:last-child {
+    display: block;
+  }
+  #site-links[popover] {
+    position: fixed;
+    inset: 56px 5vw auto auto;
+    margin: 0;
+    width: min(250px, 90vw);
+    background: #10251c;
+    color: var(--ink);
+    box-shadow: 0 12px 40px #01090680;
+    border: 1px solid var(--hair);
+    border-radius: 8px;
+    padding: 4px 16px;
+  }
+  #site-links a {
+    justify-content: start;
+  }
+  #site-links[popover] a + a {
+    border-top: 1px solid var(--hair);
+  }
+  #site-links a[aria-current] {
+    color: var(--spring);
   }
 }

@@ -43,9 +43,16 @@ function reveals() {
   for (const el of els) io.observe(el);
 }
 
-/** Marks the page `scrolled` once the top nav is out of view, which brings in
- * the corner capsules. Reads scroll position, never sets it. */
 function navState() {
+  const links = document.getElementById("site-links");
+  if (links && "popover" in links) {
+    const compact = matchMedia("(max-width: 640px)");
+    const layout = () => {
+      links.popover = compact.matches ? "auto" : null;
+    };
+    layout();
+    compact.addEventListener("change", layout);
+  }
   const top = document.querySelector("[data-topnav]");
   if (!top || !("IntersectionObserver" in window)) return;
   new IntersectionObserver(([e]) =>
@@ -233,6 +240,7 @@ function guideSearch() {
   const input = document.querySelector<HTMLInputElement>("[data-guide-search]");
   const results = document.querySelector<HTMLElement>("[data-guide-results]");
   if (!input || !results) return;
+  const topics = document.querySelector<HTMLDetailsElement>(".guide-mobile");
   const links = [...results.querySelectorAll("a")];
   const empty = results.querySelector("p");
   const filter = () => {
@@ -245,6 +253,30 @@ function guideSearch() {
     }
     if (empty) empty.hidden = found;
   };
+  if (topics) {
+    const dismiss = () => {
+      topics.open = false;
+      input.value = "";
+      filter();
+    };
+    document.addEventListener("click", (event) => {
+      if (
+        matchMedia("(max-width: 880px)").matches &&
+        event.target instanceof Element &&
+        !event.target.closest(".guide-nav") &&
+        (topics.open || !results.hidden)
+      )
+        dismiss();
+    });
+    input.addEventListener("focus", () => {
+      topics.open = false;
+    });
+    topics.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      dismiss();
+      topics.querySelector("summary")?.focus();
+    });
+  }
   input.hidden = false;
   input.addEventListener("input", filter);
   input.addEventListener("keydown", (event) => {
