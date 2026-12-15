@@ -2,18 +2,20 @@ import { type CSSProperties, Fragment } from "react";
 import { Bud } from "./LeafArt";
 import type { Topic } from "./Topics";
 
+export const primaryReach = 26;
+
 const diagonal = [
   { x: 478, y: 194, labelX: 485, labelY: 146, angle: 44, curve: "C422 305 421 249 478 194" },
   { x: 532, y: 285, labelX: 532, labelY: 250, angle: 77, curve: "C437 332 461 301 532 285" },
   { x: 526, y: 378, labelX: 528, labelY: 415, angle: 112, curve: "C425 367 466 353 526 378" },
-  { x: 422, y: 454, labelX: 428, labelY: 512, angle: 156, curve: "C378 375 396 397 422 454" },
+  { x: 422, y: 454, labelX: 428, labelY: 512, angle: 156, curve: "C394 380 401 398 422 454" },
 ];
 
 const vertical = [
-  { x: 82, y: 115, labelX: 82, labelY: 76, angle: -70, curve: "C239 143 147 139 82 115" },
-  { x: 224, y: 80, labelX: 212, labelY: 20, angle: -35, curve: "C276 127 252 120 224 80" },
-  { x: 376, y: 80, labelX: 388, labelY: 20, angle: 35, curve: "C331 127 348 120 376 80" },
-  { x: 518, y: 115, labelX: 518, labelY: 76, angle: 70, curve: "C361 143 453 139 518 115" },
+  { x: 82, y: 115, labelX: 82, labelY: 76, angle: -70, curve: "C239 130 147 139 82 115" },
+  { x: 224, y: 80, labelX: 212, labelY: 20, angle: -35, curve: "C271 110 252 112 224 80" },
+  { x: 376, y: 80, labelX: 388, labelY: 20, angle: 35, curve: "C329 110 348 112 376 80" },
+  { x: 518, y: 115, labelX: 518, labelY: 76, angle: 70, curve: "C361 130 453 139 518 115" },
 ];
 
 export function Sprouts({
@@ -34,8 +36,8 @@ export function Sprouts({
   const radians = (index * Math.PI) / 3;
   const sin = Math.sin(radians);
   const cos = Math.cos(radians);
-  const tipX = 4 * cos + 219 * sin;
-  const tipY = 4 * sin - 219 * cos;
+  const tipX = 4 * cos + (219 + primaryReach) * sin;
+  const tipY = 4 * sin - (219 + primaryReach) * cos;
   const zoom = upright ? 0.82 : 0.86;
   const rootX = tipX * zoom + (upright ? 0 : flipX ? 74 : -74);
   const rootY = tipY * zoom + (upright ? 49 * cos : flipY ? 33 : -33);
@@ -46,8 +48,10 @@ export function Sprouts({
     "--root-y": `${rootY / 5.4}%`,
     "--tip-x": `${tipX / 6}%`,
     "--tip-y": `${tipY / 5.4}%`,
-    "--blade-x": `${(tipX - 45 * sin) / 6}%`,
-    "--blade-y": `${(tipY + 45 * cos) / 5.4}%`,
+    "--blade-x": `${(tipX - (45 + primaryReach) * sin) / 6}%`,
+    "--blade-y": `${(tipY + (45 + primaryReach) * cos) / 5.4}%`,
+    "--reach-x": `${(primaryReach * sin) / 6}%`,
+    "--reach-y": `${(-primaryReach * cos) / 5.4}%`,
   };
   return topics.map((topic, i) => {
     const { id, label, icon } = topic;
@@ -73,7 +77,7 @@ export function Sprouts({
           style={
             {
               ...anchor,
-              "--delay": `${i * 95}ms`,
+              "--delay": `calc(var(--grow-time) + ${i * 95}ms)`,
               "--clearance": labelY < y ? "-0.42em" : "0.42em",
             } as CSSProperties
           }

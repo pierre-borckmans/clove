@@ -68,7 +68,8 @@
 }
 .botanical {
   --move: 0.55s cubic-bezier(0.2, 0.75, 0.19, 1);
-  --grow: 0.38s cubic-bezier(0.22, 0.75, 0.25, 1);
+  --grow-time: 380ms;
+  --grow: var(--grow-time) cubic-bezier(0.33, 0.05, 0.18, 1);
 }
 .leaf-group {
   display: contents;
@@ -140,19 +141,19 @@
   }
   &[data-side="ne"] {
     --label-x: 71%;
-    --label-y: 24%;
+    --label-y: 22.5%;
   }
   &[data-side="se"] {
     --label-x: 71%;
-    --label-y: 76%;
+    --label-y: 77.5%;
   }
   &[data-side="nw"] {
     --label-x: 29%;
-    --label-y: 24%;
+    --label-y: 22.5%;
   }
   &[data-side="sw"] {
     --label-x: 29%;
-    --label-y: 76%;
+    --label-y: 77.5%;
   }
 }
 .botanical .topic-choice:checked + .sprout span {
@@ -205,8 +206,9 @@
       calc(var(--pan-x, 0%) + var(--tip-x) * var(--zoom, 1) - var(--root-x)),
       calc(var(--pan-y, 0%) + var(--tip-y) * var(--zoom, 1) - var(--root-y))
     );
-    translate: calc(-0.08 * var(--blade-x) * var(--zoom, 1))
-      calc(-0.08 * var(--blade-y) * var(--zoom, 1));
+    --shrink: 0.08;
+    translate: calc((-1 * var(--shrink) * var(--blade-x) - var(--reach-x)) * var(--zoom, 1))
+      calc((-1 * var(--shrink) * var(--blade-y) - var(--reach-y)) * var(--zoom, 1));
     scale: 0.8;
     transition:
       transform var(--move),
@@ -217,8 +219,7 @@
   }
   @media (hover: hover) {
     .primary:hover ~ .sprout {
-      translate: calc(-0.04 * var(--blade-x) * var(--zoom, 1))
-        calc(-0.04 * var(--blade-y) * var(--zoom, 1));
+      --shrink: 0.04;
     }
   }
   .plant,

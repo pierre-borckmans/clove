@@ -339,16 +339,19 @@
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
+.primary-stem {
+  transform-origin: 0 -42px;
+  transform: scale(0);
+  pointer-events: visibleStroke;
+}
+.leaf-group:has(input:checked) .primary-stem {
+  transform: scale(1);
+}
 .blade {
   color: #0a3a29;
   pointer-events: visiblePainted;
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+  transform-origin: 0 -45px;
   transform: scale(0.92);
-  transition:
-    transform 0.38s cubic-bezier(0.22, 0.75, 0.25, 1),
-    color 0.35s ease,
-    filter 0.35s ease;
 }
 .blade .medallion {
   fill: #0d3527;
@@ -365,7 +368,7 @@
   color: #308e56;
 }
 .leaf-group:has(input:checked) .primary .blade {
-  transform: scale(1);
+  transform: translateY(calc(-1 * var(--reach))) scale(1);
   color: #c6f368;
   filter: drop-shadow(0 0 13px #b1f78252);
 }
@@ -481,9 +484,15 @@
     transform: scale(0.96);
   }
 }
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: no-preference) {
+  .primary-stem {
+    transition: transform var(--grow);
+  }
   .blade {
-    transition: none;
+    transition:
+      transform var(--grow),
+      color 0.35s ease,
+      filter 0.35s ease;
   }
 }
 .plant {

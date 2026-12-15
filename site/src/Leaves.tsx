@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { ColdStart, introLeadMs, Replay, vignetteMs } from "./ColdStart";
 import { Blade, blades } from "./LeafArt";
 import { AgentOverview, Experiments, Management, Review, SetupOverview, WarmImage } from "./Scenes";
-import { LeafDetail, Sprouts } from "./Sprouts";
+import { LeafDetail, primaryReach, Sprouts } from "./Sprouts";
 import * as topics from "./Topics";
 import { Mark } from "./visuals";
 
@@ -207,10 +207,18 @@ export function Leaves({ children }: { children: ReactNode }) {
             <label
               htmlFor={`select-${id}`}
               className="specimen primary"
-              style={{ "--order": i } as CSSProperties}
+              style={{ "--order": i, "--reach": `${primaryReach}px` } as CSSProperties}
             >
               <svg viewBox="-300 -270 600 540" aria-hidden="true">
                 <g transform={`rotate(${angle})`}>
+                  <path
+                    className="primary-stem"
+                    d={`M0-42C4-51-4-60 0-${46 + primaryReach}`}
+                    fill="none"
+                    stroke="#bce58a"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                  />
                   <g className="blade">
                     <use href={`#blade-${id}`} y="-45" />
                     <path

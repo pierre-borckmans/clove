@@ -162,6 +162,16 @@ test("Git intro leads to the feature map and respects motion preferences", async
   });
   await page.locator('label[for="select-setup"] span').click();
   assert.equal((await motion()).leaf, "none");
+  const growth = await page.locator(".leaf-group:has(input:checked)").evaluate((group) => {
+    const stem = getComputedStyle(group.querySelector(".primary-stem"));
+    const delays = [...group.querySelectorAll(".stem")].map((el) =>
+      parseFloat(getComputedStyle(el).animationDelay),
+    );
+    return { duration: parseFloat(stem.transitionDuration), delays };
+  });
+  assert.ok(growth.duration > 0);
+  assert.ok(growth.delays[0] >= growth.duration);
+  assert.ok(growth.delays.every((delay, i) => !i || delay > growth.delays[i - 1]));
   await page.locator('label[for="setup-suggest"] span').click();
   assert.equal(await selected(), "setup-suggest");
   await page.locator(".leaf-detail:visible .scene-nav label").click();
