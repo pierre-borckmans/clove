@@ -2,6 +2,7 @@
 // reveal-on-enter animations. Without it, the page shows everything, still.
 
 import { benchTooltips } from "./bench/tooltip";
+import { introDebug } from "./introDebug";
 
 function copyButtons() {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
@@ -201,26 +202,119 @@ function guideSearch() {
   filter();
 }
 
+function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
+  const opening = map.querySelector<HTMLElement>(".opening");
+  const pause = map.querySelector<HTMLButtonElement>(".play-intro");
+  if (!opening || !pause) return;
+  const root = document.documentElement.classList;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const steps = [...opening.querySelectorAll<HTMLElement>("[data-beat]")];
+  const jumps = [...opening.querySelectorAll<HTMLButtonElement>("[data-jump]")];
+  let index = 0;
+  function reveal() {
+    const graph = map.querySelector<SVGSVGElement>(".git-graph");
+    const start = graph?.getBoundingClientRect();
+    root.remove("cold-start");
+    if (!reduced.matches && graph && start) {
+      map.classList.add("from-git");
+      const end = graph.getBoundingClientRect();
+      const dx = start.x - end.x + (start.width - end.width) / 2;
+      const dy = start.y - end.y + (start.height - end.height) / 2;
+      graph.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(${start.width / end.width})` },
+          { transform: "none" },
+        ],
+        { duration: 600, easing: "cubic-bezier(.44,0,.2,1)" },
+      );
+    }
+  }
+  function complete() {
+    if (opening?.contains(document.activeElement)) overview.focus({ preventScroll: true });
+    try {
+      sessionStorage.setItem("clove-intro", "seen");
+    } catch {}
+  }
+  function showClove() {
+    if (!root.contains("cold-start")) return;
+    reveal();
+    complete();
+  }
+  function showStep(i: number) {
+    if (i === steps.length) return showClove();
+    index = i;
+    map.dataset.scene = steps[i].dataset.beat;
+    map.style.setProperty("--beat-time", `${jumps[i].dataset.ms}ms`);
+    steps.forEach((s, n) => {
+      s.hidden = n !== i;
+      if (n === i) jumps[n].setAttribute("aria-current", "step");
+      else jumps[n].removeAttribute("aria-current");
+    });
+  }
+  function setPaused(paused: boolean) {
+    map.classList.toggle("intro-paused", paused);
+    pause?.setAttribute("aria-label", paused ? "Play intro" : "Pause intro");
+  }
+  function play() {
+    map.classList.remove("from-git");
+    showStep(0);
+    setPaused(reduced.matches);
+    root.add("cold-start");
+  }
+  if (import.meta.env.DEV && !reduced.matches) {
+    const finish = introDebug(map, showStep, reveal, setPaused, complete);
+    reduced.addEventListener("change", finish);
+    return finish;
+  }
+  map.classList.add("intro-ready");
+  if (root.contains("cold-start")) play();
+  opening.addEventListener("animationend", (event) => {
+    if (
+      event.animationName === "story-progress" &&
+      root.contains("cold-start") &&
+      jumps[index].contains(event.target as Node)
+    ) {
+      showStep(index + 1);
+    }
+  });
+  jumps.forEach((button, i) => {
+    button.addEventListener("click", () => showStep(i));
+  });
+  pause.addEventListener("click", () => setPaused(!map.classList.contains("intro-paused")));
+  opening.querySelector(".skip-intro")?.addEventListener("click", showClove);
+  map.querySelector(".replay-intro")?.addEventListener("click", () => {
+    play();
+    (reduced.matches ? jumps[0] : pause).focus({ preventScroll: true });
+    map.scrollIntoView({ block: "nearest", behavior: reduced.matches ? "instant" : "smooth" });
+  });
+  reduced.addEventListener("change", showClove);
+  return showClove;
+}
+
 function featureLeaves() {
   const map = document.querySelector<HTMLElement>(".botanical");
   const overview = map?.querySelector<HTMLInputElement>("#overview");
   if (!map || !overview) return;
+  const showClove = heroIntro(map, overview);
 
   document.addEventListener("click", (event) => {
-    if (overview.checked || event.defaultPrevented || !(event.target instanceof Element)) return;
+    if (event.defaultPrevented || !(event.target instanceof Element)) return;
     if (
       event.target.closest(
-        "a, button, input, label, select, textarea, summary, dialog, [role=button], [contenteditable], [data-cast-screen]",
+        "a, button, input, label, select, textarea, summary, dialog, [role=button], [contenteditable], [data-cast-screen], .story-controls",
       )
     )
       return;
     if (window.getSelection()?.isCollapsed === false) return;
+    showClove?.();
+    if (overview.checked) return;
     // Reset without triggering the change handler's scroll when reading further down.
     overview.checked = true;
   });
 
   map.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    showClove?.();
     const back =
       map
         .querySelector<HTMLInputElement>(".topic-choice:checked")

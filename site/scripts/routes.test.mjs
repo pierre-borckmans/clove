@@ -69,6 +69,13 @@ test("The homepage compares setup time and additional disk from the benchmark su
     );
     assert.ok(comparison.includes(`${run.ready_s.median.toFixed(2)} s`));
     assert.ok(comparison.includes(`${Math.round(run.disk_bytes.median / 2 ** 20)} MB`));
+    const beat = tool === "clove" ? "clone" : "cost";
+    const gitea = suite.results.find(
+      (r) => r.machine === "macos-tart" && r.repo === "gitea" && r.tool === tool,
+    );
+    const intro = page.split(`data-beat="${beat}"`)[1].split("</h2>")[0];
+    assert.ok(intro.includes(`${gitea.ready_s.median.toFixed(2)} seconds`));
+    assert.ok(intro.includes(`${Math.round(gitea.disk_bytes.median / 2 ** 20)} MB`));
   }
 });
 

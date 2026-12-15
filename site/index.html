@@ -37,6 +37,15 @@
     <script>
       // Reveals start hidden only when JS runs; without it the page shows as is.
       document.documentElement.classList.add("js");
+      if (
+        location.pathname === "/" &&
+        !location.hash &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        try {
+          if (!sessionStorage.getItem("clove-intro")) document.documentElement.classList.add("cold-start");
+        } catch {}
+      }
     </script>
   </head>
   <body>

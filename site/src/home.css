@@ -308,6 +308,7 @@
   border-left: 1px solid #d2d9bf;
 }
 .plant,
+.git-graph,
 .specimen {
   grid-area: 1 / 2;
   width: 100%;
@@ -402,6 +403,7 @@
     width: min(86%, clamp(1190px, 138svh, 1460px));
   }
   .plant,
+  .git-graph,
   .specimen {
     max-width: max(490px, calc((100svh - 215px) / 0.9));
     justify-self: center;
@@ -449,6 +451,7 @@
     justify-content: center;
   }
   .plant,
+  .git-graph,
   .specimen {
     grid-area: 2 / 1;
     max-width: 560px;

@@ -305,7 +305,10 @@ export function Product() {
               <code>.env</code>. Each new worktree shares the same disk blocks until it writes to
               them.
             </p>
-            <p>Changed a lockfile? Clove reruns just the setup steps that depend on it.</p>
+            <p>
+              Clove detects Python, Rust, Go, JavaScript, Java and more. Change a lockfile and Clove
+              reruns just the steps that depend on it.
+            </p>
             <a href="/docs/internals/">How copy-on-write works</a>
           </div>
           <Comparison />

@@ -95,7 +95,7 @@ export function SetupOverview() {
     <figure className="scene">
       <div className="twins">
         <div className="branch-node">
-          <code>pnpm install</code>
+          <code>go mod download</code>
           <span>Dependencies</span>
         </div>
         <div className="branch-node">

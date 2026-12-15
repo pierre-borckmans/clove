@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { ColdStart, Replay } from "./ColdStart";
 import { Blade, blades } from "./LeafArt";
 import { AgentOverview, Experiments, Management, Review, SetupOverview, WarmImage } from "./Scenes";
 import { LeafDetail, Sprouts } from "./Sprouts";
@@ -37,7 +38,7 @@ const features = [
     href: "/docs/configuration/",
     Scene: SetupOverview,
     title: "Set up once, reuse everywhere",
-    body: "Clove prepares dependencies, build outputs and local files in one golden image. Each new worktree starts with a copy.",
+    body: "Clove detects tools like uv, Go, Cargo and pnpm, even in nested projects. Add your own steps for builds and code generation.",
     command: "clove init",
     link: "Explore repo setup",
     icon: "M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0m7 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0",
@@ -159,7 +160,7 @@ function LeafPlate() {
 
 export function Leaves({ children }: { children: ReactNode }) {
   return (
-    <fieldset className="botanical wrap">
+    <fieldset className="botanical wrap" data-scene="agents">
       <legend className="sr-only">Explore Clove features</legend>
       <input
         className="sr-only"
@@ -175,6 +176,7 @@ export function Leaves({ children }: { children: ReactNode }) {
         <LeafPlate />
       </label>
       {children}
+      <ColdStart />
       {features.map((feature, i) => {
         const { id, label, icon, topics } = feature;
         const angle = i * 60;
@@ -239,7 +241,7 @@ export function Leaves({ children }: { children: ReactNode }) {
           </div>
         );
       })}
-      <div className="leaf-hint" aria-hidden="true">
+      <div className="leaf-hint">
         <svg
           aria-hidden="true"
           width="16"
@@ -254,6 +256,7 @@ export function Leaves({ children }: { children: ReactNode }) {
         </svg>
         <span className="main-hint">Select a leaf to explore</span>
         <span className="topic-hint">Select a smaller leaf for details</span>
+        <Replay />
       </div>
     </fieldset>
   );
