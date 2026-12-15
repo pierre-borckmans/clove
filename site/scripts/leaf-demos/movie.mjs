@@ -184,7 +184,11 @@ export async function tour(page, path, opening) {
     await still.dispose();
     frame += count;
   }
-  async function finish() {
+  async function finish(poster) {
+    if (poster) {
+      const png = await canvas.evaluate((ctx) => ctx.canvas.toDataURL("image/png").split(",")[1]);
+      writeFileSync(`${path}.png`, Buffer.from(png, "base64"));
+    }
     encoder.stdin.end();
     const [code] = await done;
     await film.close();
@@ -196,7 +200,8 @@ export async function tour(page, path, opening) {
     shot,
     finish,
     cancel: async () => {
-      encoder.kill();
+      encoder.stdin.end();
+      encoder.kill("SIGKILL");
       await film.close();
     },
   };

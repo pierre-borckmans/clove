@@ -1,55 +1,4 @@
-const examples = {
-  forks: {
-    cli: "Both forks have the edits from feat-login.",
-    image: "The modified feat-login worktree with its two forks, passkey and magic-link.",
-    app: "Expand feat-login to see both forks.",
-    tui: (
-      <>
-        Use <kbd>↑</kbd> and <kbd>↓</kbd> to select a fork.
-      </>
-    ),
-  },
-  fork: {
-    cli: "One command creates both worktrees.",
-    image: "Clove’s map showing a new fork branching from feat-login.",
-    app: "Select a worktree and choose Fork from the radial menu.",
-    tui: (
-      <>
-        Press <kbd>f</kbd>, name the fork and press <kbd aria-label="Enter">↵</kbd>.
-      </>
-    ),
-  },
-  checkpoint: {
-    cli: "The checkpoint stays on this machine.",
-    image: "Saved checkpoints for feat-login.",
-    app: "On the map, choose More, then Checkpoint.",
-    tui: (
-      <>
-        Press <kbd>c</kbd> to save a checkpoint.
-      </>
-    ),
-  },
-  rewind: {
-    cli: "Clove saved the previous state as before-rewind.",
-    image: "The Rewind dialog for feat-login with two saved checkpoints.",
-    app: "Choose the checkpoint you want to restore.",
-    tui: (
-      <>
-        Press <kbd>b</kbd>, pick a checkpoint and press <kbd aria-label="Enter">↵</kbd>.
-      </>
-    ),
-  },
-  diff: {
-    cli: "The session limit doubles in session.ts.",
-    image: "The session.ts diff shows maxAge changing from 3600 to 7200.",
-    app: "Open packages/auth to inspect session.ts.",
-    tui: (
-      <>
-        Press <kbd>v</kbd> to see changes, then <kbd>g</kbd> to group them.
-      </>
-    ),
-  },
-};
+import examples from "./data/leaf-demos.json";
 
 const surfaces = [
   ["cli", "CLI", "Command line", "M4 5l7 7-7 7m9-1h7"],
@@ -76,23 +25,26 @@ function DemoIcon({ d }: { d: string }) {
 }
 
 export function LeafDemo({ id }: { id: keyof typeof examples }) {
-  const example = examples[id];
+  const example: { image: string; app: string; cli?: string; tui?: string } = examples[id];
   return (
     <figure className="scene-demo" data-demo={id} data-surface="app">
       <div className="demo-toolbar" hidden>
         <fieldset aria-label="View example in">
-          {surfaces.map(([surface, label, title, path]) => (
-            <button
-              type="button"
-              key={surface}
-              data-view={surface}
-              title={title}
-              aria-pressed={surface === "app"}
-            >
-              <DemoIcon d={path} />
-              {label}
-            </button>
-          ))}
+          {surfaces
+            .filter(([surface]) => surface in example)
+            .map(([surface, label, title, path]) => (
+              <button
+                type="button"
+                key={surface}
+                disabled={!example.cli}
+                data-view={surface}
+                title={title}
+                aria-pressed={surface === "app"}
+              >
+                <DemoIcon d={path} />
+                {label}
+              </button>
+            ))}
         </fieldset>
         <button
           type="button"

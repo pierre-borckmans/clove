@@ -1,12 +1,8 @@
-.leaf-detail:has(.scene-demo) {
-  gap: clamp(10px, 1.3vw, 17px);
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
+:where(.botanical input:not(:checked) + .specimen + .leaf-detail) .demo-stage img {
+  display: none;
 }
-@media (min-width: 901px) {
-  .leaf-detail:has(.scene-demo) {
-    width: 96%;
-  }
+.demo-toolbar button[data-view]:where(:disabled) {
+  cursor: default;
 }
 .leaf-detail:has(.scene-demo) .leaf-example a {
   margin: 0;
@@ -331,7 +327,7 @@
   :root:not(.cold-start) .botanical {
     padding-block: 8px 14px;
   }
-  .leaf-detail:has(.scene-demo) {
+  .leaf-detail {
     gap: clamp(9px, 1.5svh, 13px);
     padding-block: 0;
   }

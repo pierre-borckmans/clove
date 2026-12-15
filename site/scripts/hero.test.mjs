@@ -656,15 +656,31 @@ test("Switching recording tabs preserves both playback and the toolbar state", a
   }
 });
 
-test("Experiment clips have a source release and full terminal dimensions", () => {
+const demos = JSON.parse(
+  readFileSync(new URL("../src/data/leaf-demos.json", import.meta.url), "utf8"),
+);
+
+test("Every tour has a source release and full terminal dimensions", () => {
   const read = (file) => readFileSync(new URL(`../public/demos/${file}`, import.meta.url), "utf8");
   const versions = JSON.parse(read("versions.json"));
-  for (const id of ["forks", "fork", "checkpoint", "rewind", "diff"]) {
-    for (const suffix of [".mp4", "-cli.cast", "-tui.cast"]) {
+  for (const [id, example] of Object.entries(demos)) {
+    assert.match(read(`${id}.vtt`), /^WEBVTT/);
+    const files = example.tui ? [".mp4", "-cli.cast", "-tui.cast"] : [".mp4"];
+    for (const suffix of files) {
+      assert.ok(existsSync(new URL(`../public/demos/${id}${suffix}`, import.meta.url)));
       const version = versions[id + suffix];
       assert.match(version.tag, /^v\d+\.\d+\.\d+$/);
       assert.match(version.commit, /^[a-f0-9]{40}$/);
     }
+    if (!example.tui) continue;
+    const markers = read(`${id}-tui.cast`)
+      .trim()
+      .split("\n")
+      .slice(1)
+      .map((line) => JSON.parse(line))
+      .filter(([, type]) => type === "m")
+      .map(([time]) => time);
+    assert.ok(markers.length > 1 && markers.every((time, i) => !i || time > markers[i - 1]), id);
     const [header, first] = read(`${id}-tui.cast`)
       .split("\n", 2)
       .map((line) => JSON.parse(line));
@@ -721,5 +737,56 @@ test("Tour scrubber seeks in both directions and keeps the key and caption in sy
   await seek(0.12, "Group changes");
   await slider.press("Space");
   await demo.locator('[data-playing="true"]').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test("Leaf tours load on demand and a desktop-only view preserves the terminal preference", async (t) => {
+  const page = await openPage(t);
+  if (!page) return;
+  const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  t.after(() => server.close());
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const assets = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/demos/")) assets.push(r.url());
+  });
+  await page.goto(`${server.resolvedUrls.local[0]}#agent-sessions`);
+  const demo = page.locator("[data-demo]:visible");
+  await demo.locator("video").waitFor();
+  assert.ok(
+    assets.every((url) => url.includes("/sessions.")),
+    assets.join(", "),
+  );
+  const entries = await page
+    .locator("[data-demo]")
+    .evaluateAll((nodes) =>
+      nodes.map((el) => [
+        el.dataset.demo,
+        el.closest(".leaf-detail").previousElementSibling.htmlFor,
+      ]),
+    );
+  assert.deepEqual(entries.map(([id]) => id).sort(), Object.keys(demos).sort());
+  await demo.locator('[data-view="tui"]').click();
+  for (const [id, hash] of entries) {
+    await page.evaluate((hash) => {
+      location.hash = hash;
+    }, hash);
+    await page.locator(`[data-demo="${id}"]`).waitFor();
+    assert.equal(await demo.getAttribute("data-surface"), demos[id].tui ? "tui" : "app");
+    if (demos[id].tui) {
+      await demo.locator(".ap-term").filter({ hasText: /\S/ }).waitFor();
+      await demo.locator('[data-view="cli"]').click();
+      await demo.locator(".ap-term").filter({ hasText: /clove/ }).waitFor();
+      await demo.locator('[data-view="app"]').click();
+    } else {
+      assert.equal(await demo.locator("[data-view]").count(), 1);
+    }
+    await demo.locator("img").evaluate((img) => img.decode());
+    await demo.locator("input[type=range]:enabled").waitFor();
+    assert.equal(await demo.locator("video").evaluate((video) => video.paused), true);
+    if (demos[id].tui) await demo.locator('[data-view="tui"]').click();
+  }
   assert.deepEqual(errors, []);
 });

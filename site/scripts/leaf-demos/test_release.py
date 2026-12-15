@@ -48,11 +48,44 @@ class RecordingReleaseTest(unittest.TestCase):
             version = {"tag": "v1.2.3", "commit": "abc"}
             (directory / "diff-cli.cast").write_text("new")
             with self.assertRaisesRegex(RuntimeError, "diff-tui"):
-                release.publish(directory, target, version, ["diff"], False, False)
+                release.publish(
+                    directory, target, version, {"diff": ["cli", "tui"]}, False, False
+                )
             self.assertEqual(existing.read_text(), "original")
             (directory / "diff-tui.cast").write_text("new")
-            release.publish(directory, target, version, ["diff"], False, False)
+            release.publish(
+                directory, target, version, {"diff": ["cli", "tui"]}, False, False
+            )
             self.assertEqual(
                 json.loads((target / "versions.json").read_text()),
                 {"diff-cli.cast": version, "diff-tui.cast": version},
+            )
+
+    def test_mixed_capture_skips_unavailable_surfaces(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            target = directory / "public"
+            version = {"tag": "v1.2.3", "commit": "def"}
+            for file in (
+                "live.mp4",
+                "live.vtt",
+                "live.png",
+                "diff.mp4",
+                "diff.vtt",
+                "diff.png",
+                "diff-cli.cast",
+                "diff-tui.cast",
+            ):
+                (directory / file).write_text("frame")
+            release.publish(
+                directory,
+                target,
+                version,
+                {"live": ["app"], "diff": ["cli", "tui", "app"]},
+                True,
+                False,
+            )
+            self.assertEqual(
+                set(json.loads((target / "versions.json").read_text())),
+                {"live.mp4", "diff.mp4", "diff-cli.cast", "diff-tui.cast"},
             )

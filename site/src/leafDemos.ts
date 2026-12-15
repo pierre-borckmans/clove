@@ -100,10 +100,10 @@ function annotate(caption: HTMLElement, label: string) {
 }
 
 export function leafDemos(map: HTMLElement) {
-  let surface = "app";
+  let preferred = "app";
   try {
     const saved = localStorage.getItem("clove-surface");
-    if (saved === "cli" || saved === "tui") surface = saved;
+    if (saved === "cli" || saved === "tui") preferred = saved;
   } catch {}
 
   let wantsPlayback = !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -115,6 +115,7 @@ export function leafDemos(map: HTMLElement) {
     dispose?.();
     dispose = undefined;
     if (!figure) return;
+    const surface = figure.querySelector(`[data-view="${preferred}"]`) ? preferred : "app";
     figure.dataset.surface = surface;
     for (const button of figure.querySelectorAll<HTMLButtonElement>("[data-view]")) {
       button.setAttribute("aria-pressed", String(button.dataset.view === surface));
@@ -146,7 +147,11 @@ export function leafDemos(map: HTMLElement) {
       video.loop = true;
       video.playsInline = true;
       video.preload = "metadata";
-      if (!wantsPlayback) video.poster = `${base}.png`;
+      if (!wantsPlayback) {
+        const image = figure.querySelector("img");
+        if (image) image.loading = "eager";
+        video.poster = `${base}.png`;
+      }
       video.src = `${base}.mp4`;
       const cues = document.createElement("track");
       cues.kind = "metadata";
@@ -281,10 +286,10 @@ export function leafDemos(map: HTMLElement) {
     toolbar.hidden = false;
     for (const button of toolbar.querySelectorAll<HTMLButtonElement>("[data-view]")) {
       button.addEventListener("click", () => {
-        if (button.dataset.view === surface) return;
-        surface = button.dataset.view ?? "app";
+        if (button.dataset.view === figure.dataset.surface) return;
+        preferred = button.dataset.view ?? "app";
         try {
-          localStorage.setItem("clove-surface", surface);
+          localStorage.setItem("clove-surface", preferred);
         } catch {}
         show(figure);
       });

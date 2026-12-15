@@ -4,6 +4,8 @@ import { createRequire } from "node:module";
 import { createServer } from "vite";
 import { tour, viewport } from "./movie.mjs";
 
+import { workflows } from "./workflows.mjs";
+
 const diff = JSON.parse(readFileSync(0, "utf8"));
 const { DEMO_DESKTOP, DEMO_OUTPUT, DEMO_VERSION } = process.env;
 if (!DEMO_DESKTOP || !DEMO_OUTPUT || !DEMO_VERSION)
@@ -17,6 +19,19 @@ function loginRepo(repositories, snapshots) {
   const name = "feat-login";
   const branch = "feat/login";
   const repo = repositories.get("/Users/ada/src/mono");
+  if (new URLSearchParams(location.search).has("workflows")) {
+    repo.clones = repo.clones.filter((c) =>
+      [
+        "feat-onboarding-checklist",
+        "fix-cache-stampede",
+        "docs-api-guide",
+        "feat-billing-v2",
+      ].includes(c.name),
+    );
+    repo.worktrees = [];
+    repo.prs = repo.prs.filter((pr) => repo.clones.some((c) => c.name === pr.clone));
+    return { repos: new Map([[repo.status.root, repo]]), checkpoints: snapshots };
+  }
   const parent = repo.clones[0];
   const clones = [name, "passkey", "magic-link"].map((id, i) => ({
     ...parent,
@@ -99,20 +114,20 @@ try {
   const parent = button("Clone feat-login");
   const saved = p.getByRole("list", { name: "Checkpoints" });
   const menu = (name) => p.getByRole("menuitem", { name });
-  const record = async (id, steps) => {
+  const record = async (id, steps, opening) => {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(id)) return;
-    await p.goto(url);
+    await p.goto(opening ? url.replace("diff=/fixture.json", "workflows=1") : url);
     await p.addStyleTag({ content: "[data-sonner-toaster]{display:none!important}" });
     await button("Map").click();
     await button("Fit map").click();
-    const movie = await tour(p, out + id, "Find feat-login on the map.");
+    const movie = await tour(p, out + id, opening ?? "Find feat-login on the map.");
     try {
       await steps(movie.shot);
     } catch (error) {
       await movie.cancel();
       throw error;
     }
-    await movie.finish();
+    await movie.finish(Boolean(opening));
     await p.goto("about:blank");
   };
   const selectWorktree = async (shot) => {
@@ -237,6 +252,7 @@ try {
     });
     await focus("diff", path, -315, -176, 820, 360);
   });
+  await workflows(p, (id, opening, steps) => record(id, steps, opening));
 } finally {
   await browser.close();
   await server.close();

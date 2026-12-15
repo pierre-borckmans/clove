@@ -105,10 +105,18 @@ def desktop(directory, release):
 
 
 def publish(directory, destination, release, leaves, app, app_only):
-    suffixes = [] if app_only else ["-cli.cast", "-tui.cast"]
-    if app:
-        suffixes.extend([".mp4", ".png", ".vtt"])
-    files = [directory / (name + suffix) for name in leaves for suffix in suffixes]
+    files = []
+    for name, entry in leaves.items():
+        if not app_only:
+            files.extend(
+                directory / f"{name}-{surface}.cast"
+                for surface in ("cli", "tui")
+                if surface in entry
+            )
+        if app:
+            files.extend(
+                directory / (name + suffix) for suffix in (".mp4", ".png", ".vtt")
+            )
     if not files:
         raise RuntimeError("No recordings were produced")
     for path in files:

@@ -349,15 +349,6 @@
   margin-top: 12px;
   color: var(--secondary);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .topic-choice:checked
-    + .sprout
-    + .leaf-detail
-    :is(.mini-compare i, .blocks i, .records b, .trace b) {
-    animation: appear 0.38s 0.25s ease-out backwards;
-  }
-}
-
 .botanical:has([data-side="n"] input:checked) [data-side="ne"] .primary span {
   --label-x: 85%;
   --label-y: 23%;

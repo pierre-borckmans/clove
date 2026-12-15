@@ -155,22 +155,6 @@
 .checks span:where(:last-child) {
   color: #ffa994;
 }
-.prune-line {
-  display: grid;
-  grid-template-columns: 39% 35% 26%;
-  align-items: center;
-  padding: 8px 0;
-  font-size: clamp(12px, 3.7cqw, 15px);
-}
-.prune-line span {
-  color: var(--secondary);
-}
-.prune-line b {
-  text-align: right;
-}
-.prune-line:first-child b {
-  color: var(--gold);
-}
 @container (max-width: 370px) {
   .source strong svg {
     display: none;
@@ -188,59 +172,13 @@
     opacity: 0;
     pointer-events: none;
     transition:
-      opacity 140ms ease-out,
-      visibility 0s 140ms;
+      opacity 115ms ease-in,
+      visibility 0s 115ms;
   }
   .botanical input:checked + .specimen + .leaf-detail,
   #overview:checked ~ .lead-in {
     opacity: 1;
     pointer-events: auto;
-    transition: opacity 200ms ease-out;
-  }
-  .botanical input:checked + .specimen + .leaf-detail :is(.threads, .fan-out > svg) {
-    animation: grow-thread 0.62s 0.18s ease-out backwards;
-  }
-  .fan-out > svg {
-    --reveal-from: inset(0 100% 0 0);
-  }
-  .botanical
-    input:checked
-    + .specimen
-    + .leaf-detail
-    :is(.outputs code, .threads + *, .mini-shell code:last-child, .checks span, .prune-line b) {
-    animation: appear 0.38s 0.55s ease-out backwards;
-  }
-  .botanical
-    input:checked
-    + .specimen
-    + .leaf-detail
-    :is(
-      .outputs code:nth-child(2),
-      .checks span:nth-child(2),
-      .mini-shell:last-child code:last-child,
-      .prune-line:nth-child(2) b
-    ) {
-    animation-delay: 0.72s;
-  }
-  .botanical
-    input:checked
-    + .specimen
-    + .leaf-detail
-    :is(.outputs code:last-child, .checks span:last-child, .prune-line:nth-child(3) b) {
-    animation-delay: 0.9s;
-  }
-}
-@keyframes grow-thread {
-  from {
-    clip-path: var(--reveal-from, inset(0 0 100% 0));
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateX(-6px);
+    transition: opacity 185ms ease-out 60ms;
   }
 }

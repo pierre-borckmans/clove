@@ -1,5 +1,5 @@
 import { byOs, bytes, done } from "./bench/data";
-import { CloneName, Mark, SuggestionLabel } from "./visuals";
+import { CloneName, Mark } from "./visuals";
 
 export function Threads({ merge = false }: { merge?: boolean }) {
   return (
@@ -115,26 +115,6 @@ export function SetupOverview() {
   );
 }
 
-export function Setup() {
-  return (
-    <figure className="scene">
-      <div className="twins">
-        {["feat/login", "fix/cache"].map((name) => (
-          <div key={name} className="branch-node">
-            <CloneName>{name}</CloneName>
-            <span>✓ Generated client</span>
-          </div>
-        ))}
-      </div>
-      <Threads merge />
-      <div className="scene-result">
-        <SuggestionLabel>Suggested step</SuggestionLabel>
-        <code>pnpm exec prisma generate</code>
-      </div>
-    </figure>
-  );
-}
-
 export function Review() {
   return (
     <figure className="scene">
@@ -156,27 +136,6 @@ export function Review() {
         </strong>
         <span>Cache invalidation · 8 min ago</span>
       </div>
-    </figure>
-  );
-}
-
-export function Prune() {
-  return (
-    <figure className="scene">
-      {[
-        ["feat/login", "Merged", "In trash"],
-        ["fix/cache", "Local edits", "Kept"],
-        ["docs/api", "Open PR", "Kept"],
-      ].map(([branch, status, result]) => (
-        <div className="prune-line" key={branch}>
-          <CloneName>{branch}</CloneName>
-          <span>{status}</span>
-          <b>{result}</b>
-        </div>
-      ))}
-      <figcaption>
-        Recover from trash <code>clove restore feat-login</code>
-      </figcaption>
     </figure>
   );
 }
@@ -204,22 +163,6 @@ export function AgentOverview() {
       </div>
       <figcaption>
         Two live sessions <b>Separate working files</b>
-      </figcaption>
-    </figure>
-  );
-}
-export function Management() {
-  return (
-    <figure className="scene">
-      {["feat/login", "fix/cache", "docs/api"].map((name, i) => (
-        <div className="prune-line" key={name}>
-          <CloneName>{name}</CloneName>
-          <span>{["Billing", "Billing", "Docs"][i]}</span>
-          <b>{["Merged", ":5273", ":3000"][i]}</b>
-        </div>
-      ))}
-      <figcaption>
-        2 groups <b>3 worktrees</b>
       </figcaption>
     </figure>
   );

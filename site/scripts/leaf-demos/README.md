@@ -15,7 +15,7 @@ Run these from `site/`.
 | `uv run --python 3.13 python -m unittest discover -s scripts/leaf-demos` | Check release selection and publishing offline |
 | `pnpm build && node --test scripts/hero.test.mjs`                        | Check playback against the production site     |
 
-Open `/#select-forks` or `/#forks-diff` in the dev server to skip the intro.
+Open `/#setup-suggest`, `/#agent-live` or `/#forks-diff` in the dev server to skip the intro.
 The site only loads the active recording. With reduced motion enabled it
 shows the poster until you press Play. Switching tabs keeps the play or
 pause setting. For browser tests, install the dependencies in `apps/desktop`
@@ -31,10 +31,15 @@ and run `pnpm exec playwright install chromium` there.
   installation stays untouched. `public/demos/versions.json` records the
   tag and commit per clip so partial reruns remain traceable.
 - `terminal.py` creates an isolated home, local Git origin and disposable
-  two-package project. It uses Clove to create a worktree with tracked,
+  two-package project for each selected fixture. It uses Clove to create a worktree with tracked,
   untracked and ignored changes. It unmounts the demo clones before
   deleting that home. If cleanup fails, the printed temporary path remains
   available for inspection.
+- The workflows fixture in `fixtures.py` supplies synthetic local Claude
+  session logs, a temporary listener on a free loopback port and local
+  GitHub CLI responses for two pull requests. Only file transport is
+  allowed for Git once the fake origin is in place. The prune sequence
+  removes a worktree from this disposable project.
 - Real commands and TUI keystrokes run in a pseudo-terminal. TUI recordings
   keep the full 136×40 ANSI stream between steps. CLI recordings display
   focused excerpts of command output with simulated prompt typing. Both
@@ -44,11 +49,14 @@ and run `pnpm exec playwright install chromium` there.
   A temporary Vite plugin seeds its mock backend. The diff viewer receives
   the fixture's actual `clove diff --json` on stdin. Playwright drives the
   controls from the full map and captures each state at 3× resolution.
-  `movie.mjs` animates
-  the camera between those states, draws a gold outline around the target
+  `movie.mjs` animates the camera between states, outlines the target
   and encodes a silent MP4 with a separate WebVTT cue sheet. The timings
   illustrate the interaction and should never be used for benchmarks.
-- The shared fixture runs in sequence even for a single leaf. Selecting IDs
+- `src/data/leaf-demos.json` lists each tour, fixture and available
+  surfaces. Live view is desktop-only. Selecting it leaves your CLI or
+  TUI preference intact for the next tour. Concepts like copy-on-write
+  use diagrams without a player.
+- Each requested terminal fixture runs in sequence even for a single leaf. Selecting IDs
   limits movie encoding and the files copied to `public/demos/`. Output is
   staged until all requested recordings and posters are present.
 
@@ -64,7 +72,9 @@ and run `pnpm exec playwright install chromium` there.
    call `tour.show(caption, hold=1.8)` for each step. Wrap keys in
    backticks for keycaps.
    End with `tour.save(id)`. Hold the outcome long enough to read it.
-4. In `app.mjs`, take a `focus` poster and add a `record(id, async (shot) => …)`
+4. For workflows, use `record(id, opening, steps)` in `workflows.mjs`.
+   The last frame becomes the poster. For experiments in `app.mjs`, take
+   a `focus` poster and add a `record(id, async (shot) => …)`
    sequence. The first shot holds the full window for 1.5 seconds with
    the opening caption, then zooms to the target. For a new view within a
    tour, `overview: true` briefly shows the full window again.
@@ -73,7 +83,7 @@ and run `pnpm exec playwright install chromium` there.
    the camera width in CSS pixels, `dx` and `dy` to adjust the center, and
    `hold` in seconds. Use `cut` for scene changes and `mark: false` when
    the UI already highlights the result.
-5. Add the poster description and fallback hints to `src/LeafDemo.tsx` and
+5. Add the poster description and fallback hints to `src/data/leaf-demos.json` and
    use `<LeafDemo id="…"/>` as the topic scene. Run `pnpm demos <id>`.
-   Inspect all three surfaces at card and dialog sizes, including the loop
+   Inspect the available surfaces at card and dialog sizes, including the loop
    and reduced-motion poster. Add assertions for the outcome to the tests.

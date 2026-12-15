@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { ColdStart, introLeadMs, Replay, vignetteMs } from "./ColdStart";
 import { Blade, bladeIconTransform, blades, LeafIcon } from "./LeafArt";
 import { LeafDemo } from "./LeafDemo";
-import { AgentOverview, Management, Review, SetupOverview, WarmImage } from "./Scenes";
+import { AgentOverview, Review, SetupOverview, WarmImage } from "./Scenes";
 import { LeafDetail, primaryReach, Sprouts } from "./Sprouts";
 import * as topics from "./Topics";
 import { Mark } from "./visuals";
@@ -14,7 +14,7 @@ const features = [
     topics: topics.worktrees,
     href: "#golden",
     Scene: WarmImage,
-    title: "A warm start on every branch",
+    title: "Start with a warm cache",
     body: "Each worktree shares unchanged files with one prepared image. Only the blocks you write take additional space.",
     command: "clove new feat/login",
     link: "See the numbers",
@@ -38,7 +38,7 @@ const features = [
     topics: topics.setup,
     href: "/docs/configuration/",
     Scene: SetupOverview,
-    title: "Set up once, reuse everywhere",
+    title: "Set up your project once",
     body: "Clove detects tools like uv, Go, Cargo and pnpm, even in nested projects. Add your own steps for builds and code generation.",
     command: "clove init",
     link: "Explore repo setup",
@@ -50,7 +50,7 @@ const features = [
     topics: topics.reviews,
     href: "#surfaces",
     Scene: Review,
-    title: "From failing check to session",
+    title: "Follow a failed check",
     body: "See what needs attention on each pull request and resume the agent session that worked on it.",
     command: "clove prs",
     link: "See the app",
@@ -73,10 +73,10 @@ const features = [
     id: "cleanup",
     topics: topics.management,
     href: "/docs/commands/#groups",
-    Scene: Management,
-    title: "Keep track of every worktree",
-    body: "Group related branches, find a running server and see what’s taking up disk space. Prune worktrees once their PRs merge.",
-    command: "clove groups",
+    Scene: () => <LeafDemo id="cleanup" />,
+    title: "Find any worktree",
+    body: "Find a worktree by name or group. Check its running processes and disk usage before cleaning up merged branches.",
+    command: "clove ls",
     link: "Manage worktrees",
     icon: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   },

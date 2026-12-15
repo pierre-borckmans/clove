@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import fixtures
 import pyte
 import release
 
@@ -121,15 +122,26 @@ class Terminal:
             self.stream.feed(buf)
 
     def close(self):
+        # On macOS an exiting TUI may wait for a PTY drain until the master closes.
+        os.close(self.fd)
         if self.pid:
             os.kill(self.pid, signal.SIGTERM)
-            os.waitpid(self.pid, 0)
-        os.close(self.fd)
+            if self.reap(2) is None:
+                os.kill(self.pid, signal.SIGKILL)
+                if self.reap(2) is None:
+                    raise RuntimeError(f"Clove process {self.pid} did not exit")
+
+    def reap(self, timeout):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            pid, status = os.waitpid(self.pid, os.WNOHANG)
+            if pid:
+                self.pid = None
+                return status
+            time.sleep(0.02)
 
     def succeeded(self):
-        _, status = os.waitpid(self.pid, 0)
-        self.pid = None
-        return status == 0
+        return self.reap(2) == 0
 
     def press(self, keys, delay=0.3):
         os.write(self.fd, keys.encode())
@@ -203,7 +215,7 @@ def write_cast(name, events, cues):
     print(path.name, cols, rows, events[-1][0])
 
 
-def command(repo, env, args, expected, cols, start=0, focus=None):
+def command(repo, env, args, expected, cols, start=0, focus=None, retain=None):
     with Terminal(repo, env, args.split(), 120, 40) as t:
         t.read(25)
         if not t.succeeded() or expected not in "\n".join(t.screen.display):
@@ -211,7 +223,14 @@ def command(repo, env, args, expected, cols, start=0, focus=None):
         n = max(i + 1 for i, line in enumerate(t.screen.display) if line.strip())
         lines = []
         for i, text in enumerate(t.screen.display[:n]):
-            end = min(cols, len(text.split(" ~/")[0].split(" (from ")[0]))
+            if retain and not retain(text.strip()):
+                continue
+            end = min(
+                cols,
+                len(
+                    text.split(" ~/")[0].split(" (from ")[0].split(", nothing left")[0]
+                ),
+            )
             lines.append(ansi(t.screen.buffer[i], 0, end))
         if focus:
             index = next(i for i, s in enumerate(t.screen.display) if focus in s)
@@ -235,7 +254,7 @@ def command(repo, env, args, expected, cols, start=0, focus=None):
 
 
 class Tour:
-    def __init__(self, terminal):
+    def __init__(self, terminal, opening="Select feat-login in the clone list."):
         self.t = terminal
         self.events = [
             {
@@ -248,7 +267,7 @@ class Tour:
         self.at = 0
         terminal.wait("dirty")
         terminal.read(0.35)
-        self.show("Select feat-login in the clone list.", hold=2.6)
+        self.show(opening, hold=2.6)
 
     def show(self, caption="", hold=1.8):
         if caption:
@@ -259,7 +278,7 @@ class Tour:
         self.at = round(self.at + hold, 2)
 
     def save(self, name):
-        write_cast(name + "-tui", self.events, self.cues)
+        write_cast(name + "-tui", self.events.copy(), self.cues)
 
 
 def record(repo, env, run, clone):
@@ -375,7 +394,199 @@ def record(repo, env, run, clone):
     return diff
 
 
-def capture(app_only):
+def workflows(repo, env, run, clone):
+    home = Path(env["HOME"])
+
+    def cli(name, args, expected, cols, caption, retain=None):
+        frames = command(repo, env, args, expected, cols, retain=retain)
+        save(name + "-cli", cols, frames, [(0, caption)])
+
+    def tui():
+        return Terminal(repo, env, ["tui"], 136, 40)
+
+    cli(
+        "speed",
+        "new fix/cache",
+        "fix-cache ready",
+        43,
+        "Clove mounts the image, then checks out fix/cache.",
+        lambda line: not line.startswith("tip:") and "fetch" not in line,
+    )
+    cache = Path(run(BINARY, "path", "fix-cache").strip())
+    fixtures.session(home, clone, "feat/login", "Add passkeys", "a")
+    fixtures.session(home, cache, "fix/cache", "Fix the cache", "b")
+    cli(
+        "sessions",
+        "sessions --all",
+        "Add passkeys",
+        50,
+        "Match each session to the worktree it used.",
+    )
+    cli(
+        "suggest",
+        "suggest",
+        "make gen",
+        60,
+        "Review the command both agents ran.",
+        lambda line: not line.startswith("clove suggest --apply"),
+    )
+    with tui() as t:
+        tour = Tour(t, "Two agents generated the same code by hand.")
+        t.press("I")
+        t.wait("make")
+        t.read(0.4)
+        tour.show("`I` Review the evidence for adding make gen to setup.")
+        tour.save("suggest")
+    with tui() as t:
+        tour = Tour(t)
+        t.press("J")
+        t.wait("agent sessions in")
+        t.wait("worked")
+        tour.show("`J` Find the session that worked on login.")
+        tour.save("sessions")
+
+    with fixtures.dev_server(clone, env) as port:
+        cli(
+            "processes",
+            "ps --all",
+            str(port),
+            62,
+            f"Port {port} belongs to feat-login.",
+        )
+        with tui() as t:
+            tour = Tour(t)
+            t.press("p")
+            t.wait(str(port))
+            tour.show(f"`p` Find the process listening on port {port}.")
+            tour.save("processes")
+
+    with tui() as t:
+        tour = Tour(t)
+        t.press("n")
+        t.wait("new clone")
+        tour.show("`n` Start a worktree from the golden image.")
+        t.press("docs/api")
+        tour.show("Name the new branch docs/api.")
+        t.press("\r")
+        t.wait("docs-api ready")
+        t.read(0.25)
+        tour.show("`Enter` Create the worktree and see its timings.")
+        tour.save("speed")
+
+    cli(
+        "cleanup",
+        "ls",
+        "docs-api",
+        50,
+        "Compare the branch and status of each worktree.",
+    )
+    with tui() as t:
+        tour = Tour(t, "Start with all three worktrees.")
+        t.press("/")
+        tour.show("`/` Filter by branch or worktree name.", 1.2)
+        t.press("login")
+        tour.show("Type login to find the worktree with local edits.")
+        tour.save("cleanup")
+    with tui() as t:
+        tour = Tour(t, "Select the docs worktree.")
+        t.press("G")
+        t.wait("move to group")
+        tour.show("`G` Move the selected worktree into a group.")
+        t.press("launch")
+        tour.show("Name the group launch.", 1.1)
+        t.press("\r")
+        t.wait("G moves it")
+        tour.show("`Enter` The worktree now appears under launch.")
+        tour.save("map")
+    run(BINARY, "group", "feat-login", "launch")
+    cli("map", "groups", "launch", 48, "The launch group contains two worktrees.")
+    cli(
+        "usage",
+        "du",
+        "on disk",
+        62,
+        "Read physical usage for the image and each worktree.",
+        lambda line: "█" in line or "KIND" in line or "▏" in line,
+    )
+    with tui() as t:
+        tour = Tour(t, "Start with the three worktrees in mono.")
+        t.press("B")
+        t.wait("disk usage")
+        t.wait("by a refresh")
+        tour.show("`B` Compare disk usage with space freed on removal.")
+        t.press("\x1b[B")
+        tour.show("`↓` Inspect a single worktree.")
+        tour.save("usage")
+    cli(
+        "refresh",
+        "refresh",
+        "golden gen",
+        43,
+        "Refresh the image without replacing active worktrees.",
+    )
+    with tui() as t:
+        tour = Tour(t, "Check the golden image generation.")
+        t.press("r", 0.55)
+        tour.show("`r` Watch Clove build the next generation.", 2.2)
+        t.wait("gen 3")
+        t.read(0.65)
+        tour.show("The original worktrees are still mounted.")
+        tour.save("refresh")
+    fixtures.reviews(home, env, run)
+    run(BINARY, "check-prs")
+    cli(
+        "tracking",
+        "prs",
+        "#1441",
+        65,
+        "One pull request merged. The other needs attention.",
+    )
+    frames = command(repo, env, "prs", "rust-linux", 65)
+    at = frames[-1][0] + 2.5
+    frames.extend(
+        command(repo, env, "sessions show bbbbbbbb", "Fix the cache", 65, start=at)
+    )
+    save(
+        "checks-cli",
+        65,
+        frames,
+        [
+            (0, "The failed job and its Claude session share a row."),
+            (at, "Read the conversation behind the cache fix."),
+        ],
+    )
+    with tui() as t:
+        tour = Tour(t, "Look for the exclamation point next to PR #1441.")
+        t.press("/")
+        t.press("cache")
+        t.wait("#1441")
+        tour.show("`/` Filter the list to the cache fix.")
+        t.press("\r")
+        t.read(0.4)
+        tour.show("`Enter` Inspect the selected pull request.")
+        tour.save("tracking")
+        t.press("J")
+        t.wait("agent sessions in")
+        tour.show("`J` Find the agent session behind the failing branch.")
+        tour.save("checks")
+    with tui() as t:
+        tour = Tour(t, "Find the merged docs worktree.")
+        t.press("g", 0.7)
+        t.wait("1437")
+        tour.show("`g` Review the merged worktree before removing it.")
+        tour.save("prune")
+    cli(
+        "prune",
+        "prune --apply",
+        "docs-api",
+        50,
+        "Remove the merged worktree and keep the open PR.",
+        lambda line: not line.startswith("tip:"),
+    )
+    return ""
+
+
+def capture(app_only, recorder=record):
     home = Path(tempfile.mkdtemp(prefix="clove-demo-")).resolve()
     print(home)
     try:
@@ -383,7 +594,7 @@ def capture(app_only):
         diff = (
             run(BINARY, "diff", "feat-login", "--json")
             if app_only
-            else record(repo, env, run, clone)
+            else recorder(repo, env, run, clone)
         )
     finally:
         if (home / "src/mono/.git").exists() and (home / ".clove/repos").exists():
@@ -393,6 +604,8 @@ def capture(app_only):
                 env=environment(home),
                 check=True,
             )
+        if any(path.is_mount() for path in home.glob(".clove/repos/*/mnt/*")):
+            raise RuntimeError(f"Demo volumes still mounted in {home}")
         shutil.rmtree(home)
     return diff
 
@@ -410,6 +623,18 @@ def main():
     parser.add_argument("leaves", nargs="*", help="only publish these leaf IDs")
     args = parser.parse_args()
     app = args.app or args.app_only
+    catalog = json.loads((SITE / "src/data/leaf-demos.json").read_text())
+    for name in args.leaves:
+        if name not in catalog:
+            parser.error(f"unknown demo {name}")
+        if not app and "cli" not in catalog[name]:
+            parser.error(f"{name} requires --app or --app-only")
+    leaves = {
+        name: catalog[name]
+        for name in args.leaves or catalog
+        if app or "cli" in catalog[name]
+    }
+    fixtures = {entry["fixture"] for entry in leaves.values() if "cli" in entry}
     if app and not shutil.which("ffmpeg"):
         parser.error("install ffmpeg with libx264 to capture app tours")
     with TemporaryDirectory(prefix="clove-recordings-") as directory:
@@ -417,11 +642,13 @@ def main():
         OUT = Path(directory)
         version, asset = release.latest()
         BINARY = release.binary(OUT, version, asset)
-        diff = capture(args.app_only)
+        diff = capture(args.app_only) if "experiments" in fixtures else "{}"
+        if not args.app_only and "workflows" in fixtures:
+            capture(False, workflows)
         if app:
             desktop = release.desktop(OUT, version)
             subprocess.run(
-                ["node", HERE / "app.mjs", *args.leaves],
+                ["node", HERE / "app.mjs", *leaves],
                 input=diff,
                 text=True,
                 check=True,
@@ -432,10 +659,6 @@ def main():
                     "DEMO_VERSION": version["tag"][1:],
                 },
             )
-        source = ".mp4" if args.app_only else "-cli.cast"
-        leaves = args.leaves or [
-            path.name.removesuffix(source) for path in OUT.glob("*" + source)
-        ]
         release.publish(OUT, DESTINATION, version, leaves, app, args.app_only)
 
 

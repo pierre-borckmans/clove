@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { byOs, bytes, done } from "./bench/data";
 import { LeafDemo } from "./LeafDemo";
-import { AgentPair, Prune, Setup, Threads } from "./Scenes";
-import { CloneName, Mark } from "./visuals";
+import { AgentPair } from "./Scenes";
+import { CloneName } from "./visuals";
 
 export type Topic = {
   id: string;
@@ -75,23 +75,6 @@ function Detection() {
   );
 }
 
-function Refresh() {
-  return (
-    <figure className="scene setup-plan">
-      <figcaption>
-        Background refresh <b>1 of 3 steps rerun</b>
-      </figcaption>
-      {["pnpm-lock.yaml", "api/uv.lock", "proto/"].map((file, i) => (
-        <div key={file}>
-          <code>{file}</code>
-          <span>{i === 0 ? "Changed" : "Unchanged"}</span>
-          <b>{i === 0 ? "✓ Installed" : "Reused"}</b>
-        </div>
-      ))}
-    </figure>
-  );
-}
-
 function CustomStep() {
   return (
     <figure className="scene recipe">
@@ -135,7 +118,7 @@ export const setup = [
     command: "clove suggest",
     href: "#suggestions",
     link: "Review an example",
-    Scene: Setup,
+    Scene: () => <LeafDemo id="suggest" />,
     icon: "M3 18l11-11 3 3L6 21zM11 10l3 3M18 1v6m-3-3h6M6 3v5M3.5 5.5h5M18 14v6m-3-3h6",
   },
   {
@@ -143,16 +126,16 @@ export const setup = [
     label: "Refresh",
     title: "Stay warm between pulls",
     body: "After a pull, Clove refreshes the image in the background. Only affected steps rerun. Active worktrees stay untouched.",
-    command: "clove refresh --follow",
+    command: "clove refresh",
     href: "/docs/freshness/",
     link: "How refresh works",
-    Scene: Refresh,
+    Scene: () => <LeafDemo id="refresh" />,
     icon: "M20 5v6h-6M4 19v-6h6M4 9a8 8 0 0 1 16 2M20 15a8 8 0 0 1-16-2",
   },
   {
     id: "custom",
     label: "Custom steps",
-    title: "Build what your repo needs",
+    title: "Add your own build steps",
     body: "Add a code generation step to .clove.toml. Watch the proto directory so a branch with new schemas gets fresh generated files.",
     command: "clove config",
     href: "/docs/configuration/",
@@ -162,21 +145,21 @@ export const setup = [
   },
 ];
 
-function NextComparison({ disk = false }: { disk?: boolean }) {
+function DiskComparison() {
   const run = byOs.macos.find((r) => r.repo.id === "next.js");
-  const metric = disk ? "disk_bytes" : "ready_s";
+  const metric = "disk_bytes";
   const plain = run && done(run.cells["git-worktree"], metric);
   const clove = run && done(run.cells.clove, metric);
   if (!plain || !clove) return <figure className="scene">Next.js results pending</figure>;
   return (
     <figure className="scene mini-compare">
       <figcaption>
-        Next.js · macOS <b>{disk ? "Added disk" : "Ready in"}</b>
+        Next.js · macOS <b>Added disk</b>
       </figcaption>
       {[plain, clove].map((value, i) => (
         <div key={i ? "clove" : "git"}>
           <span>{i ? "Clove" : "Git + setup"}</span>
-          <b>{disk ? bytes(value) : `${value.toFixed(2)} s`}</b>
+          <b>{bytes(value)}</b>
           <div>
             <i style={{ width: `${(100 * value) / Math.max(plain, clove)}%` }} />
           </div>
@@ -243,7 +226,7 @@ export const worktrees = [
     href: "#golden",
     link: "Compare setup times",
     icon: "M13 2 4 14h7l-1 8 10-13h-8z",
-    Scene: () => <NextComparison />,
+    Scene: () => <LeafDemo id="speed" />,
   },
   {
     id: "sharing",
@@ -254,7 +237,7 @@ export const worktrees = [
     href: "/docs/disk-usage/",
     link: "Understand shared blocks",
     icon: "M3 6a9 4 0 1 0 18 0 9 4 0 1 0-18 0v12a9 4 0 1 0 18 0V6M3 12a9 4 0 1 0 18 0",
-    Scene: () => <NextComparison disk />,
+    Scene: DiskComparison,
   },
   {
     id: "bench",
@@ -310,35 +293,18 @@ export const agents = [
     href: "/docs/commands/#agent-sessions",
     link: "How session linking works",
     icon: "M3 4h18v13H9l-6 4zM7 9h10M7 13h6",
-    Scene: () => (
-      <Rows
-        title="Linked sessions"
-        note="On this machine"
-        rows={[
-          [<CloneName key="login">feat/login</CloneName>, "Claude Code", "Live"],
-          [<CloneName key="cache">fix/cache</CloneName>, "Codex", "Resume"],
-          [<CloneName key="docs">docs/api</CloneName>, "Pi", "Resume"],
-        ]}
-      />
-    ),
+    Scene: () => <LeafDemo id="sessions" />,
   },
   {
     id: "live",
     label: "Live view",
-    title: "Follow the work as it happens",
+    title: "Watch an agent work",
     body: "Read a running session in the desktop app. See prompts, file edits and command output, with subagents nested under their parent.",
     command: "clove sessions",
     href: "/workflows/#agents",
     link: "See the conversation viewer",
     icon: "M2 12h5l3-9 4 18 3-9h5",
-    Scene: () => (
-      <Trace title="Claude Code · feat/login" note="● Live">
-        <span>Add a passkey fallback.</span>
-        <code>+ edit src/login.ts</code>
-        <code>$ pnpm test login</code>
-        <b>✓ 8 tests passed</b>
-      </Trace>
-    ),
+    Scene: () => <LeafDemo id="live" />,
   },
 ];
 
@@ -348,21 +314,11 @@ export const reviews = [
     label: "Pull requests",
     title: "See every pull request",
     body: "Check which branches are ready to merge and which need another pass. Clove links GitHub activity to your local worktrees.",
-    command: "clove prs --all",
+    command: "clove prs",
     href: "/docs/commands/#prs-that-need-attention",
     link: "See what Clove tracks",
     icon: "M4 5h16M4 12h16M4 19h16",
-    Scene: () => (
-      <Rows
-        title="Pull requests"
-        note="Across repos"
-        rows={[
-          ["#42", "fix/cache", "CI failing"],
-          ["#43", "feat/login", "In review"],
-          ["#45", "docs/api", "Merged"],
-        ]}
-      />
-    ),
+    Scene: () => <LeafDemo id="tracking" />,
   },
   {
     id: "checks",
@@ -373,30 +329,12 @@ export const reviews = [
     href: "/workflows/#review",
     link: "Follow a failing PR",
     icon: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 6-7",
-    Scene: () => (
-      <figure className="scene">
-        <div className="review-line">
-          <strong>
-            #42 · <CloneName>fix/cache</CloneName>
-          </strong>
-          <span>1 failed job</span>
-        </div>
-        <div className="checks">
-          <span>✓ lint</span>
-          <span>✓ build</span>
-          <span>× rust-linux</span>
-        </div>
-        <div className="scene-result">
-          <strong>Codex</strong>
-          <span>Cache invalidation</span>
-        </div>
-      </figure>
-    ),
+    Scene: () => <LeafDemo id="checks" />,
   },
   {
     id: "alerts",
     label: "PR alerts",
-    title: "Tell the agent what changed",
+    title: "Send PR updates to agents",
     body: "Claude Code and Pi get PR updates through hooks. Codex and OpenCode receive instructions to check the same status from the CLI.",
     command: "clove prs --json",
     href: "/docs/commands/#prs-that-need-attention",
@@ -482,30 +420,11 @@ export const management = [
     label: "Clone map",
     title: "Group related worktrees",
     body: "In the desktop app, group worktrees by project and follow their forks on the canvas. Option-drag a worktree to fork it.",
-    command: "clove group feat-login fix-cache billing",
+    command: "clove groups",
     href: "/docs/commands/#groups",
     link: "Organize groups",
     icon: "M9 2h6v6H9zM2 16h6v6H2zM16 16h6v6h-6zM12 8v4M5 16v-4h14v4",
-    Scene: () => (
-      <figure className="scene">
-        <div className="scene-result">
-          <strong>
-            <Mark size={24} />
-            Billing
-          </strong>
-          <span>2 worktrees</span>
-        </div>
-        <Threads />
-        <div className="twins">
-          <div className="branch-node">
-            <CloneName>feat-login</CloneName>
-          </div>
-          <div className="branch-node">
-            <CloneName>fix-cache</CloneName>
-          </div>
-        </div>
-      </figure>
-    ),
+    Scene: () => <LeafDemo id="map" />,
   },
   {
     id: "processes",
@@ -516,48 +435,18 @@ export const management = [
     href: "/docs/commands/#processes-using-a-clone",
     link: "Inspect running processes",
     icon: "M3 4h18v13H3zM8 21h8M12 17v4M6 11h3l2-4 3 7 2-3h2",
-    Scene: () => (
-      <Rows
-        title="Listening processes"
-        note="Port"
-        rows={[
-          [<CloneName key="login">feat/login</CloneName>, "Vite · 35m", ":5183"],
-          [<CloneName key="cache">fix/cache</CloneName>, "Vite · 12m", ":5273"],
-          [<CloneName key="docs">docs/api</CloneName>, "Node · 6m", ":3000"],
-        ]}
-      />
-    ),
+    Scene: () => <LeafDemo id="processes" />,
   },
   {
     id: "usage",
     label: "Disk usage",
     title: "Count shared blocks once",
-    body: "Folder sizes count shared files again and again. Clove measures physical usage and estimates how much space each removal would free.",
-    command: "clove du --all-repos",
+    body: "Clove counts shared files once and estimates how much disk space you’d free by removing each worktree.",
+    command: "clove du",
     href: "/workflows/#disk",
     link: "Read the disk report",
     icon: "M2 14l4-9h12l4 9v5H2zM2 14h20M16 17h2",
-    Scene: () => (
-      <figure className="scene mini-compare">
-        <figcaption>
-          Example disk report <b>All repositories</b>
-        </figcaption>
-        <div>
-          <span>Sum of folder sizes</span>
-          <b>293 GB</b>
-          <div>
-            <i style={{ width: "100%" }} />
-          </div>
-        </div>
-        <div>
-          <span>Actual disk usage</span>
-          <b>35 GB</b>
-          <div>
-            <i style={{ width: "11.95%" }} />
-          </div>
-        </div>
-      </figure>
-    ),
+    Scene: () => <LeafDemo id="usage" />,
   },
   {
     id: "prune",
@@ -568,6 +457,6 @@ export const management = [
     href: "/workflows/#cleanup",
     link: "Configure cleanup",
     icon: "M3 6h18M9 6V3h6v3m-10 0 1 13q0 2 2 2h8q2 0 2-2l1-13M10 10v7m4-7v7",
-    Scene: Prune,
+    Scene: () => <LeafDemo id="prune" />,
   },
 ];

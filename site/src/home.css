@@ -147,7 +147,7 @@
   }
   .topline {
     height: 78px;
-    gap: 22px;
+    gap: clamp(14px, 10vw - 50px, 22px);
   }
 }
 @media (max-width: 580px) {
@@ -578,10 +578,13 @@
   visibility: hidden;
 }
 .leaf-detail {
-  width: min(94%, clamp(520px, 60svh, 640px));
+  width: 96%;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: stretch;
+  align-content: start;
   display: grid;
   min-width: 0;
-  gap: 16px;
+  gap: clamp(10px, 1.3vw, 17px);
   padding: 12px 0;
   --gold: #e9cf87;
   --pale: #b9eda7;
@@ -602,7 +605,7 @@
   font: 12px var(--font-mono);
 }
 .leaf-detail h2 {
-  font-size: clamp(35px, 3.55vw, 52px);
+  font-size: clamp(32px, 3.37vw, 52px);
   font-weight: 550;
 }
 .leaf-detail p {
@@ -727,5 +730,34 @@
   100% {
     stroke-dashoffset: -100;
     opacity: 0;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1160px), (max-width: 470px) {
+  .leaf-detail p {
+    min-height: 3lh;
+  }
+}
+@media (max-width: 490px) {
+  .home .topline {
+    height: auto;
+    min-height: 76px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-block: 9px;
+    gap: 5px 10px;
+    font-size: clamp(12px, 3.5vw, 15px);
+  }
+  .home .topline .wordmark {
+    flex-basis: calc(100% - 44px);
+  }
+  .home .topline a:last-child {
+    display: flex;
+    order: 0;
+    justify-content: end;
+    width: 30px;
+  }
+  .home .topline a:not(.wordmark):not(:last-child) {
+    order: 1;
   }
 }
