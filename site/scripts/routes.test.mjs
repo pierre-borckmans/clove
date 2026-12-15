@@ -63,20 +63,30 @@ test("The homepage compares setup time and additional disk from the benchmark su
   );
   const comparison = page.match(/<figure class="comparison">([\s\S]*?)<\/figure>/)?.[1];
   assert.ok(comparison);
+  const gitea = (tool) =>
+    suite.results.find((r) => r.machine === "macos-tart" && r.repo === "gitea" && r.tool === tool);
   for (const tool of ["git-worktree", "clove"]) {
     const run = suite.results.find(
       (r) => r.machine === "macos-tart" && r.repo === "next.js" && r.tool === tool,
     );
     assert.ok(comparison.includes(`${run.ready_s.median.toFixed(2)} s`));
     assert.ok(comparison.includes(`${Math.round(run.disk_bytes.median / 2 ** 20)} MB`));
-    const beat = tool === "clove" ? "clone" : "cost";
-    const gitea = suite.results.find(
-      (r) => r.machine === "macos-tart" && r.repo === "gitea" && r.tool === tool,
-    );
-    const intro = page.split(`data-beat="${beat}"`)[1].split("</h2>")[0];
-    assert.ok(intro.includes(`${gitea.ready_s.median.toFixed(2)} seconds`));
-    assert.ok(intro.includes(`${Math.round(gitea.disk_bytes.median / 2 ** 20)} MB`));
+    const numbers = page.split('class="clone-numbers"')[1].split("</g>")[0];
+    assert.ok(numbers.includes(`${gitea(tool).ready_s.median.toFixed(2)} s`));
+    assert.ok(numbers.includes(`${Math.round(gitea(tool).disk_bytes.median / 2 ** 20)} MB`));
   }
+  const git = gitea("git-worktree");
+  const clove = gitea("clove");
+  const cost = page.split('data-beat="cost"')[1].split("</h2>")[0];
+  assert.ok(cost.includes(`${git.ready_s.median.toFixed(2)} seconds`));
+  assert.ok(cost.includes(`${Math.round(git.disk_bytes.median / 2 ** 20)} MB`));
+  const clone = page.split('data-beat="clone"')[1].split("</h2>")[0];
+  assert.ok(clone.includes(`${Math.round(git.ready_s.median / clove.ready_s.median)}× faster`));
+  assert.ok(
+    clone.includes(
+      `${(100 * (1 - clove.disk_bytes.median / git.disk_bytes.median)).toFixed(1)}% less disk`,
+    ),
+  );
 });
 
 test("Every leaf has a labelled control, visual example and destination", async () => {

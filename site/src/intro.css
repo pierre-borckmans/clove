@@ -223,20 +223,21 @@
 .git-mark {
   color: #ff976f;
 }
-.git-mark > g {
-  color: #ff8458;
-  filter: drop-shadow(0 3px 4px #1e1510);
+.git-mark image {
+  filter: drop-shadow(0 5px 5px #07130cc9);
 }
 .shared-track,
 .setup-track,
 .head-ref,
 .head-before,
+.worktree-load,
+.ready-clones,
+.build-label,
 .source-code,
 .missing-deps,
 .repeat-setup,
 .setup-cost,
 .shared-blocks,
-.clone-ready,
 .golden-source {
   opacity: 0;
 }
@@ -246,7 +247,8 @@
 .git-graph .head-after text {
   fill: #ffb492;
 }
-.git-graph :is(.source-code, .missing-deps, .setup-cost, .clone-ready, .golden-source) text {
+.git-graph .build-label,
+.git-graph :is(.source-code, .missing-deps, .golden-source) text {
   font:
     500 21px var(--face),
     sans-serif;
@@ -322,7 +324,7 @@
     translate: 0 24px;
   }
 }
-[data-scene="setup"] {
+:is([data-scene="setup"], [data-scene="tools"]) {
   .repeat-setup {
     opacity: 1;
   }
@@ -339,7 +341,31 @@
     opacity: 1;
   }
 }
-[data-scene="cost"] {
+.tool-error {
+  opacity: 0;
+  color: #ff9a83;
+}
+.git-graph .tool-error text {
+  fill: currentColor;
+}
+.shell-status {
+  color: #f1ce88;
+}
+[data-scene="tools"] {
+  .git-lane.claude {
+    opacity: 0.45;
+  }
+  .codex .install-action:not(.codegen) {
+    opacity: 0;
+  }
+  .codex .codegen {
+    translate: 0 -70px;
+  }
+  .tool-error {
+    opacity: 1;
+  }
+}
+:is([data-scene="cost"], [data-scene="pressure"], [data-scene="clone"]) {
   .setup-cost,
   .shared-blocks {
     opacity: 1;
@@ -354,6 +380,70 @@
     translate: 0 -12px;
   }
 }
+[data-scene="cost"] .build-label {
+  opacity: 1;
+}
+.worktree-load {
+  color: #ffd185;
+}
+.git-graph .disk-warning {
+  font:
+    500 23px var(--face),
+    sans-serif;
+  fill: #ffaf83;
+}
+.used-space {
+  transform-origin: -92px 125px;
+  scale: 0.96 1;
+}
+.fan-heat {
+  opacity: 0.7;
+}
+.exhaust {
+  stroke-dasharray: 0.52 0.48;
+  opacity: 0.7;
+}
+:is([data-scene="pressure"], [data-scene="clone"]) {
+  .agent-column {
+    translate: -225px -180px;
+    scale: 0.7;
+  }
+  .codex .agent-column {
+    translate: 225px -180px;
+  }
+  .agent-badge,
+  .git-mark,
+  .git-history,
+  .split-track,
+  .main-ref {
+    opacity: 0;
+  }
+}
+[data-scene="pressure"] .worktree-load {
+  opacity: 1;
+}
+.ready-clones {
+  color: #47bc74;
+}
+.fresh-leaf {
+  filter: drop-shadow(0 0 15px #8fea6940);
+}
+.sprouting-clone:nth-child(even) {
+  color: #81cf5b;
+}
+.git-graph .ready-clones text {
+  fill: #cdf6bc;
+}
+.git-graph .clone-numbers text {
+  font-size: 19px;
+  fill: #a7c7b5;
+}
+.git-graph .clone-numbers text:last-child {
+  font:
+    500 22px var(--face),
+    sans-serif;
+  fill: #c6f4b4;
+}
 [data-scene="clone"] {
   .skip-label {
     display: none;
@@ -361,29 +451,21 @@
   .explore-label {
     display: inline;
   }
-  .opening em,
-  .worktree {
+  .opening em {
     color: #b5ed9f;
   }
-  .git-mark,
-  .main-ref {
+  .worktree-load,
+  .git-lane {
     opacity: 0;
+    transform-origin: 0 105px;
+    scale: 0.24;
   }
   .golden-source,
-  .clone-ready,
-  .shared-blocks {
+  .ready-clones {
     opacity: 1;
   }
   .git-base {
-    transform: translateY(127px);
-  }
-  .shared-blocks {
-    color: #f9dd8e;
-    translate: calc(-1 * var(--x)) 120px;
-    scale: 0.86;
-  }
-  .split-track {
-    stroke: #b5ed9f;
+    transform: translateY(105px);
   }
 }
 @media (min-width: 830px) and (max-height: 820px) {
@@ -417,7 +499,7 @@
     justify-content: center;
   }
   .story-timeline button {
-    width: clamp(13px, 4.65vw, 36px);
+    width: clamp(10px, 3.2vw, 36px);
   }
   .skip-intro {
     margin-left: 4px;
@@ -439,6 +521,9 @@
   .leaf-hint {
     font-size: clamp(11px, 3.15vw, 14px);
   }
+  .codex .repeat-setup {
+    translate: -22px 0;
+  }
   .git-graph text {
     font-size: 22px;
   }
@@ -448,7 +533,11 @@
   .agent-badge > text {
     font-size: 27px;
   }
-  .git-graph :is(.source-code, .missing-deps, .setup-cost, .clone-ready, .golden-source) text {
+  .git-graph .tool-error text {
+    font-size: 20px;
+  }
+  .git-graph .build-label,
+  .git-graph :is(.source-code, .missing-deps, .golden-source) text {
     font-size: 24px;
   }
 }
@@ -459,18 +548,20 @@
   .story-beat:not([hidden]) p {
     animation: story-enter 0.42s 0.74s ease-out backwards;
   }
-  .story-beat[data-beat="checkout"] p {
+  .story-beat:has(.consequence) p {
     display: grid;
     align-content: start;
   }
-  [data-beat="checkout"] p span {
+  .story-beat p > :is(.initial-action, .consequence) {
     grid-area: 1 / 1;
   }
   .story-beat:not([hidden]) .initial-action {
-    animation: story-appear 0.26s calc(var(--visual-start) + 1.33s) reverse forwards;
+    animation: story-appear 0.26s calc(var(--visual-start) + var(--caption-change, 1.33s)) reverse
+      forwards;
   }
   .story-beat:not([hidden]) .consequence {
-    animation: story-appear 0.38s calc(var(--visual-start) + 1.6s) both;
+    animation: story-appear 0.38s calc(var(--visual-start) + var(--caption-change, 1.33s) + 0.27s)
+      both;
   }
   .cold-start .botanical {
     --visual-start: calc(var(--reading) + var(--prelude, 0ms));
@@ -577,7 +668,7 @@
       .repeat-setup,
       .setup-cost,
       .shared-blocks,
-      .clone-ready
+      .build-label
     ) {
     transition:
       opacity 0.3s var(--cue),
@@ -609,11 +700,35 @@
   [data-scene="setup"] .install-action {
     animation: story-enter 0.38s calc(var(--cue) + 0.28s) backwards;
   }
-  [data-scene="setup"] .repeat-setup > g:nth-child(2) .install-action {
+  [data-scene="setup"] .repeat-setup > :nth-child(2) .install-action {
     animation-delay: calc(var(--cue) + 0.71s);
   }
-  [data-scene="setup"] .repeat-setup > g:nth-child(3) .install-action {
+  [data-scene="setup"] .repeat-setup > :nth-child(3) .install-action {
     animation-delay: calc(var(--cue) + 1.14s);
+  }
+  .cold-start .git-lane.claude {
+    transition: opacity 0.45s var(--visual-start);
+  }
+  .cold-start [data-scene="tools"] {
+    .codex .install-action:not(.codegen) {
+      transition: opacity 0.28s var(--visual-start);
+    }
+    .codex .codegen {
+      transition: translate 0.48s var(--first) ease-in-out;
+    }
+    .tool-error {
+      animation: story-enter 0.36s calc(var(--first) + 0.72s) backwards;
+    }
+    .shell-status {
+      animation: story-enter 0.36s calc(var(--first) + 1.65s) backwards;
+    }
+  }
+  .cold-start [data-scene="cost"] {
+    .codex .repeat-setup .install-action,
+    .tool-error {
+      transition-property: opacity, translate;
+      transition-delay: calc(var(--cue) + 0.32s);
+    }
   }
   [data-scene="cost"] .shared-blocks use {
     animation: story-enter 0.45s var(--cue) backwards;
@@ -642,27 +757,88 @@
       animation-name: disk-fill;
     }
   }
-  .cold-start [data-scene="clone"] {
-    --interval: 0.93s;
-    .git-lane .shared-blocks {
-      transition:
-        translate 0.68s var(--cue) cubic-bezier(0.44, 0, 0.2, 1),
-        scale 0.68s var(--cue) ease;
+  [data-beat="pressure"] {
+    --caption-change: 3.65s;
+  }
+  [data-beat="clone"] {
+    --caption-change: 2.25s;
+  }
+  .cold-start [data-scene="pressure"] {
+    .agent-badge,
+    .git-history,
+    .git-lane .split-track,
+    .build-label {
+      transition: opacity 0.32s var(--visual-start);
     }
-    .git-lane .split-track {
-      transition: stroke 0.55s calc(var(--cue) + 1.64s);
+    .agent-column {
+      transition:
+        translate 0.65s var(--first) ease-in-out,
+        scale 0.65s var(--first) ease-in-out;
+    }
+    .worktree-load {
+      animation: story-appear 0.44s calc(var(--first) + 0.52s) backwards;
+    }
+    .laptop {
+      animation: story-enter 0.48s calc(var(--first) + 0.52s) backwards;
+    }
+    .extra-build {
+      animation: story-enter 0.42s calc(var(--first) + 1.28s) backwards;
+    }
+    .fourth {
+      animation-delay: calc(var(--first) + 2.52s);
+    }
+    .rotor,
+    .used-space,
+    .fan-heat {
+      animation: fan-speed 5s calc(var(--first) + 0.82s) linear both;
+    }
+    .used-space {
+      animation-name: disk-pressure;
+    }
+    .fan-heat {
+      animation-name: build-heat;
+    }
+    .exhaust {
+      animation: blow 0.87s calc(var(--first) + 1.88s) linear 5 backwards;
+    }
+    .disk-warning {
+      animation: story-enter 0.35s calc(var(--first) + 3.26s) backwards;
+    }
+  }
+  .cold-start [data-scene="clone"] {
+    .worktree-load,
+    .git-lane {
+      transition:
+        opacity 0.54s 0.15s,
+        scale 0.72s cubic-bezier(0.53, 0, 0.4, 1);
+    }
+    .rotor {
+      animation: fan-coast 0.72s ease-out both;
+    }
+    .git-base {
+      transition-delay: 0.55s;
     }
     .golden-source {
-      animation: story-appear 0.4s calc(var(--visual-start) + 0.98s) ease both;
+      animation: unfurl 0.68s 0.56s ease-out backwards;
     }
-    .split-track .track-light {
-      animation: clone-flash 0.8s calc(var(--cue) + 1.7s) ease-out both;
+    .golden-source > text {
+      animation: story-appear 0.4s var(--visual-start) backwards;
     }
-    .git-lane .clone-ready {
-      transition-delay: calc(var(--cue) + 2.31s);
+    .sprouting-clone {
+      --grow: calc(var(--first) + 0.54s + var(--order) * 0.52s);
     }
-    .git-lane .worktree {
-      transition-delay: calc(var(--cue) + 2.15s);
+    .clone-stem {
+      animation: draw-track 0.4s var(--grow) ease-out backwards;
+      stroke-dasharray: 1;
+    }
+    .fresh-leaf {
+      animation: unfurl 0.7s calc(var(--grow) + 0.28s) cubic-bezier(0.15, 0.83, 0.3, 1.18) backwards;
+    }
+    .ready-clones text {
+      animation: story-appear 0.38s calc(var(--grow) + 0.72s) backwards;
+    }
+    .clone-numbers {
+      animation: story-enter 0.48s calc(var(--first) + 0.85s) backwards;
     }
   }
   .cold-start
@@ -675,9 +851,82 @@
       .branch-switch,
       .clock-hour,
       .clock-minute,
-      .disk-fill
+      .disk-fill,
+      .worktree-load,
+      .worktree-load *,
+      .ready-clones *,
+      .golden-source,
+      .golden-source > text,
+      .clone-numbers
     ) {
     animation-play-state: paused;
+  }
+}
+@keyframes fan-coast {
+  to {
+    transform: rotate(180deg);
+  }
+}
+@keyframes fan-speed {
+  0% {
+    transform: rotate(0deg);
+  }
+  13% {
+    transform: rotate(44deg);
+  }
+  30% {
+    transform: rotate(204deg);
+  }
+  43% {
+    transform: rotate(382deg);
+  }
+  58% {
+    transform: rotate(740deg);
+  }
+  100% {
+    transform: rotate(1800deg);
+  }
+}
+@keyframes disk-pressure {
+  0%,
+  15% {
+    scale: 0.53 1;
+  }
+  28%,
+  40% {
+    scale: 0.75 1;
+  }
+  53%,
+  100% {
+    scale: 0.96 1;
+  }
+}
+@keyframes build-heat {
+  from {
+    opacity: 0;
+  }
+  55%,
+  100% {
+    opacity: 0.7;
+  }
+}
+@keyframes blow {
+  from {
+    stroke-dashoffset: 0.52;
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.9;
+  }
+  to {
+    stroke-dashoffset: -0.48;
+    opacity: 0;
+  }
+}
+@keyframes unfurl {
+  from {
+    scale: 0.1;
+    opacity: 0;
   }
 }
 @keyframes clock-turn {
@@ -798,6 +1047,8 @@
       .track-light,
       .git-history,
       .golden-source text,
+      .worktree-load,
+      .ready-clones,
       .main-ref,
       .head-ref
     ) {

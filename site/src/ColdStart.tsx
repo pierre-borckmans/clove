@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { byOs, bytes, done } from "./bench/data";
 import { Mark as Tool } from "./brand-icons";
 import { Mark } from "./visuals";
@@ -5,12 +6,18 @@ import { Mark } from "./visuals";
 export const introLeadMs = 1900;
 export const vignetteMs = 1800;
 
-function steps() {
+function benchmark() {
   const run = byOs.macos.find((row) => row.repo.id === "gitea");
   const time = run && done(run.cells["git-worktree"]);
   const disk = run && done(run.cells["git-worktree"], "disk_bytes");
   const cloneTime = run && done(run.cells.clove);
   const cloneDisk = run && done(run.cells.clove, "disk_bytes");
+  return { time, disk, cloneTime, cloneDisk };
+}
+
+const { time, disk, cloneTime, cloneDisk } = benchmark();
+
+function steps() {
   return [
     {
       id: "agents",
@@ -60,6 +67,13 @@ function steps() {
       body: "Claude sets up the web app and API. Codex figures out how to generate Go code from .proto files.",
     },
     {
+      id: "tools",
+      actionMs: 4100,
+      title: "Codex can’t find",
+      em: "buf.",
+      body: "The Protobuf generator lives in the project’s Nix shell. Codex hasn’t loaded it.",
+    },
+    {
       id: "cost",
       actionMs: 3700,
       title: time ? `${time.toFixed(2)} seconds.` : "More time.",
@@ -72,15 +86,40 @@ function steps() {
       ),
     },
     {
-      id: "clone",
-      actionMs: 5100,
-      title: cloneTime ? `${cloneTime.toFixed(2)} seconds.` : "Set up once.",
-      em: cloneDisk ? `${bytes(cloneDisk)} added.` : "Clone in seconds.",
+      id: "pressure",
+      actionMs: 6100,
+      title: "You add",
+      em: "more worktrees.",
       body: (
         <>
-          Clove prepares one golden image. Each{" "}
-          <span className="whitespace-nowrap">copy-on-write</span> clone starts with dependencies
-          installed and a fresh copy of <code>.env</code>.
+          <span className="initial-action">
+            The fans spin up as your laptop builds the same project again. Each copy takes up space.
+          </span>{" "}
+          <span className="consequence">
+            Even after you merge, you still have to clear out the old worktrees.
+          </span>
+        </>
+      ),
+    },
+    {
+      id: "clone",
+      actionMs: 6100,
+      title: time && cloneTime ? `${Math.round(time / cloneTime)}× faster.` : "Set up once.",
+      em:
+        disk && cloneDisk
+          ? `${(100 * (1 - cloneDisk / disk)).toFixed(1)}% less disk.`
+          : "Clone in seconds.",
+      body: (
+        <>
+          <span className="initial-action">
+            Clove prepares one golden image. Its{" "}
+            <span className="whitespace-nowrap">copy-on-write</span> clones reuse dependencies and
+            spare your CPU a rebuild.
+          </span>{" "}
+          <span className="consequence">
+            Clove copies <code>.env</code> and runs setup through direnv or mise. Now{" "}
+            <code className="whitespace-nowrap">buf generate</code> works.
+          </span>
         </>
       ),
     },
@@ -147,15 +186,10 @@ function Engraving() {
   );
 }
 
+const copyEnv = ["env", "Copy .env", "#afdfac"];
 const setupSteps = {
-  claude: [
-    ["pnpm", "pnpm install", "#f7ca6b"],
-    ["uv", "uv sync", "#e7a6eb"],
-  ],
-  codex: [
-    ["go", "go mod download", "#7ee1f1"],
-    ["proto", "buf generate", "#b3c9ff"],
-  ],
+  claude: [["pnpm", "pnpm install", "#f7ca6b"], ["uv", "uv sync", "#e7a6eb"], copyEnv],
+  codex: [["go", "go mod download", "#7ee1f1"], copyEnv, ["proto", "buf generate", "#b3c9ff"]],
 };
 
 function SetupIcon({ kind }: { kind: string }) {
@@ -195,7 +229,180 @@ function BuildCost() {
         </g>
         <path d="M-16-4a16 6 0 0 0 32 0M-16 4a16 6 0 0 0 32 0" stroke="#745c33" strokeWidth="1.6" />
       </g>
-      <text y="149">Local build</text>
+    </g>
+  );
+}
+
+const branches = ["feat/login", "fix/cache", "docs/api", "fix/search"];
+
+function ReadyClones() {
+  const leaves = ["worktrees", "setup", "agent", "cleanup"];
+  return (
+    <g className="ready-clones">
+      {branches.map((branch, i) => {
+        const side = i % 2 ? 1 : -1;
+        const upper = i < 2;
+        const x = side * (upper ? 32 : 46);
+        const y = upper ? -59 : 52;
+        const angle = side * (upper ? 30 : 67);
+        return (
+          <g className="sprouting-clone" key={branch} style={{ "--order": i } as CSSProperties}>
+            <path
+              className="clone-stem"
+              d={upper ? `M0 108Q0-32 ${x} ${y}` : `M0 108Q${side * 7} 72 ${x} ${y}`}
+              pathLength="1"
+              stroke="#addd89"
+              strokeWidth="3"
+            />
+            <g transform={`translate(${x} ${y}) rotate(${angle})`}>
+              <g className="fresh-leaf">
+                <use href={`#blade-${leaves[i]}`} />
+                <g transform={`translate(0 -79) rotate(${-angle})`}>
+                  <circle r="19" fill="#143e2c" stroke="#d0ffa2" />
+                  <path
+                    d="M-8 0L-2 6 9-6"
+                    stroke="#d3ffa6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="3"
+                  />
+                </g>
+              </g>
+            </g>
+            <text x={side * (upper ? 126 : 217)} y={upper ? -231 : -43}>
+              {branch}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+function Laptop() {
+  return (
+    <g className="laptop">
+      <defs>
+        <linearGradient id="laptop-rim">
+          <stop stopColor="#648576" />
+          <stop offset=".08" stopColor="#d2e8c1" />
+          <stop offset=".5" stopColor="#81a898" />
+          <stop offset=".92" stopColor="#e2ecbd" />
+          <stop offset="1" stopColor="#537367" />
+        </linearGradient>
+        <linearGradient id="capacity" gradientUnits="userSpaceOnUse" x1="-92" x2="116">
+          <stop stopColor="#b6e6ad" />
+          <stop offset=".55" stopColor="#ffd583" />
+          <stop offset="1" stopColor="#ff785c" />
+        </linearGradient>
+        <radialGradient id="turbine">
+          <stop stopColor="#ffae6a" />
+          <stop offset="1" stopColor="#ff9252" stopOpacity="0" />
+        </radialGradient>
+        <path id="fan-blade" d="M-5-7Q-19-24-4-37Q6-39 14-34Q-3-31 1-8Z" />
+        <path id="storage-segments" d="M-92 125H116" strokeWidth="17" strokeDasharray="5 3" />
+        <clipPath id="used-space">
+          <rect className="used-space" x="-92" y="115" width="208" height="20" />
+        </clipPath>
+        <g id="airflow" stroke="#ffc37d" strokeLinecap="round" strokeWidth="2">
+          <path pathLength="1" d="M157 144C216 144 182 74 266 73" />
+          <path pathLength="1" d="M167 157C233 157 206 104 284 104" />
+          <path pathLength="1" d="M187 170C244 170 239 137 272 137" />
+        </g>
+      </defs>
+      <ellipse cy="183" rx="240" ry="64" fill="url(#halo)" />
+      <g className="exhaust">
+        <use href="#airflow" />
+        <use href="#airflow" transform="scale(-1 1)" />
+      </g>
+      <rect
+        x="-150"
+        y="-33"
+        width="300"
+        height="196"
+        rx="15"
+        fill="#162621"
+        stroke="url(#laptop-rim)"
+        strokeWidth="3"
+      />
+      <rect x="-142" y="-25" width="284" height="180" rx="9" fill="#081b15" stroke="#5c806c" />
+      <path d="M-24-25h48v4q0 5-6 5h-36q-6 0-6-5Z" fill="#283f35" />
+      <circle cy="-21" r="2" fill="#91af9f" />
+      {[-65, 65].map((x) => (
+        <g key={x} transform={`translate(${x} 49)`}>
+          <circle className="fan-heat" r="73" fill="url(#turbine)" />
+          <circle r="48" stroke="#ffcd91" strokeDasharray="1 5" strokeWidth="4" />
+          <circle r="42" stroke="#f1ca89" fill="#12241e" fillOpacity=".85" />
+          <g className="rotor" fill="#ffca86">
+            {Array.from({ length: 10 }, (_, i) => i * 36).map((angle) => (
+              <use key={angle} href="#fan-blade" transform={`rotate(${angle})`} />
+            ))}
+          </g>
+          <circle r="9" stroke="#ffda94" fill="#305046" strokeWidth="2" />
+        </g>
+      ))}
+      <g stroke="#dbe8c7" strokeWidth="2" strokeLinejoin="round">
+        <path d="M-122 126l4-11h16l4 11m-21-2h18q3 0 3 3v4q0 3-3 3h-18q-3 0-3-3v-4q0-3 3-3Z" />
+        <path d="M-117 129h3m2 0h2" />
+      </g>
+      <use href="#storage-segments" stroke="#385547" />
+      <use href="#storage-segments" stroke="url(#capacity)" clipPath="url(#used-space)" />
+      <g stroke="url(#laptop-rim)" strokeLinejoin="round">
+        <path
+          d="M-150 161H150L185 188Q185 198 168 198H-168Q-185 198-185 188Z"
+          fill="#45655b"
+          strokeWidth="2"
+        />
+        <path d="M-150 161H150L185 188H-185Z" fill="#729286" />
+      </g>
+      <path d="M-129 165H129L145 177H-145Z" fill="#213b32" />
+      <path d="M-133 169H133M-139 173H139" stroke="#769484" />
+      <path d="M-137 171H137" stroke="#769484" strokeWidth="12" strokeDasharray="1 13" />
+      <path d="M-31 180H31L34 186H-34Z" fill="#a2bcaa" />
+      <path d="M-30 189H30L26 193H-26Z" fill="#19342c" />
+      <text className="disk-warning" y="243">
+        Disk nearly full
+      </text>
+    </g>
+  );
+}
+
+function WorktreeLoad() {
+  return (
+    <g className="worktree-load">
+      {branches.slice(0, 2).map((branch, i) => (
+        <g key={branch}>
+          <g
+            transform={`scale(${i ? 1 : -1} 1)`}
+            stroke={i ? "#8edfcc" : "#f4a47f"}
+            strokeWidth="2"
+          >
+            <path d="M225-112C225-54 110-88 110-28" />
+          </g>
+          <text x={i ? 225 : -225} y="-230">
+            {branch}
+          </text>
+        </g>
+      ))}
+      {branches.slice(2).map((branch, i) => (
+        <g key={branch} className={i ? "extra-build fourth" : "extra-build"}>
+          <path
+            d={i ? "M75-112Q75-72 38-28" : "M-75-112Q-75-72-38-28"}
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+          <text x={i ? 75 : -75} y="-230">
+            {branch}
+          </text>
+          <g transform={`translate(${i ? 75 : -75} -180) scale(.7)`}>
+            {[60, 45, 30, 15, 0].map((y) => (
+              <use key={y} href="#glass-layer" y={y} />
+            ))}
+            <BuildCost />
+          </g>
+        </g>
+      ))}
+      <Laptop />
     </g>
   );
 }
@@ -239,9 +446,9 @@ function Worktree({ agent }: { agent: keyof typeof setupSteps }) {
         <text y="121">{agent === "claude" ? "No packages" : "No .env"}</text>
       </g>
       <g className="repeat-setup">
-        {[...setupSteps[agent], ["env", "Copy .env", "#afdfac"]].map(([tool, cmd, fill], i) => (
+        {setupSteps[agent].map(([tool, cmd, fill], i) => (
           <g key={tool} transform={`translate(-104 ${i * 35 - 53})`} color={fill}>
-            <g className="install-action">
+            <g className={tool === "proto" ? "install-action codegen" : "install-action"}>
               <SetupIcon kind={tool} />
               <text x="36" y="18" textAnchor="start">
                 {cmd}
@@ -249,18 +456,34 @@ function Worktree({ agent }: { agent: keyof typeof setupSteps }) {
             </g>
           </g>
         ))}
+        {agent === "codex" && (
+          <g className="tool-error" transform="translate(-104 -18)">
+            <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M9 9l6 6m0-6-6 6" />
+            </g>
+            <text x="36" y="18" textAnchor="start">
+              command not found
+            </text>
+            <g className="shell-status">
+              <path
+                d="M4 40l7 7-7 7m10 0h8"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <text x="36" y="53" textAnchor="start">
+                Nix shell inactive
+              </text>
+            </g>
+          </g>
+        )}
       </g>
       <BuildCost />
-      <g className="clone-ready">
-        <path
-          d="M-15 0 -5 10 16 -10"
-          stroke="currentColor"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <text y="100">Ready</text>
-      </g>
+      <text className="build-label" y="149">
+        Local build
+      </text>
     </g>
   );
 }
@@ -277,6 +500,7 @@ function GitGraph() {
       textAnchor="middle"
     >
       <Engraving />
+      <WorktreeLoad />
       <g className="git-history" stroke="#a2d8af">
         <path d="M0 -240V159" strokeDasharray="2 7" />
         {[-195, -112, -29, 54].map((y) => (
@@ -364,7 +588,7 @@ function GitGraph() {
               <g className="branch-name">
                 <use href="#branch-icon" x="-66" y="-85" />
                 <text className="git-ref" x="14" y="-79">
-                  {i ? "fix/cache" : "feat/login"}
+                  {branches[i]}
                 </text>
               </g>
             </g>
@@ -377,23 +601,32 @@ function GitGraph() {
           </g>
         </g>
       ))}
+      <ReadyClones />
       <g className="git-base">
         <g className="git-mark">
           <circle className="branch-switch" r="52" stroke="currentColor" strokeWidth="1.5" />
           <ellipse rx="168" ry="118" fill="url(#halo)" />
           <use href="#glass-layer" y="16" />
-          <g transform="translate(-32 -39)">
-            <Tool name="git" size={64} />
-          </g>
+          <image href="/git.png" x="-39" y="-52" width="78" height="78" />
         </g>
         <g className="golden-source">
-          <circle r="72" fill="url(#halo)" />
-          <circle r="32" fill="#192d20" stroke="#f8d780" strokeWidth="1.5" />
-          <circle r="27" fill="#efcf79" />
-          <g transform="translate(-22 -22)">
-            <Mark size={44} />
+          <circle r="100" fill="url(#halo)" />
+          <circle r="45" fill="#10261c" stroke="#e9d67d" />
+          <circle r="39" fill="url(#bulb-fill)" stroke="#fff9be" />
+          <circle r="33" stroke="#8e651b" strokeOpacity=".6" strokeDasharray="1 3" />
+          <g transform="translate(-23 -23)">
+            <Mark size={46} />
           </g>
-          <text y="121">Golden image</text>
+          <text y="73">Golden image</text>
+          {time && disk && cloneTime && cloneDisk ? (
+            <g className="clone-numbers">
+              <text y="114">Gitea on macOS</text>
+              <text y="145">
+                {time.toFixed(2)} s → {cloneTime.toFixed(2)} s  ·  {bytes(disk)} →{" "}
+                {bytes(cloneDisk)}
+              </text>
+            </g>
+          ) : null}
         </g>
         <g className="head-ref">
           <text className="head-before" y="111">

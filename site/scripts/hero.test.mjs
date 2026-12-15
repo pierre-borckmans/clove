@@ -48,7 +48,17 @@ test("Git intro leads to the feature map and respects motion preferences", async
     const diagram = page.locator(".git-graph");
     const start = await diagram.boundingBox();
     assert.equal(await page.locator(".lead-in").isVisible(), false);
-    for (const id of ["agents", "checkout", "worktrees", "cold", "setup", "cost", "clone"]) {
+    for (const id of [
+      "agents",
+      "checkout",
+      "worktrees",
+      "cold",
+      "setup",
+      "tools",
+      "cost",
+      "pressure",
+      "clone",
+    ]) {
       await page.locator(`[data-jump="${id}"]`).click();
       assert.equal(await scene(), id);
       for (const target of [
@@ -69,18 +79,36 @@ test("Git intro leads to the feature map and respects motion preferences", async
   );
   for (const [agent, commands] of [
     ["claude", ["pnpm install", "uv sync", "Copy .env"]],
-    ["codex", ["go mod download", "buf generate", "Copy .env"]],
+    ["codex", ["go mod download", "Copy .env", "buf generate"]],
   ])
     assert.deepEqual(
       await page.locator(`.${agent} .install-action text`).allTextContents(),
       commands,
     );
+  assert.match(await page.locator('[data-beat="tools"]').textContent(), /Nix shell/);
+  assert.match(
+    await page.locator('[data-beat="clone"]').textContent(),
+    /direnv or mise.*buf generate/,
+  );
   for (const beat of ["cold", "clone"])
-    assert.equal(await page.locator(`[data-beat="${beat}"] code`).textContent(), ".env");
+    assert.ok(
+      (await page.locator(`[data-beat="${beat}"] code`).allTextContents()).includes(".env"),
+    );
   await page.locator('[data-jump="cost"]').click();
   await page.getByRole("button", { name: "Play intro" }).click();
   const advance = () =>
     page.locator('[aria-current="step"] i').evaluate((el) => el.getAnimations()[0].finish());
+  await advance();
+  await page.locator('[data-beat="pressure"]').waitFor();
+  assert.match(
+    await page.locator(".story-beat:visible p").textContent(),
+    /clear out the old worktrees/,
+  );
+  const names = await page
+    .locator(".worktree-load > g > text:not(.disk-warning)")
+    .allTextContents();
+  assert.equal(names.length, 4);
+  assert.deepEqual(await page.locator(".ready-clones text").allTextContents(), names);
   await advance();
   await page.locator('[data-beat="clone"]').waitFor();
   assert.equal(await scene(), "clone");
@@ -90,16 +118,16 @@ test("Git intro leads to the feature map and respects motion preferences", async
   );
   await page.waitForFunction(
     () =>
-      [...document.querySelectorAll(".golden-source, .clone-ready")].every(
+      [...document.querySelectorAll(".golden-source, .ready-clones text")].every(
         (el) => getComputedStyle(el).opacity === "1",
       ),
     undefined,
     { timeout: 7300 },
   );
-  const [left, right] = await page
-    .locator(".shared-blocks")
-    .evaluateAll((groups) => groups.map((g) => g.getBoundingClientRect().x));
-  assert.ok(Math.abs(left - right) < 1);
+  assert.equal(
+    await page.locator(".worktree-load").evaluate((el) => getComputedStyle(el).opacity),
+    "0",
+  );
   await advance();
   await page.locator("h1").waitFor();
   await page.locator(".git-graph").waitFor({ state: "hidden" });
@@ -166,31 +194,34 @@ test("Dev scrubber keeps a single drag across scenes and restores exact timestam
   });
   t.after(() => server.close());
   await server.listen();
-  await page.goto(`${server.resolvedUrls.local[0]}?t=42.185`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${server.resolvedUrls.local[0]}?t=56.905`, { waitUntil: "domcontentloaded" });
   const slider = page.getByRole("slider", { name: "Scrub intro" });
   const time = page.getByLabel("Time in seconds");
   const layer = () =>
     page
-      .locator(".shared-blocks")
+      .locator(".fresh-leaf")
       .first()
-      .evaluate((el) => getComputedStyle(el).translate);
+      .evaluate((el) => getComputedStyle(el).scale);
   await slider.waitFor();
   const first = await layer();
-  assert.equal(await time.inputValue(), "42.185");
+  assert.notEqual(first, "none");
+  assert.equal(await time.inputValue(), "56.905");
   const box = await slider.boundingBox();
   const move = (fraction) =>
     page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2, { steps: 5 });
   await move(0);
   await page.mouse.down();
   for (const [fraction, scene] of [
-    [0.27, "checkout"],
-    [0.39, "worktrees"],
-    [0.51, "cold"],
-    [0.63, "setup"],
-    [0.76, "cost"],
-    [0.89, "clone"],
+    [0.22, "checkout"],
+    [0.31, "worktrees"],
+    [0.39, "cold"],
+    [0.49, "setup"],
+    [0.59, "tools"],
+    [0.68, "cost"],
+    [0.79, "pressure"],
+    [0.9, "clone"],
     [1, "clone"],
-    [0.51, "cold"],
+    [0.39, "cold"],
     [0, "agents"],
   ]) {
     await move(fraction);
@@ -226,18 +257,27 @@ test("Dev scrubber keeps a single drag across scenes and restores exact timestam
   assert.equal(await opacity(".git-base"), 0);
   assert.equal(await opacity(".claude .agent-badge"), 0);
   const meters = () =>
-    page.locator(".setup-cost").evaluateAll((groups) =>
+    page.locator(".git-lane .setup-cost").evaluateAll((groups) =>
       groups.map((group) => {
         const transform = (selector) =>
           new DOMMatrix(getComputedStyle(group.querySelector(selector)).transform);
         return { disk: transform(".disk-fill").m42, hand: transform(".clock-minute").a };
       }),
     );
-  await enterTime(37.3);
+  await enterTime(35.8);
+  assert.equal(await opacity(".tool-error"), 0);
+  await enterTime(37.5);
+  assert.equal(await opacity(".tool-error"), 1);
+  assert.equal(await opacity(".shell-status"), 0);
+  await enterTime(38.8);
+  assert.equal(await opacity(".shell-status"), 1);
+  assert.equal(await opacity(".codex .codegen"), 1);
+  assert.ok((await opacity(".git-lane.claude")) < 0.5);
+  await enterTime(43.3);
   const [building, waiting] = await meters();
   assert.ok(building.disk > 0 && building.disk < waiting.disk);
   assert.notEqual(building.hand, waiting.hand);
-  await enterTime(38.4);
+  await enterTime(44.4);
   const [done, second] = await meters();
   assert.ok(Math.abs(done.disk) < 0.001);
   assert.ok(second.disk > 0 && second.disk < waiting.disk);
@@ -273,15 +313,34 @@ test("Dev scrubber keeps a single drag across scenes and restores exact timestam
     [20.1, ".worktree"],
     [25.4, ".missing-deps"],
     [31.2, ".repeat-setup"],
-    [37.1, ".setup-cost"],
-    [44.7, ".clone-ready"],
+    [43.1, ".setup-cost"],
   ]) {
     await enterTime(seconds);
     assert.equal(await opacity(`.claude ${selector}`), 1, selector);
     assert.equal(await opacity(`.codex ${selector}`), 0, selector);
   }
+  const pressure = () =>
+    page.locator(".used-space").evaluate((el) => parseFloat(getComputedStyle(el).scale));
+  await enterTime(48.9);
+  const two = await pressure();
+  assert.equal(await opacity(".extra-build.fourth"), 0);
+  assert.equal(await opacity(".extra-build:not(.fourth)"), 0);
+  await enterTime(50.2);
+  const three = await pressure();
+  assert.equal(await opacity(".extra-build:not(.fourth)"), 1);
+  assert.equal(await opacity(".extra-build.fourth"), 0);
+  assert.equal(await opacity(".disk-warning"), 0);
+  await enterTime(51.8);
+  assert.ok(two < three && three < (await pressure()));
+  assert.equal(await opacity(".extra-build.fourth"), 1);
+  assert.equal(await opacity(".disk-warning"), 1);
+  await enterTime(56.905);
+  assert.equal(await opacity(".worktree-load"), 0);
+  assert.equal(await opacity(".golden-source"), 1);
+  assert.ok((await opacity(".sprouting-clone:first-child .fresh-leaf")) > 0);
+  assert.equal(await opacity(".sprouting-clone:last-child .fresh-leaf"), 0);
   await page.keyboard.press("ArrowDown");
-  assert.equal(await time.inputValue(), "46.600");
+  assert.equal(await time.inputValue(), "61.600");
   await page.keyboard.press("Home");
   assert.equal(await time.inputValue(), "0.000");
   await page.locator('[data-jump="worktrees"]').click();
@@ -289,11 +348,11 @@ test("Dev scrubber keeps a single drag across scenes and restores exact timestam
   await page.getByRole("button", { name: "Pause intro" }).waitFor();
   await page.keyboard.press("Space");
   await page.getByRole("button", { name: "Play intro", exact: true }).waitFor();
-  await time.fill("42.185");
+  await time.fill("56.905");
   await time.press("Enter");
   assert.equal(await layer(), first);
-  assert.equal(new URL(page.url()).searchParams.get("t"), "42.185");
-  await time.fill("47.7");
+  assert.equal(new URL(page.url()).searchParams.get("t"), "56.905");
+  await time.fill("62.7");
   await time.press("Enter");
   await slider.press("Space");
   await slider.waitFor({ state: "hidden" });

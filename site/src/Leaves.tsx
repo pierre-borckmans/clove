@@ -98,9 +98,9 @@ export function LeafMark({ feature }: { feature: (typeof features)[number]["id"]
   );
 }
 
-function LeafPlate() {
+function LeafDefinitions() {
   return (
-    <svg className="engraving" viewBox="-300 -270 600 540" aria-hidden="true">
+    <svg aria-hidden="true" width="0" height="0" className="absolute">
       <defs>
         <linearGradient id="tissue" x1="0" x2="0.9" y1="0.2" y2="0.9">
           <stop stopColor="#b6ffab" stopOpacity=".84" />
@@ -122,6 +122,13 @@ function LeafPlate() {
           <stop offset="1" stopColor="#bc8d33" />
         </radialGradient>
       </defs>
+    </svg>
+  );
+}
+
+function LeafPlate() {
+  return (
+    <svg className="engraving" viewBox="-300 -270 600 540" aria-hidden="true">
       <g fill="none" stroke="#b1ecb6">
         <circle r="219" opacity=".25" strokeDasharray="1 6" />
         <circle r="189" opacity=".12" />
@@ -166,6 +173,7 @@ export function Leaves({ children }: { children: ReactNode }) {
       style={{ "--reading": `${introLeadMs}ms`, "--vignette": `${vignetteMs}ms` } as CSSProperties}
     >
       <legend className="sr-only">Explore Clove features</legend>
+      <LeafDefinitions />
       <input
         className="sr-only"
         type="radio"
