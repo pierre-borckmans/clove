@@ -1,0 +1,10 @@
+{"version": 2, "width": 65, "height": 5}
+[0, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove \r\n\r\n\r\n\r\n"]
+[0.08, "m", "One pull request merged. The other needs attention."]
+[0.292, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove p\r\n\r\n\r\n\r\n"]
+[0.334, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove pr\r\n\r\n\r\n\r\n"]
+[0.376, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove prs\r\n\r\n\r\n\r\n"]
+[0.826, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove prs\r\n\r\n\u001b[0mCLONE      PR     NEEDS                       AGENT              \u001b[0m\r\n\r\n"]
+[1.066, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove prs\r\n\r\n\u001b[0mCLONE      PR     NEEDS                       AGENT              \u001b[0m\r\n\u001b[0mdocs-api   #1437  \u001b[0;32mmerged\u001b[0m                      -                  \u001b[0m\r\n"]
+[1.306, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove prs\r\n\r\n\u001b[0mCLONE      PR     NEEDS                       AGENT              \u001b[0m\r\n\u001b[0mdocs-api   #1437  \u001b[0;32mmerged\u001b[0m                      -                  \u001b[0m\r\n\u001b[0mfix-cache  #1441  \u001b[0;31m● CI failing in rust-linux\u001b[0m  ✻ claude bbbbbbbb  \u001b[0m"]
+[4.106, "o", "\u001b[0m"]

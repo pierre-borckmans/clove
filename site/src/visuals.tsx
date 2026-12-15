@@ -4,6 +4,37 @@ import type { CSSProperties, ReactNode } from "react";
 
 const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
+export const CLOVE_PATH = "M50 8 C62 28 74 52 70 76 C68 90 32 90 30 76 C26 52 38 28 50 8Z";
+
+export function SuggestionLabel({ children }: { children: string }) {
+  return (
+    <span className="suggestion-label">
+      <svg viewBox="0 0 24 24" width="1.3em" height="1.3em" fill="currentColor" aria-hidden="true">
+        <path
+          d="M3 18.5 14 7.5 16.5 10 5.5 21Z M11 10.5l2.5 2.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <path d="m18.5 0 1.2 3.3L23 4.5l-3.3 1.2L18.5 9l-1.2-3.3L14 4.5l3.3-1.2ZM7 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1Zm11 11 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" />
+      </svg>
+      {children}
+    </span>
+  );
+}
+
+export function CloneName({ children }: { children: string }) {
+  return (
+    <code className="clone-name">
+      <svg viewBox="24 4 52 88" aria-hidden="true">
+        <path d={CLOVE_PATH} fill="currentColor" />
+      </svg>
+      {children}
+    </code>
+  );
+}
+
 export function Mark({ size = 40 }: { size?: number }) {
   return (
     <svg
@@ -22,10 +53,7 @@ export function Mark({ size = 40 }: { size?: number }) {
       />
       <g className="leaf">
         <g transform="translate(53 51) rotate(16) scale(0.33) translate(-50 -49)">
-          <path
-            d="M50 8 C62 28 74 52 70 76 C68 90 32 90 30 76 C26 52 38 28 50 8Z"
-            fill="var(--bottle)"
-          />
+          <path d={CLOVE_PATH} fill="var(--bottle)" />
         </g>
       </g>
     </svg>

@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>clove: git worktrees ready in a second, for parallel coding agents</title>
+    <title>Clove · Copy-on-write Git worktrees for coding agents</title>
     <meta
       name="description"
-      content="clove gives every git worktree its dependencies, dev shell and local files, as a copy-on-write clone of one warm golden image. Run parallel coding agents like Claude Code and Codex, each in its own worktree. About a second on a big monorepo, down from about 70 seconds. macOS and Linux."
+      content="Run coding agents in parallel on macOS and Linux. Clove creates a Git worktree in about a second, sharing dependencies and build caches on disk until they change."
     />
     <link rel="canonical" href="https://clove.fast/" />
     <meta name="theme-color" content="#0d110f" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta property="og:title" content="clove: git worktrees ready in a second, for parallel coding agents" />
+    <meta property="og:title" content="Clove · Copy-on-write Git worktrees for coding agents" />
     <meta
       property="og:description"
-      content="A ready git worktree in ~1s: dependencies installed, build caches warm, .env in place."
+      content="Run coding agents in parallel on macOS and Linux. Clove creates a Git worktree in about a second, sharing dependencies and build caches on disk until they change."
     />
     <meta property="og:url" content="https://clove.fast/" />
     <meta property="og:type" content="website" />
@@ -32,15 +32,30 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300..700;1,300..700&family=Martian+Mono:wght@400..700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=IBM+Plex+Sans:ital,wght@0,300..700;1,300..700&family=Martian+Mono:wght@400..700&display=swap"
     />
     <script>
       // Reveals start hidden only when JS runs; without it the page shows as is.
       document.documentElement.classList.add("js");
+      if (
+        location.pathname === "/" &&
+        !location.hash &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        try {
+          if (!sessionStorage.getItem("clove-intro")) document.documentElement.classList.add("cold-start");
+        } catch {}
+      }
     </script>
+    <style>
+      html { background-color: #091611; color-scheme: dark; }
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+      }
+    </style>
+    <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
     <div id="root"><!--app--></div>
-    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -1,0 +1,119 @@
+{
+  "forks": {
+    "cli": "Both forks have the edits from feat-login.",
+    "image": "The modified feat-login worktree with its two forks, passkey and magic-link.",
+    "app": "Expand feat-login to see both forks.",
+    "tui": "Use ↑ and ↓ to select a fork.",
+    "fixture": "experiments"
+  },
+  "fork": {
+    "cli": "One command creates both worktrees.",
+    "image": "Clove’s map showing a new fork branching from feat-login.",
+    "app": "Select a worktree and choose Fork from the radial menu.",
+    "tui": "Press f, name the fork and press ↵.",
+    "fixture": "experiments"
+  },
+  "checkpoint": {
+    "cli": "The checkpoint stays on this machine.",
+    "image": "Saved checkpoints for feat-login.",
+    "app": "On the map, choose More, then Checkpoint.",
+    "tui": "Press c to save a checkpoint.",
+    "fixture": "experiments"
+  },
+  "rewind": {
+    "cli": "Clove saved the previous state as before-rewind.",
+    "image": "The Rewind dialog for feat-login with two saved checkpoints.",
+    "app": "Choose the checkpoint you want to restore.",
+    "tui": "Press b, pick a checkpoint and press ↵.",
+    "fixture": "experiments"
+  },
+  "diff": {
+    "cli": "The session limit doubles in session.ts.",
+    "image": "The session.ts diff shows maxAge changing from 3600 to 7200.",
+    "app": "Open packages/auth to inspect session.ts.",
+    "tui": "Press v to see changes, then g to group them.",
+    "fixture": "experiments"
+  },
+  "speed": {
+    "image": "A new fix-cache worktree on the project map.",
+    "app": "Create a clone from the prepared image.",
+    "cli": "See how long each step takes.",
+    "tui": "Create a worktree and check its setup time.",
+    "fixture": "workflows"
+  },
+  "suggest": {
+    "image": "A suggestion to generate the Prisma client during setup.",
+    "app": "Review the evidence before adding a step.",
+    "cli": "Find the command both agents ran.",
+    "tui": "Inspect the command in both sessions.",
+    "fixture": "workflows"
+  },
+  "refresh": {
+    "image": "The refreshed golden image and its new generation number.",
+    "app": "Follow the refresh from the project map.",
+    "cli": "Rebuild the golden image.",
+    "tui": "Check the new generation.",
+    "fixture": "workflows"
+  },
+  "sessions": {
+    "image": "The session history for the onboarding worktree.",
+    "app": "Find an earlier review and resume it.",
+    "cli": "Match each agent session to its worktree.",
+    "tui": "Find the passkey conversation.",
+    "fixture": "workflows"
+  },
+  "live": {
+    "image": "A running subagent and its edits in the desktop app.",
+    "app": "Follow the work inside an active session.",
+    "fixture": "workflows"
+  },
+  "tracking": {
+    "image": "Pull requests and check results beside their worktrees.",
+    "app": "Compare the open and merged pull requests.",
+    "cli": "Find the pull request that needs attention.",
+    "tui": "Filter the list to inspect the cache fix.",
+    "fixture": "workflows"
+  },
+  "checks": {
+    "image": "A failing rust-linux check and the session that worked on the branch.",
+    "app": "Trace a failed check back to its agent.",
+    "cli": "Inspect the session behind the failed check.",
+    "tui": "Find the session for the failing branch.",
+    "fixture": "workflows"
+  },
+  "cleanup": {
+    "image": "The worktree list filtered to an onboarding project.",
+    "app": "Filter the list by group.",
+    "cli": "List the worktrees in this project.",
+    "tui": "Find the login worktree.",
+    "fixture": "workflows"
+  },
+  "map": {
+    "image": "A worktree on the project map in a new group named launch.",
+    "app": "Create a group from the map.",
+    "cli": "List the worktrees in each group.",
+    "tui": "Move the docs worktree into a group.",
+    "fixture": "workflows"
+  },
+  "processes": {
+    "image": "The worktree inspector showing a server on port 5173.",
+    "app": "Find the process listening on a port.",
+    "cli": "See which worktree owns the server.",
+    "tui": "Inspect the running server.",
+    "fixture": "workflows"
+  },
+  "usage": {
+    "image": "A radial view of disk usage across worktrees.",
+    "app": "Compare the file sizes with the space used on disk.",
+    "cli": "Check how much disk space your worktrees use.",
+    "tui": "Open the disk usage breakdown.",
+    "fixture": "workflows"
+  },
+  "prune": {
+    "image": "The cleanup review showing which worktrees are safe to remove.",
+    "app": "Check which worktrees still have local commits.",
+    "cli": "Move a merged worktree to the trash.",
+    "tui": "Review the merged worktree before removing it.",
+    "fixture": "workflows"
+  }
+}

@@ -1,0 +1,10 @@
+{"version": 2, "width": 50, "height": 6}
+[0, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove \r\n\r\n\r\n\r\n\r\n"]
+[0.08, "m", "Compare the branch and status of each worktree."]
+[0.292, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove l\r\n\r\n\r\n\r\n\r\n"]
+[0.334, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove ls\r\n\r\n\r\n\r\n\r\n"]
+[0.784, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove ls\r\n\r\n\u001b[0m   NAME        BRANCH      CHANGES  PR  AGE  OWN  \u001b[0m\r\n\r\n\r\n"]
+[1.024, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove ls\r\n\r\n\u001b[0m   NAME        BRANCH      CHANGES  PR  AGE  OWN  \u001b[0m\r\n\u001b[0;32m●\u001b[0m  \u001b[0;1mdocs-api\u001b[0m    \u001b[0;35mdocs/api\u001b[0m    clean    -   0s   3.2M \u001b[0m\r\n\r\n"]
+[1.264, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove ls\r\n\r\n\u001b[0m   NAME        BRANCH      CHANGES  PR  AGE  OWN  \u001b[0m\r\n\u001b[0;32m●\u001b[0m  \u001b[0;1mdocs-api\u001b[0m    \u001b[0;35mdocs/api\u001b[0m    clean    -   0s   3.2M \u001b[0m\r\n\u001b[0;32m●\u001b[0m  \u001b[0;1mfeat-login\u001b[0m  \u001b[0;35mfeat/login\u001b[0m  \u001b[0;33mdirty\u001b[0m    -   8s   3.3M \u001b[0m\r\n"]
+[1.504, "o", "\u001b[2J\u001b[H\u001b[33m$\u001b[0m clove ls\r\n\r\n\u001b[0m   NAME        BRANCH      CHANGES  PR  AGE  OWN  \u001b[0m\r\n\u001b[0;32m●\u001b[0m  \u001b[0;1mdocs-api\u001b[0m    \u001b[0;35mdocs/api\u001b[0m    clean    -   0s   3.2M \u001b[0m\r\n\u001b[0;32m●\u001b[0m  \u001b[0;1mfeat-login\u001b[0m  \u001b[0;35mfeat/login\u001b[0m  \u001b[0;33mdirty\u001b[0m    -   8s   3.3M \u001b[0m\r\n\u001b[0;32m●\u001b[0m  \u001b[0;1mfix-cache\u001b[0m   \u001b[0;35mfix/cache\u001b[0m   clean    -   8s   3.3M \u001b[0m"]
+[4.304, "o", "\u001b[0m"]

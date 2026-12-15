@@ -1,0 +1,392 @@
+.releases.wrap {
+  width: var(--reference-width);
+}
+.releases .reference-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.release-feed {
+  color: var(--link);
+  font-size: 15px;
+}
+.releases .chapter-layout {
+  padding-top: 70px;
+}
+.release {
+  display: grid;
+  --spine: clamp(110px, 10vw, 146px);
+  --twig: 26px;
+  --twig-top: 0px;
+  --control: 36px;
+  --branch: #639873;
+  --version: 113px;
+  grid-template-columns: var(--version) var(--spine) minmax(0, 1fr);
+  --bud: #97ce95;
+  --axis: 16px;
+  scroll-margin-top: 30px;
+}
+.release:first-child {
+  --bud: #ffdc85;
+}
+.release-version {
+  position: absolute;
+  top: 0;
+  right: calc(100% + var(--spine));
+  width: var(--version);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding-top: 2px;
+}
+.release-version a {
+  font:
+    500 19px / 1.35 "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    Menlo,
+    monospace;
+  color: var(--link);
+  letter-spacing: -0.04em;
+}
+.release-version time {
+  font-size: 15px;
+  color: var(--secondary);
+}
+.release-version span {
+  color: var(--bud);
+  font-size: 14px;
+}
+.release-toggle {
+  position: absolute;
+  left: 50%;
+  top: var(--axis);
+  width: min(84%, 120px);
+  height: 74px;
+  transform: translate(-50%, -68%);
+  border-radius: 50%;
+  pointer-events: auto;
+  z-index: 1;
+}
+.release-sprig {
+  grid-column: 2;
+  position: relative;
+  pointer-events: none;
+}
+.release-stem,
+.release-bud {
+  position: absolute;
+  top: var(--axis);
+  left: 50%;
+  width: min(74%, 120px);
+  transform: translateX(-50%);
+  color: var(--bud);
+}
+.release-stem {
+  color: #6ea980;
+  height: calc(100% + 1px);
+}
+.release-bud {
+  overflow: visible;
+  transform: translate(-50%, -72.22%);
+}
+.release:nth-child(even) .release-sprig {
+  transform: scaleX(-1);
+}
+.release:last-child .release-stem {
+  display: none;
+}
+.release:first-child .release-bud {
+  filter: drop-shadow(0 0 10px #acff7544);
+}
+.release-shoot {
+  transition:
+    transform 0.4s ease,
+    filter 0.4s ease;
+}
+.release:is(
+    :target,
+    :has(
+      .release-toggle:hover,
+      .release-toggle:focus-visible,
+      details[open]:not([data-closing]),
+      summary:hover
+    )
+  )
+  .release-shoot {
+  transform: rotate(-5deg) scale(1.09);
+  filter: brightness(1.28);
+}
+.release article {
+  min-width: 0;
+  padding-bottom: 60px;
+}
+.releases .release h2 {
+  font-size: clamp(24px, 2.2vw, 33px);
+  letter-spacing: -0.04em;
+  line-height: 1.13;
+  font-weight: 600;
+}
+.release p {
+  margin-block: 12px;
+  line-height: 1.57;
+  max-width: 65ch;
+}
+.release code {
+  font-size: 0.91em;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #dbf5bf;
+}
+.release-copy {
+  position: relative;
+  display: flow-root;
+}
+.release-branch {
+  opacity: 0;
+  position: absolute;
+  left: calc(var(--spine) * -0.5);
+  top: var(--axis);
+  width: calc(var(--spine) / 2 - var(--twig));
+  height: calc(100% + var(--control) - var(--axis) + var(--twig-top));
+  overflow: visible;
+  pointer-events: none;
+}
+.release-branch path,
+.branch-leaf :is(line, path) {
+  stroke-linecap: round;
+  stroke: var(--branch);
+  stroke-width: 1.3;
+  fill: none;
+}
+.release article:has(details[open]) .release-branch {
+  opacity: 1;
+}
+.release-links ul {
+  clip-path: inset(0 -44px);
+}
+.release-links {
+  position: relative;
+  min-height: var(--control);
+  color: var(--link);
+  font-size: 15px;
+}
+.release-links summary {
+  display: flex;
+  align-items: center;
+  height: var(--control);
+  gap: 9px;
+  cursor: pointer;
+  width: fit-content;
+}
+.release-links summary::-webkit-details-marker {
+  display: none;
+}
+.release-links summary::before,
+.integrations summary::after {
+  content: "";
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  width: 7px;
+  height: 7px;
+  transform: rotate(-45deg);
+}
+.release-links details[open]:not([data-closing]) summary::before,
+.integrations details[open] summary::after {
+  transform: rotate(45deg);
+}
+.release-links > a {
+  position: absolute;
+  right: 0;
+  top: 0;
+  line-height: var(--control);
+  color: var(--secondary);
+  font-size: 14px;
+}
+.release-links:not(:has(details)) > a {
+  left: 0;
+  right: auto;
+}
+.release-links li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0 10px 32px;
+}
+.branch-leaf {
+  position: absolute;
+  width: 56px;
+  height: 100%;
+  top: var(--twig-top);
+  left: calc(-1 * var(--twig));
+  overflow: visible;
+  pointer-events: none;
+  color: #288659;
+}
+.branch-shoot {
+  pointer-events: visiblePainted;
+}
+.pull-link {
+  display: flex;
+  align-items: baseline;
+  flex: 1;
+  gap: 12px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.pull-link span:first-of-type,
+.pull-commit {
+  font: 14px var(--font-mono);
+  color: var(--link);
+}
+.pull-link span:first-of-type {
+  flex: none;
+  min-width: 4ch;
+  white-space: nowrap;
+}
+.pull-commit {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.release-links summary:hover,
+.release-links .pull-link:hover {
+  text-decoration: none;
+  color: var(--spring);
+}
+.pull-link:is(:hover, :focus-visible) use {
+  color: var(--spring);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .release-links summary::before,
+  .integrations summary::after {
+    transition: transform 0.28s cubic-bezier(0.22, 0.7, 0.25, 1);
+  }
+  .release-branch {
+    clip-path: inset(-2px -2px 100%);
+    transition: clip-path 0.16s ease-in 0.08s;
+  }
+  .release article:has(details[open]:not([data-closing])) .release-branch {
+    clip-path: inset(-2px);
+    transition: clip-path var(--reach, 280ms) cubic-bezier(0.36, 0.1, 0.42, 1);
+  }
+  :is(.release-links details[open], .in .integrations) .branch-leaf line {
+    transform-origin: top;
+    animation: grow-line var(--step, 90ms) linear var(--sprout, 0ms) backwards;
+  }
+  :is(.release-links details[open], .in .integrations) .branch-shoot > path {
+    stroke-linecap: butt;
+    animation: draw-twig 145ms ease-out var(--sprout, 0ms) backwards;
+  }
+  :is(.release-links details[open], .in .integrations) .branch-leaf use {
+    transform-origin: 0 0;
+    animation: unfold-pr 270ms cubic-bezier(0.2, 0.8, 0.24, 1.12) calc(var(--sprout, 0ms) + 115ms)
+      backwards;
+  }
+  .release-links details[open] :is(.pull-link span, .pull-commit) {
+    animation: reveal-pr 210ms ease-out calc(var(--sprout, 0ms) + 155ms) backwards;
+  }
+  @keyframes grow-line {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes draw-twig {
+    from {
+      stroke-dasharray: 0 48;
+    }
+    to {
+      stroke-dasharray: 48 48;
+    }
+  }
+  @keyframes unfold-pr {
+    from {
+      transform: scale(0) rotate(-14deg);
+    }
+  }
+  @keyframes reveal-pr {
+    from {
+      opacity: 0;
+      transform: translateX(-4px);
+    }
+  }
+}
+@media (max-width: 760px) {
+  .release-links > a span {
+    display: none;
+  }
+  .release-links li {
+    padding-left: 20px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pull-link {
+    gap: 6px;
+    flex-basis: 100%;
+  }
+  .pull-link span:first-of-type {
+    min-width: 34px;
+  }
+  .pull-commit {
+    margin-left: 40px;
+  }
+  .release {
+    grid-template-columns: 60px minmax(0, 1fr);
+    --axis: 12px;
+    --spine: 78px;
+    --twig: 16px;
+    --twig-top: 5px;
+  }
+  .branch-shoot {
+    transform: scale(0.7);
+  }
+  .release-version {
+    position: static;
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    padding: 0;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .release-version a {
+    font-size: 18px;
+  }
+  .release-version time {
+    font-size: 14px;
+  }
+  .release-sprig {
+    grid-column: 1;
+    margin-left: -18px;
+  }
+  .release-stem,
+  .release-bud {
+    width: 70px;
+  }
+  .release article {
+    padding-bottom: 42px;
+  }
+  .release p {
+    font-size: 16px;
+  }
+  .release-links {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .release-shoot {
+    transition: none;
+  }
+}
+@media (max-width: 925px) {
+  .releases .chapter-layout {
+    padding-top: 0;
+    gap: 62px;
+  }
+}

@@ -1,100 +1,132 @@
 import { REPO } from "./components";
-import { Backdrop, FooterLinks, Nav } from "./layout";
-import type { DocPage } from "./pages";
-import { pages } from "./pages";
+import { Footer, Nav } from "./Product";
+import { type DocPage, groups, pages } from "./pages";
+import { SectionNav } from "./SectionNav";
 
 const href = (slug: string) => (slug ? `/docs/${slug}/` : "/docs/");
 
-function Sidebar({ current }: { current: string }) {
+function Links({ current }: { current: DocPage }) {
   return (
-    <nav aria-label="Docs" className="font-mono text-[0.82rem]">
-      <p className="kicker mb-4 !text-[0.66rem]">docs</p>
-      <ul className="m-0 grid list-none gap-1 p-0">
-        {pages.map((p) => {
-          const on = p.slug === current;
-          return (
-            <li key={p.slug}>
-              <a
-                href={href(p.slug)}
-                aria-current={on ? "page" : undefined}
-                className={`block rounded-md border px-3 py-1.5 transition-colors ${on ? "border-bottle/40 bg-bottle/10 text-ink" : "border-transparent text-muted hover:text-ink"}`}
-              >
-                {p.label}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+    <>
+      {groups.map(([group, slugs]) => (
+        <div key={group} className="guide-group stem-nav">
+          <p>{group}</p>
+          {slugs.map((slug) => {
+            const entry = pages.find((p) => p.slug === slug);
+            return (
+              entry && (
+                <a
+                  key={slug}
+                  href={href(slug)}
+                  aria-current={current === entry ? "page" : undefined}
+                >
+                  {entry.label}
+                </a>
+              )
+            );
+          })}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function GuideNav({ page }: { page: DocPage }) {
+  return (
+    <nav className="guide-nav" aria-label="Documentation">
+      <div className="guide-search">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          aria-hidden="true"
+        >
+          <circle cx="10.5" cy="10.5" r="7" />
+          <path d="M16 16l5 5" strokeLinecap="round" />
+        </svg>
+        <input
+          hidden
+          data-guide-search
+          type="search"
+          placeholder="Search docs"
+          aria-label="Find a guide or command"
+        />
+      </div>
+      <div className="guide-results" hidden data-guide-results>
+        {pages.map((p) => (
+          <div key={p.slug}>
+            <a href={href(p.slug)}>{p.label}</a>
+            {p.headings
+              .filter((h) => h.depth === 2)
+              .map((h) => (
+                <a key={h.id} href={`${href(p.slug)}#${h.id}`}>
+                  {h.text}
+                </a>
+              ))}
+          </div>
+        ))}
+        <p hidden role="status">
+          No matches. Try a command like “new” or “fork”.
+        </p>
+      </div>
+      <div className="guide-desktop">
+        <Links current={page} />
+      </div>
+      <details className="guide-mobile">
+        <summary>Browse docs</summary>
+        <Links current={page} />
+      </details>
     </nav>
   );
 }
 
-function OnThisPage({ page }: { page: DocPage }) {
-  const hs = page.headings.filter((h) => h.depth === 2);
-  if (hs.length < 2) return null;
-  return (
-    <aside className="hidden font-mono text-[0.75rem] xl:block">
-      <div className="sticky top-20">
-        <p className="mb-3 text-dim">on this page</p>
-        <ul className="m-0 grid list-none gap-2 p-0">
-          {hs.map((h) => (
-            <li key={h.id}>
-              <a href={`#${h.id}`} data-toc={h.id} className="toc-link text-muted hover:text-ink">
-                {h.text}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </aside>
-  );
-}
-
 export function Docs({ page }: { page: DocPage }) {
-  const i = pages.indexOf(page);
-  const prev = pages[i - 1];
-  const next = pages[i + 1];
+  const index = pages.indexOf(page);
+  const prev = pages[index - 1],
+    next = pages[index + 1];
+  const sections = page.headings.filter((h) => h.depth === 2);
   const source = page.slug ? `docs/${page.slug}.md` : "README.md";
   return (
-    <>
-      <Backdrop />
-      <Nav wide />
-      <div className="mx-auto grid max-w-[84rem] gap-10 px-5 pt-6 pb-24 sm:px-8 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_12rem]">
-        <div className="lg:sticky lg:top-20 lg:self-start">
-          <Sidebar current={page.slug} />
-        </div>
-        <main className="min-w-0">
-          <h1 className="m-0 text-[2.8rem] leading-[1.05] font-normal tracking-[-0.02em] sm:text-[3.6rem]">
-            {page.title}
+    <div className="home reference library">
+      <Nav current="docs" />
+      <div className="guide-layout">
+        <GuideNav page={page} />
+        {sections.length > 1 && (
+          <SectionNav title="On this page" links={sections.map((h) => [h.id, h.text])} />
+        )}
+        <main>
+          <h1>
+            {page.slug ? (
+              page.title
+            ) : (
+              <>
+                Get <em>started</em>
+              </>
+            )}
           </h1>
-          {/* Rendered from the repo's own Markdown at build time. */}
-          {/* biome-ignore lint/security/noDangerouslySetInnerHtml: our own docs, rendered at build time */}
-          <article className="doc mt-8" dangerouslySetInnerHTML={{ __html: page.html }} />
-          <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-6 font-mono text-[0.8rem]">
-            {prev ? (
-              <a className="text-muted hover:text-ink" href={href(prev.slug)}>
-                ← {prev.label}
+          {/* biome-ignore lint/security/noDangerouslySetInnerHtml: repository Markdown rendered at build time */}
+          <article className="doc" dangerouslySetInnerHTML={{ __html: page.html }} />
+          <nav className="pager" aria-label="Related docs">
+            {prev && (
+              <a href={href(prev.slug)}>
+                ← Previous <strong>{prev.label}</strong>
               </a>
-            ) : (
-              <span />
             )}
-            <a className="text-dim hover:text-ink" href={`${REPO}/edit/main/${source}`}>
-              edit this page
-            </a>
-            {next ? (
-              <a className="text-muted hover:text-ink" href={href(next.slug)}>
-                {next.label} →
+            {next && (
+              <a rel="next" href={href(next.slug)}>
+                Next → <strong>{next.label}</strong>
               </a>
-            ) : (
-              <span />
             )}
-          </div>
+          </nav>
+          <a className="source-link" href={`${REPO}/blob/main/${source}`}>
+            {page.slug ? "View source on GitHub" : "Read the project README"}
+          </a>
         </main>
-        <OnThisPage page={page} />
       </div>
-      <footer className="pb-14">
-        <FooterLinks />
-      </footer>
-    </>
+      <Footer />
+    </div>
   );
 }

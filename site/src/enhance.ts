@@ -2,6 +2,8 @@
 // reveal-on-enter animations. Without it, the page shows everything, still.
 
 import { benchTooltips } from "./bench/tooltip";
+import { introDebug } from "./introDebug";
+import { leafDemos } from "./leafDemos";
 
 function copyButtons() {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
@@ -51,26 +53,58 @@ function navState() {
   ).observe(top);
 }
 
-/** Highlights the docs section being read in "on this page". Reads the
- * scroll position, never sets it. */
 function tocSpy() {
   const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-toc]")];
-  if (!links.length) return;
+  const header = document.querySelector<HTMLElement>(".reference .topline");
+  if (!header && !links.length) return;
   const heads = links
     .map((a) => document.getElementById(a.dataset.toc ?? ""))
     .filter((h): h is HTMLElement => !!h);
+  const bar = document.querySelector<HTMLElement>(".report-bar");
+  const intro = document.querySelector<HTMLElement>(".report .reference-head");
+  const nav = document.querySelector<HTMLElement>(".report-nav, .chapter-layout .section-nav");
+  const picker = document.createElement("select");
+  if (nav) {
+    picker.setAttribute("aria-label", nav.getAttribute("aria-label") ?? "Section");
+    picker.add(new Option("Jump to…", ""));
+    picker.options[0].disabled = true;
+    for (const link of links) picker.add(new Option(link.textContent ?? "", link.hash));
+    picker.onchange = () => {
+      location.hash = picker.value;
+    };
+    nav.append(picker);
+  }
   let queued = false;
   const update = () => {
     queued = false;
-    const line = window.innerHeight * 0.3;
+    let line = window.innerHeight * 0.3;
+    const headerHeight = header?.offsetHeight ?? 0;
+    header?.classList.toggle("at-start", window.scrollY <= 0);
+    if (bar && intro)
+      bar.classList.toggle("at-start", intro.getBoundingClientRect().bottom > headerHeight);
+    const offset =
+      headerHeight + (bar?.offsetHeight ?? (picker.offsetHeight ? (nav?.offsetHeight ?? 0) : 0));
+    line = Math.max(line, offset + 32);
     // The last heading above a line a third of the way down the screen; at the
     // very bottom of the page, the last one.
     let current = heads[0];
     for (const h of heads) if (h.getBoundingClientRect().top <= line) current = h;
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4)
       current = heads[heads.length - 1];
-    for (const a of links) a.classList.toggle("active", a.dataset.toc === current?.id);
+    for (const a of links) {
+      const active = a.dataset.toc === current?.id;
+      if (active === a.classList.contains("active")) continue;
+      a.classList.toggle("active", active);
+      if (active) a.setAttribute("aria-current", "location");
+      else a.removeAttribute("aria-current");
+    }
+    if (nav && current) {
+      const value = current.getBoundingClientRect().top > line ? "" : `#${current.id}`;
+      if (picker.value !== value) picker.value = value;
+    }
   };
+  window.addEventListener("resize", update);
+  bar?.addEventListener("change", update);
   window.addEventListener(
     "scroll",
     () => {
@@ -153,7 +187,8 @@ function casts() {
       // On a phone, 100 columns fit to width are unreadable: keep the text
       // size and scroll sideways instead.
       fit: narrow ? false : "width",
-      terminalFontSize: "12px",
+      terminalFontSize: narrow ? "10px" : "12px",
+      terminalLineHeight: 1.15,
       theme: "clove",
       terminalFontFamily: "var(--font-mono)",
       poster: still ? "npt:0:6" : undefined,
@@ -173,7 +208,274 @@ function casts() {
   io.observe(frame);
 }
 
+function placeGuideNav() {
+  const sidebar = document.querySelector<HTMLElement>(".guide-nav");
+  const current = sidebar?.querySelector<HTMLElement>(".guide-desktop [aria-current]");
+  if (!sidebar || !current?.offsetHeight) return;
+  const key = "clove-guide-scroll";
+  try {
+    if (document.referrer.startsWith(`${location.origin}/docs/`)) {
+      sidebar.scrollTop = Number(sessionStorage.getItem(key));
+    }
+  } catch {}
+  window.addEventListener("pagehide", () => {
+    try {
+      sessionStorage.setItem(key, String(sidebar.scrollTop));
+    } catch {}
+  });
+  const row = current.getBoundingClientRect();
+  const bounds = sidebar.getBoundingClientRect();
+  if (row.bottom > bounds.bottom) sidebar.scrollTop += row.bottom - bounds.bottom + 12;
+  if (row.top < bounds.top) sidebar.scrollTop -= bounds.top - row.top + 6;
+}
+
+function guideSearch() {
+  const input = document.querySelector<HTMLInputElement>("[data-guide-search]");
+  const results = document.querySelector<HTMLElement>("[data-guide-results]");
+  if (!input || !results) return;
+  const links = [...results.querySelectorAll("a")];
+  const empty = results.querySelector("p");
+  const filter = () => {
+    const query = input.value.toLowerCase().trim();
+    results.hidden = !query;
+    let found = false;
+    for (const link of links) {
+      link.hidden = !link.textContent.toLowerCase().includes(query);
+      if (!link.hidden) found = true;
+    }
+    if (empty) empty.hidden = found;
+  };
+  input.hidden = false;
+  input.addEventListener("input", filter);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") results.querySelector<HTMLAnchorElement>("a:not([hidden])")?.click();
+  });
+  results.addEventListener("click", () => {
+    input.value = "";
+    filter();
+  });
+  filter();
+}
+
+function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
+  const opening = map.querySelector<HTMLElement>(".opening");
+  const pause = map.querySelector<HTMLButtonElement>(".play-intro");
+  if (!opening || !pause) return;
+  const root = document.documentElement.classList;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const steps = [...opening.querySelectorAll<HTMLElement>("[data-beat]")];
+  const jumps = [...opening.querySelectorAll<HTMLButtonElement>("[data-jump]")];
+  let index = 0;
+  function reveal() {
+    const graph = map.querySelector<SVGSVGElement>(".git-graph");
+    const start = graph?.getBoundingClientRect();
+    root.remove("cold-start");
+    if (!reduced.matches && graph && start) {
+      map.classList.add("from-git");
+      const end = graph.getBoundingClientRect();
+      const dx = start.x - end.x + (start.width - end.width) / 2;
+      const dy = start.y - end.y + (start.height - end.height) / 2;
+      graph.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(${start.width / end.width})` },
+          { transform: "none" },
+        ],
+        { duration: 600, easing: "cubic-bezier(.44,0,.2,1)" },
+      );
+    }
+  }
+  function complete() {
+    if (opening?.contains(document.activeElement)) overview.focus({ preventScroll: true });
+    try {
+      sessionStorage.setItem("clove-intro", "seen");
+    } catch {}
+  }
+  function showClove() {
+    if (!root.contains("cold-start")) return;
+    reveal();
+    complete();
+  }
+  function showStep(i: number) {
+    if (i === steps.length) return showClove();
+    index = i;
+    map.dataset.scene = steps[i].dataset.beat;
+    map.style.setProperty("--beat-time", `${jumps[i].dataset.ms}ms`);
+    steps.forEach((s, n) => {
+      s.hidden = n !== i;
+      if (n === i) jumps[n].setAttribute("aria-current", "step");
+      else jumps[n].removeAttribute("aria-current");
+    });
+  }
+  function setPaused(paused: boolean) {
+    map.classList.toggle("intro-paused", paused);
+    pause?.setAttribute("aria-label", paused ? "Play intro" : "Pause intro");
+  }
+  function play() {
+    map.classList.remove("from-git");
+    showStep(0);
+    setPaused(reduced.matches);
+    root.add("cold-start");
+  }
+  if (import.meta.env.DEV && !reduced.matches) {
+    const finish = introDebug(map, showStep, reveal, setPaused, complete);
+    reduced.addEventListener("change", finish);
+    return finish;
+  }
+  map.classList.add("intro-ready");
+  if (root.contains("cold-start")) play();
+  opening.addEventListener("animationend", (event) => {
+    if (
+      event.animationName === "story-progress" &&
+      root.contains("cold-start") &&
+      jumps[index].contains(event.target as Node)
+    ) {
+      showStep(index + 1);
+    }
+  });
+  jumps.forEach((button, i) => {
+    button.addEventListener("click", () => showStep(i));
+  });
+  pause.addEventListener("click", () => setPaused(!map.classList.contains("intro-paused")));
+  opening.querySelector(".skip-intro")?.addEventListener("click", showClove);
+  map.querySelector(".replay-intro")?.addEventListener("click", () => {
+    play();
+    (reduced.matches ? jumps[0] : pause).focus({ preventScroll: true });
+    map.scrollIntoView({ block: "nearest", behavior: reduced.matches ? "instant" : "smooth" });
+  });
+  reduced.addEventListener("change", showClove);
+  return showClove;
+}
+
+function featureLeaves() {
+  const map = document.querySelector<HTMLElement>(".botanical");
+  const overview = map?.querySelector<HTMLInputElement>("#overview");
+  if (!map || !overview) return;
+  const showClove = heroIntro(map, overview);
+  const showDemo = leafDemos(map);
+  function openLinkedLeaf() {
+    const linked = document.getElementById(location.hash.slice(1));
+    if (linked instanceof HTMLInputElement && linked.name === "feature" && map?.contains(linked)) {
+      showClove?.();
+      linked.checked = true;
+    }
+    showDemo();
+  }
+  openLinkedLeaf();
+  window.addEventListener("hashchange", openLinkedLeaf);
+
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || !(event.target instanceof Element)) return;
+    if (
+      event.target.closest(
+        "a, button, input, label, select, textarea, summary, dialog, [role=button], [contenteditable], [data-cast-screen], [data-demo], .story-controls",
+      )
+    )
+      return;
+    if (window.getSelection()?.isCollapsed === false) return;
+    showClove?.();
+    if (overview.checked) return;
+    // Reset without triggering the change handler's scroll when reading further down.
+    overview.checked = true;
+    showDemo();
+  });
+
+  map.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    showClove?.();
+    const back =
+      map
+        .querySelector<HTMLInputElement>(".topic-choice:checked")
+        ?.closest(".leaf-group")
+        ?.querySelector<HTMLInputElement>("input") ?? overview;
+    back.click();
+    back.focus({ preventScroll: true });
+  });
+  map.addEventListener("change", (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.name !== "feature") return;
+    showDemo();
+    const detail = document.getElementById(input.getAttribute("aria-controls") ?? "");
+    if (
+      detail &&
+      (detail.getBoundingClientRect().top < 0 ||
+        detail.getBoundingClientRect().bottom > window.innerHeight)
+    ) {
+      detail.scrollIntoView({
+        block: "nearest",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    }
+  });
+}
+
+function releaseBranches() {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  for (const leaf of document.querySelectorAll<HTMLButtonElement>(".release-toggle")) {
+    const details = document.getElementById(leaf.getAttribute("aria-controls") ?? "");
+    const summary = details?.querySelector("summary");
+    const list = details?.querySelector("ul");
+    if (!(details instanceof HTMLDetailsElement) || !summary || !list) continue;
+    const reach = 280;
+    const step = Math.min(105, 540 / Math.max(1, list.children.length - 1));
+    details.closest("article")?.style.setProperty("--reach", `${reach}ms`);
+    list.style.setProperty("--step", `${step}ms`);
+    list.querySelectorAll("li").forEach((row, i) => {
+      row.style.setProperty("--sprout", `${reach + i * step}ms`);
+    });
+    let motion: Animation | undefined;
+    leaf.hidden = false;
+    leaf.onclick = () => summary.click();
+    details.ontoggle = () =>
+      leaf.setAttribute(
+        "aria-expanded",
+        String(details.open && !details.hasAttribute("data-closing")),
+      );
+    summary.onclick = (event) => {
+      event.preventDefault();
+      const opening = !details.open || details.hasAttribute("data-closing");
+      const fresh = !details.open;
+      const from = fresh ? 0 : list.getBoundingClientRect().height;
+      const opacity = fresh ? "1" : getComputedStyle(list).opacity;
+      if (motion) {
+        motion.onfinish = null;
+        motion.cancel();
+        motion = undefined;
+      }
+      leaf.setAttribute("aria-expanded", String(opening));
+      if (reduced.matches) {
+        details.open = opening;
+        details.removeAttribute("data-closing");
+        return;
+      }
+      details.open = true;
+      details.toggleAttribute("data-closing", !opening);
+      const height = list.scrollHeight;
+      motion = list.animate(
+        [
+          { height: `${from}px`, opacity },
+          { height: opening ? `${height}px` : "0px", opacity: opening ? 1 : 0 },
+        ],
+        {
+          delay: fresh ? reach - 35 : 0,
+          duration: fresh ? 330 + (list.children.length - 1) * step : 235,
+          fill: "backwards",
+          easing: "cubic-bezier(.22,.7,.25,1)",
+        },
+      );
+      motion.onfinish = () => {
+        details.open = opening;
+        details.removeAttribute("data-closing");
+        motion = undefined;
+      };
+    };
+  }
+}
+
 export function enhance() {
+  releaseBranches();
+  featureLeaves();
+  guideSearch();
+  placeGuideNav();
   videoDialog();
   casts();
   tocSpy();

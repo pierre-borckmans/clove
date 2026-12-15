@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.500
+Follow a running Claude Code session.
+
+00:00:01.500 --> 00:00:04.417
+Open the worktree where Claude is running.
+
+00:00:04.417 --> 00:00:06.917
+Read the conversation from local logs.
+
+00:00:06.917 --> 00:00:10.583
+The active conversation opens alongside the session list.
+
+00:00:10.583 --> 00:00:13.083
+Select the subagent working on tests.
+
+00:00:13.083 --> 00:00:16.375
+See the subagent’s own prompts and tool calls.

@@ -1,0 +1,139 @@
+.botanical:not(.editing-intro) :is(.intro-scrub, .intro-clock) {
+  display: none;
+}
+.cold-start .editing-intro {
+  grid-template-rows: auto auto 42px;
+}
+.editing-intro.from-git .opening {
+  display: contents;
+}
+.editing-intro.from-git .story-beat {
+  display: none;
+}
+.editing-intro .story-controls {
+  position: fixed;
+  bottom: clamp(10px, 2.1svh, 32px);
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto 118px;
+  width: min(820px, 94vw);
+  left: 50%;
+  translate: -50% 0;
+  gap: 0 16px;
+  align-items: center;
+  border: 1px solid #76998459;
+  padding: 0 16px;
+  background: #0b211af7;
+  border-radius: 14px;
+  box-shadow: 0 4px 26px #03120b77;
+}
+.editing-intro .story-timeline {
+  grid-area: 1 / 2;
+  position: relative;
+  margin: 0 7px;
+  pointer-events: none;
+  height: 42px;
+}
+.editing-intro .story-timeline button {
+  position: absolute;
+  pointer-events: auto;
+  translate: -50% 0;
+  width: 18px;
+  height: 12px;
+  top: 0;
+}
+.editing-intro .story-timeline button::before {
+  background: #8aba98;
+  height: 5px;
+  width: 1px;
+  left: 50%;
+}
+.editing-intro .story-timeline [aria-current]::before {
+  background: #ffdf89;
+  width: 2px;
+}
+.editing-intro .story-timeline i {
+  display: none;
+}
+.intro-scrub {
+  grid-area: 1 / 2;
+  width: 100%;
+  cursor: ew-resize;
+  appearance: none;
+  height: 18px;
+  background:
+    linear-gradient(to right, #f3d37e var(--played), #486d5c var(--played)) center / 100% 4px
+    no-repeat;
+  accent-color: #f3d37e;
+  touch-action: none;
+}
+.home .editing-intro .intro-scrub:focus {
+  outline: none;
+}
+.intro-scrub::-webkit-slider-thumb {
+  appearance: none;
+  background: #ffde8d;
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #f6c88057;
+}
+.intro-scrub:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid #abea96;
+  outline-offset: 3px;
+}
+.intro-scrub:focus-visible::-moz-range-thumb {
+  outline: 2px solid #abea96;
+  outline-offset: 3px;
+}
+.intro-clock {
+  font:
+    13px Menlo,
+    monospace;
+  color: #abbdaf;
+  white-space: nowrap;
+}
+.intro-time {
+  color: #f9dc91;
+  width: 7.5ch;
+  padding: 0 3px;
+  text-align: right;
+  margin-right: 5px;
+}
+.editing-intro .skip-intro {
+  margin-left: 0;
+}
+@media (max-width: 680px) {
+  .editing-intro .story-controls {
+    grid-template-columns: 20px auto 1fr;
+    column-gap: 6px;
+    padding: 0 10px;
+  }
+  .editing-intro .story-timeline,
+  .editing-intro .intro-scrub {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .editing-intro .story-timeline {
+    height: 34px;
+  }
+  .editing-intro .skip-intro {
+    justify-self: end;
+    font-size: 12px;
+  }
+  .editing-intro .story-controls > button {
+    height: 30px;
+  }
+  .editing-intro .intro-clock {
+    font-size: 11px;
+  }
+  .cold-start .editing-intro {
+    grid-template-rows: auto auto 66px;
+  }
+}
+#root .intro-reset .intro-vignette,
+#root .intro-reset .git-graph,
+#root .intro-reset .git-graph *,
+#root .intro-reset .story-beat * {
+  transition: none;
+  animation: none;
+}
