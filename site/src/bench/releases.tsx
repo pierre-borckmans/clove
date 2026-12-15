@@ -597,7 +597,12 @@ function summary(rs: Release[]): string {
   return `Cold clove new went from ${fmt(a.median)} in v${rs[0].version} to ${fmt(b.median)} in v${rs.at(-1)?.version}.${tail}`;
 }
 
+export const releasePlatforms = OSES.filter((os) =>
+  Object.values(platforms[os]?.workloads ?? {}).some((workload) => workload.releases.length > 0),
+);
+
 export function Releases() {
+  if (releasePlatforms.length === 1) return <OsReleases os={releasePlatforms[0]} />;
   return (
     <>
       {OSES.map((os) => (

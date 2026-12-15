@@ -173,7 +173,57 @@ function casts() {
   io.observe(frame);
 }
 
+function guideSearch() {
+  const input = document.querySelector<HTMLInputElement>("[data-guide-search]");
+  const results = document.querySelector<HTMLElement>("[data-guide-results]");
+  if (!input || !results) return;
+  const links = [...results.querySelectorAll("a")];
+  const empty = results.querySelector("p");
+  const filter = () => {
+    const query = input.value.toLowerCase().trim();
+    results.hidden = !query;
+    let found = false;
+    for (const link of links) {
+      link.hidden = !link.textContent.toLowerCase().includes(query);
+      if (!link.hidden) found = true;
+    }
+    if (empty) empty.hidden = found;
+  };
+  input.hidden = false;
+  input.addEventListener("input", filter);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") results.querySelector<HTMLAnchorElement>("a:not([hidden])")?.click();
+  });
+  results.addEventListener("click", () => {
+    input.value = "";
+    filter();
+  });
+  filter();
+}
+
+function featureLeaves() {
+  const map = document.querySelector(".botanical");
+  if (!map) return;
+  map.addEventListener("change", (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.name !== "feature") return;
+    const detail = document.getElementById(input.getAttribute("aria-controls") ?? "");
+    if (
+      detail &&
+      (detail.getBoundingClientRect().top < 0 ||
+        detail.getBoundingClientRect().bottom > window.innerHeight)
+    ) {
+      detail.scrollIntoView({
+        block: "nearest",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    }
+  });
+}
+
 export function enhance() {
+  featureLeaves();
+  guideSearch();
   videoDialog();
   casts();
   tocSpy();

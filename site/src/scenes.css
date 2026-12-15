@@ -1,0 +1,248 @@
+.scene {
+  container-type: inline-size;
+  background: radial-gradient(ellipse at 30% 10%, #29563938, transparent 65%), #0b1c16;
+  border: 1px solid #8bc6a042;
+  border-radius: 17px;
+  padding: clamp(14px, 1.6vw, 24px);
+  margin: 5px 0;
+  box-shadow:
+    inset 0 1px #efffd215,
+    0 12px 32px #0001;
+  line-height: 1.45;
+}
+.scene code,
+.scene figcaption,
+.scene span {
+  font-size: clamp(11px, 3.4cqw, 14px);
+}
+.scene strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: clamp(13px, 4.2cqw, 18px);
+  font-weight: 550;
+  letter-spacing: -0.03em;
+}
+.scene figcaption,
+.review-line,
+.scene-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--secondary);
+}
+.scene figcaption {
+  margin-top: 16px;
+  border-top: 1px solid var(--hair);
+  padding-top: 14px;
+}
+.scene b {
+  font-weight: 500;
+  color: var(--pale);
+}
+.scene-result,
+.branch-node,
+.source,
+.outputs code,
+.mini-shell {
+  background: #163629;
+  border: 1px solid #97c99845;
+  border-radius: 10px;
+  padding: clamp(9px, 3cqw, 16px);
+}
+.scene-result {
+  background: #2a3020;
+  color: var(--gold);
+  border-color: #ddbd6b63;
+}
+.scene-result code {
+  color: var(--ink);
+}
+.twins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4%;
+}
+.branch-node {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.branch-node span {
+  color: var(--pale);
+}
+.threads {
+  width: 100%;
+  height: clamp(27px, 10cqw, 48px);
+  overflow: visible;
+}
+.threads path,
+.fan-out > svg path {
+  stroke: var(--pale);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px #a5ff57a1);
+}
+.fan-out {
+  display: grid;
+  grid-template-columns: 42% 21% 37%;
+  align-items: center;
+}
+.fan-out > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.source {
+  --bottle: var(--gold);
+  display: grid;
+  color: var(--secondary);
+  gap: 4px;
+  background: linear-gradient(115deg, #3b3d22, #252a19);
+  border-color: #ddbd6b63;
+}
+.source strong {
+  margin-bottom: 6px;
+  color: var(--gold);
+}
+.outputs {
+  display: grid;
+  gap: 9px;
+}
+.outputs code {
+  padding: 9px 10%;
+}
+.mini-shell {
+  display: grid;
+  gap: 6px;
+  background: #081811;
+}
+.mini-shell strong {
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--hair);
+}
+.mini-shell code:first-of-type {
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+.mini-shell code:last-child {
+  color: var(--pale);
+}
+.scene img[src*="codex"] {
+  filter: brightness(0) invert(1);
+  transform: scale(1.45);
+}
+.review-line strong {
+  color: var(--ink);
+}
+.review-line span {
+  color: var(--gold);
+}
+.checks {
+  display: flex;
+  gap: 9px;
+  margin: 18px 0;
+}
+.checks span {
+  flex: 1;
+  text-align: center;
+  color: var(--pale);
+  border-bottom: 3px solid;
+  padding-bottom: 6px;
+}
+.checks span:where(:last-child) {
+  color: #ffa994;
+}
+.file-stack {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+}
+.file-stack i {
+  width: 12px;
+  height: 16px;
+  border-radius: 1px;
+  background: linear-gradient(135deg, #a4da93 74%, #f6ffe4 75%);
+}
+.prune-line {
+  display: grid;
+  grid-template-columns: 39% 35% 26%;
+  align-items: center;
+  padding: 8px 0;
+  font-size: clamp(12px, 3.7cqw, 15px);
+}
+.prune-line span {
+  color: var(--secondary);
+}
+.prune-line b {
+  text-align: right;
+}
+.prune-line:first-child b {
+  color: var(--gold);
+}
+@container (max-width: 370px) {
+  .source strong svg {
+    display: none;
+  }
+  .scene figcaption {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .scene-result {
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .botanical input:checked + .specimen + .leaf-detail,
+  #overview:checked ~ .lead-in {
+    animation: leaf-enter 0.34s ease-out;
+  }
+  .botanical input:checked + .specimen + .leaf-detail :is(.threads, .fan-out > svg) {
+    animation: grow-thread 0.62s 0.18s ease-out backwards;
+  }
+  .fan-out > svg {
+    --reveal-from: inset(0 100% 0 0);
+  }
+  .botanical
+    input:checked
+    + .specimen
+    + .leaf-detail
+    :is(.outputs code, .threads + *, .mini-shell code:last-child, .checks span, .prune-line b) {
+    animation: appear 0.38s 0.55s ease-out backwards;
+  }
+  .botanical
+    input:checked
+    + .specimen
+    + .leaf-detail
+    :is(
+      .outputs code:nth-child(2),
+      .checks span:nth-child(2),
+      .mini-shell:last-child code:last-child,
+      .prune-line:nth-child(2) b
+    ) {
+    animation-delay: 0.72s;
+  }
+  .botanical
+    input:checked
+    + .specimen
+    + .leaf-detail
+    :is(.outputs code:last-child, .checks span:last-child, .prune-line:nth-child(3) b) {
+    animation-delay: 0.9s;
+  }
+}
+@keyframes grow-thread {
+  from {
+    clip-path: var(--reveal-from, inset(0 0 100% 0));
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}

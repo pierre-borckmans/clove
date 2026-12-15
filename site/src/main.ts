@@ -1,4 +1,9 @@
 import "./style.css";
+import "./home.css";
+import "./scenes.css";
+import "./product.css";
+import "./library.css";
+import "./report.css";
 import { enhance } from "./enhance";
 
 if (import.meta.env.DEV) {
@@ -6,3 +11,7 @@ if (import.meta.env.DEV) {
   mountDev();
 }
 enhance();
+
+if (import.meta.env.DEV && location.hash) {
+  document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}

@@ -1,31 +1,34 @@
-// The docs pages, rendered from the repo's own Markdown (README.md and
-// docs/*.md) at build time, so the site never drifts from the repo.
 import { Marked, type Tokens } from "marked";
-import readme from "../../README.md?raw";
 import { REPO } from "./components";
+import start from "./start.md?raw";
 
-const files = import.meta.glob("../../docs/*.md", {
+const files = import.meta.glob("../../docs/**/*.md", {
   query: "?raw",
   import: "default",
   eager: true,
 }) as Record<string, string>;
 
-/** Sidebar order; the slug is the file name, "" for the README overview. */
-const ORDER = [
-  "",
-  "commands",
-  "configuration",
-  "freshness",
-  "suggestions",
-  "cleanup",
-  "disk-usage",
-  "agents",
-  "machines",
-  "internals",
-  "limits",
-  "benchmarks",
-];
-const LABELS: Record<string, string> = { "": "Overview" };
+export const groups = [
+  ["Getting started", ["", "commands", "agents"]],
+  ["Working with clones", ["design/checkpoints", "cleanup", "disk-usage", "machines"]],
+  ["Repository setup", ["configuration", "freshness", "suggestions"]],
+  [
+    "Reference",
+    ["reference/commands", "reference/configuration", "internals", "limits", "benchmarks"],
+  ],
+] as const;
+const ORDER = groups.flatMap(([, slugs]) => [...slugs]);
+const LABELS: Record<string, string> = {
+  "": "Quick start",
+  commands: "Everyday commands",
+  "design/checkpoints": "Checkpoints and forks",
+  cleanup: "Cleanup and restore",
+  machines: "Remote machines",
+  freshness: "Background refresh",
+  "reference/commands": "CLI reference",
+  "reference/configuration": "Settings reference",
+  benchmarks: "Benchmark methods",
+};
 
 export type Heading = { depth: number; text: string; id: string };
 export type DocPage = {
@@ -46,16 +49,12 @@ export function slugify(text: string): string {
 }
 
 /** Repo-relative Markdown links become site URLs; anything else in the repo goes to GitHub. */
-function rewrite(href: string, fromDocs: boolean): string {
+function rewrite(href: string, slug: string): string {
   if (/^[a-z]+:|^#|^\//i.test(href)) return href;
-  const [path, hash] = href.split("#");
-  const anchor = hash ? `#${hash}` : "";
-  const clean = fromDocs ? path.replace(/^\.\//, "") : path;
-  if (/^(\.\.\/)?README\.md$/.test(clean)) return `/docs/${anchor}`;
-  const m = clean.match(/^(?:docs\/)?([\w-]+)\.md$/);
-  if (m && (fromDocs || clean.startsWith("docs/"))) return `/docs/${m[1]}/${anchor}`;
-  const repoPath = fromDocs ? `docs/${clean}`.replace(/^docs\/\.\.\//, "") : clean;
-  return `${REPO}/blob/main/${repoPath}${anchor}`;
+  const { pathname, hash } = new URL(href, `https://clove.fast/docs/${slug || "start"}.md`);
+  if (pathname === "/README.md") return `/docs/${hash}`;
+  const target = ORDER.find((key) => pathname === `/docs/${key}.md`);
+  return target ? `/docs/${target}/${hash}` : `${REPO}/blob/main${pathname}${hash}`;
 }
 
 /** Text content only needs <, > and & escaped; quotes stay as typed. */
@@ -73,15 +72,18 @@ function hlCmd(cmd: string): string {
 
 /** Blocks made of `command   # what it does` lines, under `# section` headers. */
 function cmdRef(text: string): string | null {
-  const lines = text.split("\n").filter((l) => l.trim());
-  const rows = lines.filter((l) => /^\S.*?\s{2,}# /.test(l));
+  const lines = text
+    .replace(/\n[ \t]+# /g, " ")
+    .split("\n")
+    .filter((l) => l.trim());
+  const rows = lines.filter((l) => /^\S.*?\s+# /.test(l));
   if (rows.length < 3 || rows.length + lines.filter((l) => /^# /.test(l)).length < lines.length)
     return null;
   const inline = (t: string) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>");
   return `<div class="cmdref">${lines
     .map((l) => {
       if (/^# /.test(l)) return `<div class="cmdref-sec">${esc(l.slice(2))}</div>`;
-      const m = l.match(/^(.*?)\s{2,}# (.*)$/) as RegExpMatchArray;
+      const m = l.match(/^(.*?)\s+# (.*)$/) as RegExpMatchArray;
       return `<div class="cmdref-row"><code>${hlCmd(m[1].trim())}</code><span>${inline(m[2])}</span></div>`;
     })
     .join("")}</div>`;
@@ -146,13 +148,13 @@ function codeBlock(text: string, lang: string | undefined): string {
   return `<figure class="code"><div class="code-head"><span>${label}</span><button type="button" data-copy="${esc(copyText(text))}" hidden>copy</button></div><pre><code>${body}</code></pre></figure>\n`;
 }
 
-function render(md: string, fromDocs: boolean): { html: string; headings: Heading[] } {
+function render(md: string, slug: string): { html: string; headings: Heading[] } {
   const headings: Heading[] = [];
   const marked = new Marked({ gfm: true });
   marked.use({
     walkTokens(token) {
       if (token.type === "link")
-        (token as Tokens.Link).href = rewrite((token as Tokens.Link).href, fromDocs);
+        (token as Tokens.Link).href = rewrite((token as Tokens.Link).href, slug);
     },
     renderer: {
       code({ text, lang }) {
@@ -162,7 +164,7 @@ function render(md: string, fromDocs: boolean): { html: string; headings: Headin
         const id = slugify(text);
         const inner = this.parser.parseInline(tokens);
         if (depth <= 3) headings.push({ depth, text: inner.replace(/<[^>]+>/g, ""), id });
-        return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true">#</a>${inner}</h${depth}>\n`;
+        return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-label="Link to section">#</a>${inner}</h${depth}>\n`;
       },
     },
   });
@@ -186,7 +188,12 @@ function tidy(md: string): { title: string; body: string } {
   const lines = md
     .replace(/<picture>[\s\S]*?<\/picture>\s*/g, "")
     .split("\n")
-    .filter((l) => !/^\[!\[/.test(l) && !/^\[← README\]/.test(l));
+    .filter(
+      (l) =>
+        !/^\[!\[/.test(l) &&
+        !/^\[← README\]/.test(l) &&
+        !l.startsWith("Generated from the source by"),
+    );
   const i = lines.findIndex((l) => l.startsWith("# "));
   const title = i >= 0 ? lines[i].slice(2).trim() : "";
   if (i >= 0) lines.splice(i, 1);
@@ -194,16 +201,15 @@ function tidy(md: string): { title: string; body: string } {
 }
 
 export const pages: DocPage[] = ORDER.map((slug) => {
-  const raw = slug === "" ? readme : files[`../../docs/${slug}.md`];
+  const raw = slug === "" ? start : files[`../../docs/${slug}.md`];
   if (!raw) throw new Error(`no docs/${slug}.md`);
   const { title, body } = tidy(raw);
-  const { html, headings } = render(body, slug !== "");
-  const t = slug === "" ? "Overview" : title;
-  return { slug, title: t, label: LABELS[slug] ?? t, html, headings };
+  const { html, headings } = render(body, slug);
+  return { slug, title, label: LABELS[slug] ?? title, html, headings };
 });
 
 export function pageFor(path: string): DocPage | undefined {
-  const m = path.match(/^\/docs\/?([\w-]*)\/?$/);
+  const m = path.match(/^\/docs(?:\/([\w-]+(?:\/[\w-]+)?))?\/?$/);
   if (!m) return undefined;
-  return pages.find((p) => p.slug === m[1]);
+  return pages.find((p) => p.slug === (m[1] ?? ""));
 }
