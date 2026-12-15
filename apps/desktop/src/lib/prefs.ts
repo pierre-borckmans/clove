@@ -17,6 +17,8 @@ export type Prefs = {
   appearance: "system" | "light" | "dark";
   /** The chart on a repo's Disk tab. */
   diskChart: "treemap" | "radial";
+  /** Blurs and soft shadows. Auto reduces them where the webview paints on the CPU (lib/effects.ts). */
+  effects: "auto" | "full" | "reduced";
 };
 
 const KEY = "clove.prefs";
@@ -31,6 +33,7 @@ const DEFAULTS: Prefs = {
   sidebarCollapsed: false,
   appearance: "system",
   diskChart: "treemap",
+  effects: "auto",
 };
 const subs = new Set<() => void>();
 

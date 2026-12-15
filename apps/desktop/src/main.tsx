@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setupTheme } from "@/hooks/use-theme";
 import { isTauri } from "@/lib/bridge";
+import { setupEffects } from "@/lib/effects";
 import { activeMachine } from "@/lib/machine";
 import { wireOps } from "@/lib/ops";
 import { isMac } from "@/lib/platform";
@@ -15,11 +16,6 @@ setupTheme();
 // Only macOS windows have native vibrancy behind them; elsewhere the app
 // paints its own background, as in a browser.
 document.documentElement.dataset.shell = isTauri && isMac ? "native" : "web";
-// A view transition makes WebKitGTK composite the page on the GPU. Where it
-// can't (some drivers, WEBKIT_DISABLE_DMABUF_RENDERER), WebKitGTK 2.50 and
-// 2.52 crash the app instead (#124). So the Linux app changes pages without
-// the animation: the router and withTransition skip it when the API is missing.
-if (isTauri && !isMac) delete (Document.prototype as { startViewTransition?: unknown }).startViewTransition;
 
 // Each machine keeps its own cache: switching back shows its data at once.
 const queryClient = new QueryClient({
@@ -36,6 +32,9 @@ const queryClient = new QueryClient({
 const isPopover = window.location.hash.startsWith("#/popover");
 wireOps(queryClient, { toasts: true, opCards: !isPopover });
 if (isPopover) document.documentElement.dataset.window = "popover";
+// Before the router: on Linux it takes view transitions away until WebKit
+// reports its GPU path working (#124); the router and withTransition skip them then.
+setupEffects();
 
 const root = document.getElementById("root");
 if (root) {

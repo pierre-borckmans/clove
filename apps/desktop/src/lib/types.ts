@@ -870,6 +870,18 @@ export type Upgraded = {
   app_ready?: string;
 };
 
+/** How the webview renders (`render::RenderInfo`). */
+export type RenderInfo = {
+  /** On the GPU, on the CPU, or not known. */
+  gpu: "hardware" | "software" | "unknown";
+  /** WebKit's own report (webkit://gpu), guesses from the system, or the platform itself (macOS). */
+  source: "webkit" | "heuristic" | "platform";
+  /** WebKit reported its DMA-BUF renderer in use, so view transitions can't hit #124. */
+  view_transitions: boolean;
+  /** What led there, most telling first. */
+  reasons: string[];
+};
+
 /** Where clove stands against its latest release (`upgrade::UpgradeState`). */
 export type UpgradeState = {
   /** The running app's version. */

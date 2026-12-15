@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* Reduced effects (lib/effects.ts): solid surfaces where blur would cost the CPU every frame. */
+@custom-variant reduced (&:where([data-effects="reduced"] *));
 
 /* Light. Near-white surfaces with a faint bottle-green cast; bottle green is the one accent. */
 :root {
@@ -44,6 +46,8 @@
   --sidebar: oklch(0.972 0.009 158 / 0.94);
   --sidebar-line: oklch(0.2 0 0 / 0.07);
   --pane-shadow: 0 0 0 1px oklch(0.2 0 0 / 0.06), 0 1px 3px oklch(0.2 0 0 / 0.04);
+  /* Floating panels in reduced effects: a border and a short, tight shadow. */
+  --flat-shadow: 0 0 0 1px var(--border), 0 2px 6px -2px rgb(0 0 0 / 0.14);
   --popover-surface: oklch(0.975 0.003 160 / 0.97);
   /* Disk usage charts: every fill shares this lightness and chroma, ink sits on top. */
   --du-l: 0.8;
@@ -145,6 +149,7 @@ html[data-shell="native"].dark {
   --color-rose: var(--rose);
   --color-sidebar: var(--sidebar);
   --color-sidebar-line: var(--sidebar-line);
+  --shadow-flat: var(--flat-shadow);
   --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
   --animate-shimmer: shimmer 1.2s linear infinite;
 }
@@ -1465,4 +1470,41 @@ button.conv-path:hover > code {
   .update-pill svg {
     animation: none;
   }
+}
+
+/* Reduced effects: the same layout with solid surfaces. No backdrop blur, no
+   blurred glow on the selected clove (its thicker stroke marks it), no
+   looping glow on the Update pill. Floating panels trade soft shadows for a
+   border (shadow-flat, set where they are drawn). */
+html[data-effects="reduced"] *:not([data-effects-probe]) {
+  /* biome-ignore lint/complexity/noImportantStyles: has to beat every component's own blur, inline ones too. */
+  backdrop-filter: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: as above. */
+  -webkit-backdrop-filter: none !important;
+}
+html[data-effects="reduced"] {
+  --pane-shadow: 0 0 0 1px var(--border);
+}
+/* Dialogs, menus, selects, tooltips (shadcn's *-content) and toasts. */
+html[data-effects="reduced"] [data-slot$="-content"],
+html[data-effects="reduced"] [data-sonner-toast] {
+  /* biome-ignore lint/complexity/noImportantStyles: sonner's toasts set theirs with !important. */
+  box-shadow: var(--flat-shadow) !important;
+}
+html[data-effects="reduced"] .map-shelf {
+  background: var(--card);
+}
+html[data-effects="reduced"] .map-radial-disc {
+  background: radial-gradient(
+    circle,
+    var(--border) calc(var(--hole) + 1px),
+    color-mix(in oklab, var(--muted) 60%, var(--card)) calc(var(--hole) + 2px)
+  );
+}
+html[data-effects="reduced"] .map-piece.map-node-selected .map-piece-svg {
+  filter: none;
+}
+html[data-effects="reduced"] .update-pill,
+html[data-effects="reduced"] .update-pill::after {
+  animation: none;
 }

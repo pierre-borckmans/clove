@@ -33,6 +33,7 @@ import type {
   Refs,
   Removed,
   Renamed,
+  RenderInfo,
   RepoCandidate,
   RepoConfig,
   RepoRef,
@@ -139,6 +140,7 @@ export type Commands = {
   shell_install: { args: None; result: ShellStatus };
   start_op: { args: { op: OpRequest }; result: string };
   upgrade_status: { args: None; result: UpgradeState };
+  render_info: { args: None; result: RenderInfo };
   check_upgrade: { args: { force: boolean }; result: UpgradeState };
   clear_upgrade_error: { args: None; result: null };
   upgrade_cli: { args: None; result: Upgraded };

@@ -54,7 +54,7 @@ export function PopoverPage() {
   }, [adding]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-[var(--popover-surface)] text-[13px] in-data-[shell=web]:rounded-xl in-data-[shell=web]:border in-data-[shell=web]:shadow-2xl">
+    <div className="flex h-full flex-col overflow-hidden bg-[var(--popover-surface)] text-[13px] in-data-[shell=web]:rounded-xl in-data-[shell=web]:border in-data-[shell=web]:shadow-2xl reduced:shadow-flat">
       <header className="flex h-11 shrink-0 items-center gap-2 px-3.5">
         <Glyph className="size-4" />
         <span className="font-semibold tracking-tight">clove</span>

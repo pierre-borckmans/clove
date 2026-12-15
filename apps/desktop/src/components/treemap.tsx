@@ -79,7 +79,8 @@ export function Treemap({
           "shadow-[inset_0_0_0_1px_oklch(0_0_0/0.06),inset_0_1px_0_oklch(1_0_0/0.25)]",
           active && active !== t.key && "opacity-55",
           active === t.key && "shadow-[inset_0_0_0_2px_var(--du-ink)]",
-          t.onClick && "hover:brightness-[1.06]",
+          t.onClick &&
+            "hover:brightness-[1.06] reduced:hover:filter-none reduced:hover:shadow-[inset_0_0_0_2px_oklch(0_0_0/0.18)]",
         );
         const style = {
           left: r.x,

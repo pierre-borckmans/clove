@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { type EffectsPref, useEffects } from "@/lib/effects";
 import { tildify } from "@/lib/format";
 import { isMac, THIS_MACHINE } from "@/lib/platform";
 import { type Prefs, setPrefs, usePrefs } from "@/lib/prefs";
@@ -154,6 +155,7 @@ function MachineSection({ stateHome }: { stateHome?: string }) {
         </div>
       </Row>
       <AppearanceRow />
+      <EffectsRow />
       <AgentsRow />
       <ShellRow />
       <Row label="State folder">
@@ -181,6 +183,41 @@ function AppearanceRow() {
         />
         <span className="flex items-center gap-1.5 text-[12px] text-faint">
           <Shortcut keys="mod+shift+l" /> cycles it from anywhere
+        </span>
+      </div>
+    </Row>
+  );
+}
+
+function EffectsRow() {
+  const { pref, effects, info, probe } = useEffects();
+  const options: [EffectsPref, string][] = [
+    ["auto", "Auto"],
+    ["full", "Full"],
+    ["reduced", "Reduced"],
+  ];
+  const why =
+    pref !== "auto"
+      ? null
+      : info?.gpu === "software"
+        ? (info.reasons[0] ?? "The webview paints on the CPU")
+        : info?.gpu === "unknown" && probe === "slow"
+          ? "Frames were slow with blur on"
+          : null;
+  return (
+    <Row label="Effects">
+      <div className="flex flex-col gap-1">
+        <div className="flex">
+          <Segmented
+            label="Effects"
+            value={pref}
+            onChange={(v) => setPrefs({ effects: v })}
+            options={options.map(([value, label]) => ({ value, label }))}
+          />
+        </div>
+        <span className="text-[12px] text-faint">
+          {pref === "auto" ? `Auto: ${effects === "reduced" ? "reduced" : "full"}${why ? `. ${why}.` : "."} ` : ""}
+          Reduced swaps blurs and soft shadows for solid surfaces, for webviews that paint on the CPU.
         </span>
       </div>
     </Row>
