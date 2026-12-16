@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { BrushCleaning, ChevronDown, CircleCheck, GitMerge, Loader, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
+import { Disclosure } from "@/components/disclosure";
 import { Empty } from "@/components/empty";
 import { RepoMark } from "@/components/repo-color";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ function useCleanupProgress() {
 }
 
 export function CleanupPage() {
-  const { data: repos = [] } = useRepos();
+  const { data: repos = [], isLoading } = useRepos();
   const progress = useCleanupProgress();
   const fresh = useQueries({
     queries: repos.map((r) => ({
@@ -81,17 +82,14 @@ export function CleanupPage() {
     const f = fresh[i];
     return {
       repo,
-      fresh: f?.data,
-      updatedAt: f?.dataUpdatedAt ?? 0,
-      cached: cached[i]?.data ?? undefined,
-      error: f?.error,
-      checking: !!f?.isLoading,
+      data: f.data ?? cached[i]?.data,
+      updatedAt: f.dataUpdatedAt,
+      error: f.error,
+      checking: f.isLoading,
     };
   });
-  const checking = rows.filter((r) => r.checking);
-  const shown = rows.filter(
-    (r) => r.error || ((r.fresh ?? r.cached) && worthShowing((r.fresh ?? r.cached) as Cleanup)),
-  );
+  const checking = rows.some((r) => r.checking);
+  const hasResults = rows.some((r) => r.error || (r.data && worthShowing(r.data)));
 
   return (
     <>
@@ -101,37 +99,31 @@ export function CleanupPage() {
         <div data-tauri-drag-region className="h-full flex-1" />
       </PaneHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[860px] flex-col gap-6 px-6 pt-5 pb-16">
-          {checking.length > 0 && (
-            <section className="overflow-hidden rounded-xl border bg-card">
-              {checking.map((r) => (
-                <CheckingRow key={r.repo.id} repo={r.repo} progress={progress[r.repo.root]} />
-              ))}
-            </section>
-          )}
-          {shown.length === 0 && checking.length === 0 ? (
-            <div className="rounded-xl border border-dashed">
-              <Empty icon={<CircleCheck className="text-sage" />} title="Nothing to clean up">
-                No merged clones, half-created clones, stray mount points or old golden images in{" "}
-                {repos.length === 1 ? repos[0].name : `${repos.length} repositories`}.
-              </Empty>
-            </div>
-          ) : (
-            shown.map(({ repo, fresh, updatedAt, cached, error }) =>
-              error ? (
-                <section
-                  key={repo.id}
-                  className="rounded-xl border bg-card px-4 py-3 font-mono text-[12px] text-destructive"
-                >
-                  {repo.name}: {String(error)}
-                </section>
-              ) : fresh ? (
-                <RepoCleanup key={repo.id} repo={repo} data={fresh} updatedAt={updatedAt} />
-              ) : cached ? (
-                <RepoCleanup key={repo.id} repo={repo} data={cached} stale />
-              ) : null,
-            )
-          )}
+        <div className="mx-auto flex max-w-[860px] flex-col px-6 pt-5 pb-16">
+          {rows.length > 0 && <CheckSummary rows={rows} progress={progress} />}
+          <div>
+            {rows.map(({ repo, data, updatedAt, checking, error }) => (
+              <Disclosure key={repo.id} open={!!error || (!!data && worthShowing(data))}>
+                <div className="pb-6">
+                  {error ? (
+                    <section className="rounded-xl border bg-card px-4 py-3 font-mono text-[12px] text-destructive">
+                      {repo.name}: {String(error)}
+                    </section>
+                  ) : data ? (
+                    <RepoCleanup repo={repo} data={data} updatedAt={updatedAt} stale={checking} />
+                  ) : null}
+                </div>
+              </Disclosure>
+            ))}
+            <Disclosure open={!isLoading && !checking && !hasResults}>
+              <div className="mb-6 rounded-xl border border-dashed">
+                <Empty icon={<CircleCheck className="text-sage" />} title="Nothing to clean up">
+                  No merged clones, half-created clones, stray mount points or old golden images in{" "}
+                  {repos.length === 1 ? repos[0].name : `${repos.length} repositories`}.
+                </Empty>
+              </div>
+            </Disclosure>
+          </div>
           <RecentlyRemoved />
         </div>
       </div>
@@ -139,26 +131,90 @@ export function CleanupPage() {
   );
 }
 
-/** One repo whose first check is still running: what it waits on, and for how long. */
-function CheckingRow({ repo, progress }: { repo: RepoSummary; progress: CheckProgress | undefined }) {
-  const secs = useElapsed(true);
-  const share = progress?.stage === "local" && progress.total > 0 ? progress.done / progress.total : null;
+type CheckRow = {
+  repo: RepoSummary;
+  checking: boolean;
+  data?: Cleanup | null;
+  error: unknown;
+};
+
+function CheckSummary({ rows, progress }: { rows: CheckRow[]; progress: Record<string, CheckProgress> }) {
+  const total = rows.length;
+  const done = rows.filter((r) => !r.checking).length;
+  const pending = done < total;
+  const issues = rows.filter((r) => r.error || (!r.checking && r.data?.warning)).length;
+  const secs = useElapsed(pending);
   return (
-    <div className="relative flex items-center gap-2.5 border-b px-4 py-2.5 last:border-b-0">
-      <RepoMark root={repo.root} name={repo.name} />
-      <span className="text-[16px] font-semibold tracking-tight">{repo.name}</span>
-      <Loader className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
-      <span className="min-w-0 truncate text-[12.5px] text-muted-foreground">{progressText(progress)}</span>
-      <div className="flex-1" />
-      <span className="font-mono text-[11.5px] tabular-nums text-faint">{secs >= 1 ? `${Math.floor(secs)}s` : ""}</span>
-      <div className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-muted">
-        {share === null ? (
-          <div className="h-full w-1/3 animate-pulse bg-sage/50" />
+    <details className="group mb-6 overflow-hidden rounded-xl border bg-card">
+      <summary className="flex list-none items-center gap-3 px-5 py-4 hover:bg-accent/40">
+        {pending ? (
+          <Loader className="size-4 animate-spin text-bottle" />
+        ) : issues ? (
+          <TriangleAlert className="size-4 text-amber" />
         ) : (
-          <div className="h-full bg-sage transition-[width] duration-300" style={{ width: `${share * 100}%` }} />
+          <CircleCheck className="size-4 text-bottle" />
         )}
-      </div>
-    </div>
+        <span className="min-w-[136px] text-[13px] font-medium" role="status">
+          {pending ? "Checking repositories" : issues ? "Checks incomplete" : "Checks complete"}
+        </span>
+        <div className="flex min-w-0 flex-1 gap-1" aria-hidden>
+          {rows.map(({ repo, checking, error, data }) => (
+            <span
+              key={repo.id}
+              className={cn(
+                "h-1.5 flex-1 rounded-full transition-colors duration-300",
+                checking ? "bg-bottle/35 motion-safe:animate-pulse" : error || data?.warning ? "bg-amber" : "bg-sage",
+              )}
+            />
+          ))}
+        </div>
+        <span className="min-w-[90px] text-right text-[12px] text-muted-foreground tabular-nums">
+          {pending && secs >= 1 && `${Math.floor(secs)}s · `}
+          {pending ? `${done} of ${total}` : `${total} ${total === 1 ? "repository" : "repositories"}`}
+        </span>
+        <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <ul className="divide-y border-t">
+        {rows.map(({ repo, checking, error, data }) => {
+          const status = progress[repo.root];
+          const share = status?.stage === "local" && status.total > 0 ? status.done / status.total : null;
+          return (
+            <li key={repo.id} className="relative flex items-center gap-2.5 px-5 py-2.5 text-[12.5px]">
+              <RepoMark root={repo.root} name={repo.name} />
+              <span className="max-w-[40%] truncate font-medium">{repo.name}</span>
+              <span
+                className={cn(
+                  "ml-auto truncate text-muted-foreground",
+                  !checking && (error || data?.warning) && "text-amber",
+                )}
+              >
+                {checking
+                  ? progressText(status)
+                  : error
+                    ? "Check failed"
+                    : data?.warning
+                      ? "Check incomplete"
+                      : data && worthShowing(data)
+                        ? "See results below"
+                        : "Nothing to clean up"}
+              </span>
+              {checking && (
+                <div className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-muted">
+                  {share === null ? (
+                    <div className="h-full w-1/3 motion-safe:animate-pulse bg-sage/50" />
+                  ) : (
+                    <div
+                      className="h-full bg-sage transition-[width] duration-300"
+                      style={{ width: `${share * 100}%` }}
+                    />
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }
 
@@ -174,7 +230,7 @@ function RecentlyRemoved() {
         <Link to="/history" className="text-[12px] text-muted-foreground hover:text-foreground">
           All history
         </Link>
-        <ChevronDown className="size-4 text-muted-foreground group-open:rotate-180" />
+        <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>
       <RemovalList entries={data.slice(0, 5)} />
     </details>
