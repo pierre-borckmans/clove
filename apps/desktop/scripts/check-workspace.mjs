@@ -9,6 +9,9 @@ try {
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && msg.text().includes("Cannot update a component")) errors.push(msg.text());
+  });
   const button = (name) => page.getByRole("button", { name, exact: typeof name === "string" });
   const click = (name) => button(name).click();
   const link = (name) => page.getByRole("link", { name, exact: true }).click();
@@ -180,6 +183,16 @@ try {
     assert.equal(await button(name).getAttribute("aria-expanded"), "false");
     await click(name);
     assert.equal(await button(name).getAttribute("aria-expanded"), "true");
+    if (route === "diff") {
+      await button("Group by package").waitFor();
+      await page.keyboard.press("g");
+      const group = button(/^packages\/auth/);
+      await group.click();
+      await button(/^M jwt\.ts/).waitFor();
+      assert.equal(await group.getAttribute("aria-expanded"), "true");
+      await group.click();
+      assert.equal(await group.getAttribute("aria-expanded"), "false");
+    }
   }
   await page.goto(`${base}popover`);
   await click("Clones in mono");

@@ -537,16 +537,14 @@ const FileList = memo(function FileList({
   // Groups start folded: the list opens as the packages the branch touches.
   const [open, setOpen] = useState<Set<string>>(new Set());
   const allOpen = groups.every((g) => open.has(g.key));
-  const toggleGroup = (g: Group) =>
-    setOpen((s) => {
-      const n = new Set(s);
-      if (n.has(g.key)) n.delete(g.key);
-      else {
-        n.add(g.key);
-        if (g.entries[0]) onPick(g.entries[0].id);
-      }
-      return n;
-    });
+  const toggleGroup = (g: Group) => {
+    const next = new Set(open);
+    if (!next.delete(g.key)) {
+      next.add(g.key);
+      if (g.entries[0]) onPick(g.entries[0].id);
+    }
+    setOpen(next);
+  };
   const packages = groups.filter((g) => g.pkg).length;
   const folders = groups.length - packages;
   // Keep the current file in view as the diff scrolls.
