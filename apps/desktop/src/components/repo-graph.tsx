@@ -1,6 +1,7 @@
 import { ChevronsDownUp, ChevronsUpDown, CircleHelp, FolderInput, GitBranch, Minus, Plus, Scan } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ColorItems, GroupMenuItems } from "@/components/groups";
+import { MapBackdrop } from "@/components/map/backdrop";
 import { BulbArt } from "@/components/map/bulb";
 import { type DrawerItem, MapDrawer } from "@/components/map/drawer";
 import { EmptyMapBuild } from "@/components/map/empty-build";
@@ -658,6 +659,7 @@ export function RepoGraph({
         data-hand={hand || undefined}
         className="map-viewport relative min-h-0 flex-1 overflow-clip outline-none"
       >
+        <MapBackdrop />
         <div
           className="map-world absolute top-0 left-0"
           style={{

@@ -334,14 +334,7 @@ html[data-shell="native"].dark {
   text-rendering: geometricPrecision;
 }
 
-.map-viewport {
-  background: radial-gradient(ellipse at 50% 46%, #cfe7c971, transparent 70%), var(--background);
-}
-:where(.dark) .map-viewport {
-  background:
-    radial-gradient(ellipse at 50% 46%, #205e3d69, transparent 73%), linear-gradient(155deg, #0d2019, #071610 80%);
-}
-.map-viewport::before {
+.map-backdrop::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -349,7 +342,7 @@ html[data-shell="native"].dark {
   background: url("./components/map/stars.svg") center / 870px auto;
   opacity: 0.3;
 }
-:root:not(.dark) .map-viewport::before {
+:root:not(.dark) .map-backdrop::after {
   filter: brightness(0.35);
   opacity: 0.18;
 }
