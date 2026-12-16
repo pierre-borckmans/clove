@@ -122,7 +122,15 @@ pub fn detect_background() {
     });
 }
 
-fn mix(bg: (u8, u8, u8), c: Color, amount: f32) -> Color {
+pub fn light_background() -> bool {
+    BACKGROUND
+        .get()
+        .copied()
+        .flatten()
+        .is_some_and(|bg| (bg.0 as u32 * 299 + bg.1 as u32 * 587 + bg.2 as u32 * 114) / 1000 >= 128)
+}
+
+pub fn mix(bg: (u8, u8, u8), c: Color, amount: f32) -> Color {
     let Color::Rgb(r, g, b) = c else { return c };
     let m = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * amount).round() as u8;
     Color::Rgb(m(bg.0, r), m(bg.1, g), m(bg.2, b))
@@ -140,8 +148,11 @@ pub struct Tints {
 
 pub fn tints() -> Option<Tints> {
     let bg = (*BACKGROUND.get()?)?;
-    let dark = (bg.0 as u32 * 299 + bg.1 as u32 * 587 + bg.2 as u32 * 114) / 1000 < 128;
-    let (line, word) = if dark { (0.16, 0.34) } else { (0.13, 0.28) };
+    let (line, word) = if light_background() {
+        (0.13, 0.28)
+    } else {
+        (0.16, 0.34)
+    };
     Some(Tints {
         added: mix(bg, SAGE, line),
         removed: mix(bg, RED, line),

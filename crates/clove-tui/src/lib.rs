@@ -16,6 +16,7 @@ mod list;
 mod modals;
 mod model;
 mod panes;
+mod splash;
 mod split;
 mod theme;
 mod tooltip;
@@ -63,6 +64,7 @@ pub fn run(start_dir: &Path) -> Result<()> {
     theme::detect_background();
     let mut term = Term::enter()?;
     let start = Instant::now();
+    let mut splash = splash::Splash::new();
     let mut effects = vec![];
     if app.repos.is_empty() {
         // First run: nothing to show but the way to add a repo.
@@ -121,8 +123,14 @@ pub fn run(start_dir: &Path) -> Result<()> {
         for e in effects.drain(..) {
             perform(e, &mut app, &tx, &mut term);
         }
-        let tick = app.tick_ms();
-        term.terminal.draw(|f| ui::draw(f, &mut app))?;
+        let mut tick = app.tick_ms();
+        term.terminal.draw(|f| {
+            if let Some(next) = splash.draw(f, app.now_ms) {
+                tick = next;
+            } else {
+                ui::draw(f, &mut app);
+            }
+        })?;
         if app.drawn.pointer != pointer_shown {
             set_pointer(app.drawn.pointer);
             pointer_shown = app.drawn.pointer;
@@ -136,7 +144,9 @@ pub fn run(start_dir: &Path) -> Result<()> {
                 if matches!(ev, event::Event::Resize(..)) {
                     app.settle();
                 }
-                effects.extend(app.on_input(ev));
+                if !splash.consume(&ev) {
+                    effects.extend(app.on_input(ev));
+                }
                 if app.exit.is_some() || !event::poll(Duration::ZERO)? {
                     break;
                 }
