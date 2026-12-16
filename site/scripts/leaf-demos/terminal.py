@@ -620,8 +620,13 @@ def main():
     parser.add_argument(
         "--app-only", action="store_true", help="only regenerate the desktop tours"
     )
+    parser.add_argument(
+        "--desktop-ref", help="capture a committed desktop revision with --app-only"
+    )
     parser.add_argument("leaves", nargs="*", help="only publish these leaf IDs")
     args = parser.parse_args()
+    if args.desktop_ref and not args.app_only:
+        parser.error("--desktop-ref requires --app-only")
     app = args.app or args.app_only
     catalog = json.loads((SITE / "src/data/leaf-demos.json").read_text())
     for name in args.leaves:
@@ -641,6 +646,13 @@ def main():
         global OUT, BINARY
         OUT = Path(directory)
         version, asset = release.latest()
+        if args.desktop_ref:
+            version["desktopCommit"] = subprocess.check_output(
+                ["git", "rev-parse", "--verify", "--end-of-options", args.desktop_ref + "^{commit}"],
+                cwd=SITE,
+                text=True,
+            ).strip()
+            print(f"Desktop source: {version['desktopCommit']}", flush=True)
         BINARY = release.binary(OUT, version, asset)
         diff = capture(args.app_only) if "experiments" in fixtures else "{}"
         if not args.app_only and "workflows" in fixtures:
