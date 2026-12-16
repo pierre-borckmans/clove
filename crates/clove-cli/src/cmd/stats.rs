@@ -8,45 +8,31 @@ use clove_core::stats::{FAST_MS, RERAN_MS};
 
 pub fn stats(ctx: &Ctx, a: &StatsArgs) -> Result<()> {
     let repos = ctx.targets(a.all_repos)?;
+    let rows = repos.iter().map(|c| output::RepoStats::load(c, a.limit));
     if ctx.json {
-        let v: Vec<_> = repos
-            .iter()
-            .map(|c| {
-                let mut created = c.created();
-                created.truncate(a.limit);
-                output::RepoStats {
-                    repo: c.name.clone(),
-                    root: c.root.clone(),
-                    stats: c.stats(),
-                    created,
-                    golden_builds: c.golden_builds(),
-                }
-            })
-            .collect();
-        return output::emit(&v);
+        return output::emit(&rows.collect::<Vec<_>>());
     }
     let now = clove_core::util::now_unix();
-    for (i, c) in repos.iter().enumerate() {
+    for (i, row) in rows.enumerate() {
         if i > 0 {
             println!();
         }
-        let created = c.created();
-        let s = clove_core::stats::stats(&created, &c.golden_builds());
+        let s = &row.stats;
         if s.clones == 0 {
-            println!("{}  {}", paint(BOLD, &c.name), paint(DIM, "no clones made yet"));
-            continue;
+            println!("{}  {}", paint(BOLD, &row.repo), paint(DIM, "no clones made yet"));
+        } else {
+            println!(
+                "{}  {} clone{} · median {} · p90 {} · {} of {} under {}",
+                paint(BOLD, &row.repo),
+                s.clones,
+                plural(s.clones),
+                paint(BOLD, secs(s.median_ms)),
+                secs(s.p90_ms),
+                s.fast,
+                s.clones,
+                secs(FAST_MS),
+            );
         }
-        println!(
-            "{}  {} clone{} · median {} · p90 {} · {} of {} under {}",
-            paint(BOLD, &c.name),
-            s.clones,
-            plural(s.clones),
-            paint(BOLD, secs(s.median_ms)),
-            secs(s.p90_ms),
-            s.fast,
-            s.clones,
-            secs(FAST_MS),
-        );
         if let Some(m) = s.clean_median_ms {
             println!(
                 "  {} median {} when no setup step had to rerun",
@@ -72,10 +58,38 @@ pub fn stats(ctx: &Ctx, a: &StatsArgs) -> Result<()> {
                 secs(g),
             );
         }
-        println!(
-            "\n  {}",
-            paint(DIM, "WHERE THE TIME GOES (median, when the step ran)")
-        );
+        if !row.operations.is_empty() {
+            println!();
+            let mut table = Table::new(&["OPERATION", "RUNS", "MEDIAN", "P90", "LATEST", "WHEN"]);
+            for op in &row.operations {
+                let latest = op.recent.first();
+                table.row(vec![
+                    styled(BOLD, op.operation.replace('_', " ")),
+                    cell(op.runs.to_string()),
+                    cell(secs(op.median_ms)),
+                    cell(secs(op.p90_ms)),
+                    cell(latest.map(|t| secs(t.total_ms)).unwrap_or_default()),
+                    styled(
+                        DIM,
+                        latest
+                            .map(|t| clove_core::history::ago(now.saturating_sub(t.at)))
+                            .unwrap_or_default(),
+                    ),
+                    styled(
+                        DIM,
+                        latest
+                            .and_then(|t| t.method.as_deref())
+                            .map(|m| format!("({m})"))
+                            .unwrap_or_default(),
+                    ),
+                ]);
+            }
+            table.print();
+        }
+        if s.clones == 0 {
+            continue;
+        }
+        println!("\n  {}", paint(DIM, "CLONE CREATION (median when the step ran)"));
         // Bars are on the scale of a clone that reran nothing, so clove's own
         // steps stay readable; a rerun step past it overflows with ▸.
         let scale = s.clean_median_ms.unwrap_or(s.median_ms).max(1.0);
@@ -91,7 +105,7 @@ pub fn stats(ctx: &Ctx, a: &StatsArgs) -> Result<()> {
                 "█".repeat(cells)
             };
             let runs = if x.runs < s.clones {
-                paint(DIM, format!("  in {} of {}", x.runs, s.clones))
+                paint(DIM, format!("  in {} of {} clones", x.runs, s.clones))
             } else {
                 String::new()
             };
@@ -108,9 +122,12 @@ pub fn stats(ctx: &Ctx, a: &StatsArgs) -> Result<()> {
                 paint(style, bar),
             );
         }
-        println!("\n  {}", paint(DIM, "RECENT"));
+        if row.created.is_empty() {
+            continue;
+        }
+        println!("\n  {}", paint(DIM, "RECENT CLONES"));
         let mut t = Table::new(&["WHEN", "NAME", "TOTAL", "MOUNT", "CHECKOUT", "SETUP", "OTHER"]);
-        for e in created.iter().take(a.limit) {
+        for e in &row.created {
             let step = |name: &str| e.timings.iter().find(|t| t.step == name).map(|t| t.ms);
             let fmt = |ms: Option<f64>| ms.map(secs).unwrap_or_else(|| "–".into());
             let total_style = if e.total_ms < FAST_MS {

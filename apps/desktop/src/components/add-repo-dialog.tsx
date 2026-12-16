@@ -1,8 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, ArrowLeft, FolderGit2, FolderOpen, Loader } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ChevronRight, FolderGit2, FolderOpen, Loader } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { PathCode } from "@/components/path-code";
 import { Button } from "@/components/ui/button";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { pickFolder } from "@/lib/api";
 import { ms, since, tildify } from "@/lib/format";
@@ -11,8 +12,10 @@ import { isMac } from "@/lib/platform";
 import { useInitPreview, useRepoCandidates, useRepos } from "@/lib/queries";
 import type { InitPreview } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
+import { CommandPicker } from "./command-picker";
 import { NestedNotes } from "./nested-notes";
 import { OpCard, StatusIcon } from "./ops-panel";
+import { Rosette } from "./rosette";
 import { Shortcut } from "./shortcut";
 
 type Repo = { root: string; name: string };
@@ -30,11 +33,13 @@ export function AddRepoDialog() {
   return (
     <Dialog open={addRepo} onOpenChange={(o) => !o && setUi({ addRepo: false })}>
       <DialogContent
-        showCloseButton={false}
+        showCloseButton={stage.kind === "choose"}
         width="lg"
-        className="top-[14%] max-h-[calc(86dvh-1rem)] translate-y-0 gap-0 p-0"
+        className="top-[15%] flex max-h-[calc(85dvh-1rem)] translate-y-0 flex-col gap-0 bg-popover p-0"
       >
-        <DialogTitle className="sr-only">Add repository</DialogTitle>
+        <DialogTitle className={stage.kind === "choose" ? "px-5 pt-5 pb-3 text-[19px] tracking-tight" : "sr-only"}>
+          Add repository
+        </DialogTitle>
         <DialogDescription className="sr-only">
           Pick a git repository, see what clove will set up, then build its golden image.
         </DialogDescription>
@@ -80,26 +85,25 @@ function ChooseStage({ choose }: { choose: (dir: string) => void }) {
   };
 
   return (
-    <Command shouldFilter={false} loop className="rounded-none bg-popover">
-      <div className="border-b px-4 pt-3 pb-2.5 text-[12px] text-muted-foreground">
-        Add a repository: clove builds its golden image once, then every clone takes about a second.
-      </div>
-      <CommandInput
+    <>
+      <CommandPicker
+        shouldFilter={false}
         autoFocus
         value={query}
         onValueChange={setQuery}
-        placeholder="Filter, or type a path like ~/code/app"
-        className="h-12 text-[15px]"
-      />
-      <CommandList className="max-h-[min(360px,50vh)] [&_[cmdk-group-heading]]:pt-2.5">
+        aria-label="Repository name or path"
+        placeholder="Search repositories or enter a path like ~/code/app"
+      >
         {!isLoading && !looksLikePath(q) && (
           <CommandEmpty className="py-8 text-center text-[13px] text-muted-foreground">
-            {found?.length ? "No repo matches." : "No unmanaged git repos found in your code folders."}
+            {found?.length
+              ? "No matches. Choose a folder or enter a path."
+              : "Choose a Git repository on disk to get started."}
           </CommandEmpty>
         )}
         {looksLikePath(q) && (
           <CommandGroup heading="Path">
-            <CommandItem value={`path:${q}`} onSelect={() => choose(q)} className="h-10">
+            <CommandItem value={`path:${q}`} onSelect={() => choose(q)}>
               <FolderGit2 />
               <span className="min-w-0 truncate font-mono">{q}</span>
               <span className="ml-auto shrink-0 text-[11.5px] text-faint">preview</span>
@@ -108,50 +112,53 @@ function ChooseStage({ choose }: { choose: (dir: string) => void }) {
         )}
         {isLoading && (
           <div className="flex items-center gap-2 px-4 py-6 text-[13px] text-muted-foreground">
-            <Loader className="size-3.5 animate-spin" /> Looking for git repos in your code folders…
+            <Loader className="size-3.5 animate-spin" /> Looking for Git repositories…
           </div>
         )}
         {matches.length > 0 && (
-          <CommandGroup heading="Not managed yet">
+          <CommandGroup heading="Found on disk">
             {matches.map((c) => (
-              <CommandItem key={c.root} value={c.root} onSelect={() => choose(c.root)} className="h-10">
+              <CommandItem key={c.root} value={c.root} onSelect={() => choose(c.root)}>
                 <FolderGit2 />
-                <span className="font-medium">{c.name}</span>
-                {c.branch && <span className="truncate font-mono text-[11.5px] text-muted-foreground">{c.branch}</span>}
-                <span className="ml-auto min-w-0 truncate font-mono text-[11.5px] text-faint">{tildify(c.root)}</span>
-                <span className="w-16 shrink-0 text-right text-[11.5px] text-faint tabular-nums">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">{c.name}</div>
+                  <div className="truncate text-[12px] text-muted-foreground" title={c.root}>
+                    {tildify(c.root)}
+                  </div>
+                </div>
+                {c.branch && (
+                  <span className="max-w-[35%] truncate font-mono text-[11.5px] text-muted-foreground" title={c.branch}>
+                    {c.branch}
+                  </span>
+                )}
+                <span className="w-16 shrink-0 text-right text-[12px] text-muted-foreground tabular-nums">
                   {since(c.active)}
                 </span>
               </CommandItem>
             ))}
           </CommandGroup>
         )}
-      </CommandList>
-      <div className="flex items-center gap-4 border-t bg-muted/40 px-3 py-2">
-        <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => void browse()}>
+      </CommandPicker>
+      <div className="flex shrink-0 items-center gap-4 border-t px-5 py-3">
+        <Button variant="outline" size="sm" className="gap-1.5" tabIndex={0} onClick={() => void browse()}>
           <FolderOpen className="size-3.5" /> Choose folder…
         </Button>
         <div className="flex-1" />
         <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-          <Shortcut keys="enter" /> preview
-        </span>
-        <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-          <Shortcut keys="esc" /> close
+          <Shortcut keys="enter" /> Preview
         </span>
       </div>
-    </Command>
+    </>
   );
 }
 
 function Header({ repo, children }: { repo: Repo; children?: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3 border-b px-5 pt-5 pb-4">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground">
-        <FolderGit2 className="size-[18px]" />
-      </span>
+      <Rosette className="-mx-1 h-12 shrink-0 text-bottle" />
       <div className="min-w-0 flex-1">
-        <div className="text-[15px] font-semibold">{repo.name}</div>
-        <div className="truncate font-mono text-[12px] text-muted-foreground">{tildify(repo.root)}</div>
+        <div className="truncate text-[18px] font-semibold tracking-tight">{repo.name}</div>
+        <PathCode path={repo.root} className="mt-1" />
       </div>
       {children}
     </div>
@@ -174,14 +181,14 @@ function PreviewStage({ dir, back, build }: { dir: string; back: () => void; bui
   return (
     <>
       <Header repo={p} />
-      <div className="max-h-[55vh] overflow-y-auto px-5 py-4">
+      <div className="overflow-y-auto px-5 py-4">
         {p.initialized ? (
           <p className="text-[13px] leading-relaxed text-muted-foreground">clove already manages this repository.</p>
         ) : (
           <PreviewDetails p={p} />
         )}
       </div>
-      <div className="flex items-center justify-end gap-2 border-t bg-muted/40 px-5 py-3">
+      <div className="flex items-center justify-end gap-2 shrink-0 border-t px-5 py-3">
         <Button variant="ghost" size="sm" className="mr-auto gap-1.5" onClick={back}>
           <ArrowLeft className="size-3.5" /> Back
         </Button>
@@ -209,82 +216,17 @@ function PreviewStage({ dir, back, build }: { dir: string; back: () => void; bui
   );
 }
 
-function PreviewDetails({ p }: { p: InitPreview }) {
+export function PreviewDetails({ p }: { p: InitPreview }) {
   const missing = new Set(p.missing_tools);
   return (
     <>
-      <p className="text-[13px] leading-relaxed text-muted-foreground">
-        clove checks out <span className="font-mono text-foreground">{p.base}</span> into a new{" "}
-        {isMac ? "disk image" : "btrfs image"} and runs the warm steps once. This is the slow part; every clone after it
-        takes about a second.
-      </p>
-      <dl className="mt-4 grid grid-cols-[88px_1fr] gap-x-2 gap-y-2 text-[12.5px]">
-        <dt className="text-muted-foreground">Base</dt>
-        <dd className="font-mono">
-          {p.base}
-          {!p.base_found && <span className="ml-2 font-sans text-amber">not found yet; init fetches it</span>}
-        </dd>
-        <dt className="text-muted-foreground">Warm steps</dt>
-        <dd className="min-w-0">
-          {p.steps.length ? (
-            <ul className="space-y-1">
-              {p.steps.map((s) => (
-                <li key={s.name} className="flex min-w-0 items-baseline gap-2">
-                  <span
-                    className={`shrink-0 rounded-md border px-1.5 font-mono text-[11.5px] leading-5 ${
-                      s.tool && missing.has(s.tool) ? "border-amber/60 text-amber" : ""
-                    }`}
-                  >
-                    {s.name}
-                  </span>
-                  <span className="min-w-0 truncate font-mono text-[11.5px] text-muted-foreground" title={s.warm ?? ""}>
-                    {s.warm ?? "in clones only"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <span className="text-muted-foreground">none detected (checkout only)</span>
-          )}
-          <div className="mt-1 text-[11.5px] text-faint">
-            {p.steps_detected ? "detected from the repo's files" : "from .clove.toml"}
-          </div>
-        </dd>
-        {p.nested_notes.length > 0 && (
-          <>
-            <dt className="text-muted-foreground">Skipped</dt>
-            <dd className="text-muted-foreground">
-              <NestedNotes notes={p.nested_notes} />
-            </dd>
-          </>
-        )}
-        {p.copy.length > 0 && (
-          <>
-            <dt className="text-muted-foreground">Local files</dt>
-            <dd className="font-mono text-[11.5px]">{p.copy.join(", ")}</dd>
-          </>
-        )}
-        {p.exec !== "none" && (
-          <>
-            <dt className="text-muted-foreground">Environment</dt>
-            <dd className="font-mono">{p.exec}</dd>
-          </>
-        )}
-        <dt className="text-muted-foreground">Clones</dt>
-        <dd className="truncate font-mono text-[11.5px]">{tildify(p.clone_root)}/&lt;name&gt;</dd>
-        <dt className="text-muted-foreground">Image</dt>
-        <dd className="min-w-0">
-          <span className="truncate font-mono text-[11.5px]">{tildify(p.state)}</span>
-          <span className="ml-2 text-[11.5px] text-faint">sparse, up to {p.image_size}</span>
-        </dd>
-      </dl>
       {(p.missing_tools.length > 0 || p.machine.length > 0) && (
-        <ul className="mt-4 space-y-1 rounded-md bg-muted px-3 py-2 text-[12px]">
+        <ul className="mb-4 space-y-1 rounded-md bg-amber/10 px-3 py-2 text-[12px]">
           {p.missing_tools.map((t) => (
             <li key={t} className="flex items-center gap-2">
               <AlertTriangle className="size-3.5 shrink-0 text-amber" />
               <span>
-                <span className="font-mono">{t}</span> isn't on PATH; its step will fail
+                <span className="font-mono">{t}</span> is missing from PATH. This step will fail.
               </span>
             </li>
           ))}
@@ -300,6 +242,85 @@ function PreviewDetails({ p }: { p: InitPreview }) {
           ))}
         </ul>
       )}
+      <p className="text-[13px] leading-relaxed text-muted-foreground">
+        Clove runs these steps once to build a golden image. Each clone starts with a copy of that image.
+      </p>
+      <dl className="mt-4 grid grid-cols-[98px_minmax(0,1fr)] gap-x-2 gap-y-3 text-[12.5px]">
+        <dt className="text-muted-foreground">Base</dt>
+        <dd className="font-mono">
+          {p.base}
+          {!p.base_found && <span className="ml-2 font-sans text-amber">Clove will fetch this ref</span>}
+        </dd>
+        <dt className="text-muted-foreground">Warm steps</dt>
+        <dd className="min-w-0">
+          {p.steps.length ? (
+            <ul className="space-y-1">
+              {p.steps.map((s) => (
+                <li key={s.name} className="flex min-w-0 items-baseline gap-2">
+                  <span
+                    className={`max-w-[40%] shrink-0 rounded-md border px-1.5 font-mono text-[11.5px] leading-5 ${
+                      s.tool && missing.has(s.tool) ? "border-amber/60 text-amber" : ""
+                    }`}
+                  >
+                    {s.name}
+                  </span>
+                  <span
+                    className="min-w-0 selectable font-mono text-[12px] [overflow-wrap:anywhere] text-muted-foreground"
+                    title={s.warm ?? ""}
+                  >
+                    {s.warm ?? "in clones only"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className="text-muted-foreground">none detected (checkout only)</span>
+          )}
+          <div className="mt-1 text-[11.5px] text-muted-foreground">
+            {p.steps_detected ? "Detected from repository files" : "From .clove.toml"}
+          </div>
+        </dd>
+        {p.nested_notes.length > 0 && (
+          <>
+            <dt className="text-muted-foreground">Skipped</dt>
+            <dd className="text-muted-foreground">
+              <NestedNotes notes={p.nested_notes} />
+            </dd>
+          </>
+        )}
+        {p.copy.length > 0 && (
+          <>
+            <dt className="text-muted-foreground">Local files</dt>
+            <dd className="flex flex-wrap gap-1">
+              {p.copy.map((path) => (
+                <PathCode key={path} path={path} compact />
+              ))}
+            </dd>
+          </>
+        )}
+        {p.exec !== "none" && (
+          <>
+            <dt className="text-muted-foreground">Environment</dt>
+            <dd className="font-mono">{p.exec}</dd>
+          </>
+        )}
+      </dl>
+      <details className="group mt-4 text-[12.5px]">
+        <summary className="flex w-fit items-center gap-1 rounded text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          <ChevronRight className="size-4 transition-transform group-open:rotate-90" /> Storage locations
+        </summary>
+        <dl className="mt-2 grid grid-cols-[98px_minmax(0,1fr)] gap-x-2 gap-y-2">
+          <dt className="text-muted-foreground">Clones</dt>
+          <dd>
+            <PathCode path={`${p.clone_root}/<name>`} />
+          </dd>
+          <dt className="text-muted-foreground">{isMac ? "Disk image" : "Btrfs image"}</dt>
+          <dd>
+            <PathCode path={p.state} />
+            <span className="mt-1 block text-muted-foreground">Sparse, up to {p.image_size}</span>
+          </dd>
+        </dl>
+      </details>
     </>
   );
 }
@@ -329,9 +350,11 @@ function BuildingStage({ repo, opId }: { repo: Repo; opId: string }) {
           </div>
         )}
       </div>
-      <div className="flex items-center justify-end gap-2 border-t bg-muted/40 px-5 py-3">
+      <div className="flex items-center justify-end gap-2 shrink-0 border-t px-5 py-3">
         {!done && (
-          <span className="mr-auto text-[12px] text-muted-foreground">You can close this; it keeps running.</span>
+          <span className="mr-auto text-[12px] text-muted-foreground">
+            You can keep working while Clove builds the image.
+          </span>
         )}
         <Button variant="ghost" size="sm" onClick={() => setUi({ addRepo: false })}>
           {done ? "Close" : "Run in background"}
@@ -355,7 +378,7 @@ function BuildingStage({ repo, opId }: { repo: Repo; opId: string }) {
 function ErrorStage({ message, back }: { message: string; back: () => void }) {
   return (
     <div className="px-5 py-5">
-      <div className="text-[14px] font-semibold">Not a repository clove can use</div>
+      <div className="text-[16px] font-semibold tracking-tight">Couldn’t open this repository</div>
       <p className="selectable mt-2 rounded-md bg-muted px-3 py-2 font-mono text-[12px] leading-relaxed text-muted-foreground">
         {message}
       </p>

@@ -297,7 +297,7 @@ impl Clove {
         if owner != name {
             bail!("{} is clone `{owner}` already", at.display());
         }
-        let wt = self.mount(name)?;
+        let wt = self.mount_inner(name, false)?;
         let on = git::current_branch(&wt);
         if branch.is_some() && on.as_deref() != branch {
             bail!(

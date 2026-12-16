@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   BrushCleaning,
+  ChevronDown,
   CircleCheck,
   Clock,
   FileCog,
@@ -21,10 +22,13 @@ import { type ComponentType, type ReactNode, useRef, useState } from "react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { CloveMark } from "@/components/glyph";
 import { NestedNotes } from "@/components/nested-notes";
+import { PathCode } from "@/components/path-code";
+import { RepoMark } from "@/components/repo-color";
+import { Rosette } from "@/components/rosette";
 import { SectionNav, tocProps } from "@/components/section-nav";
 import { Segmented } from "@/components/segmented";
 import { Shortcut } from "@/components/shortcut";
-import { RepoMark } from "@/components/sidebar";
+import { TerminalCommands } from "@/components/terminal-commands";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -52,7 +56,7 @@ import { cn } from "@/lib/utils";
 
 /** The resolved config for one repo, where each layer lives, and the machine-wide pieces. */
 export function SettingsPage() {
-  const { repo: repoId } = useSearch({ strict: false }) as { repo?: string };
+  const { repo: repoId, scope = "general" } = useSearch({ from: "/shell/settings" });
   const navigate = useNavigate();
   const { data: repos = [] } = useRepos();
   const repo = repos.find((r) => r.id === repoId) ?? repos[0];
@@ -63,65 +67,69 @@ export function SettingsPage() {
     <>
       <PaneHeader>
         <PageTitle icon={<SettingsIcon />}>Settings</PageTitle>
-        <span className="text-[12.5px] text-muted-foreground">Resolved config, later files win</span>
         <div data-tauri-drag-region className="h-full flex-1" />
+        {repo && (
+          <Segmented
+            label="Settings scope"
+            value={scope}
+            onChange={(next) =>
+              void navigate({
+                to: "/settings",
+                search: { repo: repo.id, scope: next === "repository" ? next : undefined },
+              })
+            }
+            options={[
+              { value: "general", label: "General" },
+              { value: "repository", label: "Repository" },
+            ]}
+          />
+        )}
       </PaneHeader>
-      <div ref={scroller} className="@container min-h-0 flex-1 overflow-y-auto">
-        {/* Wide pane: a sticky list of sections in the left margin, the
-            content centred as before. */}
-        <div className="mx-auto flex max-w-[860px] justify-center gap-8 px-6 pt-5 pb-16 @min-[1240px]:max-w-[1120px]">
-          <aside className="hidden w-[180px] shrink-0 @min-[1240px]:block">
-            <div className="sticky top-5">
-              <SectionNav
-                scroller={scroller}
-                iconOf={(key) => <SectionIcon name={key} />}
-                groupLabel={() =>
-                  repo && (
-                    <span className="flex items-center gap-1.5">
-                      <RepoMark name={repo.name} className="size-3.5 text-[8.5px]" />
-                      {repo.name}
-                    </span>
-                  )
-                }
-              />
-            </div>
-          </aside>
-          <div className="flex min-w-0 max-w-[860px] flex-1 flex-col gap-6">
+      <div key={scope} ref={scroller} className="@container min-h-0 flex-1 overflow-y-auto">
+        {scope === "general" || !repo ? (
+          <div className="mx-auto max-w-[820px] px-7 pt-7 pb-16">
+            <AppearanceRow />
             <MachineSection stateHome={cfg.data?.state_home} />
-
-            {repos.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {repos.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => void navigate({ to: "/settings", search: { repo: r.id } })}
-                    className={cn(
-                      "flex h-7 items-center gap-2 rounded-md border px-2.5 text-[12.5px] transition-colors",
-                      r.id === repo?.id
-                        ? "border-bottle/40 bg-bottle-soft font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
-                    )}
-                  >
-                    <RepoMark name={r.name} className="size-4 text-[9.5px]" />
-                    {r.name}
-                  </button>
-                ))}
+          </div>
+        ) : (
+          <div className="mx-auto flex max-w-[860px] justify-center gap-8 px-7 pt-6 pb-16 @min-[1060px]:max-w-[1080px]">
+            <aside className="hidden w-[158px] shrink-0 @min-[1060px]:block">
+              <div className="sticky top-5">
+                <SectionNav scroller={scroller} iconOf={(key) => <SectionIcon name={key} />} />
               </div>
-            )}
-
-            {repo &&
-              (cfg.error ? (
+            </aside>
+            <div className="flex min-w-0 max-w-[860px] flex-1 flex-col gap-3">
+              <div className="mb-2 flex items-center justify-between gap-4">
+                <h2 className="text-[18px] font-semibold tracking-tight">Repository settings</h2>
+                <Select
+                  value={repo.id}
+                  onValueChange={(id) => void navigate({ to: "/settings", search: { repo: id, scope: "repository" } })}
+                >
+                  <SelectTrigger aria-label="Repository" className="max-w-[55%] min-w-[150px] bg-card">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {repos.map((r) => (
+                      <SelectItem key={r.id} value={r.id}>
+                        <RepoMark root={r.root} name={r.name} />
+                        {r.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {cfg.error ? (
                 <Card>
                   <div className="px-4 py-3 font-mono text-[12px] text-destructive">{String(cfg.error)}</div>
                 </Card>
               ) : !cfg.data ? (
                 <Skeleton className="h-64 rounded-xl" />
               ) : (
-                <RepoSections cfg={cfg.data} root={repo.root} name={repo.name} />
-              ))}
+                <RepoSections key={repo.id} cfg={cfg.data} root={repo.root} name={repo.name} />
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </>
   );
@@ -133,6 +141,7 @@ function MachineSection({ stateHome }: { stateHome?: string }) {
   const on = toggle.isPending ? toggle.variables : service.data;
   return (
     <Section icon="machine" title={THIS_MACHINE}>
+      <EffectsRow />
       <Row label="Background service">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-3">
@@ -144,23 +153,21 @@ function MachineSection({ stateHome }: { stateHome?: string }) {
             />
             <span className="text-[13px] text-muted-foreground">
               {on
-                ? "Refreshes stale golden images when you fetch or pull, and every 4h. Remounts clones at login."
+                ? "Refreshes images on fetch, pull and every four hours. Remounts clones at login."
                 : "Off. Golden images refresh only when a new clone finds them stale."}
             </span>
           </div>
-          <span className="text-[12px] text-faint">
-            {isMac ? "Two launchd agents" : "systemd user units"} running the clove CLI. Same as{" "}
-            <Mono className="text-faint">clove service install</Mono>.
-          </span>
+          <details className="text-[12px] text-muted-foreground">
+            <summary className="w-fit text-bottle hover:underline">Installation details</summary>
+            {isMac ? "Two launchd agents" : "systemd user units"} run the clove CLI.
+            <TerminalCommands commands={[{ command: "clove service install" }]} />
+          </details>
         </div>
       </Row>
-      <AppearanceRow />
-      <EffectsRow />
+
       <AgentsRow />
       <ShellRow />
-      <Row label="State folder">
-        <Mono>{stateHome ? tildify(stateHome) : "…"}</Mono>
-      </Row>
+      <Row label="State folder">{stateHome ? <PathCode path={stateHome} /> : "…"}</Row>
     </Section>
   );
 }
@@ -173,19 +180,44 @@ function AppearanceRow() {
     ["dark", "Dark", <Moon key="d" />],
   ];
   return (
-    <Row label="Appearance">
-      <div className="flex items-center gap-3">
-        <Segmented
-          label="Appearance"
-          value={appearance}
-          onChange={(v) => setPrefs({ appearance: v })}
-          options={options.map(([value, label, icon]) => ({ value, label, icon }))}
-        />
-        <span className="flex items-center gap-1.5 text-[12px] text-faint">
-          <Shortcut keys="mod+shift+l" /> cycles it from anywhere
-        </span>
+    <fieldset className="mb-8 min-w-0">
+      <legend className="mb-4 flex w-full items-center justify-between text-[17px] font-semibold tracking-tight">
+        Appearance <Shortcut keys="mod+shift+l" />
+      </legend>
+      <div className="grid grid-cols-3 gap-4">
+        {options.map(([value, label, icon]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setPrefs({ appearance: value })}
+            aria-pressed={appearance === value}
+            className="group min-w-0 rounded-xl"
+          >
+            <span
+              className={cn(
+                "relative flex h-[96px] items-center justify-center overflow-hidden rounded-xl border transition-shadow group-hover:ring-2 group-hover:ring-bottle/40 group-aria-pressed:ring-2 group-aria-pressed:ring-bottle group-aria-pressed:ring-offset-2 group-aria-pressed:ring-offset-background",
+                value === "system"
+                  ? "bg-[linear-gradient(112deg,#e1f4df_49.7%,#1b231f_50%)]"
+                  : value === "dark"
+                    ? "bg-[radial-gradient(ellipse_at_center,#22372c,#101312)]"
+                    : "bg-[linear-gradient(120deg,#dbefdf,#f9f6dc)]",
+              )}
+            >
+              <Rosette
+                className={cn(
+                  "h-[84px] transition-transform group-hover:rotate-6",
+                  value === "light" ? "text-[#216544]" : "text-[#83c796]",
+                )}
+              />
+            </span>
+            <span className="mt-3 flex items-center justify-center gap-2 text-[13px] font-medium text-muted-foreground group-aria-pressed:text-bottle [&_svg]:size-4">
+              {icon}
+              {label}
+            </span>
+          </button>
+        ))}
       </div>
-    </Row>
+    </fieldset>
   );
 }
 
@@ -217,7 +249,7 @@ function EffectsRow() {
         </div>
         <span className="text-[12px] text-faint">
           {pref === "auto" ? `Auto: ${effects === "reduced" ? "reduced" : "full"}${why ? `. ${why}.` : "."} ` : ""}
-          Reduced swaps blurs and soft shadows for solid surfaces, for webviews that paint on the CPU.
+          Reduced uses solid surfaces to lower CPU usage.
         </span>
       </div>
     </Row>
@@ -245,10 +277,10 @@ function AgentsRow() {
             {state === "installed"
               ? "Installed coding agents use clove for worktrees."
               : state === "symlink"
-                ? "On, but a symlinked instructions file needs clove's block by hand. clove agents status prints it."
+                ? "Run this command and add the printed instructions to the symlinked file."
                 : state === "outdated"
                   ? "Agent setup is outdated or needs attention. Switch on to update."
-                  : "Off. Agents use git worktree add and don't know clove."}
+                  : "Turn on to have coding agents create worktrees with clove."}
           </span>
           {state === "outdated" && (
             <>
@@ -273,10 +305,13 @@ function AgentsRow() {
             </>
           )}
         </div>
-        <span className="text-[12px] text-faint">
+        {state === "symlink" && <TerminalCommands commands={[{ command: "clove agents status" }]} />}
+        <details className="text-[12px] text-muted-foreground">
+          <summary className="w-fit text-bottle hover:underline">Installation details</summary>
           Configures installed coding agents (Claude Code, Codex, OpenCode, Pi) with skills, global instructions, and
-          hooks where supported. Same as <Mono className="text-faint">clove agents install</Mono>.
-        </span>
+          hooks where supported.
+          <TerminalCommands commands={[{ command: "clove agents install" }]} />
+        </details>
       </div>
     </Row>
   );
@@ -293,10 +328,15 @@ function ShellRow() {
         ) : sh.installed ? (
           <span className="flex items-center gap-1.5 text-[13px] text-sage">
             <CircleCheck className="size-3.5" />
-            Installed in <Mono className="text-sage">{tildify(sh.rc ?? "")}</Mono>
+            Installed in <PathCode compact path={sh.rc ?? ""} />
           </span>
         ) : !sh.shell ? (
-          <Plain muted>Your login shell isn't zsh, bash or fish: add `clove shell-init` to its rc by hand.</Plain>
+          <>
+            <Plain muted>
+              Automatic setup supports zsh, bash and fish. Check the manual setup options for your shell.
+            </Plain>
+            <TerminalCommands commands={[{ command: "clove shell-init --help" }]} />
+          </>
         ) : (
           <span className="flex items-center gap-3">
             <Plain muted>Off</Plain>
@@ -312,8 +352,7 @@ function ShellRow() {
           </span>
         )}
         <span className="text-[12px] text-faint">
-          Lets <Mono className="text-faint">clove new</Mono>, <Mono className="text-faint">clove cd</Mono> and the
-          terminal UI change your terminal's directory.
+          Switches your terminal to a clone’s directory when you create or open it with clove.
         </span>
       </div>
     </Row>
@@ -328,15 +367,15 @@ function RepoSections({ cfg, root, name }: { cfg: RepoConfig; root: string; name
   const labelOf = (l: Layer) => cfg.layers[LAYERS.indexOf(l)]?.label ?? l;
   return (
     <>
-      <Section icon="files" title="Config files" subtitle="later ones win" group="repo">
+      <Section icon="files" title="Config files" subtitle="Files lower in the list take priority" group="repo">
         {cfg.layers.map((l) => (
           <div
             key={l.path}
-            className="grid grid-cols-[132px_minmax(0,1fr)_auto] items-center gap-3 border-b px-4 py-2.5 last:border-b-0"
+            className="grid grid-cols-[132px_minmax(0,1fr)_auto] items-center gap-3 border-b px-5 py-4 last:border-b-0"
           >
             <span className="text-[13px] text-muted-foreground">{l.label}</span>
             <span className="flex min-w-0 items-center gap-2">
-              <Mono className={cn("truncate", !l.exists && "text-faint")}>{tildify(l.path)}</Mono>
+              <PathCode path={l.path} className={cn(!l.exists && "text-faint")} />
               {!l.exists && <span className="shrink-0 text-[11.5px] text-faint">not created</span>}
             </span>
             <Button
@@ -437,7 +476,10 @@ function RepoSections({ cfg, root, name }: { cfg: RepoConfig; root: string; name
         <Row label="Remove from clove">
           <div className="flex items-center justify-between gap-4">
             <span className="text-[12.5px] text-muted-foreground">
-              Deletes every clone, the trash and the golden image. The checkout, its branches and .clove.toml stay.
+              Deletes every clone, the trash and the golden image.{" "}
+              <span className="block">
+                The checkout, its branches and <code className="rounded border bg-muted px-1">.clove.toml</code> stay.
+              </span>
             </span>
             <Button
               variant="outline"
@@ -473,7 +515,7 @@ function FieldRow({
     save.mutate({ layer: target, key: field.key, value, layerLabel: labelOf(target) });
   const overridden = mine !== null && field.source !== target;
   return (
-    <div className="grid grid-cols-[132px_minmax(0,1fr)_auto] items-start gap-3 border-b px-4 py-2.5 last:border-b-0">
+    <div className="grid grid-cols-[132px_minmax(0,1fr)_auto] items-start gap-3 border-b px-5 py-4 last:border-b-0">
       <span className="pt-1 text-[13px] text-muted-foreground">{field.label}</span>
       <div className="flex min-w-0 flex-col gap-1">
         <FieldControl field={field} mine={mine} disabled={save.isPending} onSave={write} />
@@ -652,13 +694,26 @@ function Section({
   group?: string;
   children: ReactNode;
 }) {
+  const heading = (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <SectionIcon name={icon} className="size-4 text-bottle" />
+      <span className="text-[15px] font-semibold tracking-tight">{title}</span>
+      {subtitle && <span className="text-[12px] text-muted-foreground">{subtitle}</span>}
+    </span>
+  );
+  if (group === "repo" && icon !== "files")
+    return (
+      <details {...tocProps(title, group, icon)} className="group/section scroll-mt-5 rounded-xl border bg-card">
+        <summary className="flex list-none items-center justify-between rounded-xl px-5 py-4 hover:bg-accent/50">
+          {heading}
+          <ChevronDown className="size-4 text-muted-foreground transition-transform group-open/section:rotate-180" />
+        </summary>
+        <div className="border-t">{children}</div>
+      </details>
+    );
   return (
-    <section {...tocProps(title, group, icon)} className="scroll-mt-5">
-      <div className="mb-2 flex items-center gap-2">
-        <SectionIcon name={icon} className="size-4 text-muted-foreground" />
-        <h2 className="text-[13px] font-medium">{title}</h2>
-        {subtitle && <span className="text-[12px] text-faint">{subtitle}</span>}
-      </div>
+    <section {...tocProps(title, group, icon)} className="mb-3 scroll-mt-5">
+      <h2 className="mb-3">{heading}</h2>
       <Card>{children}</Card>
     </section>
   );
@@ -670,15 +725,24 @@ function Card({ children }: { children: ReactNode }) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[132px_minmax(0,1fr)] items-start gap-3 border-b px-4 py-2.5 last:border-b-0">
-      <span className="pt-px text-[13px] text-muted-foreground">{label}</span>
+    <div className="grid grid-cols-[132px_minmax(0,1fr)] items-start gap-3 border-b px-5 py-4 last:border-b-0">
+      <span className="pt-px text-[13px] font-medium">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
   );
 }
 
 function Mono({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("selectable font-mono text-[12px] text-foreground/85", className)}>{children}</span>;
+  return (
+    <code
+      className={cn(
+        "selectable rounded border bg-muted/60 px-1 text-[12px] text-foreground/85 [overflow-wrap:anywhere]",
+        className,
+      )}
+    >
+      {children}
+    </code>
+  );
 }
 
 function Plain({ children, muted }: { children: ReactNode; muted?: boolean }) {

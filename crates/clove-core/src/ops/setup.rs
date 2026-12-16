@@ -180,7 +180,7 @@ impl Clove {
     /// setup steps whose inputs changed since setup last ran. `all` reruns every step.
     pub fn setup_clone(&self, name: &str, all: bool, r: &dyn Reporter) -> Result<CloneInfo> {
         let mut meta = self.clone_meta(name)?.ok_or_else(|| self.no_clone(name))?;
-        let wt = self.mount(name)?;
+        let wt = self.mount_inner(name, false)?;
         let mut timings = vec![];
         let golden = self.golden_meta()?;
         let files = golden.map(|g| g.copied).unwrap_or_default();

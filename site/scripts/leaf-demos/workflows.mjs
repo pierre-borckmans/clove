@@ -1,10 +1,20 @@
+export async function revealDetails(page, shot) {
+  const panel = page.getByRole("region", { name: "Details" });
+  const details = panel.getByRole("button", { name: "Details", exact: true });
+  await details.or(panel.getByRole("heading")).first().waitFor();
+  if ((await details.isVisible()) && (await details.getAttribute("aria-expanded")) === "false") {
+    await shot(details, "Open Details in the inspector.", { span: 840, cut: true });
+    await details.click();
+  }
+}
+
 export async function workflows(p, record) {
   const role = (role, name) => p.getByRole(role, { name, exact: true });
   const button = (name) => role("button", name);
   const text = (value) => p.getByText(value, { exact: true }).first();
   const heading = (name) => role("heading", name);
   const clone = (name) => button(`Clone ${name}`);
-  const bulb = button(/Bulb \(golden image\)/);
+  const image = button(/golden image.*generation/i);
   const onboarding = clone("feat-onboarding-checklist");
   const cache = clone("fix-cache-stampede");
   const open = async (shot, target, label, options = {}) => {
@@ -45,6 +55,14 @@ export async function workflows(p, record) {
 
   await record("suggest", "Look for setup suggestions in your repository.", async (shot) => {
     await open(shot, button("2 setup suggestions"), "Review commands your agents repeat.");
+    const suggestion = button(/npx prisma generate/);
+    await p.getByRole("dialog").waitFor();
+    if (await suggestion.count()) {
+      await open(shot, suggestion, "Review the Prisma step for packages/api.", {
+        span: 880,
+        cut: true,
+      });
+    }
     const evidence = p
       .getByRole("listitem")
       .filter({ hasText: "prisma-generate-packages-api" })
@@ -63,7 +81,7 @@ export async function workflows(p, record) {
   });
 
   await record("refresh", "Check whether your golden image is current.", async (shot) => {
-    await inspect(shot, bulb, "The image is 23 commits behind main.");
+    await inspect(shot, image, "The image is 23 commits behind main.");
     await radial(shot, /^Refresh image/, "Refresh the golden image.");
     const progress = role("list", "Refresh steps");
     await shot(progress, "Follow the build while your worktrees stay open.", {
@@ -71,8 +89,9 @@ export async function workflows(p, record) {
       dy: -38,
       cut: true,
     });
-    await button(/Bulb .*generation 15/).waitFor({ timeout: 15000 });
-    await button(/Bulb .*generation 15/).click();
+    await button(/golden image.*generation 15/i).waitFor({ timeout: 15000 });
+    await button(/golden image.*generation 15/i).click();
+    await revealDetails(p, shot);
     await finish(
       shot,
       heading("Warm steps"),
@@ -115,21 +134,37 @@ export async function workflows(p, record) {
 
   await record("tracking", "Review the branches in this repository.", async (shot) => {
     await open(shot, button("List"), "Switch to List for a branch-by-branch view.");
-    await shot(button("#1441! 1"), "PR #1441 needs attention.", {
-      span: 1040,
-      dy: 65,
-      dx: -45,
-      cut: true,
-    });
-    await finish(shot, button("merged 1 4"), "The docs change has already merged.", {
-      span: 1040,
-      dy: -105,
-      dx: -45,
-    });
+    await shot(
+      p
+        .getByTitle(/^PR #1441 open/)
+        .or(button("#1441! 1"))
+        .first(),
+      "PR #1441 needs attention.",
+      {
+        span: 1040,
+        dy: 65,
+        dx: -45,
+        cut: true,
+      },
+    );
+    await finish(
+      shot,
+      p
+        .getByTitle(/^PR #1437 merged/)
+        .or(button("merged 1 4"))
+        .first(),
+      "The docs change has already merged.",
+      {
+        span: 1040,
+        dy: -105,
+        dx: -45,
+      },
+    );
   });
 
   await record("checks", "Look for a worktree marked with an exclamation point.", async (shot) => {
     await inspect(shot, cache, "Inspect the cache fix on PR #1441.");
+    await revealDetails(p, shot);
     await shot(p.getByText(/CI failing in rust-linux/).first(), "The rust-linux job failed.", {
       span: 1080,
       cut: true,
@@ -180,6 +215,7 @@ export async function workflows(p, record) {
 
   await record("processes", "Find the process using a worktree.", async (shot) => {
     await inspect(shot, onboarding, "Inspect the onboarding worktree.");
+    await revealDetails(p, shot);
     const processes = role("list", "Processes in feat-onboarding-checklist");
     await processes.scrollIntoViewIfNeeded();
     await shot(processes, "Two processes are using this worktree.", { span: 1080, cut: true });
@@ -193,7 +229,12 @@ export async function workflows(p, record) {
 
   await record("usage", "Measure this repository’s disk usage.", async (shot) => {
     await open(shot, button("Disk"), "Switch from Map to Disk.");
-    const summary = p.getByText(/Its files add up/).first();
+    const summary = p
+      .locator("section")
+      .filter({ hasText: "File total" })
+      .last()
+      .or(p.getByText(/Its files add up/))
+      .first();
     await shot(summary, "100 GB of files occupy 24 GB on disk.", {
       span: 1010,
       dy: 107,

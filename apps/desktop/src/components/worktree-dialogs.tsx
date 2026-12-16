@@ -1,5 +1,6 @@
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PathCode } from "@/components/path-code";
 import { BRANCH_RULE, startEach } from "@/components/remove-clone-dialog";
 import {
   AlertDialog,
@@ -85,15 +86,12 @@ export function RemoveWorktreeDialog() {
             )}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-[13px] leading-relaxed">
-            {many ? (
-              "Plain git worktrees. "
-            ) : (
-              <>
-                A plain git worktree at <span className="font-mono text-[12px]">{w ? tildify(w.path) : ""}</span>.{" "}
-              </>
-            )}
-            clove runs <span className="font-mono text-[12px]">git worktree remove</span>. Locked worktrees and commits
-            on no branch always stay; uncommitted changes go only if you choose to discard them.
+            {!many && w && <PathCode path={w.path} className="mb-3" />}
+            Clove runs <code className="rounded border bg-muted px-1">git worktree remove</code>.
+            <span className="mt-1 block">
+              Locked worktrees and commits on no branch stay safe. Uncommitted changes go only if you choose to discard
+              them.
+            </span>
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -125,7 +123,8 @@ export function RemoveWorktreeDialog() {
               {many ? "Unlock the locked ones" : "Unlock it"}
               <span className="block text-[12px] text-muted-foreground">
                 {!many && <>Locked: {w?.lock_reason ?? "no reason given"}. </>}
-                Runs <span className="font-mono">git worktree unlock</span>; the lock goes back if removal fails.
+                Runs <code className="rounded border bg-muted px-1">git worktree unlock</code>; the lock goes back if
+                removal fails.
               </span>
             </span>
             <Switch checked={unlock} onCheckedChange={setUnlock} />
@@ -145,7 +144,8 @@ export function RemoveWorktreeDialog() {
               <span className="text-[13px]">
                 {many ? "Discard their uncommitted changes" : "Discard these changes"}
                 <span className="block text-[12px] text-muted-foreground">
-                  Runs <span className="font-mono">git worktree remove --force</span>. They can't be recovered.
+                  Runs <code className="rounded border bg-muted px-1">git worktree remove --force</code>. They can't be
+                  recovered.
                 </span>
               </span>
               <Switch checked={force} onCheckedChange={setForce} />
@@ -213,10 +213,11 @@ export function AdoptDialog() {
             Make <span className="font-mono">{w?.name}</span> a clone?
           </AlertDialogTitle>
           <AlertDialogDescription className="text-[13px] leading-relaxed">
-            clove makes a clone on <span className="font-mono text-[12px]">{w?.branch ?? "its branch"}</span>, with the
+            {w && <PathCode path={w.path} className="mb-3" />}
+            Clove makes a clone on <span className="font-mono text-[12px]">{w?.branch ?? "its branch"}</span>, with the
             golden image's warm dependencies, then removes this worktree with{" "}
-            <span className="font-mono text-[12px]">git worktree remove</span>. Ignored files in it (build output, .env)
-            go with it. If the clone fails, the worktree stays as it was.
+            <code className="rounded border bg-muted px-1">git worktree remove</code>. Ignored files in it (build
+            output, .env) go with it. If the clone fails, the worktree stays as it was.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -225,7 +226,7 @@ export function AdoptDialog() {
         {moving > 0 && (
           <div className="rounded-lg border px-3 py-2.5 text-[12.5px] leading-relaxed">
             Its {moving} uncommitted change{moving === 1 ? "" : "s"} move{moving === 1 ? "s" : ""} to the clone, through
-            a <span className="font-mono">git stash</span> (untracked files too).
+            a <code className="rounded border bg-muted px-1">git stash</code> (untracked files too).
             {w?.changes && w.changes.length > 0 && (
               <pre className="selectable mt-1.5 max-h-32 overflow-auto font-mono text-[12px] text-muted-foreground">
                 {w.changes.slice(0, 8).join("\n")}

@@ -1,6 +1,6 @@
 // The map's one animation clock. Every moving thing on the map is a spring
-// here (cloves, the core, ring radii, a pulled copy, a label lifted over its
-// menu); one requestAnimationFrame loop steps them and calls the writers the
+// here (cloves, the core, ring radii, a pulled copy);
+// one requestAnimationFrame loop steps them and calls the writers the
 // SVG registered, which set attributes directly. React renders the scene's
 // structure only when what's on it changes, never per frame.
 
@@ -64,9 +64,6 @@ export type NodeState<D> = {
   ry: Spring;
   /** A label moving far: it fades out where it was and in where it goes (`at` = start time). */
   swap: { x: number; y: number; at: number } | null;
-  /** Label lift (world units, relative to the label's own spot), for an open menu. */
-  lx: Spring;
-  ly: Spring;
   data: D;
   /** The clove it hangs from on the map (a fork's parent), or null for the image. */
   parent: string | null;
@@ -287,8 +284,6 @@ export class Scene<D> {
         ry: spring(t.rel.y),
         swap: null,
         parent: t.parent,
-        lx: spring(0),
-        ly: spring(0),
         data: t.data,
         leaving: false,
         fly: null,
@@ -422,16 +417,6 @@ export class Scene<D> {
     if (!n) return;
     const dir = { x: n.x.v - this.core.x.v, y: n.y.v - this.core.y.v };
     for (const m of this.lineage(id)) this.flyDir.set(m, dir);
-  }
-
-  /** The label of `id` rises by (dx, dy) world units (its menu is open); null drops it back. */
-  setLift(id: string | null, dx = 0, dy = 0) {
-    for (const n of this.nodes.values()) {
-      const on = n.id === id;
-      n.lx.to = on ? dx : 0;
-      n.ly.to = on ? dy : 0;
-    }
-    this.kick();
   }
 
   /**
@@ -609,8 +594,6 @@ export class Scene<D> {
         step(n.o, h);
         step(n.rx, h);
         step(n.ry, h);
-        step(n.lx, h);
-        step(n.ly, h);
       }
       // While pulled, the copy is where the pointer says (ghostAt); its
       // springs take over once it's let go.
@@ -648,16 +631,7 @@ export class Scene<D> {
         continue;
       }
       if (
-        !(
-          settled(n.x) &&
-          settled(n.y) &&
-          settled(n.s, 0.005) &&
-          settled(n.o, 0.005) &&
-          settled(n.lx) &&
-          settled(n.ly) &&
-          settled(n.rx) &&
-          settled(n.ry)
-        )
+        !(settled(n.x) && settled(n.y) && settled(n.s, 0.005) && settled(n.o, 0.005) && settled(n.rx) && settled(n.ry))
       )
         moving = true;
     }

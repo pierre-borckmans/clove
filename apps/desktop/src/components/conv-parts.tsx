@@ -1,3 +1,4 @@
+import { Disclosure } from "@/components/disclosure";
 // The pieces of a conversation's rows: markdown, tool calls, folded steps.
 
 import { File as CodeFile, MultiFileDiff, PatchDiff } from "@pierre/diffs/react";
@@ -442,7 +443,7 @@ export function ToolCall({ item: t, onAgent, force }: { item: Tool; onAgent: (id
           </Button>
         )}
       </div>
-      {shown && (
+      <Disclosure open={shown}>
         <div className="ml-7 flex flex-col gap-1.5 pt-1 pb-2">
           {shell !== null ? (
             <CommandBlock command={shell} output={t.result} error={t.error} />
@@ -465,7 +466,7 @@ export function ToolCall({ item: t, onAgent, force }: { item: Tool; onAgent: (id
             <pre className={cn("conv-pre conv-result", t.error && "text-rose")}>{t.result || "(empty)"}</pre>
           )}
         </div>
-      )}
+      </Disclosure>
     </div>
   );
 }
@@ -481,7 +482,12 @@ export function Thinking({ text, force }: { text: string; force?: boolean }) {
       aria-expanded={shown}
     >
       <Brain className="mt-0.5 size-3.5 shrink-0" />
-      {shown ? <span className="whitespace-pre-wrap">{text}</span> : <span>Thinking…</span>}
+      <span className="min-w-0">
+        Thinking…
+        <Disclosure as="span" open={shown}>
+          <span className="whitespace-pre-wrap">{text}</span>
+        </Disclosure>
+      </span>
     </button>
   );
 }
@@ -576,7 +582,7 @@ export function Steps({
         {stat && <DiffStat {...stat} />}
         <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
       </button>
-      {open && (
+      <Disclosure open={open}>
         <div className="mt-1 flex flex-col gap-0.5 border-l pl-2">
           {steps.map((s, n) => (
             <div key={s.kind === "thinking" ? `t-${s.at}-${n}` : `${s.id}-${n}`} data-step={n}>
@@ -588,7 +594,7 @@ export function Steps({
             </div>
           ))}
         </div>
-      )}
+      </Disclosure>
     </div>
   );
 }

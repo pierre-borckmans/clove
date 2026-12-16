@@ -224,7 +224,7 @@ function writeLabel<D>(label: SVGGElement, n: NodeState<D>, { x, y, o }: Placed,
   const sw = n.swap ? Math.min(1, (now - n.swap.at) / SWAP_MS) : 1;
   const lrx = sw < 0.5 && n.swap ? n.swap.x : n.rx.v;
   const lry = sw < 0.5 && n.swap ? n.swap.y : n.ry.v;
-  label.setAttribute("transform", `translate(${x + lrx + n.lx.v} ${y + lry + n.ly.v})`);
+  label.setAttribute("transform", `translate(${x + lrx} ${y + lry})`);
   // Handed over from a drop: the name fades in once the clove has nearly arrived.
   const labelIn = n.labelAt === null ? 1 : clamp01((now - n.labelAt - 400) / LABEL_IN_MS);
   label.style.setProperty("--appear", `${o * Math.abs(1 - 2 * sw) * labelIn}`);
@@ -240,7 +240,7 @@ function writeLeader<D extends FrameNode>(leader: SVGGElement, n: NodeState<D>, 
   line.setAttribute("y2", `${y + lr[3]}`);
   dot.setAttribute("cx", `${x + lr[2]}`);
   dot.setAttribute("cy", `${y + lr[3]}`);
-  leader.style.setProperty("--appear", `${n.lx.v || n.ly.v ? 0 : o}`);
+  leader.style.setProperty("--appear", `${o}`);
 }
 
 /** Its stem: to its parent clove or the bulb; a flying leaf has let go, and its snapped stem recoils. */

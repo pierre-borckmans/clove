@@ -26,6 +26,20 @@ class RecordingReleaseTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "checksum"):
                 release.latest()
 
+    @patch("release.tarfile.open")
+    @patch("release.subprocess.run")
+    def test_desktop_archive_uses_explicit_commit_or_release(self, run, _):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for version, expected in (
+                ({"commit": "abc"}, "abc"),
+                ({"commit": "abc", "desktopCommit": "def"}, "def"),
+            ):
+                release.desktop(directory, version)
+                archive = next(c.args[0] for c in run.call_args_list if c.args[0][:2] == ["git", "archive"])
+                self.assertEqual(archive[-2:], [expected, "apps/desktop"])
+                run.reset_mock()
+
     def test_bad_checksum_rejected_before_extraction(self):
         with tempfile.TemporaryDirectory() as tmp, patch("release.subprocess.run"):
             directory = Path(tmp)

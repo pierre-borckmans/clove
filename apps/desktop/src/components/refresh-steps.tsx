@@ -1,5 +1,6 @@
 import { Check, ChevronRight, Loader, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { useNow } from "@/hooks/use-now";
 import { ms } from "@/lib/format";
 import { useRefreshLog } from "@/lib/queries";
@@ -72,7 +73,9 @@ export function RefreshSteps({
           <StepRow key={`${s.name}-${i}`} step={s} now={now} />
         ))}
       </ol>
-      {showLog && <RefreshLog root={root} />}
+      <Disclosure open={showLog}>
+        <RefreshLog root={root} />
+      </Disclosure>
     </div>
   );
 }

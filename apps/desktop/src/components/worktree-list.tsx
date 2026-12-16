@@ -1,4 +1,5 @@
 import {
+  ChevronRight,
   Code,
   Copy,
   CopyPlus,
@@ -13,6 +14,8 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { PickBox } from "@/components/clone-row";
+import { Disclosure } from "@/components/disclosure";
+import { PathCode } from "@/components/path-code";
 import { PointerMenu } from "@/components/pointer-menu";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +26,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { tildify } from "@/lib/format";
 import { useOpStates } from "@/lib/ops";
 import { FILE_MANAGER } from "@/lib/platform";
 import { APP_LABELS, usePrefs } from "@/lib/prefs";
@@ -38,6 +40,7 @@ import { cn } from "@/lib/utils";
  */
 export function WorktreeList({ root, worktrees }: { root: string; worktrees: OtherWorktree[] }) {
   const ops = useOpStates();
+  const [expanded, setExpanded] = useState(false);
   // Worktrees picked for a bulk remove, by path.
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
@@ -64,13 +67,23 @@ export function WorktreeList({ root, worktrees }: { root: string; worktrees: Oth
     });
   return (
     <section>
-      <div className="mb-2 flex items-baseline gap-3">
-        <h2 className="text-[13px] font-medium text-muted-foreground">Other git worktrees</h2>
-        <span className="text-[12px] text-faint">
-          {worktrees.length} not made by clove · make one a clone to get warm deps
-        </span>
+      <div className="flex min-h-9 items-center gap-2">
+        <h2 className="text-[16px] font-semibold tracking-tight">
+          <button
+            type="button"
+            className="flex items-center gap-1.5 rounded-md hover:text-bottle"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            <ChevronRight
+              className={cn("size-4 text-muted-foreground transition-transform", expanded && "rotate-90")}
+            />
+            Other Git worktrees
+          </button>
+        </h2>
+        <span className="text-[14px] text-muted-foreground tabular-nums">{worktrees.length}</span>
         <div className="flex-1" />
-        {pickedWts.length > 0 && (
+        {expanded && pickedWts.length > 0 && (
           <div className="flex items-center gap-1.5 self-center">
             <Button variant="ghost" size="sm" className="h-7 text-[12.5px]" onClick={() => setPicked(new Set())}>
               Clear
@@ -86,19 +99,24 @@ export function WorktreeList({ root, worktrees }: { root: string; worktrees: Oth
           </div>
         )}
       </div>
-      <div className="overflow-hidden rounded-xl border border-dashed">
-        {worktrees.map((w) => (
-          <WorktreeRow
-            key={w.path}
-            worktree={w}
-            root={root}
-            busy={busy.has(w.path)}
-            picked={picked.has(w.path)}
-            picking={picked.size > 0}
-            onPick={() => toggle(w.path)}
-          />
-        ))}
-      </div>
+      <Disclosure open={expanded}>
+        <div>
+          <p className="mb-2 border-b pb-3 text-[12.5px] text-muted-foreground">
+            Choose “Make it a clone” in a worktree’s menu to use the golden image’s dependencies.
+          </p>
+          {worktrees.map((w) => (
+            <WorktreeRow
+              key={w.path}
+              worktree={w}
+              root={root}
+              busy={busy.has(w.path)}
+              picked={picked.has(w.path)}
+              picking={picked.size > 0}
+              onPick={() => toggle(w.path)}
+            />
+          ))}
+        </div>
+      </Disclosure>
     </section>
   );
 }
@@ -129,8 +147,8 @@ function WorktreeRow({
         setMenuAt({ x: e.clientX, y: e.clientY });
       }}
       className={cn(
-        "group grid h-[44px] grid-cols-[16px_14px_minmax(0,1fr)_minmax(0,220px)_auto] items-center gap-x-4 border-b px-4 transition-colors last:border-b-0",
-        picked ? "bg-primary/[0.06]" : "hover:bg-foreground/[0.025]",
+        "group grid min-h-[54px] grid-cols-[14px_16px_minmax(0,1fr)_minmax(0,32%)_auto] items-center gap-x-2.5 rounded-lg px-3 transition-colors",
+        picked ? "bg-bottle-soft" : "hover:bg-muted",
         busy && "opacity-55",
       )}
     >
@@ -143,7 +161,9 @@ function WorktreeRow({
       <span className="size-2 rotate-45 border-[1.5px] border-faint" aria-hidden="true" />
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <span className="truncate text-[12.5px] text-foreground/80">{w.name}</span>
+          <span className="truncate text-[13.5px] font-medium" title={w.name}>
+            {w.name}
+          </span>
           <span className="flex min-w-0 items-center gap-1 font-mono text-[11.5px] text-muted-foreground">
             {w.branch ? (
               <>
@@ -158,7 +178,7 @@ function WorktreeRow({
             )}
           </span>
         </div>
-        <div className="truncate font-mono text-[11px] text-faint">{tildify(w.path)}</div>
+        <PathCode path={w.path} compact className="w-fit" />
       </div>
       <State worktree={w} busy={busy} />
       <div className="flex items-center justify-end">
@@ -224,7 +244,7 @@ function State({ worktree: w, busy }: { worktree: OtherWorktree; busy: boolean }
     );
   if (parts.length === 0) parts.push(<span key="c">clean</span>);
   return (
-    <span className="flex min-w-0 items-center gap-2.5 overflow-hidden text-[12px] text-muted-foreground">{parts}</span>
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 text-[12px] text-muted-foreground">{parts}</span>
   );
 }
 

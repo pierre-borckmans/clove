@@ -6,14 +6,15 @@ tours. Tested on macOS.
 
 Run these from `site/`.
 
-| Command                                                                  | Result                                         |
-| ------------------------------------------------------------------------ | ---------------------------------------------- |
-| `pnpm demos`                                                             | Regenerate every tour                          |
-| `pnpm demos diff`                                                        | Replace only the Diff assets                   |
-| `pnpm demos --app-only`                                                  | Regenerate just the desktop tours              |
-| `uv run scripts/leaf-demos/terminal.py fork rewind`                      | Replace just those terminal recordings         |
-| `uv run --python 3.13 python -m unittest discover -s scripts/leaf-demos` | Check release selection and publishing offline |
-| `pnpm build && node --test scripts/hero.test.mjs`                        | Check playback against the production site     |
+| Command                                                                  | Result                                          |
+| ------------------------------------------------------------------------ | ----------------------------------------------- |
+| `pnpm demos`                                                             | Regenerate every tour                           |
+| `pnpm demos diff`                                                        | Replace only the Diff assets                    |
+| `pnpm demos --app-only --desktop-ref HEAD`                               | Capture the committed desktop UI before release |
+| `pnpm demos --app-only`                                                  | Regenerate just the desktop tours               |
+| `uv run scripts/leaf-demos/terminal.py fork rewind`                      | Replace just those terminal recordings          |
+| `uv run --python 3.13 python -m unittest discover -s scripts/leaf-demos` | Check release selection and publishing offline  |
+| `pnpm build && node --test scripts/hero.test.mjs`                        | Check playback against the production site      |
 
 Open `/#setup-suggest`, `/#agent-live` or `/#forks-diff` in the dev server to skip the intro.
 The site only loads the active recording. With reduced motion enabled it
@@ -30,6 +31,15 @@ and run `pnpm exec playwright install chromium` there.
   release, digest or version mismatch stops the run. The local Clove
   installation stays untouched. `public/demos/versions.json` records the
   tag and commit per clip so partial reruns remain traceable.
+- For an unreleased UI, commit the desktop changes first. Pass
+  `--app-only --desktop-ref HEAD` to use that revision for the browser build.
+  The CLI fixture still comes from the verified release. The manifest adds
+  `desktopCommit` to each affected movie. Run `scripts/surface-posters.sh`
+  after changing the Map tour. For the other website screenshots, start
+  `pnpm dev` in `apps/desktop` and run `node scripts/screenshots.mjs --site`
+  there. With the desktop Playwright dependencies installed, run
+  `pnpm build && pnpm screenshots` in `site/` to refresh the full Explore
+  page on desktop and mobile.
 - `terminal.py` creates an isolated home, local Git origin and disposable
   two-package project for each selected fixture. It uses Clove to create a worktree with tracked,
   untracked and ignored changes. It unmounts the demo clones before

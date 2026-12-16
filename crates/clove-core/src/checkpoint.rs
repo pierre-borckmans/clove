@@ -111,6 +111,7 @@ impl Clove {
     /// power cut at that instant would leave (buffers still inside a
     /// process are not on disk yet, so aren't in it).
     pub fn checkpoint(&self, name: &str, label: Option<&str>, r: &dyn Reporter) -> Result<CheckpointInfo> {
+        let started = std::time::Instant::now();
         let meta = self.clone_meta(name)?.ok_or_else(|| self.no_clone(name))?;
         let id = match label {
             Some(l) => {
@@ -130,7 +131,9 @@ impl Clove {
         }
         let _lock = self.lock()?;
         let cp = self.make_checkpoint(name, &meta, &id, false, r, &mut vec![])?;
-        Ok(self.checkpoint_info(cp))
+        let info = self.checkpoint_info(cp);
+        self.record_operation("checkpoint", started, None);
+        Ok(info)
     }
 
     /// Checkpoints of clone `name`, oldest first.
@@ -234,7 +237,7 @@ impl Clove {
             saved: save.then(|| BEFORE_REWIND.to_string()),
             branch_moved,
             timings,
-            total_ms: started.elapsed().as_secs_f64() * 1000.0,
+            total_ms: self.record_operation("rewind", started, None),
         })
     }
 
@@ -419,6 +422,7 @@ impl Clove {
         for p in &plans {
             let _ = std::fs::remove_file(self.clone_dir(&p.name).join(crate::ops::CREATING_LOCK));
         }
+        self.record_operation("fork", started, None);
         Ok(out)
     }
 

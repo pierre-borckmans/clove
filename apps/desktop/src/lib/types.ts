@@ -852,7 +852,22 @@ export type GoldenBuild = {
   timings: Timing[];
 };
 
-export type RepoStats = { repo: string; root: string; stats: Stats; created: Created[]; golden_builds: GoldenBuild[] };
+export type OperationTiming = { at: number; total_ms: number; method?: "trash" | "permanent" };
+export type OperationStat = {
+  operation: string;
+  runs: number;
+  median_ms: number;
+  p90_ms: number;
+  recent: OperationTiming[];
+};
+export type RepoStats = {
+  repo: string;
+  root: string;
+  stats: Stats;
+  created: Created[];
+  golden_builds: GoldenBuild[];
+  operations?: OperationStat[];
+};
 
 export type InstallSource = "brew" | "manual";
 

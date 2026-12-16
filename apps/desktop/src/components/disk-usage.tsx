@@ -1,9 +1,11 @@
 import { ChevronRight, HardDrive, LayoutGrid, Loader, PieChart, TriangleAlert } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { BigBytes } from "@/components/big-bytes";
+import { Disclosure } from "@/components/disclosure";
 import { RepoRadial } from "@/components/disk-radial";
 import { Empty } from "@/components/empty";
 import { Segmented } from "@/components/segmented";
+import { TerminalCommands } from "@/components/terminal-commands";
 import { type Tile, Treemap } from "@/components/treemap";
 import { Skeleton } from "@/components/ui/skeleton";
 import { elapsedLabel, useDelayed, useElapsed } from "@/hooks/use-elapsed";
@@ -16,7 +18,8 @@ import { cn } from "@/lib/utils";
 
 const keyOf = usageKey;
 const pct = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
-const COLS = "grid grid-cols-[minmax(0,1fr)_88px_120px_150px_16px] items-center gap-x-3";
+const COLS =
+  "grid grid-cols-[minmax(0,1fr)_68px_90px_120px_16px] @min-[740px]:grid-cols-[minmax(0,1fr)_88px_120px_150px_16px] items-center gap-x-3";
 
 /** The repo's Disk tab: `clove du`, with a look inside clones on demand. */
 export function DiskUsageView({ root }: { root: string }) {
@@ -85,7 +88,7 @@ export function DiskUsageView({ root }: { root: string }) {
         {known && tiles.length > 0 && (
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-[12px] text-faint">Click a clone or the golden image to see its folders.</span>
+              <span className="text-[12px] text-faint">Select a clone or golden image to explore its folders.</span>
               <Segmented
                 label="Chart"
                 value={chart}
@@ -138,19 +141,27 @@ export function DiskUsageView({ root }: { root: string }) {
                     onHover={(h) => setHover(h ? k : null)}
                     onClick={what ? () => toggle(k) : undefined}
                   />
-                  {open === k && what && <InsidePanel root={root} what={what} follow={follow} />}
+                  {what && (
+                    <Disclosure as="li" open={open === k}>
+                      <InsidePanel root={root} what={what} follow={follow} />
+                    </Disclosure>
+                  )}
                 </Fragment>
               );
             })}
             <MainRow open={open === "main"} onClick={() => toggle("main")} />
-            {open === "main" && <InsidePanel root={root} what="main" follow={follow} />}
+            <Disclosure as="li" open={open === "main"}>
+              <InsidePanel root={root} what="main" follow={follow} />
+            </Disclosure>
           </ul>
         </section>
       </div>
-      <p className="text-[12px] leading-relaxed text-faint">
-        Measured {since(data.measured_at)} in {ms(data.took_ms)}: {data.method}. Removing a clone moves it to the trash,
-        and its space comes back when the trash entry goes. Same as <span className="font-mono">clove du</span>.
-      </p>
+      <details className="text-[12px] leading-relaxed text-muted-foreground">
+        <summary className="mb-1 w-fit hover:text-bottle">How disk usage is measured</summary>
+        Measured {since(data.measured_at)} in {ms(data.took_ms)} using {data.method}. Removed clones still take up space
+        until they leave the trash.
+        <TerminalCommands commands={[{ command: "clove du" }]} />
+      </details>
     </div>
   );
 }
@@ -159,7 +170,7 @@ function Headline({ usage, refreshing, secs }: { usage: RepoUsage; refreshing: b
   const shared = sharedOnce(usage);
   const share = pct(usage.total_bytes, usage.naive_bytes);
   return (
-    <section className="flex flex-wrap items-center gap-x-10 gap-y-4 rounded-xl border bg-card px-5 py-4">
+    <section className="flex flex-col @min-[750px]:flex-row @min-[750px]:items-center gap-x-10 gap-y-4 rounded-xl border bg-card px-6 py-5">
       <div className={cn("min-w-0 flex-1 transition-opacity duration-300", refreshing && "opacity-55")}>
         <div className="flex items-baseline gap-2">
           <BigBytes value={usage.total_bytes} className="text-[30px] leading-none" />
@@ -171,12 +182,10 @@ function Headline({ usage, refreshing, secs }: { usage: RepoUsage; refreshing: b
             </span>
           )}
         </div>
-        <p className="mt-2 max-w-[460px] text-[12.5px] leading-relaxed text-muted-foreground">
+        <p className="mt-2 max-w-[460px] text-[13px] leading-relaxed text-muted-foreground">
           {shared > 0 ? (
             <>
-              Its files add up to <b className="font-medium text-foreground">{bytes(usage.naive_bytes)}</b>.{" "}
-              <b className="font-medium text-foreground">{bytes(shared)}</b> of that is shared between the golden image
-              and its clones, and counted once here.
+              <b className="font-medium text-bottle">{bytes(shared)}</b> shared between the golden image and its clones.
             </>
           ) : (
             "Nothing is shared between its image files."
@@ -184,9 +193,9 @@ function Headline({ usage, refreshing, secs }: { usage: RepoUsage; refreshing: b
         </p>
       </div>
       {shared > 0 && (
-        <div className="flex w-[300px] flex-col gap-2 text-[11.5px]">
-          <CompareBar label="Counted once" value={usage.total_bytes} width={share} strong />
-          <CompareBar label="Files add up to" value={usage.naive_bytes} width={100} />
+        <div className="flex @min-[750px]:w-[300px] flex-col gap-2 text-[11.5px]">
+          <CompareBar label="Actual size" value={usage.total_bytes} width={share} strong />
+          <CompareBar label="File total" value={usage.naive_bytes} width={100} />
         </div>
       )}
     </section>
@@ -297,9 +306,13 @@ function ItemRow({
           />
           <span className="flex min-w-0 flex-col gap-1">
             <span className="flex min-w-0 items-baseline gap-2">
-              <span className={cn("truncate", named ? "font-mono text-[12px]" : "font-medium")}>{itemTitle(i)}</span>
+              <span title={itemTitle(i)} className="truncate text-[13px] font-medium">
+                {itemTitle(i)}
+              </span>
               {i.kind !== "golden" && i.kind !== "state" && i.kind !== "logs" && (
-                <span className="shrink-0 text-[11px] text-faint">{named ? KIND_LABEL[i.kind] : null}</span>
+                <span className="hidden @min-[760px]:inline shrink-0 text-[11px] text-faint">
+                  {named ? KIND_LABEL[i.kind] : null}
+                </span>
               )}
               {i.kind === "shared" && (
                 <span className="truncate text-[11px] text-faint">mostly an older golden image</span>
@@ -320,7 +333,7 @@ function ItemRow({
           {i.shared_with_golden > 0 && known ? num(i.shared_with_golden) : <span className="text-faint">–</span>}
         </span>
         <span
-          className="truncate text-right font-mono text-muted-foreground tabular-nums"
+          className="text-right font-mono text-muted-foreground tabular-nums"
           title={i.freed_bytes === null ? "Can't be removed on its own" : undefined}
         >
           {freed ?? <span className="text-faint">–</span>}
@@ -383,13 +396,13 @@ function MainRow({ open, onClick }: { open: boolean; onClick: () => void }) {
 function InsidePanel({ root, what, follow }: { root: string; what: string; follow: boolean }) {
   const { data, error, isLoading } = useDiskInside(root, what);
   const secs = useElapsed(isLoading);
-  const ref = useRef<HTMLLIElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const shown = !isLoading;
   useEffect(() => {
     if (shown && follow) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [shown, follow]);
   return (
-    <li ref={ref} className="@container border-b bg-muted/40 px-4 py-4 animate-in fade-in-0 duration-200">
+    <div ref={ref} className="@container border-b bg-muted/40 px-4 py-4">
       {isLoading ? (
         <div className="calm-in">
           <p className="mb-3.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
@@ -461,7 +474,7 @@ function InsidePanel({ root, what, follow }: { root: string; what: string; follo
           </p>
         </>
       )}
-    </li>
+    </div>
   );
 }
 

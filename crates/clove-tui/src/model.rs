@@ -57,6 +57,7 @@ pub struct RepoData {
     pub created: Vec<clove_core::stats::Created>,
     /// Golden image builds, newest first.
     pub golden_builds: Vec<clove_core::stats::GoldenBuild>,
+    pub operations: Vec<clove_core::stats::OperationStat>,
     /// Each group's colour name (`clove_core::groups::COLORS`).
     pub group_colors: BTreeMap<String, String>,
 }
@@ -801,7 +802,7 @@ pub enum Modal {
     Removals(RemovalsView),
     /// Removed clones that can come back (`clove trash`).
     Trash(TrashView),
-    /// How fast clones come (`clove stats`); scrolls like the removals.
+    /// Operation timings (`clove stats`), scrolled like the removals.
     Stats(RemovalsView),
     /// Where the repo's disk goes (`clove du`).
     Usage(Box<crate::modals::usage::UsageView>),

@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, Loader, RefreshCw, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowDown, ChevronDown, Loader, RefreshCw, TriangleAlert } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -19,12 +20,13 @@ import {
 } from "@/lib/refresh";
 import type { RefreshProgress, RepoStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Glyph } from "./glyph";
 import { RefreshSteps } from "./refresh-steps";
+import { Rosette } from "./rosette";
 
 const STEP_SHADES = ["bg-bottle", "bg-peel", "bg-bottle/55", "bg-foreground/45", "bg-foreground/25"];
 
 export function GoldenCard({ status }: { status: RepoStatus }) {
+  const [expanded, setExpanded] = useState(false);
   const ops = useOpStates();
   const qc = useQueryClient();
   const refreshing = ops.find((o) => isGoldenOp(o, status.root));
@@ -40,11 +42,11 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
     return (
       <section className="rounded-xl border bg-card p-5">
         <div className="flex items-center gap-3">
-          <Glyph className="size-5 text-faint" mono />
+          <Rosette className="h-[68px] shrink-0 text-bottle" />
           <div className="flex-1">
-            <div className="text-[13px] font-medium">No golden image</div>
+            <div className="text-[16px] font-semibold tracking-tight">No golden image</div>
             <div className="text-[12.5px] text-muted-foreground">
-              Build it once; every clone of {status.name} starts from it.
+              Every clone of {status.name} starts from this image.
             </div>
           </div>
           <Button
@@ -69,42 +71,74 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
     );
   }
 
-  const behind = g.behind ?? 0;
+  const behind = g.behind;
+  const stale = status.freshness?.stale;
 
   return (
-    <section className="overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_0_rgb(0_0_0/0.03)]">
-      <div className="flex items-center gap-2.5 border-b px-4 py-2.5">
-        <span className="flex size-6 items-center justify-center rounded-md bg-bottle-soft text-bottle">
-          <Glyph className="size-3.5" mono />
-        </span>
-        <span className="text-[13px] font-medium">Golden image</span>
-        <span className="rounded-full border px-1.5 font-mono text-[11px] leading-[18px] text-muted-foreground">
-          gen {g.generation}
-        </span>
-        {g.dirty && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="flex items-center gap-1 text-[12px] text-amber">
-                <TriangleAlert className="size-3.5" /> dirty
+    <section className="overflow-hidden rounded-[16px] border bg-card">
+      <div className="golden-summary flex min-h-[88px] items-center gap-2 pr-5">
+        <button
+          type="button"
+          className="group flex min-w-0 flex-1 items-center gap-1 self-stretch rounded-lg text-left"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <Rosette className="mx-1 h-[78px] shrink-0 text-bottle transition-transform duration-300 group-hover:rotate-6 @min-[760px]:mx-3" />
+          <span className="flex min-w-0 flex-col gap-1 py-3">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-[16px] font-semibold tracking-tight">Golden image</span>
+              <ChevronDown
+                className={cn(
+                  "size-4 text-muted-foreground transition-transform group-hover:text-foreground",
+                  expanded && "rotate-180",
+                )}
+              />
+              {g.dirty && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="flex items-center gap-1 text-[12px] text-amber">
+                      <TriangleAlert className="size-3.5" /> dirty
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Warm steps modified tracked files; every clone starts with those changes.
+                  </TooltipContent>
+                </Tooltip>
+              )}
+              {g.failed_steps.length > 0 && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="flex items-center gap-1 text-[12px] text-amber">
+                      <TriangleAlert className="size-3.5" /> {g.failed_steps.length} warm failed
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-sm">
+                    Built without {g.failed_steps.join(", ")}: their warm failed, so clones lack their dependencies.
+                    Doctor says how to fix or leave them out.
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </span>
+            <span className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] text-muted-foreground">
+              <span className="max-w-[195px] truncate font-mono text-[12px]" title={g.base}>
+                {g.base}
               </span>
-            </TooltipTrigger>
-            <TooltipContent>Warm steps modified tracked files; every clone starts with those changes.</TooltipContent>
-          </Tooltip>
-        )}
-        {g.failed_steps.length > 0 && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="flex items-center gap-1 text-[12px] text-amber">
-                <TriangleAlert className="size-3.5" /> {g.failed_steps.length} warm failed
+              <span
+                title={status.freshness?.reason ?? undefined}
+                className={stale || behind ? "text-amber" : behind == null ? "text-muted-foreground" : "text-bottle"}
+              >
+                {stale && !behind
+                  ? "Refresh recommended"
+                  : behind == null
+                    ? "Base status unknown"
+                    : behind
+                      ? `${behind} commit${behind === 1 ? "" : "s"} behind`
+                      : "Up to date"}
               </span>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-sm">
-              Built without {g.failed_steps.join(", ")}: their warm failed, so clones lack their dependencies. Doctor
-              says how to fix or leave them out.
-            </TooltipContent>
-          </Tooltip>
-        )}
-        <div className="flex-1" />
+              <span className="hidden @min-[700px]:inline">· Built {ago(g.age_secs)}</span>
+            </span>
+          </span>
+        </button>
         {refreshing && (
           <Button
             variant="ghost"
@@ -119,7 +153,7 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
         <Button
           variant="outline"
           size="sm"
-          className="h-7 gap-1.5 px-2.5 text-[12.5px]"
+          className="h-9 gap-2 rounded-lg bg-card/60 px-3 text-[12.5px]"
           disabled={!!refreshing || !!bg}
           onClick={() => void startOp({ kind: "refresh", root: status.root })}
         >
@@ -134,45 +168,52 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
       {build && <BackgroundBuild build={build} status={status} className="border-b" />}
       {stepList && <div className="border-b px-4 py-3">{stepList}</div>}
 
-      <div className="grid grid-cols-5 divide-x">
-        <Stat label="Commit">
-          <button
-            type="button"
-            className="font-mono text-[13px] hover:text-bottle"
-            onClick={() => void copyText(g.commit, "Commit copied")}
-            title="Copy full commit"
-          >
-            {shortSha(g.commit, 10)}
-          </button>
-        </Stat>
-        <Stat label="Base">
-          <span className="truncate font-mono text-[13px]">{g.base}</span>
-        </Stat>
-        <Stat label="Behind base">
-          {behind > 0 ? (
-            <span className="flex items-center gap-1 text-[13px] text-bottle">
-              <ArrowDown className="size-3.5" />
-              <span className="font-mono tabular-nums">{behind}</span>
-              <span className="text-muted-foreground">commit{behind === 1 ? "" : "s"}</span>
-            </span>
-          ) : (
-            <span className="text-[13px] text-sage">Up to date</span>
-          )}
-        </Stat>
-        <Stat label="Built">
-          <span className="text-[13px]" title={new Date(g.created_at * 1000).toLocaleString()}>
-            {ago(g.age_secs)}
-          </span>
-        </Stat>
-        <Stat label="Image">
-          <span className="font-mono text-[13px] tabular-nums">{bytes(g.image_bytes)}</span>
-          <span className="ml-1.5 text-[11.5px] uppercase text-faint">{status.backend}</span>
-        </Stat>
-      </div>
+      <Disclosure open={expanded}>
+        <div className="border-t">
+          <div className="flex items-center gap-1.5 px-4 pt-3 text-[13px] font-medium">Generation {g.generation}</div>
+          <div className="grid grid-cols-3 @min-[780px]:grid-cols-5">
+            <Stat label="Commit">
+              <button
+                type="button"
+                className="font-mono text-[13px] hover:text-bottle"
+                onClick={() => void copyText(g.commit, "Commit copied")}
+                title="Copy full commit"
+              >
+                {shortSha(g.commit, 10)}
+              </button>
+            </Stat>
+            <Stat label="Base">
+              <span className="truncate font-mono text-[13px]">{g.base}</span>
+            </Stat>
+            <Stat label="Behind base">
+              {behind == null ? (
+                "Unknown"
+              ) : behind > 0 ? (
+                <span className="flex items-center gap-1 text-[13px] text-bottle">
+                  <ArrowDown className="size-3.5" />
+                  <span className="font-mono tabular-nums">{behind}</span>
+                  <span className="text-muted-foreground">commit{behind === 1 ? "" : "s"}</span>
+                </span>
+              ) : (
+                <span className="text-[13px] text-sage">Up to date</span>
+              )}
+            </Stat>
+            <Stat label="Built">
+              <span className="text-[13px]" title={new Date(g.created_at * 1000).toLocaleString()}>
+                {ago(g.age_secs)}
+              </span>
+            </Stat>
+            <Stat label="Image">
+              <span className="font-mono text-[13px] tabular-nums">{bytes(g.image_bytes)}</span>
+              <span className="ml-1.5 text-[11.5px] uppercase text-faint">{status.backend}</span>
+            </Stat>
+          </div>
 
-      <div className="border-t px-4 py-3">
-        <GoldenSteps status={status} />
-      </div>
+          <div className="border-t px-4 py-3">
+            <GoldenSteps status={status} />
+          </div>
+        </div>
+      </Disclosure>
     </section>
   );
 }
@@ -307,33 +348,13 @@ export function GoldenSteps({ status }: { status: RepoStatus }) {
 /** The card's frame while the repo's status loads. */
 export function GoldenCardSkeleton() {
   return (
-    <section aria-busy className="overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_0_rgb(0_0_0/0.03)]">
-      <div className="flex items-center gap-2.5 border-b px-4 py-2.5">
-        <span className="flex size-6 items-center justify-center rounded-md bg-bottle-soft text-bottle">
-          <Glyph className="size-3.5" mono />
-        </span>
-        <span className="text-[13px] font-medium">Golden image</span>
-        <Skeleton className="h-[18px] w-11 rounded-full" />
-        <div className="flex-1" />
-        <Skeleton className="h-7 w-[84px]" />
+    <section aria-busy className="golden-summary flex h-[90px] items-center gap-3 rounded-[16px] border px-5">
+      <Skeleton className="size-14 rounded-full" />
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-3 w-56" />
       </div>
-      <div className="grid grid-cols-5 divide-x">
-        {["Commit", "Base", "Behind base", "Built", "Image"].map((label) => (
-          <Stat key={label} label={label}>
-            <Skeleton className="my-[3px] h-3.5 w-20" />
-          </Stat>
-        ))}
-      </div>
-      <div className="border-t px-4 py-3">
-        <div className="mb-2 flex items-baseline justify-between">
-          <span className="text-[12px] text-muted-foreground">Steps</span>
-        </div>
-        <Skeleton className="mb-3 h-1.5 rounded-full" />
-        <div className="flex gap-1.5">
-          <Skeleton className="h-6 w-24" />
-          <Skeleton className="h-6 w-20" />
-        </div>
-      </div>
+      <Skeleton className="ml-auto h-9 w-[84px]" />
     </section>
   );
 }
@@ -369,8 +390,8 @@ function StepChip({
   return (
     <Tooltip>
       <TooltipTrigger asChild>{chip}</TooltipTrigger>
-      <TooltipContent className="max-w-sm">
-        <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-[11px]">
+      <TooltipContent className="px-3.5 py-3">
+        <div className="grid max-h-[calc(var(--radix-tooltip-content-available-height)-1.5rem)] grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2 overflow-y-auto font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap">
           {detail.warm && (
             <>
               <span className="opacity-60">warm</span>
@@ -386,7 +407,7 @@ function StepChip({
           {detail.watch.length > 0 && (
             <>
               <span className="opacity-60">watch</span>
-              <span>{detail.watch.join(", ")}</span>
+              <span>{detail.watch.join("\n")}</span>
             </>
           )}
         </div>

@@ -58,7 +58,7 @@ export function Treemap({
         const h = r.h - GAP;
         if (w < 2 || h < 2) return null;
         const big = w > 72 && h > 38;
-        const small = !big && w > 46 && h > 20;
+        const small = !big && w > 60 && h > 20;
         const body: ReactNode = (
           <>
             {big && <span className="block truncate text-[12px] font-semibold leading-tight">{t.label}</span>}
@@ -75,8 +75,9 @@ export function Treemap({
           </>
         );
         const cls = cn(
-          "absolute overflow-hidden rounded-[6px] px-2 py-1.5 text-left text-[var(--du-ink)] transition-[filter,box-shadow,opacity] duration-150",
+          "absolute overflow-hidden rounded-[8px] px-2 py-1.5 text-left text-[var(--du-ink)] transition-[filter,box-shadow,opacity] duration-150",
           "shadow-[inset_0_0_0_1px_oklch(0_0_0/0.06),inset_0_1px_0_oklch(1_0_0/0.25)]",
+          w > 180 && h > 90 && "px-4 [&>span:first-child]:text-[15px]",
           active && active !== t.key && "opacity-55",
           active === t.key && "shadow-[inset_0_0_0_2px_var(--du-ink)]",
           t.onClick &&

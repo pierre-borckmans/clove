@@ -16,6 +16,7 @@ export type Selection =
 
 /** What every layout needs to draw nodes the same way. */
 export type MapCtx = {
+  allDetails: boolean;
   newest: number;
   current: number | undefined;
   prOf: (clone: string) => Pr | null | undefined;
@@ -56,8 +57,6 @@ export type MapCtx = {
   refreshStep: string | null;
   /** A refresh just failed: the forming skin fades out, the label says so for a few seconds. */
   refreshFailed: boolean;
-  /** The oldest generation drawn in the bulb (0: just the rim). */
-  deepestAge: number;
 };
 
 /** The pull on this clone, if it's the one being pulled off (not a fork's copy: the clone stays put). */
@@ -149,6 +148,15 @@ export function skinClasses(c: CloneInfo, pr: Pr | null | undefined) {
   );
 }
 
+export function ClovePaths() {
+  return (
+    <>
+      <path className="clove-skin" d={CLOVE_PATH} strokeLinejoin="round" />
+      <path className="clove-vein" d="M50 24 C46 44 46 64 50 80" fill="none" />
+    </>
+  );
+}
+
 /** One clove, tip pointing at `angle` degrees (0 is up), drawn at `length` px long. */
 export function ClovePiece({ length, angle }: { length: number; angle: number }) {
   return (
@@ -160,8 +168,7 @@ export function ClovePiece({ length, angle }: { length: number; angle: number })
       style={{ transform: `rotate(${angle}deg)` }}
       aria-hidden="true"
     >
-      <path className="clove-skin" d={CLOVE_PATH} strokeLinejoin="round" />
-      <path className="clove-vein" d="M50 24 C46 44 46 64 50 80" fill="none" />
+      <ClovePaths />
     </svg>
   );
 }
@@ -170,10 +177,11 @@ export function ClovePiece({ length, angle }: { length: number; angle: number })
  * Plain git worktrees, on a shelf pinned under the map: they have no image,
  * so they take no place in its layout, and the shelf doesn't zoom.
  */
-export function WorktreeShelf({ worktrees, ctx }: { worktrees: OtherWorktree[]; ctx: MapCtx }) {
+export function WorktreeShelf({ worktrees, ctx, open }: { worktrees: OtherWorktree[]; ctx: MapCtx; open: boolean }) {
   if (!worktrees.length) return null;
   return (
     <fieldset
+      inert={!open}
       aria-label="Not clones yet: plain git worktrees"
       className="map-shelf absolute bottom-3 left-3 flex max-w-[calc(100%-24px)] items-center gap-0.5 overflow-x-auto rounded-xl p-1"
       onPointerDown={(event) => event.stopPropagation()}

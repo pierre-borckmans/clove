@@ -8,13 +8,14 @@ import {
 } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
 import { Crash } from "@/components/crash";
+import { type RepoView, repoViews } from "@/components/repo-views";
 import { CleanupPage } from "@/routes/cleanup";
 import { DiskPage } from "@/routes/disk";
 import { DoctorPage } from "@/routes/doctor";
 import { HistoryPage } from "@/routes/history";
 import { HomePage } from "@/routes/home";
 import { PopoverPage } from "@/routes/popover";
-import { RepoPage, type RepoView } from "@/routes/repo";
+import { RepoPage } from "@/routes/repo";
 import { SettingsPage } from "@/routes/settings";
 import { TrashPage } from "@/routes/trash";
 
@@ -30,7 +31,7 @@ const routeTree = rootRoute.addChildren([
       path: "/repo/$repoId",
       component: RepoPage,
       validateSearch: (s: Record<string, unknown>): { view?: RepoView; groups?: string } => ({
-        ...(s.view === "list" || s.view === "map" || s.view === "disk" ? { view: s.view } : {}),
+        view: repoViews.find((v) => v.value === s.view)?.value,
         // A link can open the repo filtered: `groups=billing,~` (`~`: the ungrouped).
         ...(typeof s.groups === "string" && s.groups ? { groups: s.groups } : {}),
       }),
@@ -50,14 +51,21 @@ const routeTree = rootRoute.addChildren([
     }),
     createRoute({ getParentRoute: () => shellRoute, path: "/doctor", component: DoctorPage }),
     createRoute({ getParentRoute: () => shellRoute, path: "/cleanup", component: CleanupPage }),
-    createRoute({ getParentRoute: () => shellRoute, path: "/history", component: HistoryPage }),
+    createRoute({
+      getParentRoute: () => shellRoute,
+      path: "/history",
+      component: HistoryPage,
+      validateSearch: (s: Record<string, unknown>): { view?: "timings" } =>
+        s.view === "timings" ? { view: "timings" } : {},
+    }),
     createRoute({ getParentRoute: () => shellRoute, path: "/trash", component: TrashPage }),
     createRoute({ getParentRoute: () => shellRoute, path: "/disk", component: DiskPage }),
     createRoute({
       getParentRoute: () => shellRoute,
       path: "/settings",
       component: SettingsPage,
-      validateSearch: (s: Record<string, unknown>): { repo?: string } => ({
+      validateSearch: (s: Record<string, unknown>): { repo?: string; scope?: "repository" } => ({
+        scope: s.scope === "repository" ? "repository" : undefined,
         repo: typeof s.repo === "string" ? s.repo : undefined,
       }),
     }),

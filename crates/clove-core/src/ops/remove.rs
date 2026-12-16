@@ -51,8 +51,9 @@ impl Clove {
     /// Refuses a clone with uncommitted changes, or one it cannot inspect
     /// (see [`Clove::require_clean_clone`]), unless `force`.
     pub fn remove(&self, name: &str, opts: &RemoveOptions, r: &dyn Reporter) -> Result<()> {
+        let started = std::time::Instant::now();
         self.ensure_removable(name, opts)?;
-        self.remove_with_lock(name, opts, r, None)
+        self.remove_with_lock(name, opts, r, None, started)
     }
 
     /// The one check every removal without `force` goes through.
@@ -69,6 +70,7 @@ impl Clove {
         opts: &RemoveOptions,
         r: &dyn Reporter,
         lock: Option<FileLock>,
+        started: std::time::Instant,
     ) -> Result<()> {
         let meta = self.clone_meta(name)?.ok_or_else(|| self.no_clone(name))?;
         self.teardown_for_removal(name, opts.teardown, r)?;
@@ -158,6 +160,7 @@ impl Clove {
             pr,
             made_by: meta.made_by.clone(),
         });
+        self.record_operation("remove", started, Some(if trash { "trash" } else { "permanent" }));
         drop(lock);
         if trashed.is_some() {
             for p in self.expire_trash() {
@@ -178,7 +181,7 @@ impl Clove {
         let meta = self.clone_meta(name)?.ok_or_else(|| self.no_clone(name))?;
         let dirty = (|| -> Result<bool> {
             if !self.store()?.clone_attached(&self.layout(), name, &meta.mount) {
-                self.mount(name)?;
+                self.mount_inner(name, false)?;
             }
             meta.path.join(".git").symlink_metadata()?;
             let git_dir = git::out(&meta.path, &["rev-parse", "--git-dir"])?;
@@ -258,6 +261,7 @@ impl Clove {
                 },
                 r,
                 Some(lock),
+                std::time::Instant::now(),
             );
         }
         let _lock = lock;
@@ -277,6 +281,7 @@ impl Clove {
     /// soon as nothing does (see [`Clove::remove_pending`]) and says who holds
     /// it. Uncommitted changes refuse either way, unless `force`.
     pub fn remove_or_defer(&self, name: &str, opts: &RemoveOptions, r: &dyn Reporter) -> Result<Removal> {
+        let started = std::time::Instant::now();
         let meta = self.clone_meta(name)?.ok_or_else(|| self.no_clone(name))?;
         // Before the check, which mounts an unmounted clone to inspect it:
         // nothing can be using one that was unmounted.
@@ -308,7 +313,7 @@ impl Clove {
                 return Ok(Removal::WhenFree(names));
             }
         }
-        self.remove_with_lock(name, opts, r, None)?;
+        self.remove_with_lock(name, opts, r, None, started)?;
         Ok(Removal::Removed)
     }
 

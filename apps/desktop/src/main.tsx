@@ -33,7 +33,7 @@ const isPopover = window.location.hash.startsWith("#/popover");
 wireOps(queryClient, { toasts: true, opCards: !isPopover });
 if (isPopover) document.documentElement.dataset.window = "popover";
 // Before the router: on Linux it takes view transitions away until WebKit
-// reports its GPU path working (#124); the router and withTransition skip them then.
+// reports its GPU path working (#124).
 setupEffects();
 
 const root = document.getElementById("root");

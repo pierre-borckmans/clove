@@ -3,6 +3,7 @@ import {
   ArrowUp,
   Check,
   ChevronRight,
+  Clock3,
   Ellipsis,
   GitBranch,
   GitCommitHorizontal,
@@ -10,7 +11,8 @@ import {
   History,
   TriangleAlert,
 } from "lucide-react";
-import { type MouseEvent, memo, type ReactNode, useState } from "react";
+import { type MouseEvent, memo, useState } from "react";
+import { PrIcon } from "@/components/map/pr-icon";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { attentionText } from "@/lib/attention";
@@ -24,18 +26,15 @@ import { CloneMenu, CloneMenuItems } from "./clone-menu";
 import { PointerMenu } from "./pointer-menu";
 import { holders, InUse, busy as inUseBy } from "./processes";
 import { SessionSubtitle, SessionsPill } from "./sessions";
-import { StatusDot } from "./status-dot";
 
-// Columns by pane width. Narrow: no hover actions (the ••• menu, the keys and
-// the map's ring have them), so the name keeps its room. Medium: actions on
-// hover. Wide: actions inline, with Update too. The name takes what's left.
 export const COLS = cn(
-  "grid-cols-[16px_14px_minmax(0,1fr)_128px_60px_64px_60px]",
-  "@min-[1000px]:grid-cols-[16px_14px_minmax(0,1fr)_140px_64px_72px_180px]",
-  "@min-[1300px]:grid-cols-[16px_14px_minmax(0,1fr)_176px_72px_80px_auto]",
+  "grid min-h-[68px] items-center gap-x-2.5 px-3 grid-cols-[14px_30px_minmax(0,1fr)_112px_64px_28px]",
+  "@min-[760px]:grid-cols-[14px_32px_minmax(0,1fr)_150px_108px_28px] @min-[760px]:gap-x-3",
+  "@min-[1000px]:grid-cols-[14px_34px_minmax(0,1fr)_190px_158px_28px] @min-[1000px]:gap-x-4",
+  "@min-[1300px]:grid-cols-[14px_34px_minmax(0,1fr)_220px_184px_28px]",
 );
 
-/** A row's pick box: shown on hover, on the selected row, or once any is picked. */
+/** A row's pick box: shown on hover, or once any is picked. */
 export function PickBox({
   checked,
   visible,
@@ -80,6 +79,7 @@ export const CloneRow = memo(CloneRowView, (a, b) => {
 });
 
 type CloneRowProps = {
+  id: string;
   clone: CloneInfo;
   root: string;
   /** Its actions: the list's one builder, shared by every row. */
@@ -107,6 +107,7 @@ type CloneRowProps = {
 };
 
 function CloneRowView({
+  id,
   clone: c,
   root,
   tree,
@@ -128,13 +129,15 @@ function CloneRowView({
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const actions = actionsFor(c);
   const act = (id: CloneActionId) => pick(actions, id);
-  const remove = act("remove");
+
   const failed = c.failed_steps.length > 0;
+  const created = new Date(c.created_at * 1000).toLocaleString();
   const state = busy ? "busy" : c.issue ? "warn" : !c.mounted ? "unmounted" : failed ? "warn" : "mounted";
   return (
+    // biome-ignore lint/a11y/useFocusableInteractive: The listbox owns focus and tracks this row via aria-activedescendant.
     <div
+      id={id}
       role="option"
-      tabIndex={-1}
       aria-selected={selected}
       data-selected={selected}
       onMouseDown={(e) => onSelect(c.name, e)}
@@ -143,7 +146,9 @@ function CloneRowView({
         e.preventDefault();
         setMenuAt({ x: e.clientX, y: e.clientY });
       }}
-      onDoubleClick={() => act("open-editor")?.run()}
+      onDoubleClick={(e) => {
+        if (!(e.target as Element).closest("button")) act("open-editor")?.run();
+      }}
       draggable={!!dragNames}
       onDragStart={(e) => {
         if (!dragNames) return;
@@ -151,9 +156,13 @@ function CloneRowView({
         e.dataTransfer.effectAllowed = "move";
       }}
       className={cn(
-        "group grid h-[52px] items-center gap-x-4 border-b px-4 transition-colors [contain-intrinsic-size:auto_52px] [content-visibility:auto] last:border-b-0",
+        "group relative mt-1.5 rounded-xl border border-border/70 transition-colors [contain-intrinsic-size:auto_68px] [content-visibility:auto]",
         COLS,
-        picked ? "bg-primary/[0.06]" : selected ? "bg-foreground/[0.04]" : "hover:bg-foreground/[0.025]",
+        picked
+          ? "border-bottle/35 bg-bottle-soft"
+          : "bg-card hover:border-bottle/25 hover:bg-muted has-[.clone-action:focus-visible]:bg-muted",
+        selected &&
+          "group-focus/clones:bg-bottle-soft before:absolute before:inset-y-4 before:left-0 before:w-[3px] before:rounded-full group-focus-visible/clones:before:bg-bottle",
         busy && "opacity-55",
         tree?.context && "opacity-50",
       )}
@@ -165,14 +174,37 @@ function CloneRowView({
       )}
       <PickBox
         checked={picked}
-        visible={selected || picking}
+        visible={picking}
         label={`Select ${c.name}`}
         onToggle={(range) => onPick(c.name, range)}
       />
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="flex items-center">
-            <StatusDot state={state} />
+          <span
+            className={cn(
+              "flex aspect-square items-center justify-center rounded-[10px]",
+              state === "warn" ? "bg-amber/10" : state === "unmounted" ? "bg-muted" : "bg-bottle-soft",
+            )}
+            role="img"
+            aria-label={state}
+          >
+            <svg
+              viewBox="0 0 18 18"
+              className={cn(
+                "size-[17px]",
+                state === "warn" ? "text-amber" : state === "unmounted" ? "text-faint" : "text-sage",
+                busy && "animate-pulse",
+              )}
+              aria-hidden
+            >
+              <path
+                d="M3.3 14.8C0 5.2 9.3 5.2 15.1 1.8Q15.6 15.7 3.3 14.8Z"
+                fill={state === "unmounted" ? "none" : "currentColor"}
+                stroke="currentColor"
+                strokeLinejoin="round"
+              />
+              <path d="M3.2 15Q6 10 13.8 4Q6 12 4 15Z" fill="var(--background)" />
+            </svg>
           </span>
         </TooltipTrigger>
         <TooltipContent side="right">
@@ -185,20 +217,42 @@ function CloneRowView({
                 : failed
                   ? `Setup failed: ${c.failed_steps.join(", ")}`
                   : "Mounted"}
+          <div className="mt-1 opacity-80">
+            Created {created}
+            {c.own_bytes !== undefined && ` · ${bytes(c.own_bytes)} on disk`}
+          </div>
         </TooltipContent>
       </Tooltip>
 
-      <div className="flex min-w-0 items-center self-stretch">
-        {tree && <TreeGutter row={tree} name={c.name} onToggle={(all) => onToggle(c.name, tree.open, all)} />}
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className={cn("truncate text-[13px] font-medium", !c.mounted && "text-muted-foreground")}>
+      <div className="flex min-w-0 items-center self-stretch overflow-hidden">
+        {tree && tree.depth > 0 && <TreeGutter row={tree} />}
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1 @min-[760px]:gap-1.5">
+            <span
+              title={c.name === c.branch ? `Branch: ${c.name}` : c.name}
+              className={cn(
+                "min-w-0 truncate text-[14px] font-semibold tracking-[-0.015em]",
+                !c.mounted && "text-muted-foreground",
+              )}
+            >
               {c.name}
             </span>
             {tree && tree.forks > 0 && (
-              <span className="shrink-0 text-[11.5px] text-faint">
-                +{tree.forks} fork{tree.forks === 1 ? "" : "s"}
-              </span>
+              <button
+                type="button"
+                aria-expanded={tree.open}
+                aria-label={tree.open ? `Fold ${c.name}'s forks` : `Show ${c.name}'s forks`}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggle(c.name, tree.open, e.altKey);
+                }}
+                className="flex shrink-0 items-center gap-1 rounded-md bg-foreground/5 px-1.5 py-0.5 text-[11.5px] text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+              >
+                <ChevronRight className={cn("size-3 transition-transform", tree.open && "rotate-90")} />
+                {tree.forks}
+                <span className="hidden @min-[760px]:inline">fork{tree.forks === 1 ? "" : "s"}</span>
+              </button>
             )}
             {apart && (
               <span
@@ -207,39 +261,24 @@ function CloneRowView({
                     ? `Filed in ${apart.group}; listed under its parent`
                     : "In no group; listed under its parent"
                 }
-                className="flex shrink-0 items-center gap-1 text-[11.5px] text-muted-foreground"
+                className="flex max-w-[25%] items-center gap-1 text-[11.5px] text-muted-foreground"
               >
                 {apart.group ? (
                   <span className="size-2 rounded-full" style={{ background: apart.color }} />
                 ) : (
                   <span className="size-2 rounded-full border border-muted-foreground/60" />
                 )}
-                {apart.group ?? "no group"}
+                <span className="truncate">{apart.group ?? "no group"}</span>
               </span>
             )}
             {c.operation && (
               <span
                 title="Fix the conflicts and git add them, then Continue update from the menu (or Abort)"
-                className="flex shrink-0 items-center gap-1 rounded-full bg-amber/12 px-1.5 text-[11px] leading-[18px] text-amber"
+                className="flex max-w-[44%] items-center gap-1 rounded-lg bg-amber/12 px-1.5 text-[11px] leading-[18px] text-amber"
               >
                 <TriangleAlert className="size-3" />
-                {c.operation}: conflicts
+                <span className="truncate">{c.operation}: conflicts</span>
               </span>
-            )}
-            {!!c.checkpoints && (
-              <button
-                type="button"
-                title={`${c.checkpoints} checkpoint${c.checkpoints === 1 ? "" : "s"}: rewind…`}
-                onMouseDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setUi({ rewind: { root, clone: c } });
-                }}
-                className="flex shrink-0 items-center gap-1 rounded-full bg-bottle-soft px-1.5 text-[11px] leading-[18px] text-bottle hover:brightness-95"
-              >
-                <History className="size-3" />
-                {c.checkpoints}
-              </button>
             )}
             {c.removing_when_free ? (
               <button
@@ -254,33 +293,44 @@ function CloneRowView({
                   e.stopPropagation();
                   setUi({ processes: { root, clone: c.name } });
                 }}
-                className="min-w-0 truncate rounded-full bg-foreground/[0.06] px-1.5 text-[11px] leading-[18px] text-muted-foreground hover:bg-foreground/[0.1] hover:text-foreground"
+                aria-label="Removing when free"
+                className="shrink-0 max-w-[42%] h-[18px] truncate rounded-full bg-foreground/[0.06] px-1.5 text-[11px] leading-[18px] text-muted-foreground hover:bg-foreground/[0.1] hover:text-foreground"
               >
-                removing when free{inUseBy(procs).length ? ` · waits on ${holders(inUseBy(procs))}` : ""}
+                <Clock3 className="size-3 @min-[760px]:hidden" />
+                <span className="hidden @min-[760px]:inline">
+                  Removing when free{inUseBy(procs).length ? ` · waits on ${holders(inUseBy(procs))}` : ""}
+                </span>
               </button>
             ) : (
               c.mounted && <InUse root={root} name={c.name} procs={procs} />
             )}
             <SessionsPill root={root} name={c.name} links={links} />
             {c.issue && (
-              <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber/12 px-1.5 text-[11px] leading-[18px] text-amber">
+              <span className="flex max-w-[44%] items-center gap-1 rounded-lg bg-amber/12 px-1.5 text-[11px] leading-[18px] text-amber">
                 <TriangleAlert className="size-3" />
-                {c.issue}
+                <span className="truncate" title={c.issue}>
+                  {c.issue}
+                </span>
               </span>
             )}
             {failed && (
-              <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber/12 px-1.5 text-[11px] leading-[18px] text-amber">
+              <span className="flex max-w-[44%] items-center gap-1 rounded-lg bg-amber/12 px-1.5 text-[11px] leading-[18px] text-amber">
                 <TriangleAlert className="size-3" />
-                {c.failed_steps.join(", ")} failed
+                <span className="truncate" title={c.failed_steps.join(", ")}>
+                  {c.failed_steps.join(", ")} failed
+                </span>
               </span>
             )}
           </div>
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 font-mono text-[11.5px] text-muted-foreground">
-            {c.branch ? (
-              <>
-                <GitBranch className="size-3 shrink-0 text-faint" />
+          <div className="mt-1 flex min-w-0 items-center gap-2 font-mono text-[11.5px] text-muted-foreground empty:hidden">
+            {c.branch === c.name ? null : c.branch ? (
+              <span
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-foreground/[0.045] px-1.5 py-0.5"
+                title={c.branch}
+              >
+                <GitBranch className="size-3 shrink-0" />
                 <span className="truncate">{c.branch}</span>
-              </>
+              </span>
             ) : (
               <>
                 <GitCommitHorizontal className="size-3 shrink-0 text-faint" />
@@ -288,18 +338,38 @@ function CloneRowView({
               </>
             )}
             {c.forked_from && (
-              <span className="flex shrink-0 items-center gap-1 font-sans text-[11px] text-faint">
-                · <GitFork className="size-3" /> forked from {c.forked_from}
+              <span
+                className="flex min-w-0 items-center gap-1 font-sans text-[11px] text-muted-foreground"
+                title={`Forked from ${c.forked_from}`}
+              >
+                <GitFork className="size-3 shrink-0" /> <span className="truncate">{c.forked_from}</span>
               </span>
             )}
-            <SessionSubtitle links={links} />
+            {links?.length && c.name === c.branch && !c.forked_from ? <SessionSubtitle links={links} /> : null}
             {stale && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="shrink-0 font-sans text-[11px] text-faint">· gen {c.golden_generation}</span>
+                  <span className="shrink-0 rounded-md border px-1.5 font-sans text-[10.5px] leading-[16px] text-faint">
+                    Gen {c.golden_generation}
+                  </span>
                 </TooltipTrigger>
                 <TooltipContent>Made from an older golden image</TooltipContent>
               </Tooltip>
+            )}
+            {!!c.checkpoints && (
+              <button
+                type="button"
+                title={`${c.checkpoints} checkpoint${c.checkpoints === 1 ? "" : "s"}: rewind…`}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setUi({ rewind: { root, clone: c } });
+                }}
+                className="flex shrink-0 items-center gap-1 rounded px-1 text-[11px] leading-[18px] font-sans text-muted-foreground hover:bg-bottle-soft hover:text-bottle"
+              >
+                <History className="size-3" />
+                {c.checkpoints}
+              </button>
             )}
           </div>
         </div>
@@ -313,44 +383,27 @@ function CloneRowView({
           act("diff")?.run();
         }}
         title={c.mounted ? "View changes (D)" : undefined}
-        className="-mx-1.5 flex min-w-0 items-center self-stretch rounded-md px-1.5 text-left enabled:hover:bg-foreground/[0.04] disabled:cursor-default"
+        className="-mx-1.5 flex min-w-0 items-center min-h-[44px] rounded-md px-1.5 text-left enabled:hover:bg-foreground/[0.04] disabled:cursor-default"
       >
         <Changes clone={c} check={check} />
       </button>
 
-      <span
-        className="text-[12.5px] text-muted-foreground tabular-nums"
-        title={new Date(c.created_at * 1000).toLocaleString()}
-      >
-        {since(c.created_at)}
-      </span>
-      <span
-        className="text-right font-mono text-[12px] text-muted-foreground tabular-nums"
-        title={c.own_bytes === undefined ? "Measuring what it holds of its own" : undefined}
-      >
-        {c.own_bytes === undefined ? "…" : bytes(c.own_bytes)}
-      </span>
-
-      <div className="flex items-center justify-end gap-0.5">
-        <div
-          className={cn(
-            "hidden items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 @min-[1000px]:flex @min-[1300px]:opacity-100",
-            selected && "opacity-100",
-          )}
+      <div className="grid items-center gap-y-1 text-right text-[12px] text-muted-foreground tabular-nums transition-opacity group-hover:opacity-0 group-has-[.clone-action:focus-visible]:opacity-0 @min-[1000px]:grid-cols-2">
+        <span title={`Created ${created}`}>{since(c.created_at)}</span>
+        <span
+          className="text-[11.5px] text-muted-foreground/85 @min-[1000px]:text-[12px]"
+          title={c.own_bytes === undefined ? "Measuring what it holds of its own" : "Disk space owned by this clone"}
         >
-          {INLINE.map((id) => {
+          {c.own_bytes === undefined ? "…" : bytes(c.own_bytes)}
+        </span>
+      </div>
+      <div className="relative flex items-center justify-end">
+        <div className="absolute right-full flex items-center gap-0.5 pr-0.5 opacity-0 transition-opacity group-hover:opacity-100 has-focus-visible:opacity-100">
+          {INLINE.map(({ id, className }) => {
             const a = act(id);
-            return a?.enabled ? (
-              <RowAction
-                key={id}
-                action={a}
-                className={id === "update" ? "hidden @min-[1300px]:inline-flex" : undefined}
-              />
-            ) : null;
+            return a?.enabled ? <RowAction key={id} action={a} className={className} /> : null;
           })}
         </div>
-        {/* Remove stays on every row, at every width. */}
-        {remove && <RowAction action={remove} className="hover:bg-destructive/10 hover:text-destructive" />}
         <CloneMenu clone={c} root={root}>
           <Button
             variant="ghost"
@@ -367,87 +420,89 @@ function CloneRowView({
 }
 
 function Changes({ clone: c, check }: { clone: CloneInfo; check?: MergeCheck }) {
-  // The last PR check: merged leads, an open PR's number trails.
   const pr = check?.pr;
-  const prParts: ReactNode[] = [];
-  if (pr?.state === "merged")
-    prParts.push(
-      <span
-        key="m"
-        className="rounded-full bg-sage-soft px-1.5 text-[11px] leading-[17px] text-sage"
-        title={check?.reason ?? `PR #${pr.number} merged`}
-      >
-        merged
-      </span>,
-    );
   const attention = attentionText(pr);
-  // Needs attention: the PR leads, rose, with what it needs on hover.
-  if (pr && attention)
-    prParts.push(
-      <span key="!" className="font-mono text-[11.5px] font-medium text-rose" title={attention}>
-        #{pr.number}!
-      </span>,
-    );
-  const openPr =
-    pr?.state === "open" && !attention ? (
-      <span key="o" className="font-mono text-[11.5px] text-muted-foreground" title={`PR #${pr.number} open`}>
-        #{pr.number}
-      </span>
-    ) : null;
-  if (!c.mounted)
-    return (
-      <span className="flex items-center gap-2 text-[12px] text-faint">
-        {prParts}unmounted{openPr}
-      </span>
-    );
-  const parts: ReactNode[] = [...prParts];
-  if (c.ahead)
-    parts.push(
-      <span
-        key="a"
-        className="flex items-center gap-0.5 font-mono text-foreground/80"
-        title={`${c.ahead} commits ahead of base`}
-      >
-        <ArrowUp className="size-3" />
-        {c.ahead}
-      </span>,
-    );
-  if (c.behind)
-    parts.push(
-      <span
-        key="b"
-        className="flex items-center gap-0.5 font-mono text-muted-foreground"
-        title={`${c.behind} commits behind base`}
-      >
-        <ArrowDown className="size-3" />
-        {c.behind}
-      </span>,
-    );
-  // "modified" gets its own line under the commits and PR, so the column stays narrow.
-  const modified = c.dirty && (
-    <span className="flex items-center gap-1 text-amber">
-      <span className="size-1.5 rounded-full bg-amber" />
-      modified
-    </span>
-  );
-  if (parts.length === 0 && !modified)
-    return <span className="flex items-center gap-2.5 text-[12px] text-faint">clean{openPr}</span>;
-  const commits = parts.length > 0 || openPr;
+  const changes = c.mounted && !!(c.ahead || c.behind);
   return (
-    <span className="flex min-w-0 flex-col justify-center gap-0.5 overflow-hidden text-[12px] tabular-nums">
-      {commits && (
-        <span className="flex min-w-0 items-center gap-2.5">
-          {parts}
-          {openPr}
+    <span className="flex min-w-0 flex-col items-start gap-1 text-[11.5px] leading-[14px] tabular-nums @min-[760px]:leading-[16px]">
+      <span className="flex min-w-0 flex-wrap items-center gap-1 empty:hidden">
+        {pr && (
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium",
+              attention
+                ? "bg-rose/10 text-rose"
+                : pr.state === "merged"
+                  ? "bg-[color:var(--tone-violet)]/10 text-[color:var(--tone-violet)]"
+                  : pr.state === "open"
+                    ? "bg-sage-soft text-sage"
+                    : "bg-foreground/5 text-muted-foreground",
+            )}
+            title={[`PR #${pr.number} ${pr.state}`, pr.title, attention ?? check?.reason].filter(Boolean).join(" · ")}
+          >
+            <PrIcon state={pr.state} className="size-3.5" />
+            <span className="sr-only">PR {pr.state}</span>#{pr.number}
+            {pr.state !== "open" && (
+              <span
+                aria-hidden
+                className={cn("hidden", c.dirty || !c.mounted ? "@min-[1000px]:inline" : "@min-[760px]:inline")}
+              >
+                {pr.state}
+              </span>
+            )}
+            {attention && <TriangleAlert className="size-3.5" />}
+          </span>
+        )}
+        {!c.mounted ? (
+          <span className="rounded-md bg-foreground/5 px-1.5 py-0.5 text-muted-foreground">Unmounted</span>
+        ) : c.dirty ? (
+          <span className="inline-flex items-center gap-1 rounded-md bg-amber/10 px-1.5 py-0.5 font-medium text-amber">
+            <span className="size-1.5 rounded-full bg-amber" />
+            Modified
+          </span>
+        ) : !pr && !changes ? (
+          <span className="inline-flex items-center gap-1 rounded-md bg-sage-soft px-1.5 py-0.5 text-sage">
+            <Check className="size-3" />
+            Clean
+          </span>
+        ) : null}
+      </span>
+      {changes && (
+        <span className="inline-flex items-center gap-2 rounded-md bg-foreground/[0.045] px-1.5 py-0.5 font-mono text-muted-foreground">
+          {!!c.ahead && (
+            <span
+              className="inline-flex items-center gap-0.5 text-foreground/85"
+              title={`${c.ahead} commit${c.ahead === 1 ? "" : "s"} ahead of base`}
+            >
+              <ArrowUp className="size-3" />
+              {c.ahead}
+            </span>
+          )}
+          {!!c.behind && (
+            <span
+              className="inline-flex items-center gap-0.5"
+              title={`${c.behind} commit${c.behind === 1 ? "" : "s"} behind base`}
+            >
+              <ArrowDown className="size-3" />
+              {c.behind}
+            </span>
+          )}
         </span>
       )}
-      {modified}
     </span>
   );
 }
 
 /** The row's inline buttons, left to right; Update only at the widest. */
-const INLINE: CloneActionId[] = ["open-terminal", "open-editor", "diff", "update", "reveal", "copy-path"];
+const INLINE: { id: CloneActionId; className: string }[] = [
+  { id: "open-terminal", className: "hidden @min-[760px]:inline-flex" },
+  { id: "open-editor", className: "hidden @min-[760px]:inline-flex" },
+  { id: "diff", className: "hidden @min-[1000px]:inline-flex" },
+  { id: "update", className: "hidden @min-[1300px]:inline-flex" },
+  { id: "reveal", className: "hidden @min-[1000px]:inline-flex" },
+  { id: "copy-path", className: "hidden @min-[1000px]:inline-flex" },
+  { id: "remove", className: "hover:bg-destructive/10 hover:text-destructive" },
+];
 
 function RowAction({ action, className }: { action: CloneAction; className?: string }) {
   const Icon = action.icon;
@@ -462,7 +517,10 @@ function RowAction({ action, className }: { action: CloneAction; className?: str
             e.stopPropagation();
             action.run();
           }}
-          className={cn("size-7 text-muted-foreground hover:text-foreground [&_svg]:size-[15px]", className)}
+          className={cn(
+            "clone-action size-7 text-muted-foreground hover:text-foreground [&_svg]:size-[15px]",
+            className,
+          )}
         >
           <Icon />
         </Button>
@@ -474,45 +532,23 @@ function RowAction({ action, className }: { action: CloneAction; className?: str
 
 const STEP = 14;
 
-/** The gutter left of a clone's name: connectors to its parent, and a chevron if it has forks. */
-function TreeGutter({ row, name, onToggle }: { row: TreeRow; name: string; onToggle: (all: boolean) => void }) {
-  const h = 52;
+function TreeGutter({ row }: { row: TreeRow }) {
+  const h = 68;
   const w = row.depth * STEP;
   return (
-    <>
-      {row.depth > 0 && (
-        <svg width={w} height={h} className="shrink-0 text-border" aria-hidden="true">
-          {row.rails.map((on, k) =>
-            on ? <line key={k} x1={k * STEP + 7} x2={k * STEP + 7} y1={0} y2={h} stroke="currentColor" /> : null,
-          )}
-          {/* Its own connector: ├ or └ into its row. */}
-          <line
-            x1={(row.depth - 1) * STEP + 7}
-            x2={(row.depth - 1) * STEP + 7}
-            y1={0}
-            y2={row.last ? h / 2 : h}
-            stroke="currentColor"
-          />
-          <line x1={(row.depth - 1) * STEP + 7} x2={w} y1={h / 2} y2={h / 2} stroke="currentColor" />
-        </svg>
+    <svg width={w} height={h} className="shrink-0 text-border" aria-hidden="true">
+      {row.rails.map((on, k) =>
+        on ? <line key={k} x1={k * STEP + 7} x2={k * STEP + 7} y1={0} y2={h} stroke="currentColor" /> : null,
       )}
-      {row.forks > 0 ? (
-        <button
-          type="button"
-          aria-expanded={row.open}
-          aria-label={row.open ? `Fold ${name}'s forks` : `Show ${name}'s forks`}
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggle(e.altKey);
-          }}
-          className="mr-1 flex size-[14px] shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
-        >
-          <ChevronRight className={cn("size-3 transition-transform", row.open && "rotate-90")} />
-        </button>
-      ) : (
-        <span className="mr-1 w-[14px] shrink-0" />
-      )}
-    </>
+      {/* Its own connector: ├ or └ into its row. */}
+      <line
+        x1={(row.depth - 1) * STEP + 7}
+        x2={(row.depth - 1) * STEP + 7}
+        y1={0}
+        y2={row.last ? h / 2 : h}
+        stroke="currentColor"
+      />
+      <line x1={(row.depth - 1) * STEP + 7} x2={w} y1={h / 2} y2={h / 2} stroke="currentColor" />
+    </svg>
   );
 }

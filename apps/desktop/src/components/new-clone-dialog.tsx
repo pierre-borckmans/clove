@@ -1,5 +1,6 @@
 import { Check, ChevronsUpDown, Cloud, GitBranch, GitCommitHorizontal, Plus, Shuffle, Tag } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -9,9 +10,9 @@ import { startOp } from "@/lib/ops";
 import { useBranchCandidates, useClones, useRefs, useRepos } from "@/lib/queries";
 import type { GitRef } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
-import { cn } from "@/lib/utils";
+import { CommandPicker } from "./command-picker";
+import { RepoMark } from "./repo-color";
 import { Shortcut } from "./shortcut";
-import { RepoMark } from "./sidebar";
 
 export function sanitize(branch: string) {
   return branch.replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+|[-.]+$/g, "");
@@ -23,11 +24,9 @@ export function NewCloneDialog() {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && setUi({ newClone: null })}>
       <DialogContent
-        showCloseButton={false}
         width="lg"
-        className="top-[16%] max-h-[calc(84dvh-1rem)] translate-y-0 gap-0 p-0 shadow-[0_24px_60px_-12px_rgb(0_0_0/0.35)]"
+        className="top-[15%] flex max-h-[calc(85dvh-1rem)] translate-y-0 flex-col gap-0 overflow-hidden bg-popover p-0"
       >
-        <DialogTitle className="sr-only">New clone</DialogTitle>
         <DialogDescription className="sr-only">
           Pick a branch or type a new one. The clone is copied from the golden image.
         </DialogDescription>
@@ -77,6 +76,16 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
     (r) => (r.kind === "local" && r.name === q) || (r.kind === "remote" && r.name.endsWith(`/${q}`)),
   );
 
+  if (!root && repos?.length === 0) {
+    return (
+      <div className="space-y-4 p-6">
+        <DialogTitle className="text-[19px] tracking-tight">New clone</DialogTitle>
+        <p className="text-[13px] text-muted-foreground">Add a Git repository to create your first clone.</p>
+        <Button onClick={() => setUi({ newClone: null, addRepo: true })}>Add repository…</Button>
+      </div>
+    );
+  }
+
   const create = (opts: { branch?: string; detach?: boolean; fresh?: boolean }) => {
     if (!root) return;
     void startOp({
@@ -91,29 +100,39 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
   };
 
   return (
-    <Command shouldFilter={false} loop className="rounded-none bg-popover">
-      <div className="flex items-center gap-2 border-b px-4 pt-3 pb-2.5 text-[12px] text-muted-foreground">
-        <span>New clone in</span>
+    <>
+      <div className="flex items-center gap-2 px-5 pt-5 pr-12 pb-3">
+        <DialogTitle className="shrink-0 text-[19px] tracking-tight">New clone</DialogTitle>
+        {repo && <span className="text-muted-foreground">in</span>}
         {repos && repos.length > 1 ? (
-          <RepoPicker value={root} onChange={setRoot} />
+          <RepoPicker
+            value={root}
+            onChange={(v) => {
+              if (v !== root) setBase(null);
+              setRoot(v);
+            }}
+          />
         ) : (
-          <span className="font-medium text-foreground">{repo?.name}</span>
+          <span className="truncate font-medium">{repo?.name}</span>
         )}
-        <span className="text-faint">·</span>
-        <span>copied from gen {repo?.generation ?? "?"}</span>
+        {repo?.generation != null && (
+          <span className="ml-auto shrink-0 text-[12px] text-muted-foreground">Golden image #{repo.generation}</span>
+        )}
       </div>
-      <CommandInput
+      <CommandPicker
+        shouldFilter={false}
         autoFocus
         value={query}
         onValueChange={setQuery}
-        placeholder="Branch name, new or existing"
-        className="h-12 text-[15px]"
-      />
-      <CommandList className="max-h-[min(360px,50vh)] [&_[cmdk-group-heading]]:pt-2.5">
-        <CommandEmpty className="py-8 text-center text-[13px] text-muted-foreground">No refs match.</CommandEmpty>
+        aria-label="Branch name"
+        placeholder="Type a new or existing branch name"
+      >
+        <CommandEmpty className="px-5 py-6 text-center text-[13px] text-muted-foreground">
+          {taken.has(q) ? `Already cloned as ${taken.get(q)}.` : "No available branches match."}
+        </CommandEmpty>
         {q && !exists && (
-          <CommandGroup heading="Create">
-            <CommandItem value={`create:${q}`} onSelect={() => create({ branch: q, fresh: true })} className="h-10">
+          <CommandGroup>
+            <CommandItem value={`create:${q}`} onSelect={() => create({ branch: q, fresh: true })}>
               <span className="flex size-6 items-center justify-center rounded-md bg-bottle-soft text-bottle">
                 <Plus className="!size-3.5 !text-bottle" />
               </span>
@@ -122,7 +141,12 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
                 <span className="text-muted-foreground"> from </span>
                 <span className="font-mono text-muted-foreground">{effectiveBase}</span>
               </span>
-              <span className="ml-auto shrink-0 font-mono text-[11.5px] text-faint">→ {sanitize(q)}</span>
+              <span
+                title={sanitize(q)}
+                className="ml-auto max-w-[42%] truncate font-mono text-[11.5px] text-muted-foreground"
+              >
+                → {sanitize(q)}
+              </span>
             </CommandItem>
           </CommandGroup>
         )}
@@ -154,36 +178,33 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
           </CommandGroup>
         )}
         {!q && (
-          <CommandGroup heading="Other">
+          <CommandGroup>
             <CommandItem value="detach" onSelect={() => create({ detach: true })}>
               <GitCommitHorizontal />
-              <span>
+              <span className="truncate" title={effectiveBase}>
                 Detached HEAD at <span className="font-mono">{effectiveBase}</span>
               </span>
-              <span className="ml-auto text-[11.5px] text-faint">for reviews and experiments</span>
+              <span className="ml-auto shrink-0 text-[12px] text-muted-foreground">For reviews and experiments</span>
             </CommandItem>
             <CommandItem value="generated" onSelect={() => create({ fresh: true })}>
               <Shuffle />
-              <span>New branch with a generated name</span>
+              <span>Create a branch with a generated name</span>
             </CommandItem>
           </CommandGroup>
         )}
-      </CommandList>
-      <div className="flex items-center gap-4 border-t bg-muted/40 px-3 py-2">
+      </CommandPicker>
+      <div className="flex shrink-0 items-center gap-5 border-t px-5 py-3">
         <BasePicker refs={refs?.refs ?? []} value={effectiveBase} onChange={setBase} />
         <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
-          <Switch checked={setup} onCheckedChange={setSetup} className="scale-[0.8]" />
+          <Switch tabIndex={0} checked={setup} onCheckedChange={setSetup} size="sm" />
           Run setup steps
         </label>
         <div className="flex-1" />
         <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-          <Shortcut keys="enter" /> create
-        </span>
-        <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-          <Shortcut keys="esc" /> close
+          <Shortcut keys="enter" /> Create
         </span>
       </div>
-    </Command>
+    </>
   );
 }
 
@@ -203,9 +224,11 @@ function RefItem({
   return (
     <CommandItem value={`${r.kind}:${r.name}`} onSelect={onSelect} disabled={!!taken}>
       {remote ? <Cloud /> : <GitBranch />}
-      <span className="shrink-0 font-mono text-[12.5px]">{label}</span>
-      <span className="min-w-0 truncate text-[12px] text-faint">{r.subject}</span>
-      <span className="ml-auto shrink-0 pl-3 text-[11.5px] text-faint tabular-nums">
+      <span className="max-w-[55%] truncate font-mono text-[12.5px]" title={label}>
+        {label}
+      </span>
+      <span className="min-w-0 truncate text-[12px] text-muted-foreground">{r.subject}</span>
+      <span className="ml-auto max-w-[40%] truncate pl-3 text-[11.5px] text-muted-foreground tabular-nums">
         {taken ? `cloned as ${taken}` : since(r.date)}
       </span>
     </CommandItem>
@@ -219,10 +242,13 @@ function BasePicker({ refs, value, onChange }: { refs: GitRef[]; value: string; 
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex h-7 items-center gap-1.5 rounded-md border bg-background px-2 text-[12px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30"
+          tabIndex={0}
+          aria-label={`Base ref: ${value}`}
+          title={value}
+          className="flex h-8 max-w-[52%] items-center gap-1.5 rounded-md border px-2 text-[12px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30"
         >
-          from <span className="font-mono text-foreground">{value}</span>
-          <ChevronsUpDown className="size-3 opacity-60" />
+          From <span className="truncate font-mono text-foreground">{value}</span>
+          <ChevronsUpDown className="size-3 shrink-0 opacity-60" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-0">
@@ -242,7 +268,9 @@ function BasePicker({ refs, value, onChange }: { refs: GitRef[]; value: string; 
                   className="text-[12.5px]"
                 >
                   {r.kind === "tag" ? <Tag /> : r.kind === "remote" ? <Cloud /> : <GitBranch />}
-                  <span className="font-mono">{r.name}</span>
+                  <span className="truncate font-mono" title={r.name}>
+                    {r.name}
+                  </span>
                   {r.name === value && <Check className="ml-auto" />}
                 </CommandItem>
               ))}
@@ -263,13 +291,13 @@ function RepoPicker({ value, onChange }: { value: string; onChange: (root: strin
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={cn(
-            "-mx-1 flex items-center gap-1.5 rounded px-1 py-0.5 font-medium text-foreground outline-none hover:bg-accent",
-          )}
+          tabIndex={0}
+          aria-label={`Repository: ${current?.name ?? "Choose"}`}
+          className="flex min-w-0 items-center gap-1.5 rounded-md bg-muted px-2 py-1 font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {current && <RepoMark name={current.name} className="size-4 text-[9px]" />}
-          {current?.name ?? "Choose"}
-          <ChevronsUpDown className="size-3 opacity-50" />
+          {current && <RepoMark root={current.root} name={current.name} className="size-4 text-[9px]" />}
+          <span className="truncate">{current?.name ?? "Choose"}</span>
+          <ChevronsUpDown className="size-3 shrink-0 opacity-50" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56 p-1">
@@ -283,8 +311,8 @@ function RepoPicker({ value, onChange }: { value: string; onChange: (root: strin
             }}
             className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-[13px] hover:bg-accent"
           >
-            <RepoMark name={r.name} />
-            {r.name}
+            <RepoMark root={r.root} name={r.name} />
+            <span className="truncate">{r.name}</span>
             {r.root === value && <Check className="ml-auto size-3.5" />}
           </button>
         ))}

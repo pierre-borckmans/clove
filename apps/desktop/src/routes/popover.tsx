@@ -2,6 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import {
   AppWindow,
   ArrowDown,
+  ChevronDown,
   FolderPlus,
   GitBranch,
   GitCommitHorizontal,
@@ -10,6 +11,7 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { Glyph } from "@/components/glyph";
 import { StatusDot } from "@/components/status-dot";
 import { Toaster } from "@/components/ui/sonner";
@@ -55,9 +57,9 @@ export function PopoverPage() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[var(--popover-surface)] text-[13px] in-data-[shell=web]:rounded-xl in-data-[shell=web]:border in-data-[shell=web]:shadow-2xl reduced:shadow-flat">
-      <header className="flex h-11 shrink-0 items-center gap-2 px-3.5">
-        <Glyph className="size-4" />
-        <span className="font-semibold tracking-tight">clove</span>
+      <header className="flex h-13 shrink-0 items-center gap-1.5 border-b px-3.5">
+        <Glyph className="size-[21px]" />
+        <span className="text-[18px] font-bold tracking-[-0.05em]">clove</span>
         <div className="flex-1" />
         <IconButton label="Open clove" onClick={() => void api.openMain()}>
           <AppWindow />
@@ -124,17 +126,32 @@ function RepoBlock({
   adding: boolean;
   setAdding: (on: boolean) => void;
 }) {
+  const [folded, setFolded] = useState(false);
   return (
-    <section className="mt-1.5">
-      <div className="group flex h-7 items-center gap-2 px-2">
+    <section className="mt-2">
+      <div className="group mb-1 flex h-9 items-center gap-2 rounded-lg bg-bottle-soft/60 px-2">
+        <button
+          type="button"
+          className="rounded p-0.5 text-muted-foreground hover:bg-accent"
+          aria-expanded={!folded}
+          aria-label={`Clones in ${repo.name}`}
+          onClick={() => setFolded(!folded)}
+        >
+          <ChevronDown className={cn("size-3.5 transition-transform", folded && "-rotate-90")} />
+        </button>
         <button
           type="button"
           onClick={() => void api.openMain(`/repo/${repo.id}`)}
-          className="truncate text-[12px] font-semibold text-muted-foreground hover:text-foreground"
+          className="truncate text-[13px] font-semibold hover:text-bottle"
         >
           {repo.name}
         </button>
-        {repo.generation !== null && <span className="font-mono text-[11px] text-faint">gen {repo.generation}</span>}
+        <span className="text-[12px] text-muted-foreground">{clones?.length}</span>
+        {repo.generation !== null && (
+          <span className="font-mono text-[11px] text-faint opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+            gen {repo.generation}
+          </span>
+        )}
         {!!repo.behind && (
           <span
             className="flex items-center font-mono text-[11px] text-bottle"
@@ -150,7 +167,10 @@ function RepoBlock({
             <button
               type="button"
               aria-label={`New clone in ${repo.name}`}
-              onClick={() => setAdding(!adding)}
+              onClick={() => {
+                setFolded(false);
+                setAdding(!adding);
+              }}
               className={cn(
                 "flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.07] hover:text-foreground",
                 adding && "bg-foreground/[0.07] text-foreground",
@@ -163,18 +183,20 @@ function RepoBlock({
         </Tooltip>
       </div>
       {adding && <QuickNew root={repo.root} done={() => setAdding(false)} />}
-      {clones?.length === 0 && !adding && (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="mx-1 flex w-[calc(100%-0.5rem)] items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] text-faint hover:bg-foreground/[0.05] hover:text-muted-foreground"
-        >
-          No clones. Make one…
-        </button>
-      )}
-      {clones?.map((c) => (
-        <CloneRow key={c.name} root={repo.root} clone={c} />
-      ))}
+      <Disclosure open={!folded}>
+        {clones?.length === 0 && !adding && (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="mx-1 flex w-[calc(100%-0.5rem)] items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] text-faint hover:bg-foreground/[0.05] hover:text-muted-foreground"
+          >
+            No clones. Make one…
+          </button>
+        )}
+        {clones?.map((c) => (
+          <CloneRow key={c.name} root={repo.root} clone={c} />
+        ))}
+      </Disclosure>
     </section>
   );
 }
@@ -218,7 +240,7 @@ function CloneRow({ root, clone: c }: { root: string; clone: CloneInfo }) {
   const actions = useCloneActions(root, c, { sessions: false });
   const open = pick(actions, "open-editor");
   return (
-    <div className="group flex h-10 items-center gap-2.5 rounded-md px-2 transition-colors hover:bg-foreground/[0.055]">
+    <div className="group flex h-12 items-center gap-2.5 rounded-md px-2 transition-colors hover:bg-foreground/[0.055]">
       <StatusDot state={!c.mounted ? "unmounted" : c.failed_steps.length ? "warn" : "mounted"} />
       <button type="button" onClick={open?.run} className="min-w-0 flex-1 text-left" title={open?.label}>
         <div className={cn("truncate text-[13px] leading-tight font-medium", !c.mounted && "text-muted-foreground")}>
@@ -226,15 +248,17 @@ function CloneRow({ root, clone: c }: { root: string; clone: CloneInfo }) {
           {c.dirty && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-amber align-middle" />}
         </div>
         <div className="flex items-center gap-1 truncate font-mono text-[11px] leading-tight text-muted-foreground">
-          {c.branch ?? (
-            <>
-              <GitCommitHorizontal className="size-3" /> {c.head?.slice(0, 8)}
-            </>
-          )}
+          {c.branch === c.name
+            ? null
+            : (c.branch ?? (
+                <>
+                  <GitCommitHorizontal className="size-3" /> {c.head?.slice(0, 8)}
+                </>
+              ))}
           {!c.mounted && <span className="text-faint">· unmounted</span>}
         </div>
       </button>
-      <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="flex items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
         {HOVER.map((id) => {
           const a = pick(actions, id);
           return a ? (

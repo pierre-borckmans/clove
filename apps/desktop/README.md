@@ -26,6 +26,14 @@ pnpm lint           # biome, same paths as CI
 pnpm test           # vitest: map layout and scene, fork tree, clone actions, ops, find, sessions
 ```
 
+With the dev server running, exercise the mock UI in Playwright.
+
+```sh
+node scripts/check-workspace.mjs       # navigation, disclosures, view preferences
+node scripts/check-clone-list.mjs      # filters, selection, grouping and worktrees
+node scripts/check-command-picker.mjs  # palette, new clone and add repository
+```
+
 ## Screenshots
 
 With `pnpm dev` running, `pnpm screenshots` saves light and dark PNGs of each

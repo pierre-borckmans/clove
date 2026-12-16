@@ -1301,7 +1301,7 @@ const commands: CommandHandlers = {
       skipped_links: 0,
     } satisfies AgentsSetResult;
   },
-  stats: () => [...repos.values()].map((r) => mockStats(r.status.name, r.status.root, r.clones)),
+  stats: (a) => [...repos.values()].map((r) => mockStats(r.status, r.clones, a.limit)),
   disk_usage: async (a) => {
     // Bigger repos take longer, so the disk page fills in row by row.
     await sleep(DU_SLOW_MS ? DU_SLOW_MS * (0.4 + get(a.root).clones.length / 12) : 350);

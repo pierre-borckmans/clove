@@ -210,6 +210,7 @@ fn data(root: impl Into<PathBuf>, status: RepoStatus, clones: Vec<CloneInfo>) ->
         trash: vec![],
         created: vec![],
         golden_builds: vec![],
+        operations: vec![],
         group_colors: Default::default(),
     }
 }
@@ -3080,6 +3081,44 @@ fn diff_view_panels_resize() {
     let (s, _) = render(&mut app, 120, 24);
     assert_eq!(list_right(&s), start + 6, "{s}");
     assert!(matches!(app.modal, Some(crate::model::Modal::Diff(_))));
+}
+
+#[test]
+fn operation_timings_without_creations() {
+    use clove_core::stats::{OperationStat, OperationTiming};
+    let mut app = app();
+    let root = app.root().unwrap();
+    key(&mut app, KeyCode::Char('t'));
+    let (empty, _) = render(&mut app, 80, 24);
+    assert!(!empty.contains("OPERATION"), "{empty}");
+    app.data.get_mut(&root).unwrap().operations = vec![OperationStat {
+        operation: "remove".into(),
+        runs: 2,
+        median_ms: 23.0,
+        p90_ms: 80.0,
+        recent: vec![
+            OperationTiming {
+                at: app.now_unix - 60,
+                total_ms: 80.0,
+                method: Some("trash".into()),
+            },
+            OperationTiming {
+                at: app.now_unix - 120,
+                total_ms: 23.0,
+                method: Some("permanent".into()),
+            },
+        ],
+    }];
+    let (s, _) = render(&mut app, 80, 24);
+    let row = s.lines().find(|line| line.contains("80ms")).unwrap();
+    assert!(
+        row.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("remove 2 23ms 80ms 80ms 1m ago (trash)"),
+        "{s}"
+    );
+    assert!(!s.contains("RECENT CLONES"), "{s}");
 }
 
 #[test]

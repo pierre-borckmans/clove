@@ -1,7 +1,8 @@
-import { ChevronRight, Ellipsis, Sparkles, X } from "lucide-react";
+import { ChevronRight, Ellipsis, Sparkles } from "lucide-react";
 import { type DragEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { GroupSuggestion } from "@/lib/types";
 import { foldGroup } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -68,10 +69,9 @@ export function GroupHeader({
         setMenuAt({ x: e.clientX, y: e.clientY });
       }}
       className={cn(
-        "group/head flex h-8 items-center gap-2 border-b px-4 text-[12px] transition-colors",
-        drop.over ? "bg-primary/[0.08]" : "bg-muted/25",
+        "group/head flex h-[36px] items-center gap-2 rounded-lg px-3 text-[13px] transition-colors not-first:mt-3 first:mt-1",
+        drop.over ? "bg-bottle-soft ring-1 ring-bottle" : "hover:bg-foreground/[0.04]",
       )}
-      style={color ? { backgroundImage: `linear-gradient(90deg, ${color}1f, transparent 60%)` } : undefined}
     >
       {menuAt && group && (
         <PointerMenu at={menuAt} onClose={() => setMenuAt(null)}>
@@ -95,16 +95,16 @@ export function GroupHeader({
           <button
             type="button"
             onClick={() => foldGroup(root, group, !folded)}
-            className="rounded px-0.5 font-medium hover:bg-foreground/[0.05]"
+            className="truncate rounded px-0.5 font-semibold hover:bg-foreground/[0.05]"
             tabIndex={-1}
           >
             {group}
           </button>
         </>
       ) : (
-        <span className="flex items-center gap-2 pl-[22px] text-muted-foreground">No group</span>
+        <span className="flex items-center gap-2 pl-[46px] text-muted-foreground">No group</span>
       )}
-      <span className="text-muted-foreground tabular-nums">{count}</span>
+      <span className="text-[12px] text-muted-foreground tabular-nums">{count}</span>
       <div className="flex-1" />
       {group && (
         <DropdownMenu>
@@ -138,7 +138,7 @@ function dismissed(): string[] {
 }
 
 /** Offers to group ungrouped clones whose branches share a word; never applied by itself. */
-export function GroupSuggestionBar({ root, suggestions }: { root: string; suggestions?: GroupSuggestion[] }) {
+export function GroupSuggestionButton({ root, suggestions }: { root: string; suggestions?: GroupSuggestion[] }) {
   const file = useFileClones(root);
   const [gone, setGone] = useState(dismissed);
   const key = (s: GroupSuggestion) => `${root}\0${s.name}\0${s.clones.join(",")}`;
@@ -153,20 +153,37 @@ export function GroupSuggestionBar({ root, suggestions }: { root: string; sugges
       // Private mode: it comes back next time.
     }
   };
-  const names = s.clones.length === 2 ? s.clones.join(" and ") : `${s.clones.length} clones`;
   return (
-    <div className="mb-2 flex items-center gap-2.5 rounded-lg border border-dashed px-3 py-1.5 text-[12.5px]">
-      <Sparkles className="size-3.5 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 truncate text-muted-foreground">
-        <span className="text-foreground">{names}</span> are about <span className="text-foreground">{s.name}</span>
-      </span>
-      <div className="flex-1" />
-      <Button size="sm" variant="outline" className="h-6 px-2 text-[12px]" onClick={() => void file(s.clones, s.name)}>
-        Group these {s.clones.length} as {s.name}
-      </Button>
-      <Button variant="ghost" size="icon" aria-label="Dismiss" className="size-6" onClick={dismiss}>
-        <X className="size-3.5" />
-      </Button>
-    </div>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Suggested group"
+          title={`Suggested group: ${s.name}`}
+          className="text-bottle"
+        >
+          <Sparkles />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[284px] rounded-xl text-[13px]" aria-label="Suggested group">
+        <h3 className="font-semibold [overflow-wrap:anywhere]">
+          Group {s.clones.length} clones as {s.name}?
+        </h3>
+        <ul className="my-3 max-h-40 overflow-auto text-[12.5px] text-muted-foreground [overflow-wrap:anywhere]">
+          {s.clones.map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
+        <div className="flex justify-end gap-1">
+          <Button variant="ghost" size="sm" onClick={dismiss}>
+            Dismiss
+          </Button>
+          <Button size="sm" onClick={() => void file(s.clones, s.name)}>
+            Create group
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

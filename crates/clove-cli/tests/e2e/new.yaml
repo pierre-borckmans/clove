@@ -88,10 +88,21 @@ steps:
   - run: clove setup feat-a --json
     expect: { contains: { "${a}/deps/installed": v9, "${a}/deps/setup-ran": ran } }
 
-  - run: clove stats --json
-    expect: { json: "*" }
+  - name: removal timings are separate from clone creation
+    run: clove stats --json
+    expect:
+      json:
+        - stats: { clones: 6 }
+          operations:
+            - operation: remove
+              runs: 1
+              median_ms: "*"
+              p90_ms: "*"
+              recent: [{ at: "*", total_ms: "*", method: trash }]
   - run: clove stats -n 1 --all-repos --json
-    expect: { json: "*" }
+    expect: { json: [{ stats: { clones: 6 }, operations: [{ operation: remove, runs: 1 }] }] }
+  - run: clove stats
+    expect: { stdout: [OPERATION, RUNS, MEDIAN, P90, remove, "(trash)", RECENT CLONES] }
 
   - name: unmount and mount one clone (Linux shares one volume per repo)
     os: [macos]

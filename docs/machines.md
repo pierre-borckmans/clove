@@ -21,7 +21,7 @@ The list lives in `~/.config/clove/machines.toml`, which the CLI, the terminal U
 
 ## In the app
 
-The sidebar's **Machines** section lists this computer and each machine. Picking one connects first: when ssh or clove fails, the app stays where it was and shows why. Then the window shows that machine's repos and clones, and its name in the title bar. **Add machine…** takes the ssh destination and a name, tests the connection, and offers to install clove when ssh works but clove isn't there. Each machine has an icon and a colour, set from its **…** menu, where you also rename or remove it.
+Select the current machine at the top of the sidebar to see this computer and your remote machines. Picking one connects first: when ssh or clove fails, the app stays where it was and shows why. Then the window shows that machine's repos and clones, and its name in the title bar. **Add machine…** takes the ssh destination and a name, tests the connection, and offers to install clove when ssh works but clove isn't there. Each machine has an icon and a colour, set from its **…** menu, where you also rename or remove it.
 
 Opening a clone from another machine:
 

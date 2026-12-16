@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 /* Reduced effects (lib/effects.ts): solid surfaces where blur would cost the CPU every frame. */
@@ -7,28 +8,28 @@
 
 /* Light. Near-white surfaces with a faint bottle-green cast; bottle green is the one accent. */
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.993 0.001 160);
-  --foreground: oklch(0.21 0.006 160);
-  --card: oklch(1 0 0);
+  --radius: 0.68rem;
+  --background: #fcfdf9;
+  --foreground: #132d22;
+  --card: #ffffff;
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: #2f6b4c;
+  --primary: #20633f;
   --primary-foreground: oklch(0.99 0.004 160);
-  --secondary: oklch(0.972 0.007 158);
+  --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.972 0.007 158);
-  --muted-foreground: oklch(0.53 0.008 160);
-  --faint-foreground: oklch(0.68 0.006 160);
-  --accent: oklch(0.962 0.011 158);
+  --muted: #eff3ee;
+  --muted-foreground: #5b7066;
+  --faint-foreground: #74847a;
+  --accent: #e7f0e9;
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.56 0.19 27);
-  --border: oklch(0.925 0.008 158);
-  --input: oklch(0.89 0.004 160);
+  --border: #1839251c;
+  --input: #18392530;
   --ring: color-mix(in oklab, #2f6b4c 55%, transparent);
-  --bottle: #2f6b4c;
-  --bottle-soft: color-mix(in oklab, #2f6b4c 11%, transparent);
+  --bottle: #20633f;
+  --bottle-soft: #31794e19;
   --sage: #2f6b4c;
   --sage-soft: color-mix(in oklab, #2f6b4c 13%, transparent);
   --peel: #d9b945;
@@ -36,84 +37,78 @@
   --cream: #f3efd6;
   --skin: oklch(0.74 0.035 85);
   --skin-fill: oklch(0.975 0.008 90);
-  --amber: oklch(0.7 0.13 70);
+  --amber: #99600d;
   /* Removed lines: softer than --destructive, which stays for danger. */
   --rose: oklch(0.58 0.14 18);
   /* Extra hues for action colours (the radial menus). */
   --tone-blue: oklch(0.58 0.13 250);
   --tone-violet: oklch(0.56 0.13 295);
   --tone-teal: oklch(0.58 0.09 195);
-  --sidebar: oklch(0.972 0.009 158 / 0.94);
+  --sidebar: #edf3ed;
   --sidebar-line: oklch(0.2 0 0 / 0.07);
-  --pane-shadow: 0 0 0 1px oklch(0.2 0 0 / 0.06), 0 1px 3px oklch(0.2 0 0 / 0.04);
+  --pane-shadow: 0 0 0 1px var(--border), 0 4px 20px #132d2207;
   /* Floating panels in reduced effects: a border and a short, tight shadow. */
   --flat-shadow: 0 0 0 1px var(--border), 0 2px 6px -2px rgb(0 0 0 / 0.14);
   --popover-surface: oklch(0.975 0.003 160 / 0.97);
   /* Disk usage charts: every fill shares this lightness and chroma, ink sits on top. */
   --du-l: 0.8;
-  --du-c: 0.105;
+  --du-c: 0.082;
   --du-ink: oklch(0.24 0.02 160);
 }
 
 .dark {
-  --background: oklch(0.195 0.004 160);
-  --foreground: oklch(0.93 0.004 160);
-  --card: oklch(0.225 0.004 160);
+  --background: #161918;
+  --foreground: #eeefed;
+  --card: #1e2220;
   --card-foreground: var(--foreground);
-  --popover: oklch(0.235 0.004 160);
+  --popover: #232725;
   --popover-foreground: var(--foreground);
-  --primary: #3a7d58;
-  --primary-foreground: oklch(0.99 0.004 160);
-  --secondary: oklch(0.26 0.004 160);
+  --primary: #9bdeae;
+  --primary-foreground: #0d2819;
+  --secondary: #262b29;
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.255 0.004 160);
-  --muted-foreground: oklch(0.67 0.006 160);
-  --faint-foreground: oklch(0.5 0.006 160);
-  --accent: oklch(0.265 0.005 160);
+  --muted: var(--secondary);
+  --muted-foreground: #adb4b0;
+  --faint-foreground: #939c96;
+  --accent: #303734;
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.64 0.19 25);
-  --border: oklch(1 0 0 / 0.08);
-  --input: oklch(1 0 0 / 0.12);
-  --ring: color-mix(in oklab, #7cc49b 60%, transparent);
-  --bottle: #7cc49b;
-  --bottle-soft: color-mix(in oklab, #7cc49b 16%, transparent);
-  --sage: #7cc49b;
+  --border: #e9efed1b;
+  --input: #e9efed30;
+  --ring: color-mix(in oklab, #80bd98 60%, transparent);
+  --bottle: #90d2a7;
+  --bottle-soft: #7ac9981c;
+  --sage: #80bd98;
   --rose: oklch(0.72 0.11 18);
   --tone-blue: oklch(0.74 0.11 250);
   --tone-violet: oklch(0.74 0.11 295);
   --tone-teal: oklch(0.76 0.08 195);
-  --sage-soft: color-mix(in oklab, #7cc49b 15%, transparent);
+  --sage-soft: color-mix(in oklab, #80bd98 15%, transparent);
   --peel: #e3c95e;
   --cream: #ddd3a6;
   --skin: oklch(0.56 0.03 85);
   --skin-fill: oklch(0.255 0.008 85);
   --amber: oklch(0.78 0.12 75);
-  --sidebar: oklch(0.165 0.004 160 / 0.94);
+  --sidebar: #101312;
   --sidebar-line: oklch(1 0 0 / 0.06);
-  --pane-shadow: 0 0 0 1px oklch(1 0 0 / 0.06), 0 1px 3px oklch(0 0 0 / 0.3);
-  --popover-surface: oklch(0.21 0.004 160 / 0.97);
+  --pane-shadow: 0 0 0 1px var(--border), 0 4px 18px #0001;
+  --popover-surface: #161918f7;
   --du-l: 0.7;
   --du-c: 0.1;
   --du-ink: oklch(0.17 0.01 160);
 }
 
-/* Inside Tauri the window has native vibrancy behind transparent surfaces. */
 html[data-shell="native"] {
-  --sidebar: transparent;
-  --popover-surface: transparent;
+  --sidebar: #edf3edd9;
+  --popover-surface: #f7fbf6bd;
 }
-/* macOS's sidebar material is a flat grey; tint it with the palette's green
-   cast (lifted in light), keeping some of the translucency. */
-html[data-shell="native"]:not(.dark) {
-  --sidebar: oklch(0.978 0.01 158 / 0.6);
-}
-/* Dark gets the same family, fainter: green reads much stronger on dark. */
 html[data-shell="native"].dark {
-  --sidebar: oklch(0.2 0.008 158 / 0.5);
+  --sidebar: #101312e6;
+  --popover-surface: #161918dc;
 }
 
 @theme inline {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", system-ui, sans-serif;
+  --font-sans: "Geist Variable", -apple-system, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
   --radius-sm: calc(var(--radius) - 3px);
   --radius-md: calc(var(--radius) - 1px);
@@ -221,6 +216,10 @@ html[data-shell="native"].dark {
   [role="menuitemradio"]:not([data-disabled]) {
     cursor: pointer;
   }
+  :where(button, a, summary, [role="button"]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
   button:disabled {
     cursor: default;
   }
@@ -242,6 +241,55 @@ html[data-shell="native"].dark {
   }
   ::-webkit-scrollbar-track {
     background: transparent;
+  }
+}
+
+.route-view > .overflow-y-auto {
+  scrollbar-gutter: stable both-edges;
+}
+
+.disclosure {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition-property: none;
+}
+.disclosure[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.disclosure > * {
+  min-height: 0;
+  min-width: 0;
+  overflow: clip;
+  display: flow-root;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .disclosure {
+    transition:
+      grid-template-rows 220ms cubic-bezier(0.25, 0.8, 0.25, 1),
+      opacity 160ms ease-out;
+  }
+  @supports (interpolate-size: allow-keywords) {
+    details::details-content {
+      /* WebKit hides the subtree immediately on close with the default content-visibility. */
+      content-visibility: visible;
+      visibility: hidden;
+      interpolate-size: allow-keywords;
+      height: 0;
+      opacity: 0;
+      overflow: clip;
+      display: flow-root;
+      transition:
+        height 220ms cubic-bezier(0.25, 0.8, 0.25, 1),
+        opacity 160ms ease-out,
+        visibility 220ms;
+    }
+    details[open]::details-content {
+      visibility: visible;
+      height: auto;
+      opacity: 1;
+    }
   }
 }
 
@@ -286,24 +334,18 @@ html[data-shell="native"].dark {
   text-rendering: geometricPrecision;
 }
 
-/* The repository map uses the same surfaces and palette as the native shell. */
-.map-viewport {
-  background-image: radial-gradient(
-    circle,
-    color-mix(in oklab, var(--foreground) 12%, transparent) 0.7px,
-    transparent 0.8px
-  );
-  background-size: 18px 18px;
+.map-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("./components/map/stars.svg") center / 870px auto;
+  opacity: 0.3;
 }
-
-/* Radial image families: the current image is the core; earlier images are
-   numbered seeds on the inner orbit, with their own independent branches. */
-
-.map-edge-old {
-  stroke: color-mix(in oklab, var(--foreground) 24%, transparent);
-  stroke-dasharray: 3 4;
+:root:not(.dark) .map-backdrop::after {
+  filter: brightness(0.35);
+  opacity: 0.18;
 }
-
 /* The map fades in when it opens (its camera is already fitted by then). */
 .map-world {
   animation: map-world-in 420ms ease-out both;
@@ -319,19 +361,17 @@ html[data-shell="native"].dark {
   overscroll-behavior: none;
 }
 
-/* Clones as cloves. Each skin state sets the clove's colours: peeled
-   (cream) when mounted, amber when modified, rose (bruised) when something
-   failed, muted sage once merged, dashed and faint when unmounted.
-   An older image only desaturates them (see .map-age), so colour means state. */
 .map-piece {
   --clove-fill: var(--skin-fill);
   --clove-stroke: var(--skin);
 }
 .map-piece.map-skin-peeled {
-  --clove-fill: var(--cream);
-  --clove-stroke: var(--peel);
+  --clove-fill: #2f946a;
+  --clove-stroke: #22623f;
 }
-/* Modified: a saturated amber, far from the pale cream of a clean clove. */
+.dark .map-piece.map-skin-peeled {
+  --clove-stroke: #97e4a5;
+}
 .map-piece.map-skin-peeled.map-skin-modified {
   --clove-fill: oklch(0.8 0.15 70);
   --clove-stroke: oklch(0.56 0.14 62);
@@ -341,17 +381,15 @@ html[data-shell="native"].dark {
   --clove-stroke: oklch(0.87 0.13 75);
 }
 .map-piece.map-skin-unmounted {
-  --clove-fill: color-mix(in oklab, var(--skin-fill) 70%, transparent);
+  --clove-stroke: var(--muted-foreground);
+  --clove-fill: var(--muted);
 }
-/* Merged: a green fill. Brand green only ever strokes (selection, lit
-   stems), so a filled green clove reads as merged, not selected. */
 .map-piece.map-skin-merged {
-  --clove-fill: oklch(0.8 0.13 150);
-  --clove-stroke: oklch(0.55 0.12 145);
+  --clove-fill: #8d7ac6;
+  --clove-stroke: #624e9c;
 }
 .dark .map-piece.map-skin-merged {
-  --clove-fill: oklch(0.7 0.13 150);
-  --clove-stroke: oklch(0.86 0.1 140);
+  --clove-stroke: #dabfff;
 }
 .map-piece.map-skin-bruised {
   --clove-fill: oklch(0.8 0.1 18);
@@ -363,7 +401,7 @@ html[data-shell="native"].dark {
 .map-piece .clove-skin {
   fill: var(--clove-fill);
   stroke: var(--clove-stroke);
-  stroke-width: 4;
+  stroke-width: 2.5;
   transition:
     stroke 150ms,
     fill 150ms;
@@ -601,16 +639,12 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
   }
 }
 
-/* Segmented controls: the highlight slides to the picked option. Inside a view
-   transition the browser moves it instead (it has its own name there). */
+/* Keep the highlight in the header layer. A separate view transition would
+   paint it over the labels and apply its travel twice in WebKit. */
 .segmented-highlight {
   transition:
     transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
     width 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-::view-transition-group(repo-view-tabs) {
-  animation-duration: 260ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .segmented-highlight {
@@ -655,11 +689,11 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
 }
 .map-edge {
   fill: none;
-  stroke: color-mix(in oklab, var(--bottle) 28%, var(--border));
-  stroke-width: 1.4;
+  stroke: color-mix(in srgb, var(--bottle) 53%, transparent);
+  stroke-width: 1.2;
 }
 .map-edge.map-edge-old {
-  stroke: color-mix(in oklab, var(--foreground) 24%, transparent);
+  stroke: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
   stroke-dasharray: 3 4;
 }
 .map-edge.map-edge-active {
@@ -809,21 +843,22 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
 .map-label.map-label-expanded .map-clone-name-bg {
   fill: var(--background);
 }
-.map-clone-name,
-.map-label .map-clone-state text {
-  paint-order: stroke;
+.map-text-outline {
   stroke: var(--background);
   stroke-width: 3px;
   stroke-linejoin: round;
 }
+.map-bulb-label .map-text-outline {
+  stroke-width: 5px;
+}
 .map-clone-name {
   fill: var(--foreground);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
 }
-.map-label .map-clone-state text {
+.map-clone-state {
   fill: var(--muted-foreground);
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 .map-tone-amber {
   fill: var(--amber);
@@ -849,48 +884,16 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
 .map-label.map-node-selected .map-clone-name {
   fill: var(--bottle);
 }
-.map-label.map-node-selected .map-clone-name,
-.map-label.map-menu-open .map-clone-name {
-  stroke: none;
+.map-label.map-node-selected > .map-text-outline {
+  display: none;
 }
-.map-label.map-menu-open .map-clone-state,
+.map-label.map-menu-open,
+.map-leader.map-menu-open,
 .map-label.map-leaving .map-clone-state {
   opacity: 0;
 }
-.map-label.map-menu-open .map-clone-name-bg {
-  fill: var(--card);
-  stroke: var(--border);
-}
 .map-label.map-pull-torn .map-clone-name {
   fill: var(--rose);
-}
-
-/* Clones of older images: paler, greyer and papery, one step per image,
-   whatever their state colour; less colour means older, more means changed. */
-.map-piece.map-age {
-  --age-paper: oklch(0.74 0.008 90);
-}
-.dark .map-piece.map-age {
-  --age-paper: oklch(0.58 0.008 90);
-}
-.map-piece.map-age .clove-skin {
-  fill: color-mix(in oklab, var(--clove-fill) calc(100% - var(--age) * 24%), var(--age-paper));
-  stroke: color-mix(in oklab, var(--clove-stroke) calc(100% - var(--age) * 26%), var(--age-paper));
-}
-.map-piece.map-age .clove-vein {
-  stroke-dasharray: 3 2;
-}
-.map-piece.map-age.map-age-3 .clove-skin {
-  stroke-dasharray: 5 2;
-}
-.map-age-1 {
-  --age: 1;
-}
-.map-age-2 {
-  --age: 2;
-}
-.map-age-3 {
-  --age: 3;
 }
 
 /* A pulled copy (Option-drag fork) or sprout (out of the image). */
@@ -931,44 +934,25 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
   stroke-dasharray: none;
 }
 
-/* The bulb, in line art: ink strokes on a plain fill, no glow. Light: cream
-   with ink; dark: a warm fill a touch lighter than the page, with cream ink. */
 .map-scene {
-  --bulb-fill: var(--cream);
-  --bulb-ink: color-mix(in oklab, var(--foreground) 70%, transparent);
-}
-.dark .map-scene text {
-  text-rendering: geometricPrecision;
+  --bulb-fill: #ecf5e8;
+  --bulb-ink: #416942;
 }
 .dark .map-scene {
-  --bulb-fill: color-mix(in oklab, var(--cream) 9%, var(--background));
-  --bulb-ink: color-mix(in oklab, var(--cream) 75%, transparent);
+  --bulb-fill: #123722;
+  --bulb-ink: #a7dbad;
 }
 .map-scene .map-bulb-outline {
   fill: var(--bulb-fill);
   stroke: var(--bulb-ink);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
+  stroke-width: 1;
+  stroke-opacity: 0.6;
 }
-/* Picked (or its menu open): the bulb's own outline, a touch thicker and greener; no extra shape. */
-.map-image.map-node-selected .map-bulb-outline {
-  stroke-width: 1.9;
-  fill: color-mix(in oklab, var(--bottle) 6%, var(--bulb-fill));
-  stroke: color-mix(in oklab, var(--bottle) 45%, var(--bulb-ink));
-}
-.map-scene .map-bulb-line {
-  fill: none;
-  stroke: var(--bulb-ink);
-  stroke-width: 0.7;
-  stroke-linecap: round;
-  opacity: 0.3;
-}
-
-.map-scene .map-bulb-label text {
-  paint-order: stroke;
-  stroke: var(--background);
-  stroke-width: 5px;
-  stroke-linejoin: round;
+.map-image:hover .map-bulb-outline,
+.map-image.map-node-selected .map-bulb-outline,
+.map-image:focus-visible .map-bulb-outline {
+  stroke-opacity: 1;
+  stroke-width: 2;
 }
 /* Its menu's title says the same while the ring is open. */
 .map-scene .map-bulb-label {
@@ -977,20 +961,20 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
 .map-scene .map-bulb-label-hidden {
   opacity: 0;
 }
-.map-scene .map-bulb-label .map-bulb-name {
+.map-bulb-name {
   fill: var(--foreground);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
 }
-.map-scene .map-bulb-label .map-bulb-gen {
+.map-bulb-gen {
   fill: var(--muted-foreground);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 /* Refreshing: the drawing breathes (the frame loop scales it) and its ink brightens with --breath. */
-.map-scene .map-bulb-refreshing .map-bulb-outline,
-.map-scene .map-bulb-refreshing .map-bulb-line {
+.map-scene .map-bulb-refreshing .map-bulb-outline {
   stroke: color-mix(in oklab, var(--bulb-ink) calc(100% - var(--breath, 0) * 45%), var(--bottle));
 }
 .repo-map .map-bulb-empty {
@@ -1002,13 +986,13 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
 
 /* Generations: the rim is the current image's; older ones are contours
    inside it, deeper and dashed. Each is a button; lit (hovered, focused,
-   picked, or its clove hovered) it turns green and shows its number. */
+   picked, or its clove hovered) it turns gold and shows its number. */
 .map-scene .map-layer-buttons .map-bulb-contour {
   fill: none;
   stroke: var(--bulb-ink);
-  stroke-width: 1.5;
+  stroke-width: 1.2;
   stroke-linejoin: round;
-  stroke-dasharray: 4 3;
+  stroke-dasharray: 1 4;
   opacity: 0.7;
 }
 .map-scene .map-layer-buttons .map-layer-rim .map-bulb-contour {
@@ -1016,7 +1000,7 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
   stroke-dasharray: none;
 }
 .map-scene .map-layer-buttons .map-layer-lit .map-bulb-contour {
-  stroke: var(--bottle);
+  stroke: var(--peel);
   stroke-width: 2;
   opacity: 1;
 }
@@ -1048,21 +1032,6 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
 }
 .map-root.map-root-lit .map-root-tip {
   fill: var(--bottle);
-}
-
-/* The clove mark at the bulb's heart: quiet, brighter when the bulb is hovered (its menu is a click away). */
-.map-scene .map-bulb-mark {
-  pointer-events: none;
-  opacity: 0.3;
-}
-.map-scene .map-bulb-mark path:first-child {
-  stroke: var(--bulb-ink);
-}
-.map-scene .map-bulb-mark path:last-child {
-  fill: var(--bulb-ink);
-}
-.map-scene .map-image:hover .map-bulb-mark {
-  opacity: 0.55;
 }
 
 /* A refresh: a new skin forms round the bulb (the frame loop sweeps its dash). */
@@ -1141,9 +1110,6 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
   stroke-width: 2.5;
   opacity: 1;
 }
-.map-viewport[data-kbd] .map-scene .map-image:focus .map-bulb-mark {
-  opacity: 0.55;
-}
 
 /* The details drawer over the map's bottom: slides up while something is
    picked, down when nothing is; switching items cross-fades in place. */
@@ -1169,7 +1135,15 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
 }
 .map-shelf {
   transform: translateY(calc(-1 * var(--drawer-covered, 0px)));
-  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    visibility 180ms;
+}
+.map-shelf[inert] {
+  transform: translateY(calc(10px - var(--drawer-covered, 0px)));
+  opacity: 0;
+  visibility: hidden;
 }
 
 /* Agent conversations: markdown from the agents' logs, sized for reading. */
@@ -1374,11 +1348,6 @@ button.conv-path:hover > code {
   font-size: 11px;
   font-weight: 600;
   fill: color-mix(in oklab, var(--group) 70%, var(--foreground));
-  /* A halo in the page colour keeps it legible over edges and stems. */
-  paint-order: stroke;
-  stroke: var(--background);
-  stroke-width: 3px;
-  stroke-linejoin: round;
 }
 .map-group-dot {
   fill: var(--group);
@@ -1415,66 +1384,8 @@ button.conv-path:hover > code {
   border-radius: 3px;
 }
 
-/* The title bar's Update pill: a soft ring and a light sweep every few seconds. */
-.update-pill {
-  position: relative;
-  overflow: hidden;
-  animation: update-ring 6s ease-out infinite;
-}
-.update-pill::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
-  transform: translateX(-120%);
-  animation: update-sweep 6s ease-in-out infinite;
-  pointer-events: none;
-}
-.update-pill svg {
-  animation: update-nudge 6s ease-in-out infinite;
-}
-@keyframes update-ring {
-  0%,
-  70% {
-    box-shadow: 0 0 0 0 color-mix(in oklab, var(--bottle) 55%, transparent);
-  }
-  90%,
-  100% {
-    box-shadow: 0 0 0 7px transparent;
-  }
-}
-@keyframes update-sweep {
-  0%,
-  72% {
-    transform: translateX(-120%);
-  }
-  88%,
-  100% {
-    transform: translateX(120%);
-  }
-}
-@keyframes update-nudge {
-  0%,
-  72%,
-  84%,
-  100% {
-    transform: translateY(0);
-  }
-  78% {
-    transform: translateY(-2px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .update-pill,
-  .update-pill::after,
-  .update-pill svg {
-    animation: none;
-  }
-}
-
 /* Reduced effects: the same layout with solid surfaces. No backdrop blur, no
-   blurred glow on the selected clove (its thicker stroke marks it), no
-   looping glow on the Update pill. Floating panels trade soft shadows for a
+   blurred glow on the selected clove (its thicker stroke marks it). Floating panels trade soft shadows for a
    border (shadow-flat, set where they are drawn). */
 html[data-effects="reduced"] *:not([data-effects-probe]) {
   /* biome-ignore lint/complexity/noImportantStyles: has to beat every component's own blur, inline ones too. */
@@ -1504,7 +1415,22 @@ html[data-effects="reduced"] .map-radial-disc {
 html[data-effects="reduced"] .map-piece.map-node-selected .map-piece-svg {
   filter: none;
 }
-html[data-effects="reduced"] .update-pill,
-html[data-effects="reduced"] .update-pill::after {
-  animation: none;
+.welcome {
+  background: radial-gradient(ellipse at 50% 32%, var(--bottle-soft), transparent 62%);
+}
+.dark .welcome {
+  background:
+    radial-gradient(ellipse at 50% 32%, #25433399, #101312ee 76%),
+    url("./components/map/stars.svg") center;
+}
+
+.golden-summary {
+  background:
+    radial-gradient(ellipse 180px 110px at 65px center, #80cc904d, transparent),
+    linear-gradient(110deg, #e0f1e4, #eff4de 58%, #f8f6df);
+}
+.dark .golden-summary {
+  background:
+    radial-gradient(ellipse 180px 120px at 65px center, #2b66445c, transparent),
+    linear-gradient(110deg, #1e2924, var(--card) 55%, #262722);
 }

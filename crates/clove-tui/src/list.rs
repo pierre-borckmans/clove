@@ -607,11 +607,7 @@ pub const MAIN: &[Binding<Main>] = &[
         "J",
         "agent sessions in it · join one",
     ),
-    bind(&[Any(Char('t'))], "t", "timings", Main::Timings).help(
-        "clones",
-        "t",
-        "how fast clones come (timings)",
-    ),
+    bind(&[Any(Char('t'))], "t", "timings", Main::Timings).help("clones", "t", "clone and operation timings"),
     bind(&[Any(Char('N'))], "N", "rename", Main::Rename).help(
         "clones",
         "N",

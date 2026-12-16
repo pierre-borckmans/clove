@@ -13,15 +13,15 @@ expression: s
 │ + add re│  clove itself  2.3s median when no setup step had to rerun                                       │ache/app │
 │         │  setup reran   1 of 3 (over 1.0s): the branch changed what the golden image set up               │flow/app │
 │         │                                                                                                  │ched/app │
-│         │  WHERE THE TIME GOES  median when the step ran                                                   │         │
+│         │  CLONE CREATION  median when the step ran                                                        │         │
 │         │  mount              0.89s  ███████████                                                           │         │
 │         │  checkout           0.84s  ███████████                                                           │         │
-│         │  setup direnv       24.9s  ██████████████████████████████▸  in 1 of 3                            │         │
-│         │  setup pnpm          3.8s  ██████████████████████████████▸  in 1 of 3                            │         │
-│         │  setup mise-trust   0.04s  █  in 2 of 3                                                          │         │
+│         │  setup direnv       24.9s  ██████████████████████████████▸  in 1 of 3 clones                     │         │
+│         │  setup pnpm          3.8s  ██████████████████████████████▸  in 1 of 3 clones                     │         │
+│         │  setup mise-trust   0.04s  █  in 2 of 3 clones                                                   │         │
 │         │  untimed            0.56s  ███████                                                               │         │
 │         │                                                                                                  │         │
-│         │  WHEN     RECENT                       TOTAL   MOUNT  CHECKOUT    SETUP                          │         │
+│         │  WHEN     RECENT CLONES                TOTAL   MOUNT  CHECKOUT    SETUP                          │         │
 │         │  1m ago   feat-login                    2.3s   0.95s     0.80s    0.04s                          │         │
 │         │  1h ago   fix-race                      2.5s   0.89s     0.84s    0.23s                          │         │
 │         │  1d ago   spike-cache                  32.1s   0.70s      1.3s    28.6s                          │         │

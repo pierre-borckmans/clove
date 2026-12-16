@@ -464,7 +464,7 @@ export function SessionSubtitle({ links }: { links: SessionLink[] | undefined })
     <Tooltip>
       <TooltipTrigger asChild>
         <span className="flex min-w-0 items-center gap-1 font-sans text-[11px] text-faint">
-          · <SourceIcon source={best.source} className="size-3" />
+          <SourceIcon source={best.source} className="size-3" />
           <span className="truncate">{best.title}</span>
         </span>
       </TooltipTrigger>

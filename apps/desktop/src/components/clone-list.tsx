@@ -1,7 +1,9 @@
-import { ChevronsDownUp, ChevronsUpDown, FolderInput, GitBranch, Plus, Trash2 } from "lucide-react";
-import { Fragment, useMemo, useRef, useState } from "react";
+import { ChevronsDownUp, ChevronsUpDown, FolderInput, Keyboard, Plus, Search, Sprout, Trash2, X } from "lucide-react";
+import { Fragment, type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { forest, isFolded } from "@/components/map/lineage";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCloneActionsFor } from "@/hooks/use-clone-actions";
 import { useHotkey } from "@/hooks/use-hotkey";
@@ -11,12 +13,12 @@ import { FILE_MANAGER } from "@/lib/platform";
 import { APP_LABELS, usePrefs } from "@/lib/prefs";
 import { useGroupColors, useGroups, usePrCheck, useProcesses, usePrs, useSessions } from "@/lib/queries";
 import type { CloneInfo } from "@/lib/types";
-import { setBulbs, setUi, useUi } from "@/lib/ui";
+import { setBulbs, setGroupFilter, setUi, useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { useCloneListKeys } from "./clone-list-keys";
 import { CloneRow, COLS } from "./clone-row";
 import { Empty } from "./empty";
-import { GroupHeader, GroupSuggestionBar } from "./group-header";
+import { GroupHeader, GroupSuggestionButton } from "./group-header";
 import { Shortcut } from "./shortcut";
 
 export function CloneList({
@@ -29,9 +31,11 @@ export function CloneList({
   goldenGeneration: number | null;
 }) {
   const [filter, setFilter] = useState("");
+  const filtered = useUi((s) => !!s.groupFilter[root]?.length);
   const listRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
   const filterRef = useRef<HTMLInputElement>(null);
-  const prefs = usePrefs();
+
   const { data: prs } = usePrs(root);
   usePrCheck(root);
   const { data: procs } = useProcesses(root);
@@ -105,7 +109,6 @@ export function CloneList({
       },
       select: (name: string, e: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) => {
         live.current.list.select(live.current.indexOf.get(name) ?? 0, e);
-        listRef.current?.focus();
       },
       dragNames: (name: string) => {
         const { picked } = live.current;
@@ -117,46 +120,106 @@ export function CloneList({
 
   useHotkey({ key: "/" }, () => filterRef.current?.focus());
 
+  const optionId = (c: CloneInfo) => `${listId}-${encodeURIComponent(c.name)}`;
+  const selectedId = shown[selected] ? optionId(shown[selected]) : undefined;
+  useLayoutEffect(() => {
+    if (selectedId && document.activeElement === listRef.current) {
+      document.getElementById(selectedId)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [selectedId]);
+
+  if (clones.length === 0 && filtered) {
+    return (
+      <Empty
+        icon={<FolderInput />}
+        title="No clones in these groups"
+        action={
+          <Button variant="outline" onClick={() => setGroupFilter(root, [])}>
+            Show all groups
+          </Button>
+        }
+      />
+    );
+  }
   if (clones.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed">
-        <Empty
-          icon={<GitBranch />}
-          title="No clones yet"
-          action={
-            <Button size="sm" onClick={() => setUi({ newClone: { root } })} className="gap-2">
-              <Plus className="size-3.5" /> New clone
-              <Shortcut keys="mod+n" className="ml-1 [&_kbd]:border-white/25 [&_kbd]:bg-white/15 [&_kbd]:text-white" />
-            </Button>
+      <Empty
+        className="[&>div:first-child]:border-none [&>div:first-child]:bg-bottle-soft [&>div:first-child]:text-bottle [&>div:first-child]:shadow-none [&>h3]:text-[18px]"
+        icon={<Sprout />}
+        title="No clones yet"
+        action={
+          <Button onClick={() => setUi({ newClone: { root } })} className="gap-2">
+            <Plus className="size-4" /> New clone
+            <Shortcut
+              keys="mod+n"
+              className="ml-1 [&_kbd]:border-current/15 [&_kbd]:bg-transparent [&_kbd]:text-current"
+            />
+          </Button>
+        }
+      >
+        Create a worktree from the golden image with dependencies already installed.
+      </Empty>
+    );
+  }
+
+  const forks = new Map<string, TreeRow[]>();
+  for (const row of tree) {
+    if (!row.parent) continue;
+    const siblings = forks.get(row.parent) ?? [];
+    siblings.push(row);
+    forks.set(row.parent, siblings);
+  }
+  function renderRow(row: TreeRow, group: string | null): ReactNode {
+    const c = row.clone;
+    const i = indexOf.get(c.name);
+    return (
+      <Fragment key={c.name}>
+        <CloneRow
+          id={optionId(c)}
+          clone={c}
+          root={root}
+          tree={treeShown ? row : undefined}
+          onToggle={handlers.toggle}
+          selected={i === selected}
+          picked={picked.has(c.name)}
+          picking={picked.size > 0}
+          busy={removing.has(c.name)}
+          stale={goldenGeneration !== null && c.golden_generation < goldenGeneration}
+          check={prs?.get(c.name)}
+          procs={procs?.[c.name]}
+          onPick={handlers.pick}
+          onSelect={handlers.select}
+          dragNames={handlers.dragNames}
+          actionsFor={actionsFor}
+          links={linked?.[c.name]}
+          apart={
+            grouped && row.depth > 0 && (c.group ?? null) !== group
+              ? { group: c.group ?? null, color: c.group ? colors.get(c.group) : undefined }
+              : undefined
           }
-        >
-          A clone is a full worktree with dependencies installed, copied from the golden image in about a second.
-        </Empty>
-      </div>
+        />
+        {row.forks > 0 && (
+          <Disclosure open={row.open}>{forks.get(c.name)?.map((child) => renderRow(child, group))}</Disclosure>
+        )}
+      </Fragment>
     );
   }
 
   return (
     <section>
-      <div className="mb-2 flex items-center gap-3">
-        <h2 className="text-[13px] font-medium">Clones</h2>
-        <span className="text-[12px] text-muted-foreground tabular-nums">
-          {clones.length} · {clones.filter((c) => c.mounted).length} mounted
-        </span>
-        {parents.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 gap-1.5 px-2 text-[12px] text-muted-foreground"
-            onClick={() => setAllForks(!allOpen)}
+      <div className="sticky top-0 z-10 -mt-2 flex flex-wrap items-center gap-1 border-b bg-background pt-2 pb-3">
+        <div className={cn("flex items-center gap-2", pickedClones.length > 0 && "hidden @min-[760px]:flex")}>
+          <h2 className="mr-1.5 text-[18px] font-semibold tracking-tight">Clones</h2>
+          <span
+            className="text-[14px] text-muted-foreground tabular-nums"
+            title={`${clones.filter((c) => c.mounted).length} mounted`}
           >
-            {allOpen ? <ChevronsDownUp className="size-3.5" /> : <ChevronsUpDown className="size-3.5" />}
-            {allOpen ? "Fold forks" : "Expand forks"}
-          </Button>
-        )}
+            {clones.length}
+          </span>
+        </div>
         <div className="flex-1" />
         {pickedClones.length > 0 && (
-          <div className="flex items-center gap-1.5">
+          <fieldset className="flex items-center gap-1.5" aria-label="Selected clones">
             <Button variant="ghost" size="sm" className="h-7 text-[12.5px]" onClick={() => setPicked(new Set())}>
               Clear
             </Button>
@@ -168,12 +231,34 @@ export function CloneList({
             >
               <FolderInput className="size-3.5" /> Group {pickedClones.length}
             </Button>
-            <Button variant="destructive" size="sm" className="h-7 gap-1.5 text-[12.5px]" onClick={removePicked}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 gap-1.5 text-[12.5px] text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={removePicked}
+            >
               <Trash2 className="size-3.5" /> Remove {pickedClones.length}
             </Button>
-          </div>
+          </fieldset>
         )}
-        <div className="relative">
+        <div className={cn("flex items-center gap-1", pickedClones.length > 0 && "hidden @min-[940px]:flex")}>
+          <GroupSuggestionButton root={root} suggestions={groups?.suggestions} />
+          {parents.length > 0 && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground"
+              aria-label={allOpen ? "Fold forks" : "Expand forks"}
+              title={allOpen ? "Fold forks" : "Expand forks"}
+              onClick={() => setAllForks(!allOpen)}
+            >
+              {allOpen ? <ChevronsDownUp /> : <ChevronsUpDown />}
+            </Button>
+          )}
+          <Shortcuts forks={parents.length > 0} picked={pickedClones.length} />
+        </div>
+        <div className="relative ml-1">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             ref={filterRef}
             value={filter}
@@ -184,116 +269,113 @@ export function CloneList({
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 setFilter("");
-                listRef.current?.focus();
+                listRef.current?.focus({ preventScroll: true });
               }
               if (e.key === "ArrowDown" || e.key === "Enter") {
                 e.preventDefault();
-                listRef.current?.focus();
+                listRef.current?.focus({ preventScroll: true });
+                if (selectedId) document.getElementById(selectedId)?.scrollIntoView({ block: "nearest" });
               }
             }}
-            placeholder="Filter"
-            className="h-7 w-44 rounded-md border bg-background px-2.5 pr-7 text-[12.5px] outline-none transition-colors placeholder:text-faint focus:border-ring focus:ring-[3px] focus:ring-ring/20"
+            aria-label="Filter clones"
+            placeholder="Filter clones"
+            className="h-9 w-[154px] @min-[800px]:w-[202px] rounded-lg border bg-card/60 pr-8 pl-8 text-[12.5px] outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-ring/20"
           />
-          <span className="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2">
-            <Shortcut keys="/" />
-          </span>
+          {filter ? (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Clear filter"
+              className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground"
+              onClick={() => {
+                setFilter("");
+                filterRef.current?.focus();
+              }}
+            >
+              <X />
+            </Button>
+          ) : (
+            <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
+              <Shortcut keys="/" />
+            </span>
+          )}
         </div>
       </div>
+      <div
+        ref={listRef}
+        role="listbox"
+        tabIndex={0}
+        aria-label="Clones"
+        aria-activedescendant={selectedId}
+        onKeyDown={list.onKeyDown}
+        className="group/clones pt-1 outline-none"
+      >
+        {secs.map((s) => {
+          const isFolded = s.group !== null && folded.has(s.group);
+          return (
+            <Fragment key={s.group ?? "\0"}>
+              {grouped && (
+                <GroupHeader
+                  root={root}
+                  group={s.group}
+                  color={s.group ? colors.get(s.group) : undefined}
+                  count={clones.filter((c) => (c.group ?? null) === s.group).length}
+                  folded={isFolded}
+                />
+              )}
+              <Disclosure open={!isFolded}>
+                {s.items.filter((r) => !r.depth).map((row) => renderRow(row, s.group))}
+              </Disclosure>
+            </Fragment>
+          );
+        })}
+        {tree.length === 0 && (
+          <div className="px-4 py-6 text-center text-[12.5px] text-muted-foreground [overflow-wrap:anywhere]">
+            No clone matches “{filter}”.
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
 
-      <GroupSuggestionBar root={root} suggestions={groups?.suggestions} />
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <div
-          className={cn(
-            "grid items-center gap-x-4 border-b bg-muted/40 px-4 py-1.5 text-[11.5px] text-muted-foreground",
-            COLS,
-          )}
+function Shortcuts({ forks, picked }: { forks: boolean; picked: number }) {
+  const prefs = usePrefs();
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground"
+          aria-label="Clone shortcuts"
+          title="Clone shortcuts"
         >
-          <span />
-          <span />
-          <span>Name</span>
-          <span>Changes</span>
-          <span>Created</span>
-          <span className="text-right">Size</span>
-          <span />
-        </div>
-        <div
-          ref={listRef}
-          role="listbox"
-          tabIndex={0}
-          aria-label="Clones"
-          onKeyDown={list.onKeyDown}
-          className="outline-none [&:focus-visible_[data-selected=true]]:ring-1 [&:focus-visible_[data-selected=true]]:ring-ring/40 [&:focus-visible_[data-selected=true]]:ring-inset"
-        >
-          {secs.map((s) => {
-            const isFolded = s.group !== null && folded.has(s.group);
-            return (
-              <Fragment key={s.group ?? "\0"}>
-                {grouped && (
-                  <GroupHeader
-                    root={root}
-                    group={s.group}
-                    color={s.group ? colors.get(s.group) : undefined}
-                    count={clones.filter((c) => (c.group ?? null) === s.group).length}
-                    folded={isFolded}
-                  />
-                )}
-                {!isFolded &&
-                  s.items.map((row) => {
-                    const c = row.clone;
-                    const i = indexOf.get(c.name) ?? 0;
-                    return (
-                      <CloneRow
-                        key={c.name}
-                        clone={c}
-                        root={root}
-                        tree={treeShown ? row : undefined}
-                        onToggle={handlers.toggle}
-                        selected={i === selected}
-                        picked={picked.has(c.name)}
-                        picking={picked.size > 0}
-                        busy={removing.has(c.name)}
-                        stale={goldenGeneration !== null && c.golden_generation < goldenGeneration}
-                        check={prs?.get(c.name)}
-                        procs={procs?.[c.name]}
-                        onPick={handlers.pick}
-                        onSelect={handlers.select}
-                        dragNames={handlers.dragNames}
-                        actionsFor={actionsFor}
-                        links={linked?.[c.name]}
-                        apart={
-                          grouped && row.depth > 0 && (c.group ?? null) !== s.group
-                            ? { group: c.group ?? null, color: c.group ? colors.get(c.group) : undefined }
-                            : undefined
-                        }
-                      />
-                    );
-                  })}
-              </Fragment>
-            );
-          })}
-          {shown.length === 0 && (
-            <div className="px-4 py-6 text-center text-[12.5px] text-muted-foreground">
-              No clone matches “{filter}”.
-            </div>
-          )}
-        </div>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[11.5px] text-faint">
+          <Keyboard />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="grid w-[300px] max-h-[var(--radix-popover-content-available-height)] grid-cols-2 gap-3 overflow-y-auto rounded-xl text-[12px]"
+        aria-label="Clone shortcuts"
+      >
+        <h3 className="col-span-2 text-[14px] font-semibold">Clone shortcuts</h3>
         <Hint keys="up+down" label="move" />
+        <Hint keys="/" label="filter" />
         <Hint keys="enter" label={APP_LABELS[prefs.editor]} />
         <Hint keys="t" label={APP_LABELS[prefs.terminal]} />
         <Hint keys="f" label={FILE_MANAGER} />
         <Hint keys="d" label="changes" />
         <Hint keys="u" label="update" />
         <Hint keys="c" label="copy path" />
-        <Hint keys="m" label="mount" />
+        <Hint keys="m" label="mount / unmount" />
         <Hint keys="r" label="rename" />
         <Hint keys="g" label="group" />
         <Hint keys="space" label="select" />
-        {parents.length > 0 && <Hint keys="left+right" label="forks" />}
-        <Hint keys="mod+backspace" label={pickedClones.length ? `remove ${pickedClones.length}` : "remove"} />
-      </div>
-    </section>
+        {forks && <Hint keys="left+right" label="forks" />}
+        <Hint keys="mod+backspace" label={picked ? `remove ${picked}` : "remove"} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -301,35 +383,20 @@ export function CloneList({
 export function CloneListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <section aria-busy>
-      <div className="mb-2 flex h-7 items-center gap-3">
-        <h2 className="text-[13px] font-medium">Clones</h2>
-        <Skeleton className="h-3 w-20" />
+      <div className="mb-3 flex h-9 items-center gap-3">
+        <h2 className="text-[18px] font-semibold tracking-tight">Clones</h2>
+        <Skeleton className="h-3 w-6" />
       </div>
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <div
-          className={cn(
-            "grid items-center gap-x-4 border-b bg-muted/40 px-4 py-1.5 text-[11.5px] text-muted-foreground",
-            COLS,
-          )}
-        >
-          <span />
-          <span />
-          <span>Name</span>
-          <span>Changes</span>
-          <span>Created</span>
-          <span className="text-right">Size</span>
-          <span />
-        </div>
+      <div className="border-t">
         {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className={cn("grid h-[52px] items-center gap-x-4 border-b px-4 last:border-b-0", COLS)}>
+          <div key={i} className={cn("mt-1.5 rounded-xl border border-border/70 bg-card", COLS)}>
             <span />
-            <Skeleton className="size-2 rounded-full" />
+            <Skeleton className="size-8 rounded-[10px]" />
             <div className="flex flex-col gap-1.5">
               <Skeleton className="h-3.5 w-40" />
               <Skeleton className="h-3 w-28" />
             </div>
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-3 w-14" />
+            <Skeleton className="h-3 w-20" />
             <Skeleton className="ml-auto h-3 w-12" />
             <span />
           </div>

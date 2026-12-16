@@ -9,10 +9,12 @@ import {
   Code,
   Cpu,
   FolderPlus,
+  Gauge,
   GitBranch,
   GitPullRequest,
   HardDrive,
   History,
+  PanelLeft,
   Plus,
   Power,
   RefreshCw,
@@ -20,20 +22,15 @@ import {
   Settings2,
   SquareTerminal,
   Stethoscope,
+  SunMoon,
   Trash2,
   Unplug,
 } from "lucide-react";
 import { useState } from "react";
-import {
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandShortcut,
-} from "@/components/ui/command";
+import { CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useCloneActions } from "@/hooks/use-clone-actions";
+import { cycleAppearance } from "@/hooks/use-theme";
 import { api } from "@/lib/api";
 import type { CloneActionId } from "@/lib/clone-actions";
 import { useMachine } from "@/lib/machine";
@@ -53,80 +50,90 @@ import {
 import { toast } from "@/lib/toast";
 import type { CloneInfo, RepoSummary } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
-import { RepoMark } from "./sidebar";
+import { CommandPicker } from "./command-picker";
+import { RepoMark } from "./repo-color";
+import { repoViews, useOpenRepoView } from "./repo-views";
+import { SuggestionWand } from "./suggestions";
 
 type Page = { kind: "root" } | { kind: "clone"; repo: RepoSummary; clone: CloneInfo } | { kind: "apps" };
 
 export function CommandPalette() {
   const palette = useUi((s) => s.palette);
+  return (
+    <Dialog open={palette} onOpenChange={(open) => setUi({ palette: open })}>
+      {palette && <PaletteContent />}
+    </Dialog>
+  );
+}
+
+function PaletteContent() {
   const [page, setPage] = useState<Page>({ kind: "root" });
   const [query, setQuery] = useState("");
-
-  const close = () => {
-    setUi({ palette: false });
-    setTimeout(() => {
-      setPage({ kind: "root" });
-      setQuery("");
-    }, 150);
-  };
-  const go = (p: Page) => {
-    setPage(p);
+  const close = () => setUi({ palette: false });
+  const go = (page: Page) => {
+    setPage(page);
     setQuery("");
   };
 
   return (
-    <CommandDialog
-      open={palette}
-      onOpenChange={(o) => (o ? setUi({ palette: true }) : close())}
-      title="Command palette"
-      description="Jump to a repository or clone, or run an action"
+    <DialogContent
       showCloseButton={false}
       width="lg"
-      className="top-[16%] max-h-[calc(84dvh-1rem)] translate-y-0 shadow-[0_24px_60px_-12px_rgb(0_0_0/0.35)] [&_[cmdk-item]]:py-2 [&_[cmdk-item]_svg]:!size-4"
+      className="top-[15%] flex max-h-[calc(85dvh-1rem)] translate-y-0 flex-col gap-0 overflow-hidden bg-popover p-0 pt-4"
+      onEscapeKeyDown={(e) => {
+        if (page.kind !== "root") {
+          e.preventDefault();
+          go({ kind: "root" });
+        }
+      }}
     >
-      <div
-        onKeyDownCapture={(e) => {
-          if (page.kind !== "root" && (e.key === "Escape" || (e.key === "Backspace" && !query))) {
+      <DialogTitle className="sr-only">Command palette</DialogTitle>
+      <DialogDescription className="sr-only">Jump to a repository or clone, or run an action</DialogDescription>
+      {page.kind !== "root" && (
+        <div className="flex items-center gap-2 px-5 pb-2 text-[13px]">
+          <button
+            type="button"
+            onClick={() => go({ kind: "root" })}
+            className="flex shrink-0 items-center gap-1 rounded px-1 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" /> Back
+          </button>
+          <span className="truncate font-medium">
+            {page.kind === "clone" ? `${page.repo.name} / ${page.clone.name}` : "Open with"}
+          </span>
+        </div>
+      )}
+      <CommandPicker
+        key={page.kind}
+        autoFocus
+        value={query}
+        onValueChange={setQuery}
+        onKeyDown={(e) => {
+          if (page.kind !== "root" && e.key === "Backspace" && !query) {
             e.preventDefault();
-            e.stopPropagation();
             go({ kind: "root" });
           }
         }}
+        placeholder={
+          page.kind === "root"
+            ? "Search repositories, clones and actions"
+            : page.kind === "apps"
+              ? "Search apps"
+              : "Search actions"
+        }
       >
-        {page.kind !== "root" && (
-          <div className="flex items-center gap-2 px-3 pt-3 text-[12px] text-muted-foreground">
-            <button
-              type="button"
-              onClick={() => go({ kind: "root" })}
-              className="flex items-center gap-1 rounded px-1 py-0.5 hover:bg-accent hover:text-foreground"
-            >
-              <ArrowLeft className="size-3" />
-              Back
-            </button>
-            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11.5px] text-foreground">
-              {page.kind === "clone" ? `${page.repo.name} / ${page.clone.name}` : "Open with"}
-            </span>
-          </div>
-        )}
-        <CommandInput
-          value={query}
-          onValueChange={setQuery}
-          placeholder={page.kind === "root" ? "Search repositories, clones and actions" : "Search actions"}
-          className="text-[14px]"
-        />
-        <CommandList className="max-h-[min(420px,55vh)]">
-          <CommandEmpty className="py-8 text-center text-[13px] text-muted-foreground">No results.</CommandEmpty>
-          {page.kind === "root" && <RootPage go={go} close={close} />}
-          {page.kind === "clone" && <ClonePage repo={page.repo} clone={page.clone} close={close} />}
-          {page.kind === "apps" && <AppsPage close={close} />}
-        </CommandList>
-      </div>
-    </CommandDialog>
+        <CommandEmpty className="py-8 text-center text-[13px] text-muted-foreground">No results.</CommandEmpty>
+        {page.kind === "root" && <RootPage go={go} close={close} />}
+        {page.kind === "clone" && <ClonePage repo={page.repo} clone={page.clone} close={close} />}
+        {page.kind === "apps" && <AppsPage close={close} />}
+      </CommandPicker>
+    </DialogContent>
   );
 }
 
 function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
   const navigate = useNavigate();
+  const openView = useOpenRepoView();
   const { data: repos = [] } = useRepos();
   const params = useParams({ strict: false }) as { repoId?: string };
   const current = repos.find((r) => r.id === params.repoId);
@@ -149,7 +156,7 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
 
   return (
     <>
-      <CommandGroup heading="Actions">
+      <CommandGroup heading="Quick actions">
         <CommandItem onSelect={run(() => setUi({ newClone: { root: current?.root ?? repos[0]?.root ?? null } }))}>
           <Plus /> New clone{current ? ` in ${current.name}` : ""}…<CommandShortcut>{MOD}N</CommandShortcut>
         </CommandItem>
@@ -171,17 +178,58 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
             <GitPullRequest /> Check PRs of {current.name} now<CommandShortcut>{MOD}R</CommandShortcut>
           </CommandItem>
         )}
-        {current && (
-          <CommandItem
-            value={`remove ${current.name} from clove deinit stop using`}
-            onSelect={run(() => setUi({ removeRepo: { root: current.root, name: current.name } }))}
-          >
-            <Unplug /> Remove {current.name} from clove…
-          </CommandItem>
-        )}
         <CommandItem onSelect={run(() => setUi({ addRepo: true }))}>
           <FolderPlus /> Add repository…<CommandShortcut>{MOD}O</CommandShortcut>
         </CommandItem>
+      </CommandGroup>
+      <CommandGroup heading="Repositories">
+        {repos.map((r, i) => (
+          <CommandItem
+            key={r.id}
+            value={`repo ${r.name} ${r.root}`}
+            onSelect={run(() => void navigate({ to: "/repo/$repoId", params: { repoId: r.id } }))}
+          >
+            <RepoMark root={r.root} name={r.name} />
+            <span className="truncate">{r.name}</span>
+            <span className="shrink-0 text-[12px] text-muted-foreground">
+              {r.clones} clone{r.clones === 1 ? "" : "s"}
+            </span>
+            {i < 9 && (
+              <CommandShortcut>
+                {MOD}
+                {i + 1}
+              </CommandShortcut>
+            )}
+          </CommandItem>
+        ))}
+      </CommandGroup>
+      {current && (
+        <CommandGroup heading={current.name}>
+          {repoViews.map(({ value, command, icon }) => (
+            <CommandItem
+              key={value}
+              value={`${command} ${current.name}`}
+              keywords={
+                value === "timings"
+                  ? ["stats", "performance", "speed", "duration", "median", "operation timings", "delete timings"]
+                  : ["repository", "view"]
+              }
+              onSelect={run(() => void openView(current.id, value))}
+            >
+              {icon} {command}
+              <CommandShortcut className="tracking-normal">{current.name}</CommandShortcut>
+            </CommandItem>
+          ))}
+          <CommandItem
+            value={`setup suggestions ${current.name} golden image warm tune`}
+            onSelect={run(() => setUi({ suggestions: current.root }))}
+          >
+            <SuggestionWand /> Setup suggestions
+            <CommandShortcut className="tracking-normal">{current.name}</CommandShortcut>
+          </CommandItem>
+        </CommandGroup>
+      )}
+      <CommandGroup heading="Tools and settings">
         <CommandItem onSelect={run(() => void navigate({ to: "/doctor" }))}>
           <Stethoscope /> Run doctor
         </CommandItem>
@@ -189,11 +237,29 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
           <ArrowUpCircle /> Check for updates…
         </CommandItem>
         <CommandItem
-          value="settings config preferences"
+          value="general settings config preferences appearance"
           onSelect={run(() => void navigate({ to: "/settings", search: current ? { repo: current.id } : {} }))}
         >
-          <Settings /> Settings{current ? ` for ${current.name}` : ""}
+          <Settings /> General settings
           <CommandShortcut>{MOD},</CommandShortcut>
+        </CommandItem>
+        {repos.length > 0 && (
+          <CommandItem
+            value={`repository settings repo config .clove.toml ${current?.name ?? ""}`}
+            onSelect={run(() => void navigate({ to: "/settings", search: { scope: "repository", repo: current?.id } }))}
+          >
+            <Settings2 /> Repository settings{current ? ` for ${current.name}` : ""}
+          </CommandItem>
+        )}
+        <CommandItem
+          value="toggle sidebar collapse expand"
+          onSelect={run(() => setPrefs({ sidebarCollapsed: !prefs.sidebarCollapsed }))}
+        >
+          <PanelLeft /> {prefs.sidebarCollapsed ? "Expand" : "Collapse"} sidebar{" "}
+          <CommandShortcut>{MOD}B</CommandShortcut>
+        </CommandItem>
+        <CommandItem value="cycle appearance theme dark light system mode" onSelect={run(cycleAppearance)}>
+          <SunMoon /> Cycle appearance <CommandShortcut>{MOD}⇧L</CommandShortcut>
         </CommandItem>
         <CommandItem
           value="cleanup prune merged clones leftovers gc"
@@ -202,19 +268,35 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
           <BrushCleaning /> Clean up merged clones and leftovers
         </CommandItem>
         <CommandItem
-          value="history log removed pruned auto-prune restore branch"
+          value="removal history log removed pruned auto-prune restore branch"
           onSelect={run(() => void navigate({ to: "/history" }))}
         >
-          <History /> What clove removed
+          <History /> Removal history
+        </CommandItem>
+        <CommandItem
+          value="clone timings all repositories"
+          keywords={[
+            "history",
+            "stats",
+            "performance",
+            "speed",
+            "median",
+            "duration",
+            "operation timings",
+            "delete timings",
+          ]}
+          onSelect={run(() => void navigate({ to: "/history", search: { view: "timings" } }))}
+        >
+          <Gauge /> Clone timings <CommandShortcut className="tracking-normal">All repositories</CommandShortcut>
         </CommandItem>
         <CommandItem
           value="trash restore undo removed clone deleted files empty"
           onSelect={run(() => void navigate({ to: "/trash" }))}
         >
-          <Trash2 /> Trash: restore a removed clone
+          <Trash2 /> Restore a clone from Trash
         </CommandItem>
         <CommandItem value="disk usage space du size storage free" onSelect={run(() => void navigate({ to: "/disk" }))}>
-          <HardDrive /> Disk usage: what clove takes
+          <HardDrive /> Disk usage <CommandShortcut className="tracking-normal">All repositories</CommandShortcut>
         </CommandItem>
         <CommandItem
           value="service background refresh launchd systemd toggle"
@@ -247,27 +329,14 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
             {APP_LABELS[prefs.editor]}, {APP_LABELS[prefs.terminal]}
           </CommandShortcut>
         </CommandItem>
-      </CommandGroup>
-      <CommandGroup heading="Repositories">
-        {repos.map((r, i) => (
+        {current && (
           <CommandItem
-            key={r.id}
-            value={`repo ${r.name} ${r.root}`}
-            onSelect={run(() => void navigate({ to: "/repo/$repoId", params: { repoId: r.id } }))}
+            value={`remove ${current.name} from clove deinit stop using`}
+            onSelect={run(() => setUi({ removeRepo: { root: current.root, name: current.name } }))}
           >
-            <RepoMark name={r.name} />
-            {r.name}
-            <span className="text-[12px] text-faint">
-              {r.clones} clone{r.clones === 1 ? "" : "s"}
-            </span>
-            {i < 9 && (
-              <CommandShortcut>
-                {MOD}
-                {i + 1}
-              </CommandShortcut>
-            )}
+            <Unplug /> Remove {current.name} from clove…
           </CommandItem>
-        ))}
+        )}
       </CommandGroup>
       <CommandGroup heading="Clones">
         {repos.flatMap((r, i) =>
@@ -278,11 +347,13 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
               onSelect={() => go({ kind: "clone", repo: r, clone: c })}
             >
               <GitBranch />
-              <span className="font-medium">{c.name}</span>
+              <span className="max-w-[65%] truncate font-medium" title={c.name}>
+                {c.name}
+              </span>
               {c.branch && c.branch !== c.name && (
                 <span className="truncate font-mono text-[12px] text-muted-foreground">{c.branch}</span>
               )}
-              <span className="ml-auto text-[12px] text-faint">{r.name}</span>
+              <span className="ml-auto max-w-[25%] truncate text-[12px] text-muted-foreground">{r.name}</span>
             </CommandItem>
           )),
         )}

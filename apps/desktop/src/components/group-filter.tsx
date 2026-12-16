@@ -51,12 +51,12 @@ export function GroupFilter({ root, clones }: { root: string; clones: CloneInfo[
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           aria-label={`Group filter: ${label}`}
           className={cn(
-            "h-7 max-w-44 gap-1.5 px-2.5 text-[12.5px]",
-            filter.length && "border-primary/50 bg-primary/[0.06]",
+            "h-9 max-w-36 gap-1.5 px-2 text-[12.5px] text-muted-foreground",
+            filter.length && "bg-bottle-soft text-bottle",
           )}
         >
           {filter.length === 1 && filter[0] !== UNGROUPED ? (
@@ -64,7 +64,7 @@ export function GroupFilter({ root, clones }: { root: string; clones: CloneInfo[
           ) : (
             <ListFilter className="size-3.5" />
           )}
-          <span className="truncate">{label}</span>
+          <span className="hidden truncate @min-[675px]:inline">{label}</span>
           <ChevronDown className="size-3 opacity-60" />
         </Button>
       </DropdownMenuTrigger>

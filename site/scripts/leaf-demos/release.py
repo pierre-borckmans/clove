@@ -71,7 +71,7 @@ def binary(directory, release, asset):
 
 
 def desktop(directory, release):
-    sha = release["commit"]
+    sha = release.get("desktopCommit", release["commit"])
 
     def git(*args, check=True):
         return subprocess.run(

@@ -194,6 +194,7 @@ More in [internals](docs/internals.md).
 - **Closes PRs you give up on:** `clove close` closes the PR on GitHub, trashes the clone, and deletes its branch here and on the remote, unless someone pushed to it since. → [Closing a PR](docs/commands.md#closing-a-pr)
 - **Removed clones go to a trash** for a day (`trash.keep`), and the oldest go first when the disk runs low; `clove restore` brings one back with its uncommitted files and checkpoints. → [The trash](docs/cleanup.md#the-trash)
 - **Leaving is one command:** `clove deinit --all` removes every clone, the trash and the golden image, and refuses while a clone holds unsaved or unpushed work. The checkout and its branches stay. → [Stop using clove](docs/commands.md#stop-using-clove-on-a-repo)
+- **Per-repository timings** show how long clones, golden image builds, removals and restores take. Compare medians with recent runs in the app, the terminal UI or `clove stats`. → [Timings](docs/commands.md#timings)
 - **Disk usage that counts shared blocks once:** `clove du` splits a repo's disk into the golden image, each clone's own bytes, checkpoints, the spare and the trash, says what removing each frees, and shows what a clone holds by folder. → [Disk usage](docs/disk-usage.md)
 
 #### Setup
@@ -201,6 +202,7 @@ More in [internals](docs/internals.md).
 - **Detects your toolchain:** mise, direnv + nix, pnpm, bun, yarn, npm, deno, uv, Poetry, PDM, Bundler, Composer, Go, Gradle, Maven, .NET, Dart/Flutter, Mix, SwiftPM, CocoaPods, Zig and cargo, in nested projects at any depth (workspace members are left to their workspace), plus your own steps, which can replace a detected one by name, and files like `.env`. → [Configuration](docs/configuration.md)
 - **Stays fresh on its own:** refreshes only when a step's inputs change on the base; a running refresh shows its steps live everywhere (`clove refresh --follow` attaches to one) and can be cancelled. → [Staying fresh](docs/freshness.md)
 - **Learns the steps you're missing:** `clove suggest` finds the installs, builds and codegen agents kept running by hand in fresh clones, and turns them into `[[add_step]]` entries with their evidence. → [Setup suggestions](docs/suggestions.md)
+- **Desktop workspace** opens with a clone list and remembers when you switch to the interactive map. Expand the golden image to inspect its build, or open Disk to explore shared storage. → [Interfaces](docs/commands.md#interfaces)
 - **CLI, terminal UI and desktop app** with the same features, `--json` on every command, and a shell integration that loads each clone's environment. → [Interfaces](docs/commands.md#interfaces), [shell integration](docs/commands.md#shell-integration)
 - **Clones on another computer:** the app, `clove on lab ls` and the terminal UI drive clove on a Linux box or another Mac over ssh; `clove machines install` sets clove up there. → [Other machines](docs/machines.md)
 - **Repos in your order:** drag them in the app's sidebar, press `(` `)` in the terminal UI, or run `clove repos move web 1`. All three list them the same way. → [Interfaces](docs/commands.md#interfaces)

@@ -7,7 +7,10 @@ Look for setup suggestions in your repository.
 Review commands your agents repeat.
 
 00:00:04.417 --> 00:00:06.917
+Review the Prisma step for packages/api.
+
+00:00:06.917 --> 00:00:09.417
 Four worktrees needed the same generated client.
 
-00:00:06.917 --> 00:00:10.208
+00:00:09.417 --> 00:00:12.708
 Add the suggested step to your personal config.

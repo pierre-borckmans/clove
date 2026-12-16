@@ -15,7 +15,7 @@ expression: s
 │                    ││             v   see its changes (diff)               │        3h     14M   │
 │                    ││             p   processes using it · stop them       │                     │
 │                    ││             J   agent sessions in it · join one      │                     │
-│                    ││             t   how fast clones come (timings)       │                     │
+│                    ││             t   clone and operation timings          │                     │
 │                    ││             N   rename (its branch may follow)       │                     │
 │                    ││             G   move to a group (marked ones too)    │                     │
 │                    ││             C   close PR and remove (asks first)     │                     │

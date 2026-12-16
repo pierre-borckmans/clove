@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { createServer } from "vite";
 import { tour, viewport } from "./movie.mjs";
 
-import { workflows } from "./workflows.mjs";
+import { revealDetails, workflows } from "./workflows.mjs";
 
 const diff = JSON.parse(readFileSync(0, "utf8"));
 const { DEMO_DESKTOP, DEMO_OUTPUT, DEMO_VERSION } = process.env;
@@ -157,6 +157,7 @@ try {
     await choose(shot, /^More/, "Open More in the radial menu.");
   };
   const showSaved = async (shot, id, caption) => {
+    await revealDetails(p, shot);
     const row = saved.getByRole("listitem").filter({ hasText: id });
     await shot(row, caption, { span: 700, dy: -19, pad: 3, hold: 2.4 });
   };

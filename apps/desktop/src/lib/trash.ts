@@ -1,4 +1,4 @@
-import type { Removed, TrashRow } from "./types";
+import type { Removed, TrashItem, TrashRow } from "./types";
 
 /** How a removal is named on screen, from who asked for it. */
 export const REMOVED_BY: Record<Removed["by"], string> = {
@@ -33,7 +33,7 @@ export function forceText(many: boolean, keepSecs: number): string {
   return "Delete the changes and remove anyway";
 }
 
-export const totalBytes = (rows: TrashRow[]) => rows.reduce((n, r) => n + r.bytes, 0);
+export const totalBytes = (rows: TrashItem[]) => rows.reduce((n, r) => n + r.bytes, 0);
 
 /** Newest first, as `clove trash` lists them. */
 export const sortTrash = (rows: TrashRow[]) => [...rows].sort((a, b) => b.at - a.at);

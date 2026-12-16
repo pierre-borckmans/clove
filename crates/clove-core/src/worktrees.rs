@@ -383,6 +383,7 @@ impl Clove {
     /// branch goes only on `delete_branch`, by the same rule as clones: `-D`
     /// when merged, else `-d`.
     pub fn remove_worktree(&self, path: &Path, opts: &RemoveOptions, r: &dyn Reporter) -> Result<()> {
+        let started = std::time::Instant::now();
         // What goes is decided on fresh answers, never remembered ones.
         crate::memo::forget_tree(path);
         let w = self
@@ -447,6 +448,7 @@ impl Clove {
             pr: None,
             made_by: vec![],
         });
+        self.record_operation("remove_worktree", started, None);
         Ok(())
     }
 
@@ -854,7 +856,14 @@ mod tests {
             delete_branch: true,
             ..Default::default()
         };
+        std::fs::create_dir_all(&r.clove.state).unwrap();
         r.clove.remove_worktree(&wt, &opts, &Silent).unwrap();
+        let stats = r.clove.operation_stats();
+        assert_eq!(stats.len(), 1);
+        assert_eq!(
+            (stats[0].operation.as_str(), stats[0].runs),
+            ("remove_worktree", 1)
+        );
         assert!(!wt.exists());
         // `done` points at main's tip, so it is merged and goes too.
         assert!(!git::ref_exists(&r.dir, "refs/heads/done"));

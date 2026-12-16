@@ -450,6 +450,7 @@ impl Clove {
     /// they were, registered with git again, its branch recreated if it was
     /// deleted. Refuses when the name is taken now.
     pub fn restore(&self, query: &str, as_name: Option<&str>, r: &dyn Reporter) -> Result<Restored> {
+        let started = std::time::Instant::now();
         let lock = self.lock()?;
         self.recover_trash(true);
         let e = self.find_trashed(query)?;
@@ -520,7 +521,7 @@ impl Clove {
         }
         drop(lock);
 
-        match self.mount(&target) {
+        match self.mount_inner(&target, false) {
             Ok(wt) => {
                 let admin = self.clone_admin(&target);
                 if admin.is_dir() {
@@ -536,12 +537,14 @@ impl Clove {
         if let Some(n) = &note {
             r.event(Event::Warn { message: n.clone() });
         }
+        let clone = self.info(&target, false)?;
+        self.record_operation("restore", started, None);
         Ok(Restored {
             id: e.id.clone(),
             from: e.name.clone(),
             branch_created,
             note,
-            clone: self.info(&target, false)?,
+            clone,
         })
     }
 
@@ -593,6 +596,7 @@ impl Clove {
 
     /// Deletes one entry for good: only what lives in its trash places.
     fn purge_locked(&self, id: &str) -> Result<()> {
+        let started = std::time::Instant::now();
         if !valid_id(id) {
             bail!("bad trash entry id {id:?}");
         }
@@ -609,6 +613,7 @@ impl Clove {
         let _ = git::run_ok(&self.root, &["update-ref", "-d", &trash_ref(id)]);
         self.drop_refs(&trash_checkpoint_refs(id));
         std::fs::remove_dir_all(&dir).with_context(|| format!("delete {}", dir.display()))?;
+        self.record_operation("purge", started, None);
         Ok(())
     }
 

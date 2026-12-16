@@ -82,7 +82,7 @@ export function useRingActions(
         ? `${links[0].source_label}: ${clip(links[0].title, 40)}`
         : `Agent sessions (${links.length})`;
     if (a.id === "rewind") return `Rewind… (${n} checkpoint${n === 1 ? "" : "s"})`;
-    if (a.id === "fork") return "Fork (or ⌥-drag the clove)";
+    if (a.id === "fork") return "Fork (or ⌥-drag the clone)";
     if (a.id === "group") return c.group ? `Move to group (g) · in ${c.group}` : "Move to group (g)";
     return a.label;
   };
@@ -135,7 +135,7 @@ export function useImageActions(status: RepoStatus, refreshing: boolean): Radial
       label: "Repo settings",
       icon: Settings,
       tone: TONE.neutral,
-      run: () => void navigate({ to: "/settings", search: { repo: status.id } }),
+      run: () => void navigate({ to: "/settings", search: { repo: status.id, scope: "repository" } }),
     },
   ];
 }
@@ -160,7 +160,6 @@ export function RadialMenu({
   onClose,
   closing,
   onClosed,
-  showTitle = true,
 }: {
   title: string;
   actions: RadialAction[];
@@ -173,11 +172,6 @@ export function RadialMenu({
   /** Animate out, then call onClosed. */
   closing: boolean;
   onClosed: () => void;
-  /**
-   * Draw the title above the ring. Off for a clone: its own map label rises
-   * into that place instead (scene.setLift), so nothing is swapped.
-   */
-  showTitle?: boolean;
 }) {
   const [hint, setHint] = useState<string | null>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
@@ -196,7 +190,7 @@ export function RadialMenu({
       : [...rare, { label: "Back", icon: Undo, tone: TONE.neutral, run: () => setPage(0), stay: true }];
 
   // Closing: the ring, its buttons and pills fade and shrink away, then the
-  // menu is removed. (A clone's label drops back by itself, in CSS.)
+  // menu is removed.
   const root = useRef<HTMLDivElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when closing starts.
   useLayoutEffect(() => {
@@ -320,14 +314,13 @@ export function RadialMenu({
           </button>
         );
       })}
-      {showTitle && (
-        <span
-          className="map-radial-hint map-radial-name absolute whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold"
-          aria-hidden="true"
-        >
-          {title}
-        </span>
-      )}
+
+      <span
+        className="map-radial-hint map-radial-name absolute w-max max-w-[min(304px,52vw)] rounded-lg px-3 py-1 text-center text-balance text-[12.5px] font-medium leading-snug [overflow-wrap:anywhere]"
+        aria-hidden="true"
+      >
+        {title}
+      </span>
       {hint && (
         <span
           className="map-radial-hint map-radial-action absolute whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-medium"
@@ -356,7 +349,7 @@ export function CloneRadialMenu({
   bulb,
   ...place
 }: { clone: CloneInfo; root: string; bulb?: { forks: number; open: boolean } } & Placement) {
-  return <RadialMenu title={clone.name} actions={useRingActions(clone, root, bulb)} showTitle={false} {...place} />;
+  return <RadialMenu title={clone.name} actions={useRingActions(clone, root, bulb)} {...place} />;
 }
 
 export function ImageRadialMenu({
@@ -366,9 +359,9 @@ export function ImageRadialMenu({
   ...place
 }: { status: RepoStatus; refreshing: boolean; refreshStep?: string | null } & Placement) {
   const title = refreshing
-    ? `Bulb (golden image) · refreshing${refreshStep ? ` · ${refreshStep}` : ""}`
+    ? `Golden image · refreshing${refreshStep ? ` · ${refreshStep}` : ""}`
     : status.golden
-      ? `Bulb (golden image) · gen ${status.golden.generation}`
-      : "Bulb (golden image)";
+      ? `Golden image · gen ${status.golden.generation}`
+      : "Golden image";
   return <RadialMenu title={title} actions={useImageActions(status, refreshing)} {...place} />;
 }

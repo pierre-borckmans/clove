@@ -45,12 +45,12 @@ export function RewindDialog() {
 
   return (
     <Dialog open={!!rewind} onOpenChange={(o) => !o && close()}>
-      <DialogContent width="md" className="gap-4">
+      <DialogContent width="md">
         <DialogHeader>
-          <DialogTitle className="text-[15px]">
+          <DialogTitle className="pr-7">
             Rewind <span className="font-mono">{clone?.name}</span>
           </DialogTitle>
-          <DialogDescription className="text-[13px] leading-relaxed">
+          <DialogDescription>
             Files, index and branch go back to the checkpoint. What it replaces is kept as{" "}
             <span className="font-mono">before-rewind</span>, so you can undo. The clone is unmounted for about a
             second.

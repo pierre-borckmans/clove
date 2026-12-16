@@ -8,7 +8,7 @@ export const CLOVE_PATH = "M50 8 C62 28 74 52 70 76 C68 90 32 90 30 76 C26 52 38
 
 /**
  * The clove mark: a lowercase c holding a clove. The c takes the text colour,
- * the clove stays bottle green unless `mono` is set.
+ * the clove stays gold unless `mono` is set.
  */
 export function Glyph({ className, mono = false }: { className?: string; mono?: boolean }) {
   return (
@@ -17,7 +17,7 @@ export function Glyph({ className, mono = false }: { className?: string; mono?: 
       <path
         d={CLOVE_PATH}
         transform="translate(53 51) rotate(16) scale(0.33) translate(-50 -49)"
-        fill={mono ? "currentColor" : "var(--bottle)"}
+        fill={mono ? "currentColor" : "var(--peel)"}
       />
     </svg>
   );
