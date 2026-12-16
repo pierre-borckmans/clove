@@ -18,9 +18,7 @@ The `app-linux` job builds the desktop app for Linux (`.deb` and `.AppImage`, x8
 
 ## Release notes on the site
 
-The `notes` job runs `site/scripts/releases.mjs` on `main` once the release is published. The script adds the new tag and the PRs it shipped to `site/src/data/releases.json`, and the job opens a `notes/<tag>` PR with the change. Before merging, write the release's `title` and `summary` in that PR. They're the headline and paragraph on the site's Releases page; without them it shows `Clove <tag>` and the PR list. To sync by hand, run `pnpm releases:data` in `site/` from a checkout with the release tags.
-
-The job needs "Allow GitHub Actions to create and approve pull requests" in the repo's Actions settings, like the bench workflow. Without it, the job pushes the branch and leaves a link to open the PR.
+The site's Releases page reads `site/src/data/releases.json`, and no workflow updates it. After a release, `pnpm releases:data` in `site/` (from a checkout with the release tags) adds the new tag and its PRs; give each new entry a `title` and `summary` by hand, then open a PR. In Claude Code, the `release` skill (`.claude/skills/release/`) does the tag, the sync, the titles and the PR.
 
 ## npm
 
