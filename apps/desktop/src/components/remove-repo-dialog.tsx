@@ -1,6 +1,7 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CircleCheck, GitBranch, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PathCode } from "@/components/path-code";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useDelayed } from "@/hooks/use-elapsed";
 import { deinitSummary, needsForce, risks } from "@/lib/deinit";
-import { bytes, tildify } from "@/lib/format";
+import { bytes } from "@/lib/format";
 import { startOp } from "@/lib/ops";
 import { useDeinitPlan, useRepos } from "@/lib/queries";
 import { toast } from "@/lib/toast";
@@ -40,7 +41,7 @@ export function RemoveRepoDialog() {
   // Fast answers never flash a placeholder; slow ones get rows shaped like the list.
   const slow = useDelayed(plan.isLoading);
   const expected = repos?.find((r) => r.root === root)?.clones ?? 3;
-  const rows = Math.max(1, Math.min(expected, 6));
+  const rows = Math.max(1, Math.min(p?.clones.length ?? expected, 6));
   const listHeight = 16 + 20 * rows;
   const risky = p ? needsForce(p) : [];
   const ready = !!p && (risky.length === 0 || force);
@@ -51,20 +52,17 @@ export function RemoveRepoDialog() {
           <AlertDialogTitle className="text-[15px]">
             Remove <span className="font-mono">{removeRepo?.name}</span> from clove?
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-[13px] leading-relaxed [overflow-wrap:anywhere]">
-            Deletes every clone, the trash and the golden image.{" "}
-            <span className="font-mono text-[12px]">{root && tildify(root)}</span> itself, its branches and{" "}
-            <span className="font-mono text-[12px]">.clove.toml</span> stay as they are; adding it again starts over.
+          <AlertDialogDescription className="w-full min-w-0 text-[13px] leading-relaxed [overflow-wrap:anywhere]">
+            {root && <PathCode path={root} className="mb-3" />}
+            Your checkout, branches and <code className="rounded border bg-muted px-1">.clove.toml</code> stay intact.
+            <span className="block">Adding this repository again starts with a new golden image.</span>
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        {/* One fixed shape from open to loaded, so nothing jumps and the buttons stay put. */}
         <div className="flex min-w-0 flex-col gap-3">
-          <div className="flex h-5 min-w-0 items-center gap-2 text-[12.5px] text-muted-foreground">
+          <div className="flex min-h-5 min-w-0 items-center gap-2 text-[13px] font-medium">
             {p ? (
-              <span className="truncate animate-in fade-in-0 duration-200" title={deinitSummary(p, bytes(p.bytes))}>
-                {deinitSummary(p, bytes(p.bytes))}
-              </span>
+              <span className="animate-in fade-in-0 duration-200">{deinitSummary(p, bytes(p.bytes))}</span>
             ) : plan.error ? null : (
               slow && (
                 <>
@@ -76,20 +74,16 @@ export function RemoveRepoDialog() {
             )}
           </div>
 
-          <div
-            className="min-w-0 overflow-y-auto overflow-x-hidden rounded-lg border px-3 py-2 text-[12.5px]"
-            style={{ height: listHeight }}
-          >
-            {plan.error ? (
-              <div className="font-mono text-[12px] text-destructive [overflow-wrap:anywhere]">
-                {String(plan.error)}
-              </div>
-            ) : p ? (
-              p.clones.length === 0 ? (
-                <div className="flex h-5 items-center text-muted-foreground animate-in fade-in-0 duration-200">
-                  No clones
+          {plan.error || (p ? p.clones.length > 0 : expected > 0) ? (
+            <div
+              className="min-w-0 overflow-y-auto overflow-x-hidden rounded-lg border px-3 py-2 text-[12.5px]"
+              style={plan.error ? undefined : { height: listHeight }}
+            >
+              {plan.error ? (
+                <div className="font-mono text-[12px] text-destructive [overflow-wrap:anywhere]">
+                  {String(plan.error)}
                 </div>
-              ) : (
+              ) : p ? (
                 <ul className="selectable min-w-0 animate-in fade-in-0 duration-200">
                   {p.clones.map((c) => {
                     const why = risks(c);
@@ -119,58 +113,60 @@ export function RemoveRepoDialog() {
                     );
                   })}
                 </ul>
-              )
-            ) : (
-              slow && (
-                <ul aria-hidden>
-                  {Array.from({ length: rows }, (_, i) => (
-                    <li key={i} className="flex h-5 items-center gap-2">
-                      <Skeleton className="h-3" style={{ width: `${28 + ((i * 17) % 22)}%` }} />
-                      <Skeleton className="h-3" style={{ width: `${18 + ((i * 11) % 14)}%` }} />
-                    </li>
-                  ))}
-                </ul>
-              )
-            )}
-          </div>
+              ) : (
+                slow && (
+                  <ul aria-hidden>
+                    {Array.from({ length: rows }, (_, i) => (
+                      <li key={i} className="flex h-5 items-center gap-2">
+                        <Skeleton className="h-3" style={{ width: `${28 + ((i * 17) % 22)}%` }} />
+                        <Skeleton className="h-3" style={{ width: `${18 + ((i * 11) % 14)}%` }} />
+                      </li>
+                    ))}
+                  </ul>
+                )
+              )}
+            </div>
+          ) : null}
 
-          <div
-            className={cn(
-              "flex min-h-[76px] min-w-0 gap-2.5 rounded-lg border px-3 py-2.5 text-[12.5px] leading-relaxed",
-              risky.length > 0 && "border-amber/30 bg-amber/[0.07]",
-            )}
-          >
-            {!p ? (
-              slow &&
-              !plan.error && (
-                <div className="flex flex-1 flex-col gap-2 pt-0.5">
-                  <Skeleton className="h-3 w-[70%]" />
-                  <Skeleton className="h-3 w-[90%]" />
-                </div>
-              )
-            ) : risky.length > 0 ? (
-              <div className="flex min-w-0 gap-2.5 animate-in fade-in-0 duration-200">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber" />
-                <div className="min-w-0">
-                  <div className="font-medium [overflow-wrap:anywhere]">
-                    {risky.length === 1
-                      ? `${risky[0].name} holds work that only exists there, or is in use.`
-                      : `${risky.length} clones hold work that only exists there, or are in use.`}
+          {!plan.error && (p ? p.clones.length > 0 : expected > 0) && (
+            <div
+              className={cn(
+                "flex min-w-0 gap-2.5 rounded-lg border px-3 py-2.5 text-[12.5px] leading-relaxed",
+                risky.length > 0 && "border-amber/30 bg-amber/[0.07]",
+              )}
+            >
+              {!p ? (
+                slow &&
+                !plan.error && (
+                  <div className="flex flex-1 flex-col gap-2 pt-0.5">
+                    <Skeleton className="h-3 w-[70%]" />
+                    <Skeleton className="h-3 w-[90%]" />
                   </div>
-                  <label className="mt-1 flex items-start gap-2 text-muted-foreground">
-                    <Switch checked={force} onCheckedChange={setForce} className="mt-0.5 scale-[0.8]" />
-                    Remove anyway: uncommitted changes go for good, commits stay on their branches, busy clones are
-                    unmounted
-                  </label>
+                )
+              ) : risky.length > 0 ? (
+                <div className="flex min-w-0 gap-2.5 animate-in fade-in-0 duration-200">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber" />
+                  <div className="min-w-0">
+                    <div className="font-medium [overflow-wrap:anywhere]">
+                      {risky.length === 1
+                        ? `${risky[0].name} holds work that only exists there, or is in use.`
+                        : `${risky.length} clones hold work that only exists there, or are in use.`}
+                    </div>
+                    <label className="mt-1 flex items-start gap-2 text-muted-foreground">
+                      <Switch checked={force} onCheckedChange={setForce} className="mt-0.5 scale-[0.8]" />
+                      Remove anyway: uncommitted changes go for good, commits stay on their branches, busy clones are
+                      unmounted
+                    </label>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="flex min-w-0 gap-2.5 text-muted-foreground animate-in fade-in-0 duration-200">
-                <CircleCheck className="mt-0.5 size-4 shrink-0 text-sage" />
-                No clone holds uncommitted or unpushed work, and none is in use.
-              </div>
-            )}
-          </div>
+              ) : (
+                <div className="flex min-w-0 gap-2.5 text-muted-foreground animate-in fade-in-0 duration-200">
+                  <CircleCheck className="mt-0.5 size-4 shrink-0 text-sage" />
+                  No clone holds uncommitted or unpushed work, and none is in use.
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <AlertDialogFooter>

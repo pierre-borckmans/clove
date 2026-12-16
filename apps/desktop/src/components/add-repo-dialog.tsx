@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, ArrowLeft, ChevronRight, FolderGit2, FolderOpen, Loader } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { PathCode } from "@/components/path-code";
 import { Button } from "@/components/ui/button";
 import { CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -157,7 +158,7 @@ function Header({ repo, children }: { repo: Repo; children?: React.ReactNode }) 
       <Rosette className="-mx-1 h-12 shrink-0 text-bottle" />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[18px] font-semibold tracking-tight">{repo.name}</div>
-        <div className="truncate font-mono text-[12px] text-muted-foreground">{tildify(repo.root)}</div>
+        <PathCode path={repo.root} className="mt-1" />
       </div>
       {children}
     </div>
@@ -290,7 +291,11 @@ export function PreviewDetails({ p }: { p: InitPreview }) {
         {p.copy.length > 0 && (
           <>
             <dt className="text-muted-foreground">Local files</dt>
-            <dd className="font-mono text-[11.5px]">{p.copy.join(", ")}</dd>
+            <dd className="flex flex-wrap gap-1">
+              {p.copy.map((path) => (
+                <PathCode key={path} path={path} compact />
+              ))}
+            </dd>
           </>
         )}
         {p.exec !== "none" && (
@@ -306,11 +311,13 @@ export function PreviewDetails({ p }: { p: InitPreview }) {
         </summary>
         <dl className="mt-2 grid grid-cols-[98px_minmax(0,1fr)] gap-x-2 gap-y-2">
           <dt className="text-muted-foreground">Clones</dt>
-          <dd className="selectable font-mono text-[12px]">{tildify(p.clone_root)}/&lt;name&gt;</dd>
+          <dd>
+            <PathCode path={`${p.clone_root}/<name>`} />
+          </dd>
           <dt className="text-muted-foreground">{isMac ? "Disk image" : "Btrfs image"}</dt>
           <dd>
-            <span className="selectable font-mono text-[12px]">{tildify(p.state)}</span>
-            <span className="ml-2 text-muted-foreground">Sparse, up to {p.image_size}</span>
+            <PathCode path={p.state} />
+            <span className="mt-1 block text-muted-foreground">Sparse, up to {p.image_size}</span>
           </dd>
         </dl>
       </details>

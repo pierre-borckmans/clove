@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { PickBox } from "@/components/clone-row";
+import { Disclosure } from "@/components/disclosure";
+import { PathCode } from "@/components/path-code";
 import { PointerMenu } from "@/components/pointer-menu";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,7 +26,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { tildify } from "@/lib/format";
 import { useOpStates } from "@/lib/ops";
 import { FILE_MANAGER } from "@/lib/platform";
 import { APP_LABELS, usePrefs } from "@/lib/prefs";
@@ -98,7 +99,7 @@ export function WorktreeList({ root, worktrees }: { root: string; worktrees: Oth
           </div>
         )}
       </div>
-      {expanded && (
+      <Disclosure open={expanded}>
         <div>
           <p className="mb-2 border-b pb-3 text-[12.5px] text-muted-foreground">
             Choose “Make it a clone” in a worktree’s menu to use the golden image’s dependencies.
@@ -115,7 +116,7 @@ export function WorktreeList({ root, worktrees }: { root: string; worktrees: Oth
             />
           ))}
         </div>
-      )}
+      </Disclosure>
     </section>
   );
 }
@@ -177,9 +178,7 @@ function WorktreeRow({
             )}
           </span>
         </div>
-        <div className="truncate font-mono text-[11.5px] text-muted-foreground" title={w.path}>
-          {tildify(w.path)}
-        </div>
+        <PathCode path={w.path} compact className="w-fit" />
       </div>
       <State worktree={w} busy={busy} />
       <div className="flex items-center justify-end">

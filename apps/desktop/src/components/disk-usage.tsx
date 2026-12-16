@@ -1,9 +1,11 @@
 import { ChevronRight, HardDrive, LayoutGrid, Loader, PieChart, TriangleAlert } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { BigBytes } from "@/components/big-bytes";
+import { Disclosure } from "@/components/disclosure";
 import { RepoRadial } from "@/components/disk-radial";
 import { Empty } from "@/components/empty";
 import { Segmented } from "@/components/segmented";
+import { TerminalCommands } from "@/components/terminal-commands";
 import { type Tile, Treemap } from "@/components/treemap";
 import { Skeleton } from "@/components/ui/skeleton";
 import { elapsedLabel, useDelayed, useElapsed } from "@/hooks/use-elapsed";
@@ -139,19 +141,26 @@ export function DiskUsageView({ root }: { root: string }) {
                     onHover={(h) => setHover(h ? k : null)}
                     onClick={what ? () => toggle(k) : undefined}
                   />
-                  {open === k && what && <InsidePanel root={root} what={what} follow={follow} />}
+                  {what && (
+                    <Disclosure as="li" open={open === k}>
+                      <InsidePanel root={root} what={what} follow={follow} />
+                    </Disclosure>
+                  )}
                 </Fragment>
               );
             })}
             <MainRow open={open === "main"} onClick={() => toggle("main")} />
-            {open === "main" && <InsidePanel root={root} what="main" follow={follow} />}
+            <Disclosure as="li" open={open === "main"}>
+              <InsidePanel root={root} what="main" follow={follow} />
+            </Disclosure>
           </ul>
         </section>
       </div>
       <details className="text-[12px] leading-relaxed text-muted-foreground">
         <summary className="mb-1 w-fit hover:text-bottle">How disk usage is measured</summary>
-        Measured {since(data.measured_at)} in {ms(data.took_ms)}: {data.method}. Removing a clone moves it to the trash,
-        and its space comes back when the trash entry goes. Same as <span className="font-mono">clove du</span>.
+        Measured {since(data.measured_at)} in {ms(data.took_ms)} using {data.method}. Removed clones still take up space
+        until they leave the trash.
+        <TerminalCommands commands={[{ command: "clove du" }]} />
       </details>
     </div>
   );
@@ -387,13 +396,13 @@ function MainRow({ open, onClick }: { open: boolean; onClick: () => void }) {
 function InsidePanel({ root, what, follow }: { root: string; what: string; follow: boolean }) {
   const { data, error, isLoading } = useDiskInside(root, what);
   const secs = useElapsed(isLoading);
-  const ref = useRef<HTMLLIElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const shown = !isLoading;
   useEffect(() => {
     if (shown && follow) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [shown, follow]);
   return (
-    <li ref={ref} className="@container border-b bg-muted/40 px-4 py-4 animate-in fade-in-0 duration-200">
+    <div ref={ref} className="@container border-b bg-muted/40 px-4 py-4">
       {isLoading ? (
         <div className="calm-in">
           <p className="mb-3.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
@@ -465,7 +474,7 @@ function InsidePanel({ root, what, follow }: { root: string; what: string; follo
           </p>
         </>
       )}
-    </li>
+    </div>
   );
 }
 
