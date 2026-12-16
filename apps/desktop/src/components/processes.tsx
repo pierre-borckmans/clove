@@ -249,9 +249,9 @@ export function ProcessesDialog() {
   const pending = (n: string) => clones?.find((c) => c.name === n)?.removing_when_free;
   return (
     <Dialog open={!!open} onOpenChange={(o) => !o && close()}>
-      <DialogContent width="lg" className="gap-4">
+      <DialogContent width="lg">
         <DialogHeader>
-          <DialogTitle className="text-[15px]">
+          <DialogTitle className="pr-7">
             {open?.clone ? (
               <>
                 Processes in <span className="font-mono">{open.clone}</span>
@@ -260,7 +260,7 @@ export function ProcessesDialog() {
               "Processes using clones"
             )}
           </DialogTitle>
-          <DialogDescription className="text-[13px] leading-relaxed">
+          <DialogDescription>
             Stopping one closes it as its window would: shells get a hangup, the rest a request to quit. clove never
             stops itself or another user's processes.
           </DialogDescription>

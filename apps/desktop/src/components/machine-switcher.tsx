@@ -385,10 +385,10 @@ function MachineDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent width="md" className="gap-4">
+      <DialogContent width="md">
         <DialogHeader>
-          <DialogTitle className="text-[15px]">{existing ? `Edit ${existing.name}` : "Add a machine"}</DialogTitle>
-          <DialogDescription className="text-[13px] leading-relaxed">
+          <DialogTitle className="pr-7">{existing ? `Edit ${existing.name}` : "Add a machine"}</DialogTitle>
+          <DialogDescription>
             The app runs clove there over ssh (
             <code className="font-mono text-[12px]">ssh &lt;destination&gt; clove serve --stdio</code>). It needs clove
             installed there and a key ssh can use without a prompt.

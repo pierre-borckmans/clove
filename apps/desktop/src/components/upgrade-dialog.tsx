@@ -187,10 +187,10 @@ export function UpgradeDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
-      <DialogContent width="lg" className="gap-4">
+      <DialogContent width="lg">
         <div className="grid gap-1.5">
-          <DialogTitle className="text-[15px]">{title}</DialogTitle>
-          <DialogDescription className="text-[13px] leading-relaxed">{lead}</DialogDescription>
+          <DialogTitle className="pr-7">{title}</DialogTitle>
+          <DialogDescription>{lead}</DialogDescription>
         </div>
 
         {s.upgrade_error && (
