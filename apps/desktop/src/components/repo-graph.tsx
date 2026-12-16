@@ -237,11 +237,9 @@ export function RepoGraph({
   const drawerMax = Math.round(mapHeight * 0.45);
   const selectionRef = useRef(selection);
   selectionRef.current = selection;
-  const radialRef = useRef(radial);
-  radialRef.current = radial;
   /**
    * What to keep in view, in viewport px: an open radial menu's whole extent
-   * (ring, items, the label lifted over it), else the picked clove and its
+   * (ring, items and title), else the picked clove and its
    * label, or the bulb. A plain worktree lives on the shelf, always in view.
    */
   const keepBox = useCallback((): Box | undefined => {
@@ -249,9 +247,8 @@ export function RepoGraph({
     const sel = selectionRef.current;
     if (!vp) return;
     const menu = vp.closest(".repo-map")?.querySelector(".map-radial");
-    const name = radialRef.current?.target.kind === "clone" ? radialRef.current.target.name : null;
     const els: (Element | null)[] = menu
-      ? [...menu.querySelectorAll("*"), name ? vp.querySelector(`g.map-label[data-for="${CSS.escape(name)}"]`) : null]
+      ? [...menu.querySelectorAll("*")]
       : sel?.kind === "clone"
         ? [
             vp.querySelector(`g.map-clone[aria-label="Clone ${CSS.escape(sel.name)}"]`),
@@ -492,16 +489,6 @@ export function RepoGraph({
         (radial.target.kind === "image" ? 72 : 17) * camera.scale + (radial.target.kind === "image" ? 16 : 6),
       )
     : 0;
-  // While its menu is open, a clone's own label rises to sit above the ring
-  // (its outer edge plus a gap, in world units), on the scene's springs.
-  const liftFor = radial && !radial.closing && radial.target.kind === "clone" ? radial.target.name : null;
-  useLayoutEffect(() => {
-    const n = liftFor ? layout.nodes.find((x) => x.clone.name === liftFor) : undefined;
-    if (!liftFor || !n) return scene.setLift(null);
-    const outer = (menuHole + 50 + 8) / camera.scale;
-    const rel = { x: n.label.x - n.x, y: n.label.y - n.y };
-    scene.setLift(liftFor, -(rel.x + n.label.w / 2), -outer - n.label.h - rel.y);
-  }, [liftFor, layout, menuHole, camera.scale, scene]);
   // Keyboard focus shows only after keyboard navigation (Tab, arrows), never
   // after a click or a pull, whatever the engine thinks :focus-visible means.
   useEffect(() => {
@@ -558,7 +545,7 @@ export function RepoGraph({
     const target = radial?.target;
     dismissRadial();
     if (!refocus || !target) return;
-    const label = target.kind === "clone" ? `Clone ${target.name}` : `Bulb (golden image), generation ${newest}`;
+    const label = target.kind === "clone" ? `Clone ${target.name}` : `Golden image, generation ${newest}`;
     viewport.current?.querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`)?.focus();
   };
 

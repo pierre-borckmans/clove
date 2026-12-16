@@ -239,7 +239,11 @@ export function SceneView({
                 ref={(el) => {
                   part(m.id).leader = el;
                 }}
-                className={cn("map-leader", isDimmed(ctx, m.data.clone.golden_generation, m.id) && "map-dim")}
+                className={cn(
+                  "map-leader",
+                  ctx.menuFor === m.id && "map-menu-open",
+                  isDimmed(ctx, m.data.clone.golden_generation, m.id) && "map-dim",
+                )}
               >
                 <line />
                 <circle r={1.6} />
@@ -336,9 +340,9 @@ export function SceneView({
             x={Math.round(INVITE_UX * INVITE_REST + 24)}
             y={Math.round(INVITE_UY * INVITE_REST - 4)}
           >
-            <tspan className="map-invite-title">Pull a clove out of the bulb</tspan>
+            <tspan className="map-invite-title">Drag from the golden image</tspan>
             <tspan x={Math.round(INVITE_UX * INVITE_REST + 24)} dy={15}>
-              to make a clone · or press {MOD}N
+              to create a clone · or press {MOD}N
             </tspan>
           </text>
         </g>
@@ -626,6 +630,17 @@ function fit(text: string, width: number, font: string) {
   return `${s}…`;
 }
 
+// WebKit can paint each glyph's stroke over its neighbour. Draw the whole outline before any letters.
+function OutlinedText(props: React.SVGProps<SVGTextElement>) {
+  const id = useId();
+  return (
+    <>
+      <use href={`#${id}`} className="map-text-outline" aria-hidden="true" tabIndex={-1} pointerEvents="none" />
+      <text id={id} {...props} />
+    </>
+  );
+}
+
 /** A clone's name and state line, at its layout spot; the frame loop keeps it on its clove. */
 function Label({
   m,
@@ -642,10 +657,7 @@ function Label({
   apartColor?: string;
 }) {
   const c = m.clone;
-  const { w, align } = m.label;
-  const lifted = ctx.menuFor === c.name;
-  // Lifted over its menu, it centres above the ring.
-  const anchor = lifted ? "center" : align;
+  const { w, align: anchor } = m.label;
   const nameFont = `500 13.5px ${SANS}`;
   // Cut to fit; while its clove is hovered or focused, the full name shows in place (over its neighbours).
   const expanded = ctx.hovered === c.name;
@@ -670,7 +682,7 @@ function Label({
       className={cn(
         "map-label",
         ctx.picked === c.name && "map-node-selected",
-        lifted && "map-menu-open",
+        ctx.menuFor === c.name && "map-menu-open",
         isDimmed(ctx, c.golden_generation, c.name) && "map-dim",
         pullOn(ctx, c.name)?.torn && "map-pull-torn",
         leaving && "map-leaving",
@@ -678,9 +690,9 @@ function Label({
       )}
     >
       <rect className="map-clone-name-bg" x={x(nameW)} y={0} width={nameW} height={15} rx={4} />
-      <text className="map-clone-name" x={tx} y={LABEL_NAME_Y} textAnchor={textAnchor}>
+      <OutlinedText className="map-clone-name" x={tx} y={LABEL_NAME_Y} textAnchor={textAnchor}>
         {name}
-      </text>
+      </OutlinedText>
       {m.apart !== undefined && (
         // A fork filed apart from its parent's group: a dot in its own group's colour (hollow: none).
         <circle
@@ -696,7 +708,7 @@ function Label({
       {parts.length > 0 && (
         <g className="map-clone-state">
           <rect className="map-clone-state-bg" x={x(stateW)} y={LABEL_STATE_Y - 8} width={stateW} height={11.5} />
-          <text x={lineX} y={LABEL_STATE_Y}>
+          <OutlinedText x={lineX} y={LABEL_STATE_Y}>
             {parts.map((p, i) => (
               <tspan
                 key={`${p.text}-${p.arrow ?? ""}`}
@@ -706,7 +718,7 @@ function Label({
                 {stateText(p)}
               </tspan>
             ))}
-          </text>
+          </OutlinedText>
           {parts.map((p, i) =>
             p.pr ? (
               <PrIcon
@@ -754,7 +766,7 @@ function Core({
       ref={coreRef}
       role="button"
       tabIndex={0}
-      aria-label={`Bulb (golden image), generation ${ctx.newest}`}
+      aria-label={`Golden image, generation ${ctx.newest}`}
       aria-pressed={selected}
       className={cn(
         "map-image map-node",
@@ -790,10 +802,10 @@ function Core({
         className={cn("map-bulb-label", ctx.menuFor === "image" && "map-bulb-label-hidden")}
         transform={`translate(0 ${REPO_LABEL_Y})`}
       >
-        <text className="map-bulb-name" y={BULB_NAME_Y} textAnchor="middle">
+        <OutlinedText className="map-bulb-name" y={BULB_NAME_Y} textAnchor="middle">
           {ctx.repoName}
-        </text>
-        <text className="map-bulb-gen" y={BULB_GEN_Y} textAnchor="middle">
+        </OutlinedText>
+        <OutlinedText className="map-bulb-gen" y={BULB_GEN_Y} textAnchor="middle">
           {ctx.refreshing ? (
             <>
               refreshing{ctx.refreshStep ? ` · ${ctx.refreshStep}` : ""}
@@ -804,7 +816,7 @@ function Core({
           ) : (
             gen
           )}
-        </text>
+        </OutlinedText>
       </g>
     </g>
   );
@@ -1000,7 +1012,7 @@ function GroupRegion({
             els.hit = el;
           }}
         />
-        <text className="map-group-name">
+        <OutlinedText className="map-group-name">
           <textPath href={`#${id}`}>
             <tspan
               className="map-group-dot"
@@ -1013,7 +1025,7 @@ function GroupRegion({
             {g.name}
             <tspan className="map-group-count"> · {g.count}</tspan>
           </textPath>
-        </text>
+        </OutlinedText>
       </g>
     </g>
   );

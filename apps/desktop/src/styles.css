@@ -843,19 +843,20 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
 .map-label.map-label-expanded .map-clone-name-bg {
   fill: var(--background);
 }
-.map-clone-name,
-.map-label .map-clone-state text {
-  paint-order: stroke;
+.map-text-outline {
   stroke: var(--background);
   stroke-width: 3px;
   stroke-linejoin: round;
+}
+.map-bulb-label .map-text-outline {
+  stroke-width: 5px;
 }
 .map-clone-name {
   fill: var(--foreground);
   font-size: 13.5px;
   font-weight: 500;
 }
-.map-label .map-clone-state text {
+.map-clone-state {
   fill: var(--muted-foreground);
   font-size: 11.5px;
 }
@@ -883,17 +884,13 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
 .map-label.map-node-selected .map-clone-name {
   fill: var(--bottle);
 }
-.map-label.map-node-selected .map-clone-name,
-.map-label.map-menu-open .map-clone-name {
-  stroke: none;
+.map-label.map-node-selected > .map-text-outline {
+  display: none;
 }
-.map-label.map-menu-open .map-clone-state,
+.map-label.map-menu-open,
+.map-leader.map-menu-open,
 .map-label.map-leaving .map-clone-state {
   opacity: 0;
-}
-.map-label.map-menu-open .map-clone-name-bg {
-  fill: var(--card);
-  stroke: var(--border);
 }
 .map-label.map-pull-torn .map-clone-name {
   fill: var(--rose);
@@ -957,12 +954,6 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
   stroke-opacity: 1;
   stroke-width: 2;
 }
-.map-scene .map-bulb-label text {
-  paint-order: stroke;
-  stroke: var(--background);
-  stroke-width: 5px;
-  stroke-linejoin: round;
-}
 /* Its menu's title says the same while the ring is open. */
 .map-scene .map-bulb-label {
   transition: opacity 150ms ease;
@@ -970,13 +961,13 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
 .map-scene .map-bulb-label-hidden {
   opacity: 0;
 }
-.map-scene .map-bulb-label .map-bulb-name {
+.map-bulb-name {
   fill: var(--foreground);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.035em;
 }
-.map-scene .map-bulb-label .map-bulb-gen {
+.map-bulb-gen {
   fill: var(--muted-foreground);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1357,11 +1348,6 @@ button.conv-path:hover > code {
   font-size: 11px;
   font-weight: 600;
   fill: color-mix(in oklab, var(--group) 70%, var(--foreground));
-  /* A halo in the page colour keeps it legible over edges and stems. */
-  paint-order: stroke;
-  stroke: var(--background);
-  stroke-width: 3px;
-  stroke-linejoin: round;
 }
 .map-group-dot {
   fill: var(--group);
