@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Activity, Check, ChevronDown, Copy, Loader, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { useNow } from "@/hooks/use-now";
 import { api } from "@/lib/api";
@@ -183,6 +184,7 @@ export function OpCard({ op, embedded }: { op: Op; embedded?: boolean }) {
           <button
             type="button"
             aria-label={open ? "Collapse" : "Expand"}
+            aria-expanded={open}
             onClick={() => setOpen(!open)}
             className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
           >
@@ -200,7 +202,7 @@ export function OpCard({ op, embedded }: { op: Op; embedded?: boolean }) {
           )}
         </div>
       )}
-      {open && (
+      <Disclosure open={open}>
         <div className={cn(!embedded && "border-t px-3.5 pt-2.5 pb-3")}>
           {running && current?.name === WAIT_STEP && (
             <div className="mb-2 text-[12px] leading-snug text-muted-foreground">
@@ -247,7 +249,7 @@ export function OpCard({ op, embedded }: { op: Op; embedded?: boolean }) {
             </div>
           )}
         </div>
-      )}
+      </Disclosure>
     </div>
   );
 }

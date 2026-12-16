@@ -244,6 +244,55 @@ html[data-shell="native"].dark {
   }
 }
 
+.route-view > .overflow-y-auto {
+  scrollbar-gutter: stable both-edges;
+}
+
+.disclosure {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition-property: none;
+}
+.disclosure[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.disclosure > * {
+  min-height: 0;
+  min-width: 0;
+  overflow: clip;
+  display: flow-root;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .disclosure {
+    transition:
+      grid-template-rows 220ms cubic-bezier(0.25, 0.8, 0.25, 1),
+      opacity 160ms ease-out;
+  }
+  @supports (interpolate-size: allow-keywords) {
+    details::details-content {
+      /* WebKit hides the subtree immediately on close with the default content-visibility. */
+      content-visibility: visible;
+      visibility: hidden;
+      interpolate-size: allow-keywords;
+      height: 0;
+      opacity: 0;
+      overflow: clip;
+      display: flow-root;
+      transition:
+        height 220ms cubic-bezier(0.25, 0.8, 0.25, 1),
+        opacity 160ms ease-out,
+        visibility 220ms;
+    }
+    details[open]::details-content {
+      visibility: visible;
+      height: auto;
+      opacity: 1;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ChevronDown, Loader, RefreshCw, TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -167,7 +168,7 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
       {build && <BackgroundBuild build={build} status={status} className="border-b" />}
       {stepList && <div className="border-b px-4 py-3">{stepList}</div>}
 
-      {expanded && (
+      <Disclosure open={expanded}>
         <div className="border-t">
           <div className="flex items-center gap-1.5 px-4 pt-3 text-[13px] font-medium">Generation {g.generation}</div>
           <div className="grid grid-cols-3 @min-[780px]:grid-cols-5">
@@ -212,7 +213,7 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
             <GoldenSteps status={status} />
           </div>
         </div>
-      )}
+      </Disclosure>
     </section>
   );
 }
@@ -389,8 +390,8 @@ function StepChip({
   return (
     <Tooltip>
       <TooltipTrigger asChild>{chip}</TooltipTrigger>
-      <TooltipContent className="max-w-sm">
-        <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-[11px]">
+      <TooltipContent className="px-3.5 py-3">
+        <div className="grid max-h-[calc(var(--radix-tooltip-content-available-height)-1.5rem)] grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2 overflow-y-auto font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap">
           {detail.warm && (
             <>
               <span className="opacity-60">warm</span>
@@ -406,7 +407,7 @@ function StepChip({
           {detail.watch.length > 0 && (
             <>
               <span className="opacity-60">watch</span>
-              <span>{detail.watch.join(", ")}</span>
+              <span>{detail.watch.join("\n")}</span>
             </>
           )}
         </div>

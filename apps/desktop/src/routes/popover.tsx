@@ -11,6 +11,7 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { Glyph } from "@/components/glyph";
 import { StatusDot } from "@/components/status-dot";
 import { Toaster } from "@/components/ui/sonner";
@@ -182,16 +183,20 @@ function RepoBlock({
         </Tooltip>
       </div>
       {adding && <QuickNew root={repo.root} done={() => setAdding(false)} />}
-      {!folded && clones?.length === 0 && !adding && (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="mx-1 flex w-[calc(100%-0.5rem)] items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] text-faint hover:bg-foreground/[0.05] hover:text-muted-foreground"
-        >
-          No clones. Make one…
-        </button>
-      )}
-      {!folded && clones?.map((c) => <CloneRow key={c.name} root={repo.root} clone={c} />)}
+      <Disclosure open={!folded}>
+        {clones?.length === 0 && !adding && (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="mx-1 flex w-[calc(100%-0.5rem)] items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] text-faint hover:bg-foreground/[0.05] hover:text-muted-foreground"
+          >
+            No clones. Make one…
+          </button>
+        )}
+        {clones?.map((c) => (
+          <CloneRow key={c.name} root={repo.root} clone={c} />
+        ))}
+      </Disclosure>
     </section>
   );
 }

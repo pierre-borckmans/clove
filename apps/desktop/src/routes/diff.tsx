@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PaneHeader } from "@/components/app-shell";
+import { Disclosure } from "@/components/disclosure";
 import { Empty } from "@/components/empty";
 import { Segmented } from "@/components/segmented";
 import { Shortcut } from "@/components/shortcut";
@@ -244,7 +245,10 @@ export function DiffPage() {
         </Empty>
       ) : (
         <div className="flex min-h-0 flex-1">
-          <div className={cn("min-w-0 max-w-[42%] shrink-0", !filesOpen && "hidden")}>
+          <div
+            inert={!filesOpen}
+            className="min-w-0 max-w-[42%] shrink-0 overflow-clip transition-[max-width,opacity] duration-200 ease-out inert:max-w-0 inert:opacity-0"
+          >
             <FileList groups={groups} grouped={prefs.diffGroup} activeId={activeId} onPick={jump} />
           </div>
           <WorkerPoolContextProvider poolOptions={POOL} highlighterOptions={HIGHLIGHTER}>
@@ -592,7 +596,7 @@ const FileList = memo(function FileList({
         {groups.map((g) => {
           const shown = !grouped || open.has(g.key);
           return (
-            <div key={g.key} className={cn(grouped && shown && "mb-1")}>
+            <div key={g.key}>
               {grouped && (
                 <GroupRow
                   group={g}
@@ -601,16 +605,19 @@ const FileList = memo(function FileList({
                   onToggle={() => toggleGroup(g)}
                 />
               )}
-              {shown &&
-                g.entries.map((e) => (
-                  <FileRow
-                    key={e.id}
-                    entry={e}
-                    active={e.id === activeId}
-                    prefix={grouped ? g.key : ""}
-                    onPick={onPick}
-                  />
-                ))}
+              <Disclosure open={shown}>
+                <div className={cn(grouped && "pb-1")}>
+                  {g.entries.map((e) => (
+                    <FileRow
+                      key={e.id}
+                      entry={e}
+                      active={e.id === activeId}
+                      prefix={grouped ? g.key : ""}
+                      onPick={onPick}
+                    />
+                  ))}
+                </div>
+              </Disclosure>
             </div>
           );
         })}

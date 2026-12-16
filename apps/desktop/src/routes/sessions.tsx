@@ -64,8 +64,8 @@ export function SessionsPage() {
       </PaneHeader>
       <div className="flex min-h-0 flex-1">
         <aside
-          hidden={!sessionsOpen}
-          className="flex w-[300px] max-w-[40%] shrink-0 flex-col border-r bg-muted/20"
+          inert={!sessionsOpen}
+          className="flex w-[300px] max-w-[40%] shrink-0 flex-col overflow-clip border-r bg-muted/20 transition-[max-width,opacity] duration-200 ease-out inert:max-w-0 inert:border-transparent inert:opacity-0"
           aria-label={`Agent sessions in ${clone}`}
         >
           <div className="shrink-0 px-4 pt-3 pb-2 text-[11.5px] leading-relaxed text-faint">
