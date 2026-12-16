@@ -64,7 +64,8 @@ const routeTree = rootRoute.addChildren([
       getParentRoute: () => shellRoute,
       path: "/settings",
       component: SettingsPage,
-      validateSearch: (s: Record<string, unknown>): { repo?: string } => ({
+      validateSearch: (s: Record<string, unknown>): { repo?: string; scope?: "repository" } => ({
+        scope: s.scope === "repository" ? "repository" : undefined,
         repo: typeof s.repo === "string" ? s.repo : undefined,
       }),
     }),

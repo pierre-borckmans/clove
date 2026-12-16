@@ -22,11 +22,13 @@ import { type ComponentType, type ReactNode, useRef, useState } from "react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { CloveMark } from "@/components/glyph";
 import { NestedNotes } from "@/components/nested-notes";
+import { PathCode } from "@/components/path-code";
+import { RepoMark } from "@/components/repo-color";
 import { Rosette } from "@/components/rosette";
 import { SectionNav, tocProps } from "@/components/section-nav";
 import { Segmented } from "@/components/segmented";
 import { Shortcut } from "@/components/shortcut";
-import { RepoMark } from "@/components/repo-color";
+import { TerminalCommands } from "@/components/terminal-commands";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -54,9 +56,8 @@ import { cn } from "@/lib/utils";
 
 /** The resolved config for one repo, where each layer lives, and the machine-wide pieces. */
 export function SettingsPage() {
-  const { repo: repoId } = useSearch({ strict: false }) as { repo?: string };
+  const { repo: repoId, scope = "general" } = useSearch({ from: "/shell/settings" });
   const navigate = useNavigate();
-  const [scope, setScope] = useState<"general" | "repository">("general");
   const { data: repos = [] } = useRepos();
   const repo = repos.find((r) => r.id === repoId) ?? repos[0];
   const cfg = useRepoConfig(repo?.root);
@@ -71,7 +72,12 @@ export function SettingsPage() {
           <Segmented
             label="Settings scope"
             value={scope}
-            onChange={setScope}
+            onChange={(next) =>
+              void navigate({
+                to: "/settings",
+                search: { repo: repo.id, scope: next === "repository" ? next : undefined },
+              })
+            }
             options={[
               { value: "general", label: "General" },
               { value: "repository", label: "Repository" },
@@ -97,7 +103,7 @@ export function SettingsPage() {
                 <h2 className="text-[18px] font-semibold tracking-tight">Repository settings</h2>
                 <Select
                   value={repo.id}
-                  onValueChange={(id) => void navigate({ to: "/settings", search: { repo: id } })}
+                  onValueChange={(id) => void navigate({ to: "/settings", search: { repo: id, scope: "repository" } })}
                 >
                   <SelectTrigger aria-label="Repository" className="max-w-[55%] min-w-[150px] bg-card">
                     <SelectValue />
@@ -153,17 +159,15 @@ function MachineSection({ stateHome }: { stateHome?: string }) {
           </div>
           <details className="text-[12px] text-muted-foreground">
             <summary className="w-fit text-bottle hover:underline">Installation details</summary>
-            {isMac ? "Two launchd agents" : "systemd user units"} running the clove CLI. Same as{" "}
-            <Mono className="text-faint">clove service install</Mono>.
+            {isMac ? "Two launchd agents" : "systemd user units"} run the clove CLI.
+            <TerminalCommands commands={[{ command: "clove service install" }]} />
           </details>
         </div>
       </Row>
 
       <AgentsRow />
       <ShellRow />
-      <Row label="State folder">
-        <Mono>{stateHome ? tildify(stateHome) : "…"}</Mono>
-      </Row>
+      <Row label="State folder">{stateHome ? <PathCode path={stateHome} /> : "…"}</Row>
     </Section>
   );
 }
@@ -193,9 +197,9 @@ function AppearanceRow() {
               className={cn(
                 "relative flex h-[96px] items-center justify-center overflow-hidden rounded-xl border transition-shadow group-hover:ring-2 group-hover:ring-bottle/40 group-aria-pressed:ring-2 group-aria-pressed:ring-bottle group-aria-pressed:ring-offset-2 group-aria-pressed:ring-offset-background",
                 value === "system"
-                  ? "bg-[linear-gradient(112deg,#e1f4df_49.7%,#153d2b_50%)]"
+                  ? "bg-[linear-gradient(112deg,#e1f4df_49.7%,#1b231f_50%)]"
                   : value === "dark"
-                    ? "bg-[radial-gradient(ellipse_at_center,#215539,#091611)]"
+                    ? "bg-[radial-gradient(ellipse_at_center,#22372c,#101312)]"
                     : "bg-[linear-gradient(120deg,#dbefdf,#f9f6dc)]",
               )}
             >
@@ -273,10 +277,10 @@ function AgentsRow() {
             {state === "installed"
               ? "Installed coding agents use clove for worktrees."
               : state === "symlink"
-                ? "On, but a symlinked instructions file needs clove's block by hand. clove agents status prints it."
+                ? "Run this command and add the printed instructions to the symlinked file."
                 : state === "outdated"
                   ? "Agent setup is outdated or needs attention. Switch on to update."
-                  : "Agents use git worktree add. Turn on to use clove instead."}
+                  : "Turn on to have coding agents create worktrees with clove."}
           </span>
           {state === "outdated" && (
             <>
@@ -301,10 +305,12 @@ function AgentsRow() {
             </>
           )}
         </div>
+        {state === "symlink" && <TerminalCommands commands={[{ command: "clove agents status" }]} />}
         <details className="text-[12px] text-muted-foreground">
-          <summary className="w-fit text-bottle hover:underline">Installation details</summary>Configures installed
-          coding agents (Claude Code, Codex, OpenCode, Pi) with skills, global instructions, and hooks where supported.
-          Same as <Mono className="text-faint">clove agents install</Mono>.
+          <summary className="w-fit text-bottle hover:underline">Installation details</summary>
+          Configures installed coding agents (Claude Code, Codex, OpenCode, Pi) with skills, global instructions, and
+          hooks where supported.
+          <TerminalCommands commands={[{ command: "clove agents install" }]} />
         </details>
       </div>
     </Row>
@@ -322,10 +328,15 @@ function ShellRow() {
         ) : sh.installed ? (
           <span className="flex items-center gap-1.5 text-[13px] text-sage">
             <CircleCheck className="size-3.5" />
-            Installed in <Mono className="text-sage">{tildify(sh.rc ?? "")}</Mono>
+            Installed in <PathCode compact path={sh.rc ?? ""} />
           </span>
         ) : !sh.shell ? (
-          <Plain muted>Your login shell isn't zsh, bash or fish: add `clove shell-init` to its rc by hand.</Plain>
+          <>
+            <Plain muted>
+              Automatic setup supports zsh, bash and fish. Check the manual setup options for your shell.
+            </Plain>
+            <TerminalCommands commands={[{ command: "clove shell-init --help" }]} />
+          </>
         ) : (
           <span className="flex items-center gap-3">
             <Plain muted>Off</Plain>
@@ -341,8 +352,7 @@ function ShellRow() {
           </span>
         )}
         <span className="text-[12px] text-faint">
-          Lets <Mono className="text-faint">clove new</Mono>, <Mono className="text-faint">clove cd</Mono> and the
-          terminal UI change your terminal's directory.
+          Switches your terminal to a clone’s directory when you create or open it with clove.
         </span>
       </div>
     </Row>
@@ -365,7 +375,7 @@ function RepoSections({ cfg, root, name }: { cfg: RepoConfig; root: string; name
           >
             <span className="text-[13px] text-muted-foreground">{l.label}</span>
             <span className="flex min-w-0 items-center gap-2">
-              <Mono className={cn("truncate", !l.exists && "text-faint")}>{tildify(l.path)}</Mono>
+              <PathCode path={l.path} className={cn(!l.exists && "text-faint")} />
               {!l.exists && <span className="shrink-0 text-[11.5px] text-faint">not created</span>}
             </span>
             <Button
@@ -466,7 +476,10 @@ function RepoSections({ cfg, root, name }: { cfg: RepoConfig; root: string; name
         <Row label="Remove from clove">
           <div className="flex items-center justify-between gap-4">
             <span className="text-[12.5px] text-muted-foreground">
-              Deletes every clone, the trash and the golden image. The checkout, its branches and .clove.toml stay.
+              Deletes every clone, the trash and the golden image.{" "}
+              <span className="block">
+                The checkout, its branches and <code className="rounded border bg-muted px-1">.clove.toml</code> stay.
+              </span>
             </span>
             <Button
               variant="outline"
@@ -720,7 +733,16 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Mono({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("selectable font-mono text-[12px] text-foreground/85", className)}>{children}</span>;
+  return (
+    <code
+      className={cn(
+        "selectable rounded border bg-muted/60 px-1 text-[12px] text-foreground/85 [overflow-wrap:anywhere]",
+        className,
+      )}
+    >
+      {children}
+    </code>
+  );
 }
 
 function Plain({ children, muted }: { children: ReactNode; muted?: boolean }) {

@@ -9,10 +9,12 @@ import {
   Code,
   Cpu,
   FolderPlus,
+  Gauge,
   GitBranch,
   GitPullRequest,
   HardDrive,
   History,
+  PanelLeft,
   Plus,
   Power,
   RefreshCw,
@@ -20,6 +22,7 @@ import {
   Settings2,
   SquareTerminal,
   Stethoscope,
+  SunMoon,
   Trash2,
   Unplug,
 } from "lucide-react";
@@ -27,6 +30,7 @@ import { useState } from "react";
 import { CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useCloneActions } from "@/hooks/use-clone-actions";
+import { cycleAppearance } from "@/hooks/use-theme";
 import { api } from "@/lib/api";
 import type { CloneActionId } from "@/lib/clone-actions";
 import { useMachine } from "@/lib/machine";
@@ -48,6 +52,8 @@ import type { CloneInfo, RepoSummary } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
 import { CommandPicker } from "./command-picker";
 import { RepoMark } from "./repo-color";
+import { repoViews, useOpenRepoView } from "./repo-views";
+import { SuggestionWand } from "./suggestions";
 
 type Page = { kind: "root" } | { kind: "clone"; repo: RepoSummary; clone: CloneInfo } | { kind: "apps" };
 
@@ -127,6 +133,7 @@ function PaletteContent() {
 
 function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
   const navigate = useNavigate();
+  const openView = useOpenRepoView();
   const { data: repos = [] } = useRepos();
   const params = useParams({ strict: false }) as { repoId?: string };
   const current = repos.find((r) => r.id === params.repoId);
@@ -196,6 +203,32 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
           </CommandItem>
         ))}
       </CommandGroup>
+      {current && (
+        <CommandGroup heading={current.name}>
+          {repoViews.map(({ value, command, icon }) => (
+            <CommandItem
+              key={value}
+              value={`${command} ${current.name}`}
+              keywords={
+                value === "timings"
+                  ? ["stats", "performance", "speed", "duration", "median", "operation timings", "delete timings"]
+                  : ["repository", "view"]
+              }
+              onSelect={run(() => void openView(current.id, value))}
+            >
+              {icon} {command}
+              <CommandShortcut className="tracking-normal">{current.name}</CommandShortcut>
+            </CommandItem>
+          ))}
+          <CommandItem
+            value={`setup suggestions ${current.name} golden image warm tune`}
+            onSelect={run(() => setUi({ suggestions: current.root }))}
+          >
+            <SuggestionWand /> Setup suggestions
+            <CommandShortcut className="tracking-normal">{current.name}</CommandShortcut>
+          </CommandItem>
+        </CommandGroup>
+      )}
       <CommandGroup heading="Tools and settings">
         <CommandItem onSelect={run(() => void navigate({ to: "/doctor" }))}>
           <Stethoscope /> Run doctor
@@ -204,11 +237,29 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
           <ArrowUpCircle /> Check for updates…
         </CommandItem>
         <CommandItem
-          value="settings config preferences"
+          value="general settings config preferences appearance"
           onSelect={run(() => void navigate({ to: "/settings", search: current ? { repo: current.id } : {} }))}
         >
-          <Settings /> Settings{current ? ` for ${current.name}` : ""}
+          <Settings /> General settings
           <CommandShortcut>{MOD},</CommandShortcut>
+        </CommandItem>
+        {repos.length > 0 && (
+          <CommandItem
+            value={`repository settings repo config .clove.toml ${current?.name ?? ""}`}
+            onSelect={run(() => void navigate({ to: "/settings", search: { scope: "repository", repo: current?.id } }))}
+          >
+            <Settings2 /> Repository settings{current ? ` for ${current.name}` : ""}
+          </CommandItem>
+        )}
+        <CommandItem
+          value="toggle sidebar collapse expand"
+          onSelect={run(() => setPrefs({ sidebarCollapsed: !prefs.sidebarCollapsed }))}
+        >
+          <PanelLeft /> {prefs.sidebarCollapsed ? "Expand" : "Collapse"} sidebar{" "}
+          <CommandShortcut>{MOD}B</CommandShortcut>
+        </CommandItem>
+        <CommandItem value="cycle appearance theme dark light system mode" onSelect={run(cycleAppearance)}>
+          <SunMoon /> Cycle appearance <CommandShortcut>{MOD}⇧L</CommandShortcut>
         </CommandItem>
         <CommandItem
           value="cleanup prune merged clones leftovers gc"
@@ -217,10 +268,26 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
           <BrushCleaning /> Clean up merged clones and leftovers
         </CommandItem>
         <CommandItem
-          value="history log removed pruned auto-prune restore branch"
+          value="removal history log removed pruned auto-prune restore branch"
           onSelect={run(() => void navigate({ to: "/history" }))}
         >
           <History /> Removal history
+        </CommandItem>
+        <CommandItem
+          value="clone timings all repositories"
+          keywords={[
+            "history",
+            "stats",
+            "performance",
+            "speed",
+            "median",
+            "duration",
+            "operation timings",
+            "delete timings",
+          ]}
+          onSelect={run(() => void navigate({ to: "/history", search: { view: "timings" } }))}
+        >
+          <Gauge /> Clone timings <CommandShortcut className="tracking-normal">All repositories</CommandShortcut>
         </CommandItem>
         <CommandItem
           value="trash restore undo removed clone deleted files empty"
@@ -229,7 +296,7 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
           <Trash2 /> Restore a clone from Trash
         </CommandItem>
         <CommandItem value="disk usage space du size storage free" onSelect={run(() => void navigate({ to: "/disk" }))}>
-          <HardDrive /> View disk usage
+          <HardDrive /> Disk usage <CommandShortcut className="tracking-normal">All repositories</CommandShortcut>
         </CommandItem>
         <CommandItem
           value="service background refresh launchd systemd toggle"

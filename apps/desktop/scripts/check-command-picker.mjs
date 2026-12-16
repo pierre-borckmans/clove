@@ -31,6 +31,35 @@ try {
   await press("Escape");
   await dialog.waitFor({ state: "hidden" });
 
+  const search = async (value) => {
+    await press("Meta+k");
+    await selected(/New clone/).waitFor();
+    await page.keyboard.type(value);
+  };
+  await search("setup suggestions");
+  await selected(/Setup suggestions/).click();
+  const suggestions = page.getByRole("dialog", { name: "Setup suggestions" });
+  const step = suggestions.getByRole("button", { name: /prisma generate/ });
+  assert.equal(await step.getAttribute("aria-expanded"), "false");
+  assert.equal(await suggestions.locator("pre").count(), 0);
+  await step.click();
+  await suggestions.getByText("Why this step?").click();
+  await suggestions.getByText(/Seen in/).waitFor();
+  await suggestions.getByRole("button", { name: "Add to my config" }).click();
+  await suggestions.getByRole("button", { name: "Add step" }).waitFor();
+  await suggestions.getByRole("button", { name: "Cancel" }).click();
+  await press("Escape");
+  await suggestions.waitFor({ state: "hidden" });
+  await search("clone timings");
+  await dialog.getByRole("option", { name: /Clone timings.*All repositories/ }).waitFor();
+  await dialog.getByRole("option", { name: /Clone timings.*mono/ }).click();
+  await page.getByText("Median clone time").waitFor();
+  await search("clone timings");
+  await dialog.getByRole("option", { name: /Clone timings.*All repositories/ }).click();
+  await page.locator("summary").filter({ hasText: "mono" }).waitFor();
+  await search("removal history");
+  await selected(/Removal history/).click();
+  await page.getByText("Copy restore command").first().waitFor();
   await press("Meta+o");
   await selected(/api/).waitFor();
   await page.keyboard.type("desk");
