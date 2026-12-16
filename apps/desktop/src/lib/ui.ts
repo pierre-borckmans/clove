@@ -6,6 +6,7 @@ import type { CloneInfo, OtherWorktree } from "./types";
 
 export type UiState = {
   palette: boolean;
+  suggestions: string | null;
   newClone: { root: string | null; branch?: string } | null;
   addRepo: boolean;
   /**
@@ -86,6 +87,7 @@ export function setBulbs(root: string, names: string[], open: boolean) {
 
 let state: UiState = {
   palette: false,
+  suggestions: null,
   newClone: null,
   addRepo: false,
   remove: null,

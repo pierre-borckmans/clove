@@ -29,6 +29,7 @@ import { RemoveRepoDialog } from "./remove-repo-dialog";
 import { RenameCloneDialog } from "./rename-clone-dialog";
 import { RewindDialog } from "./rewind-dialog";
 import { RAIL, SIDEBAR, Sidebar } from "./sidebar";
+import { SuggestionsDialog } from "./suggestions";
 import { TitleBar } from "./title-bar";
 import { UpgradeDialog } from "./upgrade-dialog";
 import { AdoptDialog, RemoveWorktreeDialog } from "./worktree-dialogs";
@@ -117,6 +118,7 @@ export function AppShell() {
       </div>
       <CommandPalette />
       <NewCloneDialog />
+      <SuggestionsDialog />
       <AddRepoDialog />
       <RemoveCloneDialog />
       <RewindDialog />
