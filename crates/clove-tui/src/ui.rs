@@ -104,12 +104,16 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     app.end_frame(out);
 }
 
+pub fn fits(area: Rect) -> bool {
+    area.width >= 60 && area.height >= 14
+}
+
 /// Lays out the frame: the split panes record where their dividers went (drags
 /// work against that), and the diff view builds its rows for its width. None
 /// when the terminal is too small for more than a notice.
 pub fn layout(app: &mut App, area: Rect) -> Option<Screen> {
     use crate::panes::{DETAIL, SIDEBAR, SIDEBAR_WIDTH, STACK_DETAIL, SplitId, WORKTREES};
-    if area.width < 60 || area.height < 14 {
+    if !fits(area) {
         return None;
     }
     let [header, body, footer] =
