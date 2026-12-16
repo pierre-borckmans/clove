@@ -28,7 +28,7 @@ function AppIcon({ id, kind, className }: { id: AppId; kind: "editor" | "termina
 export type OpenTarget = { path: string; name: string } | null;
 
 const HALF =
-  "flex h-[26px] items-center text-[12px] text-muted-foreground outline-none transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5";
+  "flex h-[30px] items-center text-[12px] text-muted-foreground outline-none transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-3.5";
 
 const KINDS = {
   editor: { icon: Code, apps: EDITORS, heading: "Editor", none: "Open a repository or clone to open it in an editor" },
@@ -64,9 +64,9 @@ export function AppPicker({ kind, target }: { kind: "editor" | "terminal"; targe
               disabled={!target}
               aria-label={target ? `Open ${target.name} in ${label}` : `Open in ${label}`}
               onClick={() => target && void openIn(target.path, app)}
-              className={cn(HALF, "rounded-l-md pr-1 pl-1.5")}
+              className={cn(HALF, "rounded-l-md pr-1 pl-1 [&_svg]:size-[21px]")}
             >
-              <AppIcon id={app} kind={kind} className="size-[18px]" />
+              <AppIcon id={app} kind={kind} className="size-[25px]" />
             </button>
           </span>
         </TooltipTrigger>

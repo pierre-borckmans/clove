@@ -9,7 +9,7 @@ import { useMachine } from "@/lib/machine";
 import { useOpStates } from "@/lib/ops";
 import { isMac } from "@/lib/platform";
 import { setPrefs, usePrefs } from "@/lib/prefs";
-import { useClones, useRepo, useService, useUpgrade } from "@/lib/queries";
+import { useClones, useRepo, useUpgrade } from "@/lib/queries";
 
 import { getUi, setUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -73,7 +73,6 @@ export function TitleBar() {
           <Upgrade />
         </div>
         <Running />
-        <Service />
         <AppearanceButton />
       </div>
     </div>
@@ -89,16 +88,23 @@ function Crumbs() {
       aria-label="Location"
       className="flex min-w-0 items-center gap-1 overflow-hidden text-[12.5px] text-muted-foreground"
     >
-      <Link
-        to="/"
-        className={cn(
-          CRUMB,
-          "flex shrink-0 items-center gap-1 text-[19px] font-bold tracking-[-0.055em] text-foreground",
-        )}
-      >
-        <Glyph className="size-[22px]" />
-        clove
-      </Link>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Link
+            to="/"
+            className={cn(
+              CRUMB,
+              "flex shrink-0 items-center gap-1 text-[19px] font-bold tracking-[-0.055em] text-foreground",
+            )}
+          >
+            <Glyph className="size-[22px]" />
+            clove
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          <Version />
+        </TooltipContent>
+      </Tooltip>
       {machine && <MachineCrumb name={machine} />}
       {params.clone && repo && (
         <>
@@ -213,34 +219,6 @@ function Upgrade() {
   );
 }
 
-function Service() {
-  const { data: on } = useService();
-  if (on === undefined) return null;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Link
-          to="/settings"
-          aria-label={on ? "Service on" : "Service off"}
-          className={cn(
-            "flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[12px] transition-colors hover:bg-foreground/[0.06]",
-            on ? "text-muted-foreground" : "text-amber",
-          )}
-        >
-          <span className={cn("size-1.5 rounded-full", on ? "bg-sage" : "bg-amber")} />
-          <span className={WIDE}>{on ? "service on" : "service off"}</span>
-        </Link>
-      </TooltipTrigger>
-      <TooltipContent side="bottom">
-        <Version />
-        {on
-          ? "The background service keeps golden images fresh and prunes merged clones."
-          : "The background service is off: golden images go stale until you refresh them."}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 const APPEARANCE = {
   system: { icon: <Monitor />, label: "Appearance: system" },
   light: { icon: <Sun />, label: "Appearance: light" },
@@ -264,7 +242,7 @@ function Version() {
       isTauri ? (await import("@tauri-apps/api/app")).getVersion() : (await import("@/mock/backend")).mockAppVersion(),
     staleTime: Number.POSITIVE_INFINITY,
   });
-  return data ? <span className="block font-mono text-[11px] opacity-75">clove v{data}</span> : null;
+  return <span className="font-mono text-[11px]">{data ? `clove v${data}` : "clove"}</span>;
 }
 
 function BarButton({
