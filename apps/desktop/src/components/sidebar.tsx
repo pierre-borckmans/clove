@@ -50,7 +50,7 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
   const params = useParams({ strict: false }) as { repoId?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { toolsOpen } = usePrefs();
-  const toolsActive = ["/disk", "/trash", "/doctor"].includes(path);
+  const toolsActive = ["/history", "/doctor", "/disk"].includes(path);
   const showTools = compact || toolsOpen;
   const running = ops.filter((o) => o.status === "running");
   const prunable = repos?.reduce((a, r) => a + r.prunable, 0) ?? 0;
@@ -211,19 +211,19 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
         />
         <Item
           compact={compact}
-          active={path === "/history"}
-          link={{ to: "/history" }}
-          icon={<History />}
-          label="History"
-          dot={autoPruned > 0 ? "bg-amber" : undefined}
-          tip={autoPruned > 0 ? `History · ${autoPruned} pruned today` : "History"}
+          active={path === "/trash"}
+          link={{ to: "/trash" }}
+          icon={<Trash2 />}
+          count={trash.length}
+          label="Trash"
+          tip={trash.length ? `Trash · ${trash.length} · ${bytes(totalBytes(trash))}` : "Trash"}
           right={
-            autoPruned > 0 ? (
+            trash.length > 0 ? (
               <span
-                title="Auto-pruned in the last day"
-                className="rounded-full px-1 text-[11.5px] leading-[18px] text-amber"
+                title="Held by removed clones until they expire"
+                className="rounded-full bg-foreground/[0.06] px-1.5 font-mono text-[10.5px] leading-[18px] text-muted-foreground"
               >
-                {autoPruned} pruned
+                {bytes(totalBytes(trash))}
               </span>
             ) : null
           }
@@ -239,7 +239,7 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
               compact ? "h-0 opacity-0" : "h-[36px]",
             )}
             onClick={() => setPrefs({ toolsOpen: !toolsOpen })}
-            title="Doctor, Disk usage, Trash"
+            title="History, Doctor and Disk usage"
           >
             <Wrench className="mx-[13px] size-4 text-muted-foreground" />
             <span className={cn(toolsActive && !showTools && "font-semibold text-bottle")}>Tools</span>
@@ -267,6 +267,25 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
             >
               <Item
                 compact={compact}
+                active={path === "/history"}
+                link={{ to: "/history" }}
+                icon={<History />}
+                label="History"
+                dot={autoPruned > 0 ? "bg-amber" : undefined}
+                tip={autoPruned > 0 ? `History · ${autoPruned} pruned today` : "History"}
+                right={
+                  autoPruned > 0 ? (
+                    <span
+                      title="Auto-pruned in the last day"
+                      className="rounded-full px-1 text-[11.5px] leading-[18px] text-amber"
+                    >
+                      {autoPruned} pruned
+                    </span>
+                  ) : null
+                }
+              />
+              <Item
+                compact={compact}
                 active={path === "/doctor"}
                 link={{ to: "/doctor" }}
                 icon={<Stethoscope />}
@@ -278,25 +297,6 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
                 link={{ to: "/disk" }}
                 icon={<HardDrive />}
                 label="Disk usage"
-              />
-              <Item
-                compact={compact}
-                active={path === "/trash"}
-                link={{ to: "/trash" }}
-                icon={<Trash2 />}
-                count={trash.length}
-                label="Trash"
-                tip={trash.length ? `Trash · ${trash.length} · ${bytes(totalBytes(trash))}` : "Trash"}
-                right={
-                  trash.length > 0 ? (
-                    <span
-                      title="Held by removed clones until they expire"
-                      className="rounded-full bg-foreground/[0.06] px-1.5 font-mono text-[10.5px] leading-[18px] text-muted-foreground"
-                    >
-                      {bytes(totalBytes(trash))}
-                    </span>
-                  ) : null
-                }
               />
             </div>
           </div>

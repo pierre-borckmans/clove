@@ -41,6 +41,7 @@ try {
   assert.ok(await button("Empty trash").isDisabled());
   assert.equal(await remove.count(), 0);
   await page.getByText("Deleting agent-parser…", { exact: true }).waitFor();
+  await button("Tools").click();
   await page.getByRole("link", { name: "History", exact: true }).click();
   const historyRow = page.getByRole("listitem").filter({ hasText: "agent-parser" });
   assert.ok(await historyRow.getByRole("button", { name: "Restore", exact: true }).isDisabled());
