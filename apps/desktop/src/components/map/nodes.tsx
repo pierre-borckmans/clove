@@ -148,6 +148,15 @@ export function skinClasses(c: CloneInfo, pr: Pr | null | undefined) {
   );
 }
 
+export function ClovePaths() {
+  return (
+    <>
+      <path className="clove-skin" d={CLOVE_PATH} strokeLinejoin="round" />
+      <path className="clove-vein" d="M50 24 C46 44 46 64 50 80" fill="none" />
+    </>
+  );
+}
+
 /** One clove, tip pointing at `angle` degrees (0 is up), drawn at `length` px long. */
 export function ClovePiece({ length, angle }: { length: number; angle: number }) {
   return (
@@ -159,8 +168,7 @@ export function ClovePiece({ length, angle }: { length: number; angle: number })
       style={{ transform: `rotate(${angle}deg)` }}
       aria-hidden="true"
     >
-      <path className="clove-skin" d={CLOVE_PATH} strokeLinejoin="round" />
-      <path className="clove-vein" d="M50 24 C46 44 46 64 50 80" fill="none" />
+      <ClovePaths />
     </svg>
   );
 }

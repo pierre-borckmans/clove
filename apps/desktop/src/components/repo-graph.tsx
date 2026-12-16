@@ -221,11 +221,15 @@ export function RepoGraph({
           ? { kind: "image" }
           : { kind: "layer", generation: selection.generation }
         : null;
+  const [inlineLegend, setInlineLegend] = useState(false);
   const [mapHeight, setMapHeight] = useState(600);
   useEffect(() => {
     const el = viewport.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setMapHeight(el.clientHeight));
+    const ro = new ResizeObserver(() => {
+      setMapHeight(el.clientHeight);
+      setInlineLegend(el.clientWidth >= 1010);
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, [viewport]);
@@ -801,29 +805,29 @@ export function RepoGraph({
             !drawerItem && "border-t",
           )}
         >
+          {inlineLegend && (
+            <div className="ml-2 mr-1">
+              <MapLegend />
+            </div>
+          )}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="ghost" size="sm" className="gap-1.5 px-2 text-[12px]">
-                <CircleHelp className="size-4" /> Legend
+                <CircleHelp className="size-4" />{" "}
+                <span className={inlineLegend ? "sr-only" : undefined}>{inlineLegend ? "Map options" : "Legend"}</span>
               </Button>
             </PopoverTrigger>
             <PopoverContent
               align="start"
               side="top"
-              aria-label="Map legend"
-              className="w-80 space-y-3 rounded-xl text-[12.5px]"
+              aria-label={inlineLegend ? "Map options" : "Map legend"}
+              className={cn("space-y-3 rounded-xl text-[12.5px]", !inlineLegend && "w-[min(650px,95vw)]")}
             >
-              <div className="grid grid-cols-2 gap-2">
-                <LegendItem swatch={<Swatch skin="map-skin-peeled" />}>Mounted</LegendItem>
-                <LegendItem swatch={<Swatch skin="map-skin-unmounted" />}>Unmounted</LegendItem>
-                <LegendItem swatch={<Swatch skin="map-skin-peeled map-skin-modified" />}>Modified</LegendItem>
-                <LegendItem swatch={<Swatch skin="map-skin-bruised" />}>Needs attention</LegendItem>
-                <LegendItem swatch={<Swatch skin="map-skin-peeled map-skin-merged" />}>Merged</LegendItem>
-                <LegendItem swatch={<span className="w-3 border-t border-dashed border-muted-foreground" />}>
-                  Older image
-                </LegendItem>
-              </div>
-              <label className="flex items-center justify-between border-y py-3" htmlFor="map-status">
+              {!inlineLegend && <MapLegend />}
+              <label
+                className={cn("flex items-center justify-between border-b pb-3", !inlineLegend && "border-t pt-3")}
+                htmlFor="map-status"
+              >
                 Show full clone status
                 <Switch
                   id="map-status"
@@ -832,7 +836,7 @@ export function RepoGraph({
                 />
               </label>
               <p className="text-muted-foreground">
-                Select a clove for actions. Drag the map to pan. Pinch or hold {isMac ? "⌘" : "Ctrl"} while scrolling to
+                Select a clone for actions. Drag the map to pan. Pinch or hold {isMac ? "⌘" : "Ctrl"} while scrolling to
                 zoom.
               </p>
             </PopoverContent>
@@ -896,9 +900,24 @@ export function RepoGraph({
   );
 }
 
+function MapLegend() {
+  return (
+    <fieldset aria-label="Clone states" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <LegendItem swatch={<Swatch skin="map-skin-peeled" />}>Mounted</LegendItem>
+      <LegendItem swatch={<Swatch skin="map-skin-unmounted" />}>Unmounted</LegendItem>
+      <LegendItem swatch={<Swatch skin="map-skin-peeled map-skin-modified" />}>Modified</LegendItem>
+      <LegendItem swatch={<Swatch skin="map-skin-bruised" />}>Needs attention</LegendItem>
+      <LegendItem swatch={<Swatch skin="map-skin-peeled map-skin-merged" />}>Merged</LegendItem>
+      <LegendItem swatch={<span className="w-3 border-t border-dashed border-muted-foreground" />}>
+        Older image
+      </LegendItem>
+    </fieldset>
+  );
+}
+
 function LegendItem({ swatch, children }: { swatch: ReactNode; children: ReactNode }) {
   return (
-    <span className="mr-2 flex items-center gap-1.5 whitespace-nowrap">
+    <span className="flex items-center gap-1.5 whitespace-nowrap">
       {swatch}
       {children}
     </span>

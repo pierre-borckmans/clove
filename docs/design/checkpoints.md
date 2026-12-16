@@ -42,7 +42,7 @@ State lives at `~/.clove/repos/<id>/clones/<name>/checkpoints/<id>/{meta.json, g
 The map is a garlic: the golden image is the bulb in the centre, clones are cloves on a ring, joined to it by stems.
 
 - **Radius means lineage.** Every clone that isn't a fork sits on one ring, in a wedge sized by its forks; forks grow outward from their parent, fanned so stems never cross. A lineage with more than 3 forks, or deeper than 2, folds into a bulb (`+N`); open and closed lineages are shared with the list, which shows the same tree.
-- **Generation is in the bulb.** Its rim is the current image; each older one is a dashed contour inside it, and a clone's stem roots on its generation's contour. Older clones' skins are paler and papery.
+- **Generation is in the bulb.** Its rim is the current image; each older one is a dashed contour inside it, and a clone's stem roots on its generation's contour. Dashed stems mark older images. Each leaf keeps the status color shown in the legend.
 - **Checkpoints are skins** following the clove's outline (up to 3, then a count). Rewind peels them off.
 - **Gestures.** Pulling a clove outward (a bigger radius from the bulb) rips it off, with its forks, behind a 5s undo; sideways or inward it only budges. Option-pulling outward forks it. Pulling out of the bulb makes a new clone.
 - **Ripping** keeps the stem attached while you pull, dashed and reddening with the radius gained, fully red past the tear point; let go there and the stem snaps back to its root as the clove (and its forks) drift off, behind a 5s undo. Elsewhere it springs back.

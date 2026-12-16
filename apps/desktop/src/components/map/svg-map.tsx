@@ -30,7 +30,7 @@ import {
   textWidth,
 } from "./geometry";
 import { type BandShape, bandPaths, REPO_LABEL_Y, type RingNode, type RingsLayout } from "./layout";
-import { forkPullOn, isDimmed, type MapCtx, menuTrigger, pullOn, skinClasses } from "./nodes";
+import { ClovePaths, forkPullOn, isDimmed, type MapCtx, menuTrigger, pullOn, skinClasses } from "./nodes";
 import { PrIcon } from "./pr-icon";
 import type { BandState, Scene } from "./scene";
 
@@ -196,14 +196,6 @@ export function SceneView({
   const byName = new Map(members.map((m) => [m.id, m]));
   return (
     <svg className="map-scene absolute top-0 left-0 overflow-visible" width={layout.width} height={layout.height}>
-      <defs>
-        <linearGradient id="clove-light" x1="0" x2="1" y1=".25" y2=".85">
-          <stop stopColor="#fff8b6" stopOpacity=".8" />
-          <stop offset=".37" stopColor="#ffffff" stopOpacity=".06" />
-          <stop offset=".72" stopColor="#0b1011" stopOpacity=".38" />
-          <stop offset="1" stopColor="#fffcbd" stopOpacity=".5" />
-        </linearGradient>
-      </defs>
       {/* Every band, then every name: a band never covers another group's name. */}
       {(["band", "label"] as const).flatMap((part) =>
         bands.map((b) => (
@@ -442,16 +434,7 @@ function skinScales(length: number, n: number): [number, number][] {
 function CloveShape({ length }: { length: number }) {
   return (
     <g className="map-piece-svg" transform={`scale(${length / 88}) translate(-50 -48)`}>
-      <path className="clove-skin" d={CLOVE_PATH} strokeLinejoin="round" />
-      <path fill="url(#clove-light)" d={CLOVE_PATH} />
-      <path
-        d="M50 9Q20 76 50 86M50 9Q30 66 50 86M50 9Q40 56 50 86M50 9Q60 54 50 86M50 9Q70 68 50 86M50 9Q80 78 50 86"
-        stroke="#fffcda"
-        opacity=".42"
-        strokeWidth="1.1"
-        fill="none"
-      />
-      <path d="M50 9 C42 45 60 59 50 86" stroke="#ffffea" strokeWidth="1.5" opacity=".8" fill="none" />
+      <ClovePaths />
     </g>
   );
 }
@@ -526,8 +509,6 @@ function Clove({ m, leaving, ctx, parts }: { m: SceneNode; leaving: boolean; ctx
         isDimmed(ctx, c.golden_generation, c.name) && "map-dim",
         !c.mounted && "map-clone-unmounted",
         warning && "map-clone-warning",
-        // Roots: an older image shows as a drier skin, one step per image.
-        m.ring > 0 && `map-age map-age-${Math.min(m.ring, MAX_AGE)}`,
         skinClasses(c, pr),
         ctx.peeling.has(c.name) && "map-peeling",
         forkPullOn(ctx, c.name) && "map-forking",

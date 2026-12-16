@@ -38,15 +38,19 @@ export const RosetteArt = memo(function RosetteArt({ variant = "standalone" }: {
             strokeWidth=".55"
             fill={`url(#${id}-green)`}
           />
-          {Array.from({ length: 13 }, (_, i) => (
-            <path
-              key={String(i + 1)}
-              d={`M0 -12C${-17 + i * 2.7} ${-21 - i * 0.26} ${-6 + i * 1.35} ${-36 + i * 0.3} 2 -51`}
-              stroke={i === 6 ? "#feffad" : "#d4ffbe"}
-              opacity={i === 6 ? ".95" : ".5"}
-              strokeWidth={i === 6 ? ".65" : ".34"}
-            />
-          ))}
+          {guides ? (
+            Array.from({ length: 13 }, (_, i) => (
+              <path
+                key={String(i + 1)}
+                d={`M0 -12C${-17 + i * 2.7} ${-21 - i * 0.26} ${-6 + i * 1.35} ${-36 + i * 0.3} 2 -51`}
+                stroke={i === 6 ? "#feffad" : "#d4ffbe"}
+                opacity={i === 6 ? ".95" : ".5"}
+                strokeWidth={i === 6 ? ".65" : ".34"}
+              />
+            ))
+          ) : (
+            <path d="M0 -15 Q-2 -29 1 -45" stroke="#feffbf" strokeWidth=".7" opacity=".6" />
+          )}
         </g>
       </defs>
       {guides && (
