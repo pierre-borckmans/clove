@@ -1,4 +1,4 @@
-//! How fast clones come, and where the time goes (`clove stats`).
+//! Repository timings (`clove stats`).
 
 use super::log::{RemovalsView, Scroll};
 use crate::app::{App, Effect};
@@ -51,8 +51,6 @@ pub fn hints() -> Vec<Hint> {
     vec![hint(KEYS, Scroll::Lines(1)), hint(KEYS, Scroll::Close)]
 }
 
-/// `clove stats` in the TUI: how long clones take, where the time goes,
-/// and the recent creations.
 /// The view's width, when the terminal has room.
 const W: u16 = 100;
 
@@ -73,11 +71,17 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &RemovalsV
             )
         }
     };
-    let (created, golden) = app
+    let (created, golden, operations) = app
         .current()
-        .map(|d| (d.created.clone(), d.golden_builds.clone()))
+        .map(|d| {
+            (
+                d.created.as_slice(),
+                d.golden_builds.as_slice(),
+                d.operations.as_slice(),
+            )
+        })
         .unwrap_or_default();
-    let s = clove_core::stats::stats(&created, &golden);
+    let s = clove_core::stats::stats(created, golden);
     let mut lines: Vec<Line> = vec![];
     if s.clones == 0 {
         lines.push(Line::from(Span::styled(
@@ -119,26 +123,64 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &RemovalsV
                 ),
             ]));
         }
-        if let Some(g) = s.golden_median_ms {
-            lines.push(Line::from(vec![
-                Span::styled("golden        ", muted()),
-                Span::raw(format!(
-                    "{} build{} · median {}",
-                    s.golden_builds,
-                    if s.golden_builds == 1 { "" } else { "s" },
-                    secs(g)
-                )),
-            ]));
-        }
+    }
+    if let Some(g) = s.golden_median_ms {
+        lines.push(Line::from(vec![
+            Span::styled("golden        ", muted()),
+            Span::raw(format!(
+                "{} build{} · median {}",
+                s.golden_builds,
+                if s.golden_builds == 1 { "" } else { "s" },
+                secs(g)
+            )),
+        ]));
+    }
+    if !operations.is_empty() {
         lines.push(Line::default());
         lines.push(Line::from(Span::styled(
-            "WHERE THE TIME GOES  median when the step ran",
+            format!(
+                "{:<17}{:>6}{:>10}{:>9}{:>10}   {}",
+                "OPERATION", "RUNS", "MEDIAN", "P90", "LATEST", "WHEN"
+            ),
+            muted(),
+        )));
+        for op in operations {
+            use clove_core::util::human_ms;
+            let latest = op.recent.first();
+            let elapsed = latest.map(|t| human_ms(t.total_ms)).unwrap_or_default();
+            let when = latest
+                .map(|t| clove_core::history::ago(app.now_unix.saturating_sub(t.at)))
+                .unwrap_or_default();
+            lines.push(Line::from(vec![
+                Span::styled(format!("{:<17}", op.operation.replace('_', " ")), bold()),
+                Span::raw(format!(
+                    "{:>6}{:>10}{:>9}{:>10}   ",
+                    op.runs,
+                    human_ms(op.median_ms),
+                    human_ms(op.p90_ms),
+                    elapsed
+                )),
+                Span::styled(when, muted()),
+                Span::styled(
+                    latest
+                        .and_then(|t| t.method.as_deref())
+                        .map(|m| format!(" ({m})"))
+                        .unwrap_or_default(),
+                    muted(),
+                ),
+            ]));
+        }
+    }
+    if s.clones > 0 {
+        lines.push(Line::default());
+        lines.push(Line::from(Span::styled(
+            "CLONE CREATION  median when the step ran",
             muted(),
         )));
         // On the scale of a clone that reran nothing; reruns overflow with ▸.
         let scale = s.clean_median_ms.unwrap_or(s.median_ms).max(1.0);
         let nw = s.steps.iter().map(|x| width(&x.step)).max().unwrap_or(4);
-        let bar_w = iw.saturating_sub(nw + 24).clamp(8, 30);
+        let bar_w = iw.saturating_sub(nw + 34).clamp(8, 30);
         for x in s.steps.iter().filter(|x| x.max_ms >= 5.0) {
             let cells = ((x.median_ms / scale) * bar_w as f64).round().max(1.0) as usize;
             let bar = if cells > bar_w {
@@ -159,7 +201,10 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &RemovalsV
                 ),
             ];
             if x.runs < s.clones {
-                l.push(Span::styled(format!("  in {} of {}", x.runs, s.clones), muted()));
+                l.push(Span::styled(
+                    format!("  in {} of {} clones", x.runs, s.clones),
+                    muted(),
+                ));
             }
             lines.push(Line::from(l));
         }
@@ -167,11 +212,11 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &RemovalsV
         lines.push(Line::from(Span::styled(
             format!(
                 "{:<9}{:<26}{:>8}{:>8}{:>10}{:>9}",
-                "WHEN", "RECENT", "TOTAL", "MOUNT", "CHECKOUT", "SETUP"
+                "WHEN", "RECENT CLONES", "TOTAL", "MOUNT", "CHECKOUT", "SETUP"
             ),
             muted(),
         )));
-        for e in &created {
+        for e in created {
             let step = |n: &str| {
                 e.timings
                     .iter()
