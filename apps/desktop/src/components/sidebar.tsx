@@ -217,11 +217,16 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
             ) : null
           }
         />
-        {!compact && (
+        <div>
           <button
             type="button"
-            className="mx-2 flex h-10 items-center rounded-lg text-[13px] text-foreground/85 hover:bg-foreground/5"
+            inert={compact}
+            aria-controls="sidebar-tools"
             aria-expanded={showTools}
+            className={cn(
+              "mx-2 flex w-[calc(100%-16px)] items-center overflow-hidden rounded-lg text-[13px] text-foreground/85 transition-[height,opacity,background-color] duration-200 ease-out hover:bg-foreground/5",
+              compact ? "h-0 opacity-0" : "h-[36px]",
+            )}
             onClick={() => setPrefs({ toolsOpen: !toolsOpen })}
             title="Doctor, Disk usage, Trash"
           >
@@ -229,49 +234,62 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
             <span className={cn(toolsActive && !showTools && "font-semibold text-bottle")}>Tools</span>
             <ChevronDown
               className={cn(
-                "ml-auto mr-3 size-3.5 text-muted-foreground transition-transform",
+                "ml-auto mr-3 size-3.5 text-muted-foreground transition-transform duration-200 ease-out",
                 showTools && "rotate-180",
               )}
             />
           </button>
-        )}
-        {showTools && (
-          <div className={cn("flex flex-col", !compact && "mx-2 rounded-xl bg-background/55 py-1 [&_a]:!ml-0")}>
-            <Item
-              compact={compact}
-              active={path === "/doctor"}
-              link={{ to: "/doctor" }}
-              icon={<Stethoscope />}
-              label="Doctor"
-            />
-            <Item
-              compact={compact}
-              active={path === "/disk"}
-              link={{ to: "/disk" }}
-              icon={<HardDrive />}
-              label="Disk usage"
-            />
-            <Item
-              compact={compact}
-              active={path === "/trash"}
-              link={{ to: "/trash" }}
-              icon={<Trash2 />}
-              count={trash.length}
-              label="Trash"
-              tip={trash.length ? `Trash · ${trash.length} · ${bytes(totalBytes(trash))}` : "Trash"}
-              right={
-                trash.length > 0 ? (
-                  <span
-                    title="Held by removed clones until they expire"
-                    className="rounded-full bg-foreground/[0.06] px-1.5 font-mono text-[10.5px] leading-[18px] text-muted-foreground"
-                  >
-                    {bytes(totalBytes(trash))}
-                  </span>
-                ) : null
-              }
-            />
+          <div
+            id="sidebar-tools"
+            aria-hidden={!showTools}
+            inert={!showTools}
+            className={cn(
+              "grid transition-[grid-template-rows,opacity] duration-200 ease-out",
+              showTools ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+            )}
+          >
+            <div
+              className={cn(
+                "flex min-h-0 flex-col overflow-hidden transition-[padding,gap] duration-200 ease-out",
+                compact ? "gap-[4px]" : "pl-[22px]",
+              )}
+            >
+              <Item
+                compact={compact}
+                active={path === "/doctor"}
+                link={{ to: "/doctor" }}
+                icon={<Stethoscope />}
+                label="Doctor"
+              />
+              <Item
+                compact={compact}
+                active={path === "/disk"}
+                link={{ to: "/disk" }}
+                icon={<HardDrive />}
+                label="Disk usage"
+              />
+              <Item
+                compact={compact}
+                active={path === "/trash"}
+                link={{ to: "/trash" }}
+                icon={<Trash2 />}
+                count={trash.length}
+                label="Trash"
+                tip={trash.length ? `Trash · ${trash.length} · ${bytes(totalBytes(trash))}` : "Trash"}
+                right={
+                  trash.length > 0 ? (
+                    <span
+                      title="Held by removed clones until they expire"
+                      className="rounded-full bg-foreground/[0.06] px-1.5 font-mono text-[10.5px] leading-[18px] text-muted-foreground"
+                    >
+                      {bytes(totalBytes(trash))}
+                    </span>
+                  ) : null
+                }
+              />
+            </div>
           </div>
-        )}
+        </div>
         <div className="mx-4 my-2 border-t border-sidebar-line" />
         <Item
           compact={compact}
@@ -430,7 +448,7 @@ export function Item({
   // The icon slot keeps its centre on the rail's axis in both.
   const style = compact
     ? { width: RAIL_ITEM, height: RAIL_ITEM, marginLeft: (RAIL - RAIL_ITEM) / 2 }
-    : { width: SIDEBAR - 16, height: ITEM_HEIGHT, marginLeft: 8 };
+    : { width: "calc(100% - 16px)", height: ITEM_HEIGHT, marginLeft: 8 };
   const inner = (
     <>
       <span
