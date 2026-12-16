@@ -749,7 +749,7 @@ export function RepoGraph({
             </Button>
           </div>
         )}
-        {showShelf && <WorktreeShelf worktrees={worktrees} ctx={ctx} />}
+        <WorktreeShelf open={showShelf} worktrees={worktrees} ctx={ctx} />
         {radial && (
           <Anchored scene={scene} target={radial.target} camera={camera}>
             {radialClone && (

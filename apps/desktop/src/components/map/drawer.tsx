@@ -11,8 +11,10 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { GoldenSteps } from "@/components/golden-card";
 import { MapInspector } from "@/components/map/inspector";
+import { PathCode } from "@/components/path-code";
 import { ProcessesSection } from "@/components/processes";
 import { RefreshSteps } from "@/components/refresh-steps";
 import { SessionsSection } from "@/components/sessions";
@@ -97,13 +99,13 @@ export function MapDrawer({
         aria-hidden={!open}
         inert={!open}
         className={cn(
-          "map-drawer pointer-events-auto overflow-y-auto border-t bg-card",
+          "map-drawer pointer-events-auto overflow-y-auto border-t bg-card [scrollbar-gutter:stable]",
           open ? "map-drawer-open" : "map-drawer-closed",
         )}
         style={{ maxHeight }}
       >
         {shown && (
-          <div key={key} className="map-drawer-content flex flex-col gap-3 px-5 pt-3 pb-3">
+          <div key={key} className="map-drawer-content px-5 py-3">
             {/* What it is and its quick actions, then its details. */}
             <div className="flex items-center gap-2">
               <MapInspector
@@ -128,19 +130,25 @@ export function MapDrawer({
                   aria-expanded={expanded}
                   onClick={() => setExpanded(!expanded)}
                 >
-                  Details <ChevronDown className={cn("size-3.5", !expanded && "rotate-180")} />
+                  Details <ChevronDown className={cn("size-3.5 transition-transform", !expanded && "rotate-180")} />
                 </Button>
               )}
               <Button variant="ghost" size="icon-sm" aria-label="Close inspector" onClick={onClose}>
                 <X className="size-4" />
               </Button>
             </div>
-            {!details || shown.kind === "layer" ? null : shown.kind === "image" ? (
-              <ImageDetails status={status} refreshing={refreshing} />
-            ) : shown.kind === "clone" ? (
-              <CloneDetails status={status} clone={shown.clone} clones={clones} />
-            ) : (
-              <WorktreeDetails worktree={shown.worktree} />
+            {shown.kind !== "layer" && (
+              <Disclosure open={details}>
+                <div className="pt-3">
+                  {shown.kind === "image" ? (
+                    <ImageDetails status={status} refreshing={refreshing} />
+                  ) : shown.kind === "clone" ? (
+                    <CloneDetails status={status} clone={shown.clone} clones={clones} />
+                  ) : (
+                    <WorktreeDetails worktree={shown.worktree} />
+                  )}
+                </div>
+              </Disclosure>
             )}
           </div>
         )}
@@ -170,7 +178,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function CopyPath({ path }: { path: string }) {
   return (
     <span className="flex min-w-0 items-center gap-1">
-      <span className="truncate font-mono text-[11.5px]">{path}</span>
+      <PathCode path={path} compact />
       <Button
         variant="ghost"
         size="icon-sm"

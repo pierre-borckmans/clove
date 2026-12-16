@@ -1144,7 +1144,15 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
 }
 .map-shelf {
   transform: translateY(calc(-1 * var(--drawer-covered, 0px)));
-  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    visibility 180ms;
+}
+.map-shelf[inert] {
+  transform: translateY(calc(10px - var(--drawer-covered, 0px)));
+  opacity: 0;
+  visibility: hidden;
 }
 
 /* Agent conversations: markdown from the agents' logs, sized for reading. */

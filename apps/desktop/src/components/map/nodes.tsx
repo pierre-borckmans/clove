@@ -177,10 +177,11 @@ export function ClovePiece({ length, angle }: { length: number; angle: number })
  * Plain git worktrees, on a shelf pinned under the map: they have no image,
  * so they take no place in its layout, and the shelf doesn't zoom.
  */
-export function WorktreeShelf({ worktrees, ctx }: { worktrees: OtherWorktree[]; ctx: MapCtx }) {
+export function WorktreeShelf({ worktrees, ctx, open }: { worktrees: OtherWorktree[]; ctx: MapCtx; open: boolean }) {
   if (!worktrees.length) return null;
   return (
     <fieldset
+      inert={!open}
       aria-label="Not clones yet: plain git worktrees"
       className="map-shelf absolute bottom-3 left-3 flex max-w-[calc(100%-24px)] items-center gap-0.5 overflow-x-auto rounded-xl p-1"
       onPointerDown={(event) => event.stopPropagation()}
