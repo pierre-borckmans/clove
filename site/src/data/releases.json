@@ -1,5 +1,65 @@
 [
   {
+    "tag": "v0.1.54",
+    "published": "2026-12-16T23:09:07Z",
+    "title": "See how long repository operations take",
+    "summary": "The CLI, TUI and desktop app now record how long removals, trash purges, restores, updates and checkpoints take, with medians and recent runs. The desktop app groups clone status into tags, simplifies the map and lets you pick repository colors.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "3a23bd10d1bee3ca75c73f8528f28b983e2e9b1d",
+        "number": 144,
+        "title": "feat: streamline the desktop workspace and show repository operation timings"
+      }
+    ]
+  },
+  {
+    "tag": "v0.1.53",
+    "published": "2026-12-15T21:23:46Z",
+    "title": "Lighter effects when Linux renders in software",
+    "summary": "When WebKitGTK paints on the CPU, the desktop app drops backdrop blurs, glows and large shadows. Pick Auto, Full or Reduced under Settings > Effects.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+        "number": 141,
+        "title": "feat(desktop): reduce effects where WebKitGTK paints on the CPU"
+      }
+    ]
+  },
+  {
+    "tag": "v0.1.52",
+    "published": "2026-12-15T19:57:16Z",
+    "title": "A more responsive desktop app",
+    "summary": "Dialogs, long clone lists and new clones no longer block the UI thread. With 300 clones, creating three of them went from 20.8 s to 4.8 s of blocked time.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "089ac81c1de28e1116dbd64d1bc63f5afa3799a3",
+        "number": 140,
+        "title": "perf(desktop): keep the UI thread free while scrolling, opening dialogs and creating clones"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "0d51e451a1640c20046f8d0c143e3b52b7de8c6c",
+        "number": 139,
+        "title": "feat(site): make the intro opt-in with a standalone welcome page"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "684f75670e92a371646c2bb2fc3f50ecd69eaf64",
+        "number": 137,
+        "title": "fix(site): adapt the intro, feature tours and navigation for mobile"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d8022d8a8bd57f5d5b4ba224f9f057f9f9d4b5b4",
+        "number": 136,
+        "title": "feat(site): introduce Clove with an animated worktree story and interactive feature tours"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.51",
     "published": "2026-12-15T11:13:47Z",
     "title": "Bring direnv into the golden image",

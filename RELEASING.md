@@ -16,6 +16,10 @@ The `version` in `Cargo.toml` on `main` is only what builds from source report. 
 
 The `app-linux` job builds the desktop app for Linux (`.deb` and `.AppImage`, x86_64 and aarch64, unsigned) and uploads its artifacts to the GitHub release. It needs no secrets.
 
+## Release notes on the site
+
+The site's Releases page reads `site/src/data/releases.json`, and no workflow updates it. After a release, `pnpm releases:data` in `site/` (from a checkout with the release tags) adds the new tag and its PRs; give each new entry a `title` and `summary` by hand, then open a PR. In Claude Code, the `release` skill (`.claude/skills/release/`) does the tag, the sync, the titles and the PR.
+
 ## npm
 
 The `npm` job publishes `@pborck/clove`, a small launcher, and one package per platform (`@pborck/clove-darwin-arm64`, `-darwin-x64`, `-linux-arm64`, `-linux-x64`) that it pulls in as an optional dependency. `scripts/npm/assemble.mjs` builds them from the release tarballs, so the macOS binaries keep their signature. A prerelease tag publishes under the `next` dist-tag.
