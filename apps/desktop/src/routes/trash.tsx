@@ -59,7 +59,7 @@ export function TrashPage() {
       <PaneHeader>
         <PageTitle icon={<Trash2 />}>Trash</PageTitle>
         <span className="text-[12.5px] text-muted-foreground">
-          Removed clones, files and all, until they expire{rows.length ? ` · ${bytes(totalBytes(rows))} held` : ""}
+          Restore clones and their files before they expire{rows.length ? ` · ${bytes(totalBytes(rows))} held` : ""}
         </span>
         <div data-tauri-drag-region className="h-full flex-1" />
       </PaneHeader>
@@ -77,9 +77,9 @@ export function TrashPage() {
           ) : (
             groups.map((g) => (
               <section key={g.root} className="overflow-hidden rounded-xl border bg-card">
-                <div className="flex items-center gap-2.5 border-b px-4 py-2.5">
+                <div className="flex items-center gap-2.5 border-b px-5 py-4">
                   <RepoMark name={g.repo} />
-                  <span className="text-[13px] font-medium">{g.repo}</span>
+                  <span className="text-[16px] font-semibold tracking-tight">{g.repo}</span>
                   <span className="text-[12px] text-muted-foreground tabular-nums">
                     {g.rows.length} clone{g.rows.length === 1 ? "" : "s"} · {bytes(totalBytes(g.rows))}
                   </span>
@@ -101,12 +101,13 @@ export function TrashPage() {
               </section>
             ))
           )}
-          <p className="text-[12px] text-faint">
+          <details className="text-[12px] leading-relaxed text-muted-foreground">
+            <summary className="mb-2 w-fit hover:text-bottle">When does clove empty the trash?</summary>
             Same as <span className="font-mono">clove trash</span>, <span className="font-mono">clove restore</span> and{" "}
             <span className="font-mono">clove trash empty</span>. The background service and{" "}
             <span className="font-mono">clove gc</span> delete expired entries, and the oldest first when free space
             drops under <span className="font-mono">trash.min_free</span>.
-          </p>
+          </details>
         </div>
       </div>
       <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
@@ -168,7 +169,7 @@ function TrashEntryRow({ row: r, now, onDelete }: { row: TrashRow; now: number; 
   };
 
   return (
-    <li className="flex items-center gap-3 border-b px-4 py-2.5 text-[13px] last:border-b-0">
+    <li className="flex items-center gap-3 border-b px-5 py-4 text-[13px] last:border-b-0">
       <span className={cn("size-1.5 shrink-0 rounded-full", r.by === "auto-prune" ? "bg-amber" : "bg-faint")} />
       <span className="w-[72px] shrink-0 text-[12px] text-faint">{since(r.at)}</span>
       <span className="flex min-w-0 flex-1 flex-col">

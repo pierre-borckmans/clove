@@ -16,6 +16,7 @@ export type Selection =
 
 /** What every layout needs to draw nodes the same way. */
 export type MapCtx = {
+  allDetails: boolean;
   newest: number;
   current: number | undefined;
   prOf: (clone: string) => Pr | null | undefined;
@@ -56,8 +57,6 @@ export type MapCtx = {
   refreshStep: string | null;
   /** A refresh just failed: the forming skin fades out, the label says so for a few seconds. */
   refreshFailed: boolean;
-  /** The oldest generation drawn in the bulb (0: just the rim). */
-  deepestAge: number;
 };
 
 /** The pull on this clone, if it's the one being pulled off (not a fork's copy: the clone stays put). */

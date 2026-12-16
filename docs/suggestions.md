@@ -10,7 +10,7 @@ clove suggest --repo mono --json # any repo clove manages, as JSON
 clove suggest --apply <name>     # add one to ~/.config/clove/repos/<repo>.toml (asks first)
 ```
 
-In the terminal UI, `I` opens the list, and a "setup" row with the count shows in the sidebar when there are some. In the app, a "setup suggestions" button shows in the repo's header. Both show the evidence and the `[[add_step]]`, and can add one to your config for the repo after you confirm.
+In the terminal UI, `I` opens the list, and a "setup" row with the count shows in the sidebar when there are some. In the app, the lightbulb in the repository header shows the number of setup suggestions. Both show the evidence and the `[[add_step]]`, and can add one to your config for the repo after you confirm.
 
 ## What counts
 

@@ -98,7 +98,7 @@ export function AppShell() {
         >
           <Sidebar compact={collapsed} />
         </div>
-        <main className="relative mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[10px] bg-background shadow-[var(--pane-shadow)]">
+        <main className="relative mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-background shadow-[var(--pane-shadow)]">
           <div key={machine ?? ""} className="route-view flex min-h-0 flex-1 flex-col">
             <Outlet />
           </div>
@@ -152,12 +152,11 @@ function useUpgradeWatch() {
   }, [qc, checkNow]);
 }
 
-/** A pane header that doubles as the window's drag region. */
 /** A page's title in its header, with the icon its sidebar entry uses. */
 export function PageTitle({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <h1 className="flex items-center gap-2 text-[14px] font-semibold tracking-tight">
-      <span className="flex text-muted-foreground [&_svg]:size-4" aria-hidden="true">
+    <h1 className="flex items-center gap-2 shrink-0 text-[23px] font-semibold tracking-[-0.045em]">
+      <span className="flex text-bottle [&_svg]:size-5" aria-hidden="true">
         {icon}
       </span>
       {children}
@@ -168,7 +167,10 @@ export function PageTitle({ icon, children }: { icon: React.ReactNode; children:
 export function PaneHeader({ children }: { children: React.ReactNode }) {
   return (
     // .pane-header keeps the header out of screen transitions (styles.css).
-    <header data-tauri-drag-region className="pane-header flex h-[52px] shrink-0 items-center gap-3 border-b px-5">
+    <header
+      data-tauri-drag-region
+      className="pane-header @container flex h-[66px] shrink-0 items-center gap-4 border-b px-7"
+    >
       {children}
     </header>
   );

@@ -1,6 +1,6 @@
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BrushCleaning, CircleCheck, GitMerge, Loader, TriangleAlert } from "lucide-react";
+import { BrushCleaning, ChevronDown, CircleCheck, GitMerge, Loader, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { Empty } from "@/components/empty";
@@ -97,9 +97,7 @@ export function CleanupPage() {
     <>
       <PaneHeader>
         <PageTitle icon={<BrushCleaning />}>Cleanup</PageTitle>
-        <span className="text-[12.5px] text-muted-foreground">
-          Clones and git worktrees whose pull request is merged, and leftovers from interrupted runs
-        </span>
+        <span className="text-[12.5px] text-muted-foreground">Merged work and leftovers from interrupted runs</span>
         <div data-tauri-drag-region className="h-full flex-1" />
       </PaneHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -148,7 +146,7 @@ function CheckingRow({ repo, progress }: { repo: RepoSummary; progress: CheckPro
   return (
     <div className="relative flex items-center gap-2.5 border-b px-4 py-2.5 last:border-b-0">
       <RepoMark name={repo.name} />
-      <span className="text-[13px] font-medium">{repo.name}</span>
+      <span className="text-[16px] font-semibold tracking-tight">{repo.name}</span>
       <Loader className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
       <span className="min-w-0 truncate text-[12.5px] text-muted-foreground">{progressText(progress)}</span>
       <div className="flex-1" />
@@ -169,16 +167,17 @@ function RecentlyRemoved() {
   const { data = [] } = useHistory();
   if (data.length === 0) return null;
   return (
-    <section className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex items-center gap-2.5 border-b px-4 py-2.5">
-        <span className="text-[13px] font-medium">Recently removed</span>
+    <details className="group overflow-hidden rounded-xl border bg-card">
+      <summary className="flex list-none items-center gap-2.5 px-5 py-4 hover:bg-accent/40">
+        <span className="text-[15px] font-semibold tracking-tight">Recently removed</span>
         <div className="flex-1" />
         <Link to="/history" className="text-[12px] text-muted-foreground hover:text-foreground">
-          All history →
+          All history
         </Link>
-      </div>
+        <ChevronDown className="size-4 text-muted-foreground group-open:rotate-180" />
+      </summary>
       <RemovalList entries={data.slice(0, 5)} />
-    </section>
+    </details>
   );
 }
 
@@ -265,9 +264,9 @@ function RepoCleanup({
 
   return (
     <section className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex items-center gap-2.5 border-b px-4 py-2.5">
+      <div className="flex items-center gap-2.5 border-b px-5 py-4">
         <RepoMark name={repo.name} />
-        <span className="text-[13px] font-medium">{repo.name}</span>
+        <span className="text-[16px] font-semibold tracking-tight">{repo.name}</span>
         <span className="text-[12px] text-muted-foreground">
           {[
             ready.length && `${ready.length} merged`,
@@ -322,7 +321,7 @@ function RepoCleanup({
       )}
       {kept > 0 && (
         <p className="border-b px-4 py-2 text-[12px] text-faint">
-          {kept} other clone{kept === 1 ? "" : "s"} kept: open PR, no PR, or not merged
+          {kept} other clone{kept === 1 ? "" : "s"} kept without a merged PR
         </p>
       )}
       {worktrees.length > 0 && (
@@ -337,7 +336,7 @@ function RepoCleanup({
       )}
       {keptWt > 0 && (
         <p className="border-b px-4 py-2 text-[12px] text-faint">
-          {keptWt} other git worktree{keptWt === 1 ? "" : "s"} kept: no PR, open PR, or detached
+          {keptWt} other git worktree{keptWt === 1 ? "" : "s"} kept without a merged PR or with a detached HEAD
         </p>
       )}
       {held.length > 0 && !stale && (
@@ -383,11 +382,7 @@ function RepoCleanup({
 }
 
 function Heading({ children }: { children: string }) {
-  return (
-    <div className="border-b bg-muted/40 px-4 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-      {children}
-    </div>
-  );
+  return <div className="bg-bottle-soft/60 px-5 py-2.5 text-[13px] font-medium text-bottle">{children}</div>;
 }
 
 function WorktreeRow({ check: m, removed }: { check: WorktreeCheck; removed: boolean }) {

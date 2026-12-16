@@ -26,11 +26,13 @@ export function SuggestionsBadge({ root }: { root: string }) {
           setOpen(true);
           void refetch();
         }}
-        className="flex h-7 items-center gap-1.5 rounded-md border border-amber/30 bg-amber/10 px-2 text-[12px] text-amber hover:bg-amber/15"
-        title="Installs, builds or codegen agents ran by hand in 2 clones or more"
+        aria-label={`${n} setup suggestion${n === 1 ? "" : "s"}`}
+        className="flex h-9 shrink-0 items-center gap-1 rounded-lg px-1.5 text-[12px] text-muted-foreground hover:bg-accent hover:text-foreground"
+        title="Setup suggestions from commands agents ran in multiple clones"
       >
-        <Lightbulb className="size-3.5" />
-        {n} setup suggestion{n === 1 ? "" : "s"}
+        <Lightbulb className="size-4 text-amber" />
+        {n}
+        <span className="hidden @min-[1030px]:inline">setup suggestion{n === 1 ? "" : "s"}</span>
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent width="xl" className="gap-4">

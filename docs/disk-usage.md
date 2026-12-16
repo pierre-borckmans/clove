@@ -25,7 +25,7 @@ records and git state                      state   632K     ▏········�
 logs                                       logs    68K      ▏···················                      -
 ```
 
-The terminal UI shows the same view on `B`, and the desktop app in each repo's Disk tab, next to List and Map, and on the Disk usage page in the sidebar for every repo.
+The terminal UI shows the same view on `B`, and the desktop app in each repo's Disk tab, next to List and Map, and under **Tools → Disk usage** in the sidebar for all repositories.
 
 ## What each number means
 

@@ -39,7 +39,7 @@ export function MapInspector({
   const currentImage = current !== undefined && generation === current;
   const selectedPr = picked && prs?.get(picked.name)?.pr;
   return (
-    <div className="map-inspector flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2" aria-live="polite">
+    <div className="map-inspector flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2" aria-live="polite">
       {pickedWt ? (
         <>
           <div className="min-w-0 flex-1 basis-[230px]">

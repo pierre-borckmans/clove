@@ -41,7 +41,7 @@ export type SceneNode = RingNode & {
 };
 export type MapScene = Scene<SceneNode>;
 
-const SYMBOL = 17;
+const SYMBOL = 19;
 
 /** Feeds a layout to the scene, and draws the scene. */
 export function SceneView({
@@ -196,6 +196,14 @@ export function SceneView({
   const byName = new Map(members.map((m) => [m.id, m]));
   return (
     <svg className="map-scene absolute top-0 left-0 overflow-visible" width={layout.width} height={layout.height}>
+      <defs>
+        <linearGradient id="clove-light" x1="0" x2="1" y1=".25" y2=".85">
+          <stop stopColor="#fff8b6" stopOpacity=".8" />
+          <stop offset=".37" stopColor="#ffffff" stopOpacity=".06" />
+          <stop offset=".72" stopColor="#0b1011" stopOpacity=".38" />
+          <stop offset="1" stopColor="#fffcbd" stopOpacity=".5" />
+        </linearGradient>
+      </defs>
       {/* Every band, then every name: a band never covers another group's name. */}
       {(["band", "label"] as const).flatMap((part) =>
         bands.map((b) => (
@@ -435,7 +443,15 @@ function CloveShape({ length }: { length: number }) {
   return (
     <g className="map-piece-svg" transform={`scale(${length / 88}) translate(-50 -48)`}>
       <path className="clove-skin" d={CLOVE_PATH} strokeLinejoin="round" />
-      <path className="clove-vein" d="M50 24 C46 44 46 64 50 80" fill="none" />
+      <path fill="url(#clove-light)" d={CLOVE_PATH} />
+      <path
+        d="M50 9Q20 76 50 86M50 9Q30 66 50 86M50 9Q40 56 50 86M50 9Q60 54 50 86M50 9Q70 68 50 86M50 9Q80 78 50 86"
+        stroke="#fffcda"
+        opacity=".42"
+        strokeWidth="1.1"
+        fill="none"
+      />
+      <path d="M50 9 C42 45 60 59 50 86" stroke="#ffffea" strokeWidth="1.5" opacity=".8" fill="none" />
     </g>
   );
 }
@@ -482,7 +498,7 @@ function Clove({ m, leaving, ctx, parts }: { m: SceneNode; leaving: boolean; ctx
   const pull = pullOn(ctx, c.name);
   const warning = !!(c.failed_steps.length || c.issue || c.operation);
   const count = c.checkpoints ?? 0;
-  const length = Math.max(26, Math.min(32, cloveLength(c)));
+  const length = Math.max(32, Math.min(38, cloveLength(c) + 6));
   const badges = badgeSpots(m.rel.x + m.label.w / 2, m.rel.y + m.label.h / 2, m.angle);
   return (
     <g
@@ -615,7 +631,6 @@ function Clove({ m, leaving, ctx, parts }: { m: SceneNode; leaving: boolean; ctx
             </g>
           ))}
         </g>
-        {/* Size follows the clone's own data, kept inside the 34px target. */}
         <CloveShape length={length} />
       </g>
     </g>
@@ -650,14 +665,14 @@ function Label({
   const lifted = ctx.menuFor === c.name;
   // Lifted over its menu, it centres above the ring.
   const anchor = lifted ? "center" : align;
-  const nameFont = `500 12px ${SANS}`;
+  const nameFont = `500 13.5px ${SANS}`;
   // Cut to fit; while its clove is hovered or focused, the full name shows in place (over its neighbours).
   const expanded = ctx.hovered === c.name;
   const name = expanded ? c.name : fit(c.name, w - 12, nameFont);
   const nameW = textWidth(name, nameFont) + 12;
-  const parts = cloneState(c, ctx.prOf(c.name));
+  const parts = cloneState(c, ctx.prOf(c.name), ctx.allDetails || expanded || ctx.picked === c.name);
   const stateText = (p: StatePart) => `${p.arrow === "up" ? "↑" : p.arrow === "down" ? "↓" : ""}${p.text}`;
-  const stateFont = `10.5px ${SANS}`;
+  const stateFont = `11.5px ${SANS}`;
   const partW = (p: StatePart) => textWidth(stateText(p), stateFont) + (p.pr ? PR_ICON_W : 0);
   const lineW = parts.reduce((n, p) => n + partW(p), 0) + 8 * Math.max(0, parts.length - 1);
   const stateW = lineW + 12;
@@ -697,34 +712,36 @@ function Label({
           <title>{m.apart ? `In ${m.apart}` : "In no group"}</title>
         </circle>
       )}
-      <g className="map-clone-state">
-        <rect className="map-clone-state-bg" x={x(stateW)} y={LABEL_STATE_Y - 8} width={stateW} height={11.5} />
-        <text x={lineX} y={LABEL_STATE_Y}>
-          {parts.map((p, i) => (
-            <tspan
-              key={`${p.text}-${p.arrow ?? ""}`}
-              dx={(i ? 8 : 0) + (p.pr ? PR_ICON_W : 0)}
-              className={p.tone ? `map-tone-${p.tone}` : undefined}
-            >
-              {stateText(p)}
-            </tspan>
-          ))}
-        </text>
-        {parts.map((p, i) =>
-          p.pr ? (
-            <PrIcon
-              key="pr"
-              state={p.pr}
-              className={cn("map-state-pr", p.tone && `map-state-pr-${p.tone}`)}
-              x={lineX + parts.slice(0, i).reduce((n, q) => n + partW(q) + 8, 0)}
-              y={LABEL_STATE_Y - 8}
-              width={8.5}
-              height={8.5}
-              strokeWidth={2.5}
-            />
-          ) : null,
-        )}
-      </g>
+      {parts.length > 0 && (
+        <g className="map-clone-state">
+          <rect className="map-clone-state-bg" x={x(stateW)} y={LABEL_STATE_Y - 8} width={stateW} height={11.5} />
+          <text x={lineX} y={LABEL_STATE_Y}>
+            {parts.map((p, i) => (
+              <tspan
+                key={`${p.text}-${p.arrow ?? ""}`}
+                dx={(i ? 8 : 0) + (p.pr ? PR_ICON_W : 0)}
+                className={p.tone ? `map-tone-${p.tone}` : undefined}
+              >
+                {stateText(p)}
+              </tspan>
+            ))}
+          </text>
+          {parts.map((p, i) =>
+            p.pr ? (
+              <PrIcon
+                key="pr"
+                state={p.pr}
+                className={cn("map-state-pr", p.tone && `map-state-pr-${p.tone}`)}
+                x={lineX + parts.slice(0, i).reduce((n, q) => n + partW(q) + 8, 0)}
+                y={LABEL_STATE_Y - 8}
+                width={8.5}
+                height={8.5}
+                strokeWidth={2.5}
+              />
+            ) : null,
+          )}
+        </g>
+      )}
     </g>
   );
 }
@@ -732,10 +749,6 @@ function Label({
 /** A repo's own bulb: the drawing is seeded by its name, so it stays the same across refreshes. */
 export const bulbSeed = (name: string) => [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
-/**
- * The golden image as a garlic bulb seen from below, in line art (map/bulb.tsx),
- * with the repo's name and image on a small pill under its rim.
- */
 function Core({
   ctx,
   scene,
@@ -782,7 +795,7 @@ function Core({
         () => ctx.current !== undefined && ctx.select({ kind: "image", generation: ctx.current }),
       )}
     >
-      <BulbArt seed={bulbSeed(ctx.repoName)} deepest={ctx.deepestAge} breathRef={breathRef} />
+      <BulbArt seed={bulbSeed(ctx.repoName)} breathRef={breathRef} />
       {/* A new skin forming just outside the rim while the image refreshes (drawn round by the frame loop). */}
       <path
         ref={formingRef}

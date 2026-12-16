@@ -13,17 +13,16 @@ export const ageOf = (newest: number, generation: number) => Math.min(Math.max(0
 
 /** Space between a label's name line (its descenders) and the state line under it (its caps). */
 export const LABEL_LINE_GAP = 3.5;
-/** Clove label baselines: the 12px name, then the 10.5px state line. 9.6 is the
+/** Clove label baselines: the 13.5px name, then the 11.5px state line. 11 is the
  * name's descent plus the state font's cap height. */
-export const LABEL_NAME_Y = 11;
-export const LABEL_STATE_Y = LABEL_NAME_Y + 9.6 + LABEL_LINE_GAP;
-/** The bulb's label: 13px repo name, then the 10px mono gen line (9.7 as above). */
+export const LABEL_NAME_Y = 12;
+export const LABEL_STATE_Y = LABEL_NAME_Y + 11 + LABEL_LINE_GAP;
+/** The bulb's label: 15px repo name, then the 11px mono gen line. */
 export const BULB_NAME_Y = -3;
-export const BULB_GEN_Y = BULB_NAME_Y + 9.7 + LABEL_LINE_GAP;
+export const BULB_GEN_Y = BULB_NAME_Y + 11 + LABEL_LINE_GAP;
 export const LABEL_H = Math.ceil(LABEL_STATE_Y + 5);
 const LABEL_MAX = 200;
-export const SANS =
-  '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", system-ui, sans-serif';
+export const SANS = '"Geist Variable", -apple-system, system-ui, sans-serif';
 
 let measure: CanvasRenderingContext2D | null | undefined;
 export function textWidth(text: string, font: string) {
@@ -38,7 +37,7 @@ export type StatePart = { text: string; tone?: "amber" | "sage" | "rose"; arrow?
 export const PR_ICON_W = 10;
 
 /** The small line under a clone's name: modified, ↑↓, its PR. */
-export function cloneState(c: CloneInfo, pr: Pr | null | undefined): StatePart[] {
+export function cloneState(c: CloneInfo, pr: Pr | null | undefined, detailed = true): StatePart[] {
   if (c.failed_steps.length || c.issue || c.operation) {
     const text = c.operation ? `${c.operation}: conflicts` : c.issue || `${c.failed_steps.join(", ")} failed`;
     return [{ text, tone: "amber" }];
@@ -49,7 +48,8 @@ export function cloneState(c: CloneInfo, pr: Pr | null | undefined): StatePart[]
   // Needs attention: the PR leads, so a cut label keeps it.
   if (attentionOf(pr)) parts.push({ text: `${pr?.number}!`, tone: "rose", pr: "open" });
   if (c.dirty) parts.push({ text: "modified", tone: "amber" });
-  else if (!c.ahead && pr?.state !== "merged") parts.push({ text: "clean" });
+  if (!detailed) return parts;
+  if (!c.dirty && !c.ahead && pr?.state !== "merged") parts.push({ text: "clean" });
   if (c.ahead) parts.push({ text: String(c.ahead), arrow: "up" });
   if (c.behind) parts.push({ text: String(c.behind), arrow: "down" });
   if (pr?.state === "open" && !attentionOf(pr)) parts.push({ text: String(pr.number), pr: "open" });
@@ -66,9 +66,9 @@ export function worktreeState(w: OtherWorktree): StatePart[] {
 
 /** How much room a name and its state line take, measured in the map's fonts. */
 export function labelSize(name: string, state: StatePart[]) {
-  const nameW = textWidth(name, `500 12px ${SANS}`) + 12;
+  const nameW = textWidth(name, `500 13.5px ${SANS}`) + 12;
   const stateW =
-    state.reduce((n, p) => n + textWidth(p.text, `10.5px ${SANS}`) + (p.arrow ? 10 : 0) + (p.pr ? PR_ICON_W : 0), 0) +
+    state.reduce((n, p) => n + textWidth(p.text, `11.5px ${SANS}`) + (p.arrow ? 10 : 0) + (p.pr ? PR_ICON_W : 0), 0) +
     8 * (state.length - 1) +
     12;
   return { w: Math.min(LABEL_MAX, Math.ceil(Math.max(nameW, stateW)) + 2), h: LABEL_H };

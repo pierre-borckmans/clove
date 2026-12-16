@@ -5,6 +5,8 @@ import {
   Box,
   Briefcase,
   Building2,
+  Check,
+  ChevronsUpDown,
   Cloud,
   Container,
   Cpu,
@@ -50,7 +52,7 @@ import { keys } from "@/lib/queries";
 import { toast } from "@/lib/toast";
 import type { Hello, Machine } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Fade, Item } from "./sidebar";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 const HERE = navigator.userAgent.includes("Mac") ? "This Mac" : "This computer";
 
@@ -101,6 +103,7 @@ export function machineColor(m: Pick<Machine, "color"> | null): string {
  */
 export function MachinesSection({ compact }: { compact: boolean }) {
   const machine = useMachine();
+  const [open, setOpen] = useState(false);
   const [machines, setMachines] = useState<Machine[]>([]);
   const [hellos, setHellos] = useState<Record<string, Hello>>({});
   const [connecting, setConnecting] = useState<string | null>(null);
@@ -153,73 +156,90 @@ export function MachinesSection({ compact }: { compact: boolean }) {
     if (machine === name) await pick(null);
   };
 
+  const selected = machines.find((m) => m.name === machine) ?? null;
+  const choose = (name: string | null) => {
+    setOpen(false);
+    void pick(name);
+  };
   return (
-    <div className="mb-3">
-      <div
-        className="group/section flex items-center justify-between overflow-hidden pr-4 pl-4 transition-[height] duration-200 ease-out"
-        style={{ height: compact ? 8 : 24 }}
-      >
-        <Fade compact={compact} className="text-[11.5px] font-medium text-muted-foreground">
-          Machines
-        </Fade>
-        <button
-          type="button"
-          aria-label="Add machine"
-          tabIndex={compact ? -1 : 0}
-          onClick={() => setEditing("new")}
-          className={cn(
-            "rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-foreground/5 hover:text-foreground",
-            !compact && "group-hover/section:opacity-100",
-          )}
+    <div className="mb-5 shrink-0">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={`Switch machine: ${machine ?? HERE}`}
+            title={machine ?? HERE}
+            className={cn(
+              "flex h-10 items-center gap-2.5 rounded-lg border border-sidebar-line bg-background/60 text-[13px] font-medium transition-colors hover:bg-background data-[state=open]:bg-background",
+              compact ? "ml-[10px] w-10 justify-center" : "mx-3 w-[calc(100%-1.5rem)] px-3",
+            )}
+          >
+            {connecting ? (
+              <Loader className="size-4 animate-spin text-bottle" />
+            ) : (
+              <MachineTile Icon={machineIcon(selected)} color={selected ? machineColor(selected) : undefined} />
+            )}
+            {!compact && (
+              <>
+                <span className="truncate">{connecting ?? machine ?? HERE}</span>
+                <ChevronsUpDown className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
+              </>
+            )}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          aria-label="Machines"
+          align="start"
+          side={compact ? "right" : "bottom"}
+          className="w-[248px] max-h-[min(400px,80vh)] overflow-y-auto p-1.5 text-[13px]"
         >
-          <Plus className="size-3.5" />
-        </button>
-      </div>
-      <div className="flex flex-col transition-[gap] duration-200 ease-out" style={{ gap: compact ? 4 : 1 }}>
-        <Item
-          compact={compact}
-          active={machine === null}
-          onClick={() => void pick(null)}
-          icon={<MachineTile Icon={Laptop} />}
-          big
-          label={HERE}
-          tip={HERE}
-        />
-        {machines.map((m) => {
-          const active = machine === m.name;
-          const h = hellos[m.name];
-          return (
-            <div key={m.name} className="group/m relative">
-              <Item
-                compact={compact}
-                active={active}
-                onClick={() => void pick(m.name)}
-                icon={<MachineTile Icon={machineIcon(m)} color={machineColor(m)} />}
-                big
-                spinning={connecting === m.name}
-                label={m.name}
-                tip={`${m.name} · ssh ${m.ssh}${h ? ` · ${h.os}, clove ${h.version}` : ""}`}
-                right={
-                  connecting === m.name ? (
-                    <Loader className="size-3 animate-spin text-bottle" />
-                  ) : (
-                    <span className="text-[11px] text-faint group-hover/m:invisible">{h?.os ?? ""}</span>
-                  )
-                }
-              />
-              {!compact && (
+          <h2 className="px-2 pt-1.5 pb-2 text-[12px] font-medium text-muted-foreground">Machines</h2>
+          <button
+            type="button"
+            onClick={() => choose(null)}
+            className="flex w-full items-center gap-2.5 rounded-md p-2 text-left hover:bg-accent"
+          >
+            <MachineTile Icon={Laptop} />
+            {HERE}
+            {!machine && <Check className="ml-auto size-4 text-bottle" />}
+          </button>
+          {machines.map((m) => {
+            const h = hellos[m.name];
+            return (
+              <div key={m.name} className="flex items-center rounded-md hover:bg-accent">
+                <button
+                  type="button"
+                  disabled={!!connecting}
+                  onClick={() => choose(m.name)}
+                  className="flex min-w-0 flex-1 items-center gap-2.5 p-2 text-left"
+                >
+                  <MachineTile Icon={machineIcon(m)} color={machineColor(m)} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{m.name}</span>
+                    <span className="block truncate text-[11px] text-muted-foreground" title={m.ssh}>
+                      {m.ssh}
+                      {h && ` · ${h.os}, clove ${h.version}`}
+                    </span>
+                  </span>
+                  {machine === m.name && <Check className="size-4 text-bottle" />}
+                </button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
                       aria-label={`${m.name} options`}
-                      className="absolute top-1/2 right-4 hidden -translate-y-1/2 rounded p-0.5 text-muted-foreground group-hover/m:block hover:bg-foreground/5 hover:text-foreground data-[state=open]:block"
+                      className="mr-1 rounded-md p-2 text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                     >
                       <MoreHorizontal className="size-3.5" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" side="right" className="w-44">
-                    <DropdownMenuItem onSelect={() => setEditing(m)}>
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setOpen(false);
+                        setEditing(m);
+                      }}
+                    >
                       <Pencil className="size-3.5" />
                       Edit…
                     </DropdownMenuItem>
@@ -229,24 +249,24 @@ export function MachinesSection({ compact }: { compact: boolean }) {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              )}
-            </div>
-          );
-        })}
-        <Item
-          compact={compact}
-          onClick={() => setEditing("new")}
-          muted
-          big
-          icon={
-            <span className="flex size-[18px] items-center justify-center rounded-[5px] border border-dashed border-foreground/20">
-              <Plus className="!size-3" />
-            </span>
-          }
-          label="Add machine…"
-          tip="Add machine…"
-        />
-      </div>
+              </div>
+            );
+          })}
+          <div className="mt-1 border-t pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                setEditing("new");
+              }}
+              className="flex w-full items-center gap-2.5 rounded-md p-2 hover:bg-accent"
+            >
+              <Plus className="size-[18px]" />
+              Add machine…
+            </button>
+          </div>
+        </PopoverContent>
+      </Popover>
       <MachineDialog
         editing={editing}
         onClose={() => {
@@ -275,12 +295,12 @@ function MachineTile({ Icon, color }: { Icon: LucideIcon; color?: string }) {
   return (
     <span
       className={cn(
-        "flex size-[18px] items-center justify-center rounded-[5px]",
-        color ? "[&_svg]:!text-white" : "bg-foreground/[0.08]",
+        "flex size-[18px] shrink-0 items-center justify-center rounded-[5px]",
+        color ? "[&_svg]:!text-white" : "text-bottle",
       )}
       style={color ? { backgroundColor: color } : undefined}
     >
-      <Icon className="!size-3" />
+      <Icon className={color ? "!size-3" : "!size-[17px]"} />
     </span>
   );
 }

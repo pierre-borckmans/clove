@@ -15,12 +15,14 @@ export function Segmented<T extends string>({
   options,
   onChange,
   transitionName,
+  compactLabels,
 }: {
   label: string;
   value: T;
   options: SegmentedOption<T>[];
   onChange: (value: T) => void;
   transitionName?: string;
+  compactLabels?: boolean;
 }) {
   const buttons = useRef(new Map<T, HTMLButtonElement>());
   const [box, setBox] = useState<{ x: number; w: number } | null>(null);
@@ -37,14 +39,11 @@ export function Segmented<T extends string>({
   }, [value]);
 
   return (
-    <fieldset
-      aria-label={label}
-      className="relative flex shrink-0 items-center gap-0.5 rounded-md border bg-muted/50 p-0.5"
-    >
+    <fieldset aria-label={label} className="relative flex shrink-0 items-center gap-0.5 rounded-lg bg-muted p-0.5">
       {box && (
         <span
           aria-hidden="true"
-          className="segmented-highlight absolute top-0.5 bottom-0.5 left-0 rounded-[5px] bg-bottle-soft shadow-sm ring-1 ring-bottle/30"
+          className="segmented-highlight absolute top-0.5 bottom-0.5 left-0 rounded-md bg-background shadow-sm ring-1 ring-foreground/10"
           style={
             { width: box.w, transform: `translateX(${box.x}px)`, viewTransitionName: transitionName } as CSSProperties
           }
@@ -58,15 +57,17 @@ export function Segmented<T extends string>({
             else buttons.current.delete(option.value);
           }}
           type="button"
+          aria-label={option.label}
+          title={option.label}
           aria-pressed={value === option.value}
           onClick={() => value !== option.value && onChange(option.value)}
           className={cn(
-            "relative flex h-6 items-center gap-1.5 rounded-[5px] px-2 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5",
+            "relative flex h-[29px] items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5",
             "aria-pressed:text-bottle aria-pressed:hover:text-bottle",
           )}
         >
           {option.icon}
-          {option.label}
+          <span className={compactLabels ? "hidden @min-[735px]:inline" : undefined}>{option.label}</span>
         </button>
       ))}
     </fieldset>

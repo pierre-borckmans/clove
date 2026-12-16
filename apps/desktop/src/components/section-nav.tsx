@@ -53,7 +53,8 @@ export function SectionNav({
       const list = sections();
       if (!list.length) return;
       const top = root.getBoundingClientRect().top + 96;
-      const atEnd = root.scrollTop + root.clientHeight >= root.scrollHeight - 4;
+      const atEnd =
+        root.scrollHeight > root.clientHeight && root.scrollTop + root.clientHeight >= root.scrollHeight - 4;
       let current = list[0];
       for (const el of list) if (el.getBoundingClientRect().top <= top) current = el;
       setActive(atEnd ? list[list.length - 1].id : current.id);
@@ -88,7 +89,12 @@ export function SectionNav({
               onClick={(event) => {
                 // Scroll the page, not the hash route.
                 event.preventDefault();
-                document.getElementById(entry.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                const el = document.getElementById(entry.id);
+                if (el instanceof HTMLDetailsElement) el.open = true;
+                el?.scrollIntoView({
+                  behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+                  block: "start",
+                });
               }}
               className={cn(
                 "flex items-center gap-2 rounded-md px-2.5 py-1 text-muted-foreground transition-colors hover:bg-foreground/[0.045] hover:text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0",

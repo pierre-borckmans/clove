@@ -1,4 +1,4 @@
-import { ChevronsDownUp, ChevronsUpDown, FolderInput, Minus, Plus, Scan } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, CircleHelp, FolderInput, GitBranch, Minus, Plus, Scan } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ColorItems, GroupMenuItems } from "@/components/groups";
 import { BulbArt } from "@/components/map/bulb";
@@ -23,9 +23,12 @@ import { PointerMenu } from "@/components/pointer-menu";
 import { busy } from "@/components/processes";
 import { Shortcut } from "@/components/shortcut";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
 import { type Box, useMapCamera } from "@/hooks/use-map-camera";
 import { startOp, useOpStates } from "@/lib/ops";
-import { usePrefs } from "@/lib/prefs";
+import { isMac } from "@/lib/platform";
+import { setPrefs, usePrefs } from "@/lib/prefs";
 import { openIn, useGroupColors, useGroups, usePrCheck, useProcesses, usePrs, useRefreshProgress } from "@/lib/queries";
 import { backgroundBuild, isGoldenOp, refreshLabel } from "@/lib/refresh";
 import { toast } from "@/lib/toast";
@@ -144,7 +147,10 @@ export function RepoGraph({
     .join("\n");
   const peeling = useMemo(() => new Set(peelKey ? peelKey.split("\n") : []), [peelKey]);
 
+  const allDetails = prefs.mapDetails;
+  const [showShelf, setShowShelf] = useState(false);
   const ctx: MapCtx = {
+    allDetails,
     newest,
     current,
     prOf: (name) => prs?.get(name)?.pr,
@@ -160,7 +166,6 @@ export function RepoGraph({
     setHovered,
     select: (next) => setSelection(next),
     open: (path) => void openIn(path, prefs.editor),
-    deepestAge: 0,
     repoName: status.name,
     base: status.golden?.base ?? status.base,
     behind: status.golden?.behind ?? null,
@@ -198,12 +203,11 @@ export function RepoGraph({
     return next;
   }, [onMap, newest, prs, openBulbs, closedBulbs]);
   layoutRef.current = layout;
-  ctx.deepestAge = Math.max(0, ...layout.layers.map((l) => l.age));
 
   const { viewport, camera, dragging, hand, fit, zoomBy, setDrawer, keepVisible, bindings } = useMapCamera(
     layout.width,
     layout.height,
-    worktrees.length ? SHELF_INSET : 0,
+    showShelf && worktrees.length ? SHELF_INSET : 0,
   );
 
   // The details drawer: up over the map's bottom while something is picked.
@@ -216,7 +220,6 @@ export function RepoGraph({
           ? { kind: "image" }
           : { kind: "layer", generation: selection.generation }
         : null;
-  const legendBar = useRef<HTMLDivElement>(null);
   const [mapHeight, setMapHeight] = useState(600);
   useEffect(() => {
     const el = viewport.current;
@@ -654,10 +657,6 @@ export function RepoGraph({
         data-panning={dragging || undefined}
         data-hand={hand || undefined}
         className="map-viewport relative min-h-0 flex-1 overflow-clip outline-none"
-        style={{
-          backgroundPosition: `${camera.x}px ${camera.y}px`,
-          backgroundSize: `${18 * camera.scale}px ${18 * camera.scale}px`,
-        }}
       >
         <div
           className="map-world absolute top-0 left-0"
@@ -744,7 +743,7 @@ export function RepoGraph({
             </Button>
           </div>
         )}
-        <WorktreeShelf worktrees={worktrees} ctx={ctx} />
+        {showShelf && <WorktreeShelf worktrees={worktrees} ctx={ctx} />}
         {radial && (
           <Anchored scene={scene} target={radial.target} camera={camera}>
             {radialClone && (
@@ -785,42 +784,74 @@ export function RepoGraph({
           status={status}
           clones={clones}
           item={drawerItem}
+          onClose={() => {
+            dismissRadial();
+            setSelection(null);
+          }}
           maxHeight={drawerMax}
           onHeight={onDrawerHeight}
           refreshing={refreshing}
         />
         <div
-          ref={legendBar}
           className={cn(
-            "flex h-9 shrink-0 items-center gap-2 bg-card px-4 text-[10.5px] text-muted-foreground",
+            "flex h-12 shrink-0 items-center gap-1 bg-card px-3 text-[12px] text-muted-foreground",
             // One panel: the drawer's border tops it while it's up.
             !drawerItem && "border-t",
           )}
         >
-          <LegendItem swatch={<Swatch skin="map-skin-peeled" />}>mounted</LegendItem>
-          <LegendItem swatch={<Swatch skin="map-skin-unmounted" />}>unmounted</LegendItem>
-          <LegendItem swatch={<Swatch skin="map-skin-peeled map-skin-modified" />}>modified</LegendItem>
-          <LegendItem swatch={<Swatch skin="map-skin-bruised" />}>needs attention</LegendItem>
-          <LegendItem swatch={<Swatch skin="map-skin-peeled map-skin-merged" />}>merged</LegendItem>
-          <LegendItem
-            swatch={
-              // Just an older image's dashed stem, as wide as the stem-and-clove it replaced.
-              <span className="flex h-4 w-6 items-center">
-                <span className="w-full border-t border-dashed border-faint" />
-              </span>
-            }
-          >
-            older image
-          </LegendItem>
-          <span className="ml-2 hidden text-faint min-[1400px]:inline">
-            Drag to pan · pinch or ⌘/Ctrl scroll to zoom
-          </span>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="sm" className="gap-1.5 px-2 text-[12px]">
+                <CircleHelp className="size-4" /> Legend
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              side="top"
+              aria-label="Map legend"
+              className="w-80 space-y-3 rounded-xl text-[12.5px]"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <LegendItem swatch={<Swatch skin="map-skin-peeled" />}>Mounted</LegendItem>
+                <LegendItem swatch={<Swatch skin="map-skin-unmounted" />}>Unmounted</LegendItem>
+                <LegendItem swatch={<Swatch skin="map-skin-peeled map-skin-modified" />}>Modified</LegendItem>
+                <LegendItem swatch={<Swatch skin="map-skin-bruised" />}>Needs attention</LegendItem>
+                <LegendItem swatch={<Swatch skin="map-skin-peeled map-skin-merged" />}>Merged</LegendItem>
+                <LegendItem swatch={<span className="w-3 border-t border-dashed border-muted-foreground" />}>
+                  Older image
+                </LegendItem>
+              </div>
+              <label className="flex items-center justify-between border-y py-3" htmlFor="map-status">
+                Show full clone status
+                <Switch
+                  id="map-status"
+                  checked={allDetails}
+                  onCheckedChange={(mapDetails) => setPrefs({ mapDetails })}
+                />
+              </label>
+              <p className="text-muted-foreground">
+                Select a clove for actions. Drag the map to pan. Pinch or hold {isMac ? "⌘" : "Ctrl"} while scrolling to
+                zoom.
+              </p>
+            </PopoverContent>
+          </Popover>
+          {worktrees.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={showShelf}
+              className="gap-1.5 px-2 text-[12px] aria-expanded:bg-bottle-soft aria-expanded:text-bottle"
+              onClick={() => setShowShelf(!showShelf)}
+            >
+              <GitBranch className="size-3.5" /> Worktrees <span className="tabular-nums">{worktrees.length}</span>
+            </Button>
+          )}
           <div className="flex-1" />
           {forkParents.length > 0 && (
             <Button
               variant="ghost"
               size="sm"
-              className="mr-1 h-6 gap-1.5 px-2 text-[11px] text-muted-foreground"
+              className="mr-1 gap-1.5 px-2 text-[12px] text-muted-foreground"
               onClick={() => setAllForks(!allForksOpen)}
             >
               {allForksOpen ? <ChevronsDownUp className="size-3.5" /> : <ChevronsUpDown className="size-3.5" />}
@@ -830,17 +861,17 @@ export function RepoGraph({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="size-6"
+            className="size-8"
             aria-label="Zoom out"
             onClick={() => zoomBy(1 / 1.2)}
           >
             <Minus className="size-3" />
           </Button>
-          <span className="w-9 text-center font-mono">{Math.round(camera.scale * 100)}%</span>
-          <Button variant="ghost" size="icon-sm" className="size-6" aria-label="Zoom in" onClick={() => zoomBy(1.2)}>
+          <span className="w-11 text-center tabular-nums">{Math.round(camera.scale * 100)}%</span>
+          <Button variant="ghost" size="icon-sm" className="size-8" aria-label="Zoom in" onClick={() => zoomBy(1.2)}>
             <Plus className="size-3" />
           </Button>
-          <Button variant="ghost" size="icon-sm" className="size-6" aria-label="Fit map" onClick={fit}>
+          <Button variant="ghost" size="icon-sm" className="size-8" aria-label="Fit map" onClick={fit}>
             <Scan className="size-3.5" />
           </Button>
         </div>

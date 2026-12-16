@@ -19,6 +19,7 @@ import {
   GitBranch,
   LoaderCircle,
   Package as PackageIcon,
+  PanelLeft,
   Rows2,
   TriangleAlert,
   WrapText,
@@ -99,6 +100,7 @@ const HIDDEN_LABEL: Record<Hidden, string> = {
 export function DiffPage() {
   const { repoId, clone: name } = useParams({ from: "/shell/repo/$repoId/diff/$clone" });
   const navigate = useNavigate();
+  const [filesOpen, setFilesOpen] = useState(() => window.innerWidth >= 1024);
   const { repo } = useRepo(repoId);
   const clone = useClones(repo?.root).data?.find((c) => c.name === name);
   const diff = useCloneDiff(repo?.root, name);
@@ -160,21 +162,40 @@ export function DiffPage() {
             Back <Shortcut keys="escape" className="ml-1" />
           </TooltipContent>
         </Tooltip>
-        <h1 className="truncate text-[14px] font-semibold tracking-tight">{name}</h1>
-        {diff.data && (
-          <span className="flex min-w-0 items-center gap-1.5 font-mono text-[12px] text-muted-foreground">
-            <GitBranch className="size-3 shrink-0 text-faint" />
-            <span className="truncate">{clone?.branch ?? name}</span>
-            <span className="text-faint">vs</span>
-            <span className="truncate">{diff.data.base}</span>
-          </span>
+        {ready && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            aria-label="Changed files"
+            title={filesOpen ? "Hide changed files" : "Show changed files"}
+            aria-expanded={filesOpen}
+            onClick={() => setFilesOpen(!filesOpen)}
+          >
+            <PanelLeft />
+          </Button>
         )}
-        <div data-tauri-drag-region className="h-full flex-1" />
+        <div data-tauri-drag-region className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 className="truncate text-[16px] font-semibold tracking-tight" title={name}>
+            {name}
+          </h1>
+          {diff.data && (
+            <span
+              className="flex min-w-0 items-center gap-1.5 font-mono text-[11.5px] text-muted-foreground"
+              title={`${clone?.branch ?? name} vs ${diff.data.base}`}
+            >
+              <GitBranch className="size-3 shrink-0 text-faint" />
+              <span className="truncate">{clone?.branch ?? name}</span>
+              <span className="text-faint">vs</span>
+              <span className="truncate">{diff.data.base}</span>
+            </span>
+          )}
+        </div>
         {(diff.isFetching || parsed.parsing) && !loading && (
           <LoaderCircle className="size-3.5 animate-spin text-faint" aria-label="Refreshing" />
         )}
         {ready && (
-          <span className="flex items-center gap-2 font-mono text-[12px] tabular-nums">
+          <span className="flex shrink-0 items-center gap-2 font-mono text-[12px] tabular-nums">
             <span className="text-sage">+{totals.added}</span>
             <span className="text-rose">−{totals.removed}</span>
             <span className="font-sans text-muted-foreground">
@@ -183,6 +204,7 @@ export function DiffPage() {
           </span>
         )}
         <Segmented
+          compactLabels
           label="Diff layout"
           value={prefs.diffStyle}
           onChange={(v) => setPrefs({ diffStyle: v })}
@@ -222,7 +244,9 @@ export function DiffPage() {
         </Empty>
       ) : (
         <div className="flex min-h-0 flex-1">
-          <FileList groups={groups} grouped={prefs.diffGroup} activeId={activeId} onPick={jump} />
+          <div className={cn("min-w-0 max-w-[42%] shrink-0", !filesOpen && "hidden")}>
+            <FileList groups={groups} grouped={prefs.diffGroup} activeId={activeId} onPick={jump} />
+          </div>
           <WorkerPoolContextProvider poolOptions={POOL} highlighterOptions={HIGHLIGHTER}>
             <Diffs
               view={view}
@@ -527,7 +551,11 @@ const FileList = memo(function FileList({
     list.current?.querySelector(`[data-id="${CSS.escape(activeId)}"]`)?.scrollIntoView({ block: "nearest" });
   }, [activeId]);
   return (
-    <nav ref={nav} className="relative flex shrink-0 flex-col border-r bg-muted/30" style={{ width: prefs.diffTree }}>
+    <nav
+      ref={nav}
+      className="relative flex h-full max-w-full shrink-0 flex-col border-r bg-muted/30"
+      style={{ width: prefs.diffTree }}
+    >
       <div className="flex h-9 shrink-0 items-center gap-1 border-b px-3">
         <span className="flex-1 text-[11.5px] text-muted-foreground">
           {grouped
@@ -587,14 +615,17 @@ const FileList = memo(function FileList({
           );
         })}
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 border-t px-3 py-2 text-[11px] text-faint">
-        <Hint keys="j" label="next" />
-        <Hint keys="k" label="previous" />
-        <Hint keys="s" label="split" />
-        <Hint keys="w" label="wrap" />
-        <Hint keys="o" label="sort" />
-        <Hint keys="g" label="group" />
-      </div>
+      <details className="border-t px-3 py-2 text-[12px] text-muted-foreground">
+        <summary className="hover:text-bottle">Shortcuts</summary>
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2">
+          <Hint keys="j" label="next" />
+          <Hint keys="k" label="previous" />
+          <Hint keys="s" label="split" />
+          <Hint keys="w" label="wrap" />
+          <Hint keys="o" label="sort" />
+          <Hint keys="g" label="group" />
+        </div>
+      </details>
       <ResizeHandle target={nav} />
     </nav>
   );

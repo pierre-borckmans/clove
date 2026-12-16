@@ -1,5 +1,16 @@
-import { ArrowDown, ArrowUp, Copy, FileDiff, GitFork, History, Lock, TriangleAlert } from "lucide-react";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  Copy,
+  FileDiff,
+  GitFork,
+  History,
+  Lock,
+  TriangleAlert,
+  X,
+} from "lucide-react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { GoldenSteps } from "@/components/golden-card";
 import { MapInspector } from "@/components/map/inspector";
 import { ProcessesSection } from "@/components/processes";
@@ -43,6 +54,7 @@ export function MapDrawer({
   item,
   maxHeight,
   onHeight,
+  onClose,
   refreshing,
 }: {
   status: RepoStatus;
@@ -52,14 +64,17 @@ export function MapDrawer({
   item: DrawerItem | null;
   maxHeight: number;
   onHeight: (px: number) => void;
+  onClose: () => void;
 }) {
   // Keep the last item while sliding down, so the content doesn't vanish first.
   const last = useRef<DrawerItem | null>(item);
   if (item) last.current = item;
   const shown = item ?? last.current;
+  const [expanded, setExpanded] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const open = !!item;
   const key = shown ? drawerKey(shown) : "";
+  const details = expanded || (shown?.kind === "image" && refreshing);
 
   // Report the covered height when it opens, changes size, or closes.
   useLayoutEffect(() => {
@@ -90,21 +105,37 @@ export function MapDrawer({
         {shown && (
           <div key={key} className="map-drawer-content flex flex-col gap-3 px-5 pt-3 pb-3">
             {/* What it is and its quick actions, then its details. */}
-            <MapInspector
-              status={status}
-              clones={clones}
-              picked={shown.kind === "clone" ? shown.clone : undefined}
-              pickedWt={shown.kind === "worktree" ? shown.worktree : undefined}
-              generation={
-                shown.kind === "layer"
-                  ? shown.generation
-                  : shown.kind === "clone"
-                    ? shown.clone.golden_generation
-                    : status.golden?.generation
-              }
-              refreshing={refreshing}
-            />
-            {shown.kind === "layer" ? null : shown.kind === "image" ? (
+            <div className="flex items-center gap-2">
+              <MapInspector
+                status={status}
+                clones={clones}
+                picked={shown.kind === "clone" ? shown.clone : undefined}
+                pickedWt={shown.kind === "worktree" ? shown.worktree : undefined}
+                generation={
+                  shown.kind === "layer"
+                    ? shown.generation
+                    : shown.kind === "clone"
+                      ? shown.clone.golden_generation
+                      : status.golden?.generation
+                }
+                refreshing={refreshing}
+              />
+              {shown.kind !== "layer" && !(shown.kind === "image" && refreshing) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1.5 px-2 text-[12px] text-muted-foreground"
+                  aria-expanded={expanded}
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  Details <ChevronDown className={cn("size-3.5", !expanded && "rotate-180")} />
+                </Button>
+              )}
+              <Button variant="ghost" size="icon-sm" aria-label="Close inspector" onClick={onClose}>
+                <X className="size-4" />
+              </Button>
+            </div>
+            {!details || shown.kind === "layer" ? null : shown.kind === "image" ? (
               <ImageDetails status={status} refreshing={refreshing} />
             ) : shown.kind === "clone" ? (
               <CloneDetails status={status} clone={shown.clone} clones={clones} />
@@ -121,7 +152,7 @@ export function MapDrawer({
 function Col({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <h3 className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>
+      <h3 className="text-[12px] font-medium text-muted-foreground">{title}</h3>
       {children}
     </div>
   );

@@ -13,6 +13,9 @@ export type Prefs = {
   /** Diff view file tree width, px. */
   diffTree: number;
   sidebarCollapsed: boolean;
+  toolsOpen: boolean;
+  mapDetails: boolean;
+  repoView: "map" | "list";
   /** System follows macOS/Linux appearance; light and dark pin it. */
   appearance: "system" | "light" | "dark";
   /** The chart on a repo's Disk tab. */
@@ -31,6 +34,9 @@ const DEFAULTS: Prefs = {
   diffGroup: false,
   diffTree: 256,
   sidebarCollapsed: false,
+  toolsOpen: false,
+  mapDetails: false,
+  repoView: "list",
   appearance: "system",
   diskChart: "treemap",
   effects: "auto",

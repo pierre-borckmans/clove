@@ -260,7 +260,7 @@ export function ringsLayout(
     const g = p ? stemGeom(p.x, p.y, n.x, n.y) : edgeGeom(cx, cy, n.x, n.y, n.ring);
     return g ? quadBoxes(g) : [];
   });
-  const cloves = placed.map((n) => centerBox(n.x, n.y, n.folded ? 50 : 34));
+  const cloves = placed.map((n) => centerBox(n.x, n.y, n.folded ? 50 : 38));
   const obstacles: Box[] = [
     centerBox(cx, cy, 150),
     ...pre.flatMap((g) => g.textBoxes),

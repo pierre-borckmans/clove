@@ -1,5 +1,6 @@
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { ArrowLeft, MessagesSquare } from "lucide-react";
+import { ArrowLeft, MessagesSquare, PanelLeft } from "lucide-react";
+import { useState } from "react";
 import { PaneHeader } from "@/components/app-shell";
 import { Conversation } from "@/components/conversation";
 import { Empty } from "@/components/empty";
@@ -20,6 +21,7 @@ export function SessionsPage() {
   const { repoId, clone } = useParams({ from: "/shell/repo/$repoId/sessions/$clone" });
   const { id } = useSearch({ from: "/shell/repo/$repoId/sessions/$clone" });
   const navigate = useNavigate();
+  const [sessionsOpen, setSessionsOpen] = useState(() => window.innerWidth >= 1024);
   const { repo } = useRepo(repoId);
   const { data, isLoading } = useSessions(repo?.root);
   const links = data?.[clone] ?? [];
@@ -45,15 +47,29 @@ export function SessionsPage() {
             Back <Shortcut keys="escape" className="ml-1" />
           </TooltipContent>
         </Tooltip>
-        <MessagesSquare className="size-4 text-muted-foreground" />
-        <h1 className="truncate text-[14px] font-semibold">
-          Agent sessions in <span className="font-mono">{clone}</span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground"
+          aria-label="Session list"
+          title={sessionsOpen ? "Hide session list" : "Show session list"}
+          aria-expanded={sessionsOpen}
+          onClick={() => setSessionsOpen(!sessionsOpen)}
+        >
+          <PanelLeft />
+        </Button>
+        <h1 className="truncate text-[16px] font-semibold tracking-tight">
+          Agent sessions in <span className="font-medium text-muted-foreground">{clone}</span>
         </h1>
       </PaneHeader>
       <div className="flex min-h-0 flex-1">
-        <aside className="flex w-[340px] shrink-0 flex-col border-r" aria-label={`Agent sessions in ${clone}`}>
+        <aside
+          hidden={!sessionsOpen}
+          className="flex w-[300px] max-w-[40%] shrink-0 flex-col border-r bg-muted/20"
+          aria-label={`Agent sessions in ${clone}`}
+        >
           <div className="shrink-0 px-4 pt-3 pb-2 text-[11.5px] leading-relaxed text-faint">
-            Read from the agents' own logs on this Mac. Nothing leaves the machine.
+            Session logs stay on this machine.
           </div>
           <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-3">
             {isLoading && <Skeleton className="mx-2 h-4 w-48" />}

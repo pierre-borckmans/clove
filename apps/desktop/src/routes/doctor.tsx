@@ -1,5 +1,5 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { CircleCheck, CircleX, Copy, Laptop, RefreshCw, Stethoscope, TriangleAlert } from "lucide-react";
+import { ChevronDown, CircleCheck, CircleX, Copy, Laptop, RefreshCw, Stethoscope, TriangleAlert } from "lucide-react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { RepoMark } from "@/components/sidebar";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ export function DoctorPage() {
   const all = [machine, ...perRepo];
   const fetching = all.some((q) => q.isFetching);
   const checks = all.flatMap((q) => q.data ?? []);
-  const problems = checks.filter((c) => c.level !== "ok").length;
+  const problems = checks.filter((c) => c.level !== "ok").length + all.filter((q) => q.error).length;
 
   return (
     <>
@@ -30,7 +30,7 @@ export function DoctorPage() {
             ? "Checking…"
             : problems === 0
               ? "Everything looks right"
-              : `${problems} thing${problems === 1 ? "" : "s"} to look at`}
+              : `${problems} issue${problems === 1 ? "" : "s"}`}
         </span>
         <div data-tauri-drag-region className="h-full flex-1" />
         <Button
@@ -46,11 +46,12 @@ export function DoctorPage() {
         </Button>
       </PaneHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[860px] flex-col gap-6 px-6 pt-5 pb-16">
+        <div className="mx-auto flex max-w-[860px] flex-col gap-3 px-7 pt-7 pb-16">
           <Section
             icon={<Laptop className="size-4 text-muted-foreground" />}
             title={THIS_MACHINE}
             checks={machine.data}
+            error={machine.error}
           />
           {repos.map((r, i) => (
             <Section
@@ -81,32 +82,59 @@ function Section({
   checks?: Check[];
   error?: unknown;
 }) {
+  const passed = checks?.filter((c) => c.level === "ok") ?? [];
+  const problems = checks?.filter((c) => c.level !== "ok") ?? [];
   return (
-    <section>
-      <div className="mb-2 flex items-center gap-2">
-        {icon}
-        <h2 className="text-[13px] font-medium">{title}</h2>
-        {subtitle && <span className="truncate font-mono text-[11.5px] text-faint">{subtitle}</span>}
-      </div>
-      <div className="overflow-hidden rounded-xl border bg-card">
-        {error ? (
-          <div className="px-4 py-3 font-mono text-[12px] text-destructive">{String(error)}</div>
-        ) : !checks ? (
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-4 w-1/2" />
-            <Skeleton className="h-4 w-1/3" />
+    <section className="overflow-hidden rounded-xl border bg-card">
+      <details className="group">
+        <summary className="flex list-none items-center gap-3 px-5 py-4 hover:bg-accent/40">
+          {icon}
+          <span className="max-w-[40%] truncate text-[15px] font-semibold tracking-tight" title={title}>
+            {title}
+          </span>
+          {subtitle && <span className="truncate font-mono text-[11.5px] text-muted-foreground">{subtitle}</span>}
+          <span className="flex-1" />
+          {problems.length > 0 && (
+            <span className="shrink-0 text-[12.5px] text-amber">
+              {problems.length} issue{problems.length === 1 ? "" : "s"}
+            </span>
+          )}
+          {checks && (
+            <span className="flex shrink-0 items-center gap-1.5 text-[12.5px] text-sage">
+              <CircleCheck className="size-4" />
+              {passed.length} passed
+            </span>
+          )}
+          {passed.length > 0 && (
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+          )}
+        </summary>
+        <div className="border-t">
+          {passed.map((c) => (
+            <CheckRow key={c.name} check={c} />
+          ))}
+        </div>
+      </details>
+      {error ? (
+        <div className="px-5 py-3 font-mono text-[12px] text-destructive">{String(error)}</div>
+      ) : !checks ? (
+        <Skeleton className="mx-5 mb-4 h-4 w-1/2" />
+      ) : (
+        problems.length > 0 && (
+          <div className="border-t bg-amber/5">
+            {problems.map((c) => (
+              <CheckRow key={c.name} check={c} />
+            ))}
           </div>
-        ) : (
-          checks.map((c) => <CheckRow key={c.name} check={c} />)
-        )}
-      </div>
+        )
+      )}
     </section>
   );
 }
 
 function CheckRow({ check: c }: { check: Check }) {
   return (
-    <div className="grid grid-cols-[18px_120px_minmax(0,1fr)] items-start gap-x-3 border-b px-4 py-3 last:border-b-0">
+    <div className="grid grid-cols-[18px_120px_minmax(0,1fr)] items-start gap-x-3 border-b px-5 py-4 last:border-b-0">
       {c.level === "ok" ? (
         <CircleCheck className="mt-px size-4 text-sage" />
       ) : c.level === "warn" ? (

@@ -59,8 +59,7 @@ export function squarify(values: number[], box: Rect): Rect[] {
   return out;
 }
 
-/** Hues for clones, in turn: teal, blue, violet, pink, coral, orange, mint. */
-const CLONE_HUES = [195, 250, 292, 345, 22, 55, 160];
+const CLONE_HUES = [162, 208, 126, 244, 44, 178, 288];
 
 /** A fill from the shared lightness and chroma, so light and dark both read (styles.css `--du-*`). */
 export const fill = (hue: number, chroma = 1) => `oklch(var(--du-l) calc(var(--du-c) * ${chroma}) ${hue})`;
@@ -75,7 +74,7 @@ export function itemColors(items: UsageItem[]): string[] {
 }
 
 const KIND_COLOR: Record<UsageKind, string> = {
-  golden: fill(88, 1.1),
+  golden: fill(88, 1.4),
   clone: fill(195),
   spare: fill(150, 0.55),
   trash: fill(18, 0.35),

@@ -27,6 +27,7 @@ const shots = {
   },
   map: async (p) => {
     await p.goto(`${base}/?theme=${p.theme}${MONO}`);
+    await p.getByRole("button", { name: "Map", exact: true }).click();
     await p.getByRole("button", { name: "Clone feat-onboarding-checklist", exact: true }).waitFor();
     await p.getByRole("button", { name: "Fit map", exact: true }).click();
     await p.getByRole("button", { name: "Clone feat-onboarding-checklist", exact: true }).click();
@@ -95,12 +96,14 @@ const shots = {
   settings: async (p) => {
     await shots.repo(p);
     await p.getByRole("link", { name: /^Settings/ }).click();
+    await p.getByRole("button", { name: "Repository", exact: true }).click();
     await p.waitForSelector("text=~/.config/clove/repos/mono.toml");
     await wait(400);
   },
   "add-repo": async (p) => {
     await shots.repo(p);
     await p.keyboard.press("Meta+o");
+    await p.getByRole("option", { name: /api/ }).first().click();
     await p.getByRole("button", { name: "Build golden image" }).click();
     await wait(4200);
   },
@@ -140,11 +143,13 @@ const shots = {
   // Last: the machine it picks stays picked for later shots.
   machines: async (p) => {
     await p.goto(`${base}/?theme=${p.theme}#/`);
+    await p.getByRole("button", { name: /Switch machine/ }).click();
     await p.getByText("homelab", { exact: true }).first().click();
-    await p.getByText("clove", { exact: true }).first().waitFor();
-    await p.getByText("clove", { exact: true }).first().click();
+    await p.getByRole("button", { name: /Switch machine: homelab/ }).waitFor();
+    await p.getByRole("link", { name: "clove", exact: true }).last().click();
     await p.getByRole("button", { name: "Map", exact: true }).click();
     await wait(600);
+    await p.getByRole("button", { name: /Switch machine/ }).click();
     const options = p.locator('[aria-label="homelab options"]');
     await options.locator("..").hover();
     await options.click();
@@ -169,7 +174,7 @@ for (const theme of site ? ["dark"] : ["light", "dark"]) {
     page.on("pageerror", (e) => console.error(`[${name}/${theme}]`, e.message));
     if (site && siteSmall.includes(name)) await page.setViewportSize({ width: 1180, height: 660 });
     await run(page);
-    // Toasts (the mock's "update available") would cover part of the shot.
+    // Keep temporary notifications out of site screenshots.
     if (site) await page.addStyleTag({ content: "[data-sonner-toaster]{display:none!important}" });
     const file = site ? (siteNames[name] ?? `app-${name}.png`) : `${name}-${theme}.png`;
     await page.screenshot({ path: `${out}${file}` });

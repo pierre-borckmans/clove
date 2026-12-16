@@ -1,6 +1,7 @@
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import {
   BrushCleaning,
+  ChevronDown,
   GripVertical,
   HardDrive,
   History,
@@ -10,11 +11,13 @@ import {
   Stethoscope,
   Trash2,
   Unplug,
+  Wrench,
 } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { bytes } from "@/lib/format";
 import { useOpStates } from "@/lib/ops";
 import { MOD } from "@/lib/platform";
+import { setPrefs, usePrefs } from "@/lib/prefs";
 import { useHistory, useRepoList, useRepos, useService, useSetRepoOrder, useTrash } from "@/lib/queries";
 import { dropIndex, moveItem, shiftFor } from "@/lib/repo-order";
 import { totalBytes } from "@/lib/trash";
@@ -29,7 +32,7 @@ import { Skeleton } from "./ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 /** Widths of the sidebar, open and collapsed to a rail of icons. */
-export const SIDEBAR = 236;
+export const SIDEBAR = 224;
 export const RAIL = 56;
 
 /**
@@ -45,6 +48,9 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
   const ops = useOpStates();
   const params = useParams({ strict: false }) as { repoId?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const { toolsOpen } = usePrefs();
+  const toolsActive = ["/disk", "/trash", "/doctor"].includes(path);
+  const showTools = compact || toolsOpen;
   const running = ops.filter((o) => o.status === "running");
   const prunable = repos?.reduce((a, r) => a + r.prunable, 0) ?? 0;
   const { data: history } = useHistory();
@@ -59,26 +65,27 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
 
   return (
     <aside className="flex h-full shrink-0 flex-col" style={{ width: SIDEBAR }}>
-      <nav className="mt-2 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+      <nav className="mt-3 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
         <MachinesSection compact={compact} />
         <div
-          className="group/section flex items-center justify-between overflow-hidden pr-4 pl-4 transition-[height] duration-200 ease-out"
+          className="group/section flex items-center justify-between overflow-hidden px-5 mb-1 shrink-0 transition-[height] duration-200 ease-out"
           style={{ height: compact ? 8 : 24 }}
         >
-          <Fade compact={compact} className="text-[11.5px] font-medium text-muted-foreground">
+          <Fade compact={compact} className="text-[12px] font-medium text-muted-foreground">
             Repositories
           </Fade>
           <button
             type="button"
             aria-label="Add repository"
+            title={`Add repository (${MOD}O)`}
             tabIndex={compact ? -1 : 0}
             onClick={() => setUi({ addRepo: true })}
             className={cn(
-              "rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-foreground/5 hover:text-foreground",
-              !compact && "group-hover/section:opacity-100",
+              "rounded p-1 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground",
+              compact && "invisible",
             )}
           >
-            <Plus className="size-3.5" />
+            <Plus className="size-4" />
           </button>
         </div>
         <div className="flex flex-col transition-[gap] duration-200 ease-out" style={{ gap: compact ? 4 : 1 }}>
@@ -148,23 +155,20 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
               </div>
             );
           })}
-          <Item
-            compact={compact}
-            onClick={() => setUi({ addRepo: true })}
-            muted
-            big
-            icon={
-              <span className="flex size-[18px] items-center justify-center rounded-[5px] border border-dashed border-foreground/20">
-                <Plus className="!size-3" />
-              </span>
-            }
-            label="Add repository…"
-            tip={
-              <>
-                Add repository… <Shortcut keys="mod+o" className="ml-1.5" />
-              </>
-            }
-          />
+          {compact && (
+            <Item
+              compact={compact}
+              onClick={() => setUi({ addRepo: true })}
+              muted
+              icon={<Plus />}
+              label="Add repository…"
+              tip={
+                <>
+                  Add repository… <Shortcut keys="mod+o" className="ml-1.5" />
+                </>
+              }
+            />
+          )}
         </div>
       </nav>
 
@@ -182,23 +186,6 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
       <div className="flex flex-col pb-3 transition-[gap] duration-200 ease-out" style={{ gap: compact ? 4 : 1 }}>
         <Item
           compact={compact}
-          active={path === "/settings"}
-          link={{ to: "/settings", search: params.repoId ? { repo: params.repoId } : {} }}
-          icon={<Settings />}
-          label="Settings"
-          dot={serviceOn ? "bg-sage" : undefined}
-          tip={`Settings · background service ${serviceOn ? "on" : "off"}`}
-          right={<ServiceState />}
-        />
-        <Item
-          compact={compact}
-          active={path === "/doctor"}
-          link={{ to: "/doctor" }}
-          icon={<Stethoscope />}
-          label="Doctor"
-        />
-        <Item
-          compact={compact}
           active={path === "/cleanup"}
           link={{ to: "/cleanup" }}
           icon={<BrushCleaning />}
@@ -207,9 +194,7 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
           tip={prunable > 0 ? `Cleanup · ${prunable} merged` : "Cleanup"}
           right={
             prunable > 0 ? (
-              <span className="rounded-full bg-sage-soft px-1.5 font-mono text-[10.5px] leading-[18px] text-sage">
-                {prunable} merged
-              </span>
+              <span className="rounded-full px-1 text-[11.5px] leading-[18px] text-sage">{prunable} merged</span>
             ) : null
           }
         />
@@ -225,38 +210,78 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
             autoPruned > 0 ? (
               <span
                 title="Auto-pruned in the last day"
-                className="rounded-full bg-amber/10 px-1.5 font-mono text-[10.5px] leading-[18px] text-amber"
+                className="rounded-full px-1 text-[11.5px] leading-[18px] text-amber"
               >
                 {autoPruned} pruned
               </span>
             ) : null
           }
         />
+        {!compact && (
+          <button
+            type="button"
+            className="mx-2 flex h-10 items-center rounded-lg text-[13px] text-foreground/85 hover:bg-foreground/5"
+            aria-expanded={showTools}
+            onClick={() => setPrefs({ toolsOpen: !toolsOpen })}
+            title="Doctor, Disk usage, Trash"
+          >
+            <Wrench className="mx-[13px] size-4 text-muted-foreground" />
+            <span className={cn(toolsActive && !showTools && "font-semibold text-bottle")}>Tools</span>
+            <ChevronDown
+              className={cn(
+                "ml-auto mr-3 size-3.5 text-muted-foreground transition-transform",
+                showTools && "rotate-180",
+              )}
+            />
+          </button>
+        )}
+        {showTools && (
+          <div className={cn("flex flex-col", !compact && "mx-2 rounded-xl bg-background/55 py-1 [&_a]:!ml-0")}>
+            <Item
+              compact={compact}
+              active={path === "/doctor"}
+              link={{ to: "/doctor" }}
+              icon={<Stethoscope />}
+              label="Doctor"
+            />
+            <Item
+              compact={compact}
+              active={path === "/disk"}
+              link={{ to: "/disk" }}
+              icon={<HardDrive />}
+              label="Disk usage"
+            />
+            <Item
+              compact={compact}
+              active={path === "/trash"}
+              link={{ to: "/trash" }}
+              icon={<Trash2 />}
+              count={trash.length}
+              label="Trash"
+              tip={trash.length ? `Trash · ${trash.length} · ${bytes(totalBytes(trash))}` : "Trash"}
+              right={
+                trash.length > 0 ? (
+                  <span
+                    title="Held by removed clones until they expire"
+                    className="rounded-full bg-foreground/[0.06] px-1.5 font-mono text-[10.5px] leading-[18px] text-muted-foreground"
+                  >
+                    {bytes(totalBytes(trash))}
+                  </span>
+                ) : null
+              }
+            />
+          </div>
+        )}
+        <div className="mx-4 my-2 border-t border-sidebar-line" />
         <Item
           compact={compact}
-          active={path === "/trash"}
-          link={{ to: "/trash" }}
-          icon={<Trash2 />}
-          count={trash.length}
-          label="Trash"
-          tip={trash.length ? `Trash · ${trash.length} · ${bytes(totalBytes(trash))}` : "Trash"}
-          right={
-            trash.length > 0 ? (
-              <span
-                title="Held by removed clones until they expire"
-                className="rounded-full bg-foreground/[0.06] px-1.5 font-mono text-[10.5px] leading-[18px] text-muted-foreground"
-              >
-                {bytes(totalBytes(trash))}
-              </span>
-            ) : null
-          }
-        />
-        <Item
-          compact={compact}
-          active={path === "/disk"}
-          link={{ to: "/disk" }}
-          icon={<HardDrive />}
-          label="Disk usage"
+          active={path === "/settings"}
+          link={{ to: "/settings", search: params.repoId ? { repo: params.repoId } : {} }}
+          icon={<Settings />}
+          label="Settings"
+          dot={serviceOn ? "bg-sage" : undefined}
+          tip={`Settings · background service ${serviceOn ? "on" : "off"}`}
+          right={<ServiceState />}
         />
       </div>
     </aside>
@@ -272,7 +297,7 @@ function useRepoDrag(roots: string[], compact: boolean) {
   const [drag, setDrag] = useState<{ from: number; y: number; dy: number; id: number } | null>(null);
   // A drag ends with a click on the row it started from; that click must not navigate.
   const dragged = useRef(false);
-  const pitch = compact ? RAIL_ITEM + 4 : 33;
+  const pitch = compact ? RAIL_ITEM + 4 : ITEM_HEIGHT + 1;
   const over = drag ? dropIndex(drag.from, drag.dy, pitch, roots.length) : null;
   const move = (from: number, to: number) => {
     if (to !== from && to >= 0 && to < roots.length) setOrder.mutate(moveItem(roots, from, to));
@@ -346,9 +371,10 @@ export function Fade({ compact, className, children }: { compact: boolean; class
 
 /** A collapsed item: a square, as the rail always was. */
 const RAIL_ITEM = 36;
+const ITEM_HEIGHT = 36;
 
 const ITEM =
-  "group flex shrink-0 items-center overflow-hidden rounded-md text-[13px] transition-[width,height,margin,background-color,color] duration-200 ease-out [&_svg]:size-4";
+  "group flex shrink-0 items-center overflow-hidden rounded-lg text-[13.5px] transition-[width,height,margin,background-color,color] duration-200 ease-out [&_svg]:size-4";
 
 type LinkTarget =
   | { to: "/repo/$repoId"; params: { repoId: string } }
@@ -394,17 +420,17 @@ export function Item({
   const className = cn(
     ITEM,
     active
-      ? "bg-foreground/[0.075] font-medium text-foreground [&_svg]:text-foreground"
+      ? "bg-bottle-soft font-semibold text-bottle [&_svg]:text-bottle"
       : cn(
           "hover:bg-foreground/[0.045] hover:text-foreground [&_svg]:text-muted-foreground",
-          muted ? "text-muted-foreground" : "text-foreground/80",
+          muted ? "text-muted-foreground" : "text-foreground/85",
         ),
   );
-  // Collapsed: 36px squares centred on the rail. Open: full-width 32px rows.
+  // Collapsed: 36px squares centred on the rail. Open: full-width rows.
   // The icon slot keeps its centre on the rail's axis in both.
   const style = compact
     ? { width: RAIL_ITEM, height: RAIL_ITEM, marginLeft: (RAIL - RAIL_ITEM) / 2 }
-    : { width: SIDEBAR - 16, height: 32, marginLeft: 8 };
+    : { width: SIDEBAR - 16, height: ITEM_HEIGHT, marginLeft: 8 };
   const inner = (
     <>
       <span
@@ -446,7 +472,7 @@ export function Item({
       </Fade>
       <span
         className={cn(
-          "flex shrink-0 items-center gap-1.5 pr-2 transition-opacity duration-150",
+          "flex shrink-0 items-center gap-1.5 pr-3 transition-opacity duration-150",
           compact && "pointer-events-none opacity-0",
         )}
       >
@@ -488,7 +514,7 @@ function RepoState({ repo: r }: { repo: RepoSummary }) {
       className="flex items-center gap-1.5 group-hover:hidden"
       title={r.stale ? "Golden image is stale: a new clone would redo work" : "Golden image is fresh"}
     >
-      <span className="font-mono text-[11px] tabular-nums text-faint">{r.clones || ""}</span>
+      <span className="text-[12px] tabular-nums text-muted-foreground">{r.clones || ""}</span>
       <span className={cn("size-1.5 rounded-full", r.stale ? "bg-amber" : "bg-sage")} />
     </span>
   );
@@ -512,17 +538,17 @@ function ServiceState() {
 export function RepoMark({ name, active, className }: { name: string; active?: boolean; className?: string }) {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
-  const hues = [28, 128, 200, 260, 330, 60];
+  const hues = [36, 132, 178, 232, 300, 75, 265, 150, 195, 72, 326];
   const hue = hues[h % hues.length];
   return (
     <span
       className={cn(
-        "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] text-[10.5px] font-semibold uppercase leading-none",
+        "flex size-[20px] shrink-0 items-center justify-center rounded-[6px] text-[11px] font-semibold uppercase leading-none",
         className,
       )}
       style={{
-        background: `oklch(${active ? 0.62 : 0.66} 0.07 ${hue} / ${active ? 0.95 : 0.85})`,
-        color: "oklch(0.99 0 0)",
+        background: `oklch(0.69 0.11 ${hue} / ${active ? 0.34 : 0.2})`,
+        color: `color-mix(in oklab, oklch(0.64 0.16 ${hue}) 55%, var(--foreground))`,
       }}
     >
       {name.slice(0, 1)}

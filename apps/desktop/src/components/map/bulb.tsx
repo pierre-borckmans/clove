@@ -1,21 +1,10 @@
-// The golden image as a garlic bulb seen from below, in line art: a lobed
-// outline (one bulge per clove pressing the skin), skin lines running from
-// the root plate to the rim along each lobe, a knotty root plate in the
-// middle, and faint contours for the image's generations. Everything is
-// seeded, so it never jitters between renders.
-
 import { useMemo } from "react";
-import { C_PATH, CLOVE_PATH } from "@/components/glyph";
-import { cn } from "@/lib/utils";
+import { RosetteArt } from "@/components/rosette";
 import { MAX_AGE } from "./geometry";
 
 /** The bulb's rim, at its widest. */
 export const BULB_R = 72;
-const LOBES = 9;
-/** The clove mark at the centre: its size, the room it keeps from the innermost contour, and below what it hides. */
-const MARK = 38;
-const MARK_MARGIN = 6;
-const MARK_MIN = 14;
+const LOBES = 6;
 /** The innermost a generation's contour goes. */
 const PLATE_R = 15;
 
@@ -47,7 +36,7 @@ export function bulbShape(seed: number) {
     const { k, u } = lobeAt(theta);
     // A bulge mid-lobe, a crease where two lobes meet.
     const bulge = Math.sin(Math.PI * u) ** 0.65;
-    return BULB_R * (0.86 + 0.14 * bulge * amp[k]);
+    return BULB_R * (0.94 + 0.06 * bulge * amp[k]);
   };
   return { turn, width, rim, lobeAt };
 }
@@ -76,65 +65,13 @@ function closed(r: (theta: number) => number, n = 216) {
   return `M ${pts.join(" L ")} Z`;
 }
 
-/** Skin lines: two per lobe (its crease, and one across it), only over the outer part, bowing with the lobe. */
-function meridians(shape: BulbShape, seed: number) {
-  const rnd = seeded(seed * 31 + 7);
-  const out: string[] = [];
-  for (let k = 0; k < LOBES; k++) {
-    for (const u of [0, 0.3 + rnd() * 0.4]) {
-      const a = shape.turn + (k + u) * shape.width;
-      const mid = shape.turn + (k + 0.5) * shape.width;
-      const r1 = shape.rim(a) - 1.2;
-      const r0 = r1 * (0.6 + rnd() * 0.08);
-      const bow = u === 0 ? 0 : (mid - a) * 0.15;
-      const rm = (r0 + r1) / 2;
-      const am = a + bow;
-      out.push(
-        `M ${fmt(Math.cos(a) * r0)} ${fmt(Math.sin(a) * r0)} Q ${fmt(Math.cos(am) * rm)} ${fmt(Math.sin(am) * rm)} ${fmt(Math.cos(a) * r1)} ${fmt(Math.sin(a) * r1)}`,
-      );
-    }
-  }
-  return out.join(" ");
-}
-
-/**
- * The drawing, centred on 0,0: the lobed outline and quiet skin lines. The
- * generations' contours are drawn and made interactive by the map (svg-map's
- * LayerButtons). `breathRef` wraps what breathes while the image refreshes.
- */
-export function BulbArt({
-  seed,
-  deepest = 0,
-  breathRef,
-  className,
-}: {
-  seed: number;
-  /** The oldest generation drawn inside: the mark shrinks to fit within its contour. */
-  deepest?: number;
-  breathRef?: React.RefObject<SVGGElement | null>;
-  className?: string;
-}) {
-  const art = useMemo(() => {
-    const shape = bulbShape(seed);
-    return { shape, outline: closed(shape.rim), lines: meridians(shape, seed) };
-  }, [seed]);
-  // The mark fits inside the innermost contour with a margin; too small, it goes.
-  const inner = Math.min(
-    ...Array.from({ length: 72 }, (_, i) => contourRadius(art.shape, deepest, (i / 72) * Math.PI * 2)),
-  );
-  const mark = Math.min(MARK, 2 * inner - 2 * MARK_MARGIN);
+export function BulbArt({ seed, breathRef }: { seed: number; breathRef?: React.RefObject<SVGGElement | null> }) {
+  const outline = useMemo(() => rimPath(seed), [seed]);
   return (
-    <g className={cn("map-bulb-art", className)}>
-      <g ref={breathRef}>
-        <path className="map-image-disc map-bulb-outline" d={art.outline} />
-        <path className="map-bulb-line" d={art.lines} />
-        {mark >= MARK_MIN && (
-          // The clove mark at the heart of the bulb: part of its button, not one of its own.
-          <g className="map-bulb-mark" transform={`scale(${mark / 100}) translate(-50 -50)`}>
-            <path d={C_PATH} fill="none" strokeWidth="19" strokeLinecap="round" />
-            <path d={CLOVE_PATH} transform="translate(53 51) rotate(16) scale(0.33) translate(-50 -49)" />
-          </g>
-        )}
+    <g className="map-bulb-art" ref={breathRef}>
+      <path className="map-image-disc map-bulb-outline" d={outline} />
+      <g transform="scale(1.3)">
+        <RosetteArt variant="map" />
       </g>
     </g>
   );

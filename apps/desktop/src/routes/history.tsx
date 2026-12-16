@@ -1,6 +1,8 @@
-import { Copy, Gauge, History, History as HistoryIcon } from "lucide-react";
+import { ChevronDown, Copy, Gauge, History, History as HistoryIcon } from "lucide-react";
+import { useState } from "react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { Empty } from "@/components/empty";
+import { Segmented } from "@/components/segmented";
 import { RepoMark } from "@/components/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { since } from "@/lib/format";
@@ -13,20 +15,27 @@ import { RestoreButton } from "@/routes/trash";
 /** `clove log --all-repos`: what clove removed, when, by what, why, and how to get the branch back. */
 export function HistoryPage() {
   const { data, isLoading } = useHistory();
+  const [view, setView] = useState<"removed" | "timings">("removed");
   return (
     <>
       <PaneHeader>
         <PageTitle icon={<HistoryIcon />}>History</PageTitle>
-        <span className="text-[12.5px] text-muted-foreground">
-          How fast clones come, and what clove removed, in every repository
-        </span>
         <div data-tauri-drag-region className="h-full flex-1" />
+        <Segmented
+          label="History view"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "removed", label: "Removed" },
+            { value: "timings", label: "Clone timings", icon: <Gauge /> },
+          ]}
+        />
       </PaneHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div key={view} className="@container min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-[860px] flex-col gap-4 px-6 pt-5 pb-16">
-          <Timings />
-          <h2 className="mt-2 text-[13px] font-medium">Removed</h2>
-          {isLoading ? (
+          {view === "timings" ? (
+            <Timings />
+          ) : isLoading ? (
             <Skeleton className="h-40 rounded-xl" />
           ) : !data?.length ? (
             <div className="rounded-xl border border-dashed">
@@ -40,11 +49,13 @@ export function HistoryPage() {
               <RemovalList entries={data} />
             </section>
           )}
-          <p className="text-[12px] text-faint">
-            Same as <span className="font-mono">clove stats --all-repos</span> and{" "}
-            <span className="font-mono">clove log --all-repos</span>. Agents read it with{" "}
-            <span className="font-mono">clove log --json</span>.
-          </p>
+          <details className="text-[12px] text-muted-foreground">
+            <summary className="w-fit hover:text-bottle">View in a terminal</summary>
+            <code className="selectable mt-2 block">
+              {view === "timings" ? "clove stats --all-repos" : "clove log --all-repos"}
+            </code>
+            {view === "removed" && <code className="selectable mt-1 block">clove log --json</code>}
+          </details>
         </div>
       </div>
     </>
@@ -57,7 +68,7 @@ export function RemovalList({ entries }: { entries: Removed[] }) {
       {entries.map((e) => (
         <li
           key={`${e.root}-${e.at}-${e.name}`}
-          className="flex items-center gap-3 border-b px-4 py-2.5 text-[13px] last:border-b-0"
+          className="flex items-center gap-3 border-b px-5 py-4 text-[13px] last:border-b-0 hover:bg-accent/30"
         >
           <span className={cn("size-1.5 shrink-0 rounded-full", e.by === "auto-prune" ? "bg-amber" : "bg-faint")} />
           <span className="w-[72px] shrink-0 text-[12px] text-faint">{since(e.at)}</span>
@@ -80,11 +91,11 @@ export function RemovalList({ entries }: { entries: Removed[] }) {
           ) : e.restore ? (
             <button
               type="button"
-              title="Copy the command that brings the branch back"
+              title={`Copy command · ${e.restore}`}
               onClick={() => void copyText(e.restore as string, "Command copied")}
-              className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11.5px] text-faint transition-colors hover:bg-foreground/[0.045] hover:text-foreground"
+              className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-foreground/[0.045] hover:text-foreground"
             >
-              {e.restore}
+              Copy restore command
               <Copy className="size-3" />
             </button>
           ) : e.branch && !e.branch_deleted ? (
@@ -115,11 +126,10 @@ function Timings() {
   if (isLoading) return <Skeleton className="h-56 rounded-xl" />;
   return (
     <>
-      <h2 className="text-[13px] font-medium">Clone timings</h2>
       {repos.length === 0 ? (
         <div className="rounded-xl border border-dashed">
           <Empty icon={<Gauge />} title="No clones made yet">
-            Every new clone's timings land here: how long it took, and which step took it.
+            Create a clone to see how long each step takes.
           </Empty>
         </div>
       ) : (
@@ -135,22 +145,40 @@ function RepoTimings({ data: { repo, stats: s, created } }: { data: RepoStats })
   const scale = Math.max(1, s.clean_median_ms ?? s.median_ms);
   const steps = s.steps.filter((x) => x.max_ms >= 5);
   return (
-    <section className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b px-4 py-3">
-        <span className="flex items-center gap-2 self-center">
-          <RepoMark name={repo} />
-          <span className="text-[13.5px] font-medium">{repo}</span>
+    <details className="group overflow-hidden rounded-xl border bg-card">
+      <summary className="flex list-none items-center gap-4 px-5 py-5 hover:bg-accent/40">
+        <RepoMark name={repo} className="size-8 text-[14px]" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[16px] font-semibold tracking-tight">{repo}</span>
+          <span className="text-[12.5px] text-muted-foreground">
+            {s.fast} of {s.clones} under {secs(FAST_MS)}
+          </span>
         </span>
-        <span className="text-[12.5px] text-muted-foreground tabular-nums">
-          {s.clones} clone{s.clones === 1 ? "" : "s"} · median{" "}
-          <span className="font-medium text-foreground">{secs(s.median_ms)}</span> · p90 {secs(s.p90_ms)} · {s.fast} of{" "}
-          {s.clones} under {secs(FAST_MS)}
+        <span className="flex h-[38px] items-end gap-[3px]" aria-hidden="true">
+          {created
+            .slice(0, 24)
+            .reverse()
+            .map((c) => (
+              <span
+                key={`${c.at}-${c.name}`}
+                className={cn("w-[5px] rounded-sm", c.total_ms < FAST_MS ? "bg-bottle/65" : "bg-amber")}
+                style={{ height: `${Math.max(4, Math.min(100, (c.total_ms / (scale * 2)) * 100))}%` }}
+              />
+            ))}
         </span>
-        <div className="flex-1" />
+        <span className="flex min-w-[78px] flex-col items-end">
+          <span className="text-[18px] font-semibold tracking-tight tabular-nums">{secs(s.median_ms)}</span>
+          <span className="text-[12px] text-muted-foreground">Median</span>
+        </span>
+        <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="flex gap-5 border-t px-5 py-3 text-[13px] text-muted-foreground tabular-nums">
+        <span>
+          90th percentile <strong className="text-foreground">{secs(s.p90_ms)}</strong>
+        </span>
         {s.clean_median_ms !== null && (
-          <span className="text-[12.5px] tabular-nums">
-            <span className="text-sage">clove itself </span>
-            <span className="font-medium">{secs(s.clean_median_ms)}</span>
+          <span>
+            Clove itself <strong className="text-foreground">{secs(s.clean_median_ms)}</strong>
           </span>
         )}
       </div>
@@ -163,10 +191,10 @@ function RepoTimings({ data: { repo, stats: s, created } }: { data: RepoStats })
           clone.
         </p>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-x-6 px-4 py-3 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 gap-6 px-5 py-4 @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div>
-          <h3 className="mb-1.5 text-[11.5px] text-faint">Where the time goes · median when the step ran</h3>
-          <ul className="flex flex-col gap-1">
+          <h3 className="mb-3 text-[13px] font-medium">Median time per step</h3>
+          <ul className="flex flex-col gap-2">
             {steps.map((x) => {
               const over = x.median_ms > scale;
               const setup = x.step.startsWith("setup ");
@@ -201,13 +229,13 @@ function RepoTimings({ data: { repo, stats: s, created } }: { data: RepoStats })
           </ul>
         </div>
         <div className="max-md:mt-3">
-          <h3 className="mb-1.5 text-[11.5px] text-faint">Recent</h3>
-          <ul className="flex flex-col gap-1">
+          <h3 className="mb-3 text-[13px] font-medium">Recent</h3>
+          <ul className="flex flex-col gap-2">
             {created.map((c) => (
               <CreatedRow key={`${c.at}-${c.name}`} c={c} scale={scale} />
             ))}
           </ul>
-          <div className="mt-2 flex gap-3 text-[10.5px] text-faint">
+          <div className="mt-3 flex gap-3 text-[11.5px] text-faint">
             {[
               ["bg-bottle", "mount"],
               ["bg-sage/60", "checkout"],
@@ -222,7 +250,7 @@ function RepoTimings({ data: { repo, stats: s, created } }: { data: RepoStats })
           </div>
         </div>
       </div>
-    </section>
+    </details>
   );
 }
 

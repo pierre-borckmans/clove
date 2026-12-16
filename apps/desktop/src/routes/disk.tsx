@@ -17,7 +17,7 @@ const HOME = "~/.clove";
 const homeColor = fill(160, 0.15);
 const pct = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
 /** Repo colours: clear of the golden image's and the clones' in the outer ring. */
-const HUES = [292, 345, 250, 22, 150, 120];
+const HUES = [146, 218, 286, 39, 183, 120];
 
 const PARTS: [keyof RepoSplit, string][] = [
   ["golden", "Golden image"],
@@ -73,9 +73,7 @@ export function DiskPage() {
     <>
       <PaneHeader>
         <PageTitle icon={<HardDrive />}>Disk usage</PageTitle>
-        <span className="text-[12.5px] text-muted-foreground">
-          What clove takes on this disk, shared blocks counted once
-        </span>
+        <span className="text-[12.5px] text-muted-foreground">Across all repositories</span>
         <div data-tauri-drag-region className="h-full flex-1" />
       </PaneHeader>
       <div className="@container min-h-0 flex-1 overflow-y-auto">
@@ -104,8 +102,7 @@ export function DiskPage() {
             />
           </div>
           <p className="text-[12px] leading-relaxed text-faint">
-            Each repo counts the blocks its clones share with its golden image once. Same as{" "}
-            <span className="font-mono">clove du --all-repos</span>; a repo's Disk tab shows where its space goes.
+            Select a repository to explore its files and folders. Shared blocks count once per repository.
           </p>
         </div>
       </div>
@@ -140,7 +137,7 @@ function DiskCard({
   const partial = measured < count;
   const other = disk ? Math.max(0, disk.size - disk.free - total) : 0;
   return (
-    <section className="rounded-xl border bg-card px-5 py-4">
+    <section className="rounded-xl border bg-card px-6 py-6">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
         <div>
           <div className="flex items-baseline gap-2">
