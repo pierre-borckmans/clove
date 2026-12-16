@@ -166,8 +166,8 @@ pub enum Cmd {
     /// auto-prune, Claude Code, OpenCode), why, and how to get the branch back.
     /// Codex and Pi use the regular clove commands.
     Log(LogArgs),
-    /// How fast clones come: median and p90, where the time goes, which
-    /// clones reran setup, golden image builds, and the recent creations.
+    /// Timings for clone creation, golden image builds, removals and other
+    /// operations. Show median and p90, setup reruns and recent clones.
     Stats(StatsArgs),
     /// Disk this repo's clove state takes, blocks clones share counted once.
     ///

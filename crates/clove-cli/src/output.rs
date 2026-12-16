@@ -7,7 +7,6 @@ use anyhow::Result;
 use clove_core::history::Removed;
 use clove_core::patch::{Change, Fold};
 use clove_core::sessions::{Resume, Session};
-use clove_core::stats::{Created, GoldenBuild, Stats};
 use clove_core::update::Update;
 use clove_core::{CloneDiff, GoldenMeta, MergeCheck, RepoSummary, Stopped, WorktreeCheck};
 use serde::Serialize;
@@ -128,14 +127,7 @@ pub struct Directory<'a> {
     pub directory: &'a Path,
 }
 
-#[derive(Serialize)]
-pub struct RepoStats {
-    pub repo: String,
-    pub root: PathBuf,
-    pub stats: Stats,
-    pub created: Vec<Created>,
-    pub golden_builds: Vec<GoldenBuild>,
-}
+pub use clove_api::commands::RepoStats;
 
 #[derive(Serialize)]
 pub struct LogEntry<'a> {
@@ -438,6 +430,17 @@ mod tests {
                 stats: stats.clone(),
                 created: vec![],
                 golden_builds: vec![],
+                operations: vec![clove_core::stats::OperationStat {
+                    operation: "remove".into(),
+                    runs: 1,
+                    median_ms: 42.0,
+                    p90_ms: 42.0,
+                    recent: vec![clove_core::stats::OperationTiming {
+                        at: 10,
+                        total_ms: 42.0,
+                        method: Some("trash".into()),
+                    }],
+                }],
             },
             json!({
                 "repo": "app",
@@ -445,6 +448,13 @@ mod tests {
                 "stats": stats,
                 "created": [],
                 "golden_builds": [],
+                "operations": [{
+                    "operation": "remove",
+                    "runs": 1,
+                    "median_ms": 42.0,
+                    "p90_ms": 42.0,
+                    "recent": [{"at": 10, "total_ms": 42.0, "method": "trash"}],
+                }],
             }),
         );
     }

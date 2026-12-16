@@ -82,8 +82,8 @@ Commands:
   log          Clones and worktrees clove removed: when, by what (rm, prune, auto-prune, Claude
                Code, OpenCode), why, and how to get the branch back. Codex and Pi use the regular
                clove commands
-  stats        How fast clones come: median and p90, where the time goes, which clones reran setup,
-               golden image builds, and the recent creations
+  stats        Timings for clone creation, golden image builds, removals and other operations. Show
+               median and p90, setup reruns and recent clones
   du           Disk this repo's clove state takes, blocks clones share counted once
   suggest      Setup steps to add, learned from the agent sessions that ran in this repo's clones:
                installs, builds and codegen agents ran by hand in 2 clones or more, each with its
@@ -819,8 +819,8 @@ Options:
 $ clove stats --help
 exit: 0
 --- stdout
-How fast clones come: median and p90, where the time goes, which clones reran setup, golden image
-builds, and the recent creations
+Timings for clone creation, golden image builds, removals and other operations. Show median and p90,
+setup reruns and recent clones
 
 Usage: clove stats [OPTIONS]
 

@@ -468,25 +468,31 @@ pub struct RepoStats {
     /// The newest creations, newest first.
     pub created: Vec<clove_core::stats::Created>,
     pub golden_builds: Vec<clove_core::stats::GoldenBuild>,
+    pub operations: Vec<clove_core::stats::OperationStat>,
 }
 
-/// How fast clones come, per repo (`clove stats --all-repos`).
+impl RepoStats {
+    pub fn load(c: &Clove, limit: usize) -> Self {
+        let created = c.created();
+        let golden_builds = c.golden_builds();
+        let stats = clove_core::stats::stats(&created, &golden_builds);
+        Self {
+            repo: c.name.clone(),
+            root: c.root.clone(),
+            stats,
+            created: created.into_iter().take(limit).collect(),
+            golden_builds,
+            operations: c.operation_stats(),
+        }
+    }
+}
+
+/// Timings per repo (`clove stats --all-repos`).
 pub fn stats(limit: usize) -> Result<Vec<RepoStats>> {
     Ok(known_repos()
         .into_iter()
         .filter_map(|r| Clove::open(&r.root).ok())
-        .map(|c| {
-            let created = c.created();
-            let golden_builds = c.golden_builds();
-            let stats = clove_core::stats::stats(&created, &golden_builds);
-            RepoStats {
-                repo: c.name.clone(),
-                root: c.root.clone(),
-                stats,
-                created: created.into_iter().take(limit).collect(),
-                golden_builds,
-            }
-        })
+        .map(|c| RepoStats::load(&c, limit))
         .collect())
 }
 

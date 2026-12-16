@@ -102,3 +102,17 @@ steps:
     expect: { json: { min_free_bytes: 0 } }
   - run: clove config set trash.min_free lots --json
     expect: { exit: 1, json: { error: "~bad free space" } }
+
+  - name: operation counts include successful runs even when no clones remain
+    run: clove stats -n 0 --json
+    expect:
+      json:
+        - created: []
+          operations:
+            - { operation: remove, runs: 6, recent: [{ method: trash }, { method: permanent }] }
+            - { operation: restore, runs: 2 }
+            - { operation: purge, runs: 2 }
+            - { operation: checkpoint, runs: 1 }
+            - { operation: rewind, runs: 2 }
+  - run: clove stats -n 0
+    expect: { stdout: [remove, "(permanent)", restore, purge, checkpoint, rewind], not_stdout: [RECENT CLONES] }
