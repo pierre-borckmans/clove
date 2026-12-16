@@ -1,5 +1,5 @@
 // The stats `clove_core::stats` computes, for the browser mock.
-import type { CloneInfo, Created, RepoStats, Stats } from "@/lib/types";
+import type { CloneInfo, Created, OperationStat, RepoStats, RepoStatus, Stats } from "@/lib/types";
 
 const RERAN_MS = 1000;
 const FAST_MS = 5000;
@@ -13,7 +13,42 @@ function pct(values: number[], p: number): number | null {
 const setup = (c: Created) => c.timings.filter((t) => t.step.startsWith("setup ")).reduce((n, t) => n + t.ms, 0);
 const untimed = (c: Created) => Math.max(0, c.total_ms - c.timings.reduce((n, t) => n + t.ms, 0));
 
-export function mockStats(repo: string, root: string, clones: CloneInfo[]): RepoStats {
+function operations(at: number): OperationStat[] {
+  return [
+    { operation: "remove", runs: [631, 489, 760, 1120, 485, 542, 881, 628, 491, 410, 489, 592] },
+    { operation: "checkpoint", runs: [187, 221, 152] },
+    { operation: "restore", runs: [1100, 910, 1158, 2045] },
+    { operation: "update", runs: [2350, 1900] },
+  ].map(({ operation, runs }) => ({
+    operation,
+    runs: runs.length,
+    median_ms: pct(runs, 50) ?? 0,
+    p90_ms: pct(runs, 90) ?? 0,
+    recent: runs.map((total_ms, i) => ({
+      at: at - i * 1200,
+      total_ms,
+      method: operation === "remove" ? (i % 3 === 0 ? "permanent" : "trash") : undefined,
+    })),
+  }));
+}
+
+export function mockStats(
+  { name: repo, root, golden }: Pick<RepoStatus, "name" | "root" | "golden">,
+  clones: CloneInfo[],
+  limit: number,
+): RepoStats {
+  const builds = golden
+    ? [
+        {
+          at: golden.created_at,
+          generation: golden.generation,
+          commit: golden.commit,
+          base: golden.base,
+          total_ms: golden.timings.reduce((n, t) => n + t.ms, 0),
+          timings: golden.timings,
+        },
+      ]
+    : [];
   const created: Created[] = clones
     .map((c) => ({
       at: c.created_at,
@@ -56,8 +91,15 @@ export function mockStats(repo: string, root: string, clones: CloneInfo[]): Repo
       50,
     ),
     steps,
-    golden_builds: 0,
-    golden_median_ms: null,
+    golden_builds: builds.length,
+    golden_median_ms: builds[0]?.total_ms ?? null,
   };
-  return { repo, root, stats, created, golden_builds: [] };
+  return {
+    repo,
+    root,
+    stats,
+    created: created.slice(0, limit),
+    golden_builds: builds,
+    operations: repo === "mono" && golden ? operations(golden.created_at) : [],
+  };
 }

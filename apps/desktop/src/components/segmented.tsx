@@ -1,27 +1,19 @@
-import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type SegmentedOption<T extends string> = { value: T; label: string; icon?: ReactNode };
 
-/**
- * A row of mutually exclusive buttons with a highlight that slides to the
- * picked one. `transitionName` names the highlight for view transitions, so it
- * also slides when the switch runs inside one (styles.css); it must be unique
- * on screen.
- */
 export function Segmented<T extends string>({
   label,
   value,
   options,
   onChange,
-  transitionName,
   compactLabels,
 }: {
   label: string;
   value: T;
-  options: SegmentedOption<T>[];
+  options: readonly SegmentedOption<T>[];
   onChange: (value: T) => void;
-  transitionName?: string;
   compactLabels?: boolean;
 }) {
   const buttons = useRef(new Map<T, HTMLButtonElement>());
@@ -44,9 +36,7 @@ export function Segmented<T extends string>({
         <span
           aria-hidden="true"
           className="segmented-highlight absolute top-0.5 bottom-0.5 left-0 rounded-md bg-background shadow-sm ring-1 ring-foreground/10"
-          style={
-            { width: box.w, transform: `translateX(${box.x}px)`, viewTransitionName: transitionName } as CSSProperties
-          }
+          style={{ width: box.w, transform: `translateX(${box.x}px)` }}
         />
       )}
       {options.map((option) => (

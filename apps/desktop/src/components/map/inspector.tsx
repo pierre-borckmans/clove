@@ -1,6 +1,8 @@
 import { Code, CopyPlus, Ellipsis, GitBranch, RefreshCw } from "lucide-react";
 import { CloneMenu } from "@/components/clone-menu";
+import { TimingPreview } from "@/components/clone-timings";
 import { CloveGlyph, Glyph } from "@/components/glyph";
+import { PathCode } from "@/components/path-code";
 import { Button } from "@/components/ui/button";
 import { WorktreeMenu } from "@/components/worktree-list";
 import { useCloneActions } from "@/hooks/use-clone-actions";
@@ -39,7 +41,10 @@ export function MapInspector({
   const currentImage = current !== undefined && generation === current;
   const selectedPr = picked && prs?.get(picked.name)?.pr;
   return (
-    <div className="map-inspector flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2" aria-live="polite">
+    <div
+      className="map-inspector @container/inspector flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2"
+      aria-live="polite"
+    >
       {pickedWt ? (
         <>
           <div className="min-w-0 flex-1 basis-[230px]">
@@ -49,7 +54,8 @@ export function MapInspector({
               <span className="shrink-0 text-[11px] font-normal text-muted-foreground">plain git worktree</span>
             </div>
             <div className="mt-1.5 truncate font-mono text-[11px] text-muted-foreground">
-              {pickedWt.branch ?? `detached at ${shortSha(pickedWt.head)}`} · {pickedWt.path}
+              {pickedWt.branch ?? `detached at ${shortSha(pickedWt.head)}`}
+              <PathCode path={pickedWt.path} compact className="mt-1 w-fit" />
             </div>
             <div className="mt-1 text-[11px] text-faint">
               {pickedWt.adopt_blocker ??
@@ -91,7 +97,7 @@ export function MapInspector({
               <span className="truncate">
                 {picked?.name ??
                   (currentImage
-                    ? "Bulb (golden image)"
+                    ? "Golden image"
                     : generation !== undefined
                       ? `Generation ${generation}`
                       : refreshing
@@ -116,7 +122,7 @@ export function MapInspector({
               {picked
                 ? `Created ${since(picked.created_at)}${picked.forked_from ? ` · forked from ${picked.forked_from}` : ""} · ${bytes(picked.own_bytes ?? picked.image_bytes)} ${picked.own_bytes === undefined ? "image size" : "of unique data"}${picked.checkpoints ? ` · ${plural(picked.checkpoints, "checkpoint")}` : ""}`
                 : currentImage && status.golden
-                  ? `Built ${ago(status.golden.age_secs)}${status.golden.behind ? ` · ${status.golden.behind} commits behind base` : status.golden.behind === null ? "" : " · up to date"}`
+                  ? `Built ${ago(status.golden.age_secs)}${status.golden.behind ? ` · ${plural(status.golden.behind, "commit")} behind base` : status.golden.behind === null ? "" : " · up to date"}`
                   : generation === undefined
                     ? refreshing
                       ? "Clones can start from it once it is built."
@@ -124,6 +130,11 @@ export function MapInspector({
                     : "The original image has been replaced; its clones remain independent."}
             </div>
           </div>
+          {currentImage && !picked && (
+            <div className="hidden @min-[490px]/inspector:flex flex-1 justify-start">
+              <TimingPreview root={status.root} id={status.id} />
+            </div>
+          )}
           <div className="flex shrink-0 items-center gap-1.5">
             {picked ? (
               <>

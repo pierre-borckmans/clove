@@ -1,13 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useSearch } from "@tanstack/react-router";
-import { Copy, HardDrive, List, Network, Plus } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Copy, Plus } from "lucide-react";
+import { type ReactNode, useEffect, useMemo } from "react";
 import { PaneHeader } from "@/components/app-shell";
 import { CloneList, CloneListSkeleton } from "@/components/clone-list";
+import { CloneTimings } from "@/components/clone-timings";
 import { DiskUsageView } from "@/components/disk-usage";
 import { GoldenCard, GoldenCardSkeleton } from "@/components/golden-card";
 import { GroupFilter, useGroupFilter } from "@/components/group-filter";
 import { RepoGraph } from "@/components/repo-graph";
+import { repoViews, useOpenRepoView } from "@/components/repo-views";
 import { Segmented } from "@/components/segmented";
 import { Shortcut } from "@/components/shortcut";
 import { SuggestionsBadge } from "@/components/suggestions";
@@ -16,22 +18,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { WorktreeList } from "@/components/worktree-list";
 import { api } from "@/lib/api";
 import { tildify } from "@/lib/format";
-import { setPrefs, usePrefs } from "@/lib/prefs";
+import { usePrefs } from "@/lib/prefs";
 import { checkPrs, copyPath, keys, useClones, useRepo, useStatus, useWorktrees } from "@/lib/queries";
-import { withTransition } from "@/lib/transition";
 import { passesFilter, setGroupFilter, setUi } from "@/lib/ui";
-
-export type RepoView = "map" | "list" | "disk";
 
 export function RepoPage() {
   const { view: asked, groups: askedGroups } = useSearch({ from: "/shell/repo/$repoId" });
   const { repoView } = usePrefs();
-  const [view, setView] = useState<RepoView>(asked ?? repoView);
+  const view = asked ?? repoView;
+  const openView = useOpenRepoView();
   const { repoId } = useParams({ from: "/shell/repo/$repoId" });
-  // A link to a tab (the disk page's) picks it, even with the page already open.
-  useEffect(() => {
-    if (asked) setView(asked);
-  }, [asked]);
   const { repo, isLoading, data: summaries } = useRepo(repoId);
   // As many placeholder rows as the repo has clones, once `repos` knows.
   const rows = Math.min(summaries?.find((r) => r.id === repoId)?.clones || 3, 8);
@@ -103,7 +99,7 @@ export function RepoPage() {
       <header data-tauri-drag-region className="pane-header @container flex shrink-0 items-center">
         <div
           data-tauri-drag-region
-          className="mx-auto flex min-h-[82px] w-full max-w-[1080px] items-center gap-2 px-6 @min-[760px]:gap-4 @min-[760px]:px-9 @min-[1500px]:max-w-[1440px]"
+          className="grid min-h-[82px] w-full grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 px-5 @min-[760px]:gap-4 @min-[760px]:px-9"
         >
           <div data-tauri-drag-region className="flex min-w-0 flex-1 flex-col items-start">
             <h1
@@ -122,55 +118,46 @@ export function RepoPage() {
               <Copy className="size-3 shrink-0 opacity-0 group-hover:opacity-70" />
             </button>
           </div>
-          <SuggestionsBadge root={repo.root} />
-          {view !== "disk" && <GroupFilter root={repo.root} clones={clones.data ?? []} />}
-          <Segmented
-            label="Repository view"
-            value={view}
-            compactLabels
-            transitionName="repo-view-tabs"
-            options={[
-              { value: "list", label: "List", icon: <List /> },
-              { value: "map", label: "Map", icon: <Network /> },
-              { value: "disk", label: "Disk", icon: <HardDrive /> },
-            ]}
-            // To the map: the map fades itself in, so skip the crossfade (it would
-            // freeze that fade on a blank snapshot). Back to the list: crossfade.
-            onChange={(next) => {
-              if (next !== "disk") setPrefs({ repoView: next });
-              if (next === "map") setView(next);
-              else withTransition(() => setView(next));
-            }}
-          />
-          <Button
-            size="sm"
-            className="h-[34px] gap-1.5 rounded-lg px-3 text-[13px] font-semibold"
-            onClick={() => setUi({ newClone: { root: repo.root } })}
-          >
-            <Plus className="size-4" />
-            New clone
-            <Shortcut
-              keys="mod+n"
-              className="ml-1 hidden @min-[830px]:inline-flex [&_kbd]:border-current/15 [&_kbd]:bg-transparent [&_kbd]:text-current/75"
+          <div className="flex">
+            <SuggestionsBadge root={repo.root} />
+          </div>
+          <div className="flex items-center justify-end gap-2 @min-[760px]:gap-4">
+            {(view === "list" || view === "map") && <GroupFilter root={repo.root} clones={clones.data ?? []} />}
+            <Segmented
+              label="Repository view"
+              value={view}
+              compactLabels
+              options={repoViews}
+              onChange={(next) => void openView(repo.id, next)}
             />
-          </Button>
+            <Button
+              size="sm"
+              className="h-[34px] gap-1.5 rounded-lg px-3 text-[13px] font-semibold"
+              onClick={() => setUi({ newClone: { root: repo.root } })}
+            >
+              <Plus className="size-4" />
+              New clone
+              <Shortcut
+                keys="mod+n"
+                className="ml-1 hidden @min-[830px]:inline-flex [&_kbd]:border-current/15 [&_kbd]:bg-transparent [&_kbd]:text-current/75"
+              />
+            </Button>
+          </div>
         </div>
       </header>
-      {view === "disk" ? (
+      {view === "timings" ? (
+        <Body key="timings" golden={<CloneTimings root={repo.root} />} clones={null} />
+      ) : view === "disk" ? (
         <Body golden={<DiskUsageView key={repo.root} root={repo.root} />} clones={null} />
       ) : view === "map" && status.data && shown ? (
         <RepoGraph key={repo.id} status={status.data} clones={shown} worktrees={worktrees.data ?? []} />
       ) : (
         <Body
-          golden={status.data ? <GoldenCard key={repo.id} status={status.data} /> : <GoldenCardSkeleton />}
+          key={repo.id}
+          golden={status.data ? <GoldenCard status={status.data} /> : <GoldenCardSkeleton />}
           clones={
             shown ? (
-              <CloneList
-                key={repo.id}
-                root={repo.root}
-                clones={shown}
-                goldenGeneration={status.data?.golden?.generation ?? null}
-              />
+              <CloneList root={repo.root} clones={shown} goldenGeneration={status.data?.golden?.generation ?? null} />
             ) : (
               <CloneListSkeleton rows={rows} />
             )
