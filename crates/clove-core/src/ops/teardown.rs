@@ -43,7 +43,7 @@ impl Clove {
             });
             vec![message]
         };
-        let wt = match self.mount(name) {
+        let wt = match self.mount_inner(name, false) {
             Ok(wt) if wt.is_dir() => wt,
             Ok(wt) => return warn(format!("teardown skipped: {} is missing", wt.display())),
             Err(e) => return warn(format!("teardown skipped: {e:#}")),

@@ -553,9 +553,9 @@ impl Clove {
         if !mount {
             return self.info(&i.name, false).unwrap_or_else(|_| i.clone());
         }
-        let _ = self.mount(&i.name);
+        let _ = self.mount_inner(&i.name, false);
         let out = self.info_live(&i.name).unwrap_or_else(|_| i.clone());
-        let _ = self.unmount(&i.name, false);
+        let _ = self.unmount_inner(&i.name, false, false);
         out
     }
 

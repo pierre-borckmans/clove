@@ -82,6 +82,68 @@ fn dirty(c: &Clove, name: &str) -> bool {
 }
 
 #[test]
+fn operation_stats_count_only_completed_operations() {
+    let (_t, c) = repo();
+    new(&c, "a");
+    c.mount("a").unwrap();
+    let opts = crate::update::UpdateOptions {
+        fetch: false,
+        ..Default::default()
+    };
+    c.update("a", &opts, &Silent).unwrap();
+    assert!(c.operation_stats().is_empty());
+
+    commit(&c.root, "next", "base change");
+    c.update("a", &opts, &Silent).unwrap();
+    c.checkpoint("a", None, &Silent).unwrap();
+    c.rewind("a", &RewindOptions::default(), &Silent).unwrap();
+    let forks = ForkOptions {
+        names: vec!["a-b".into(), "a-c".into()],
+        ..Default::default()
+    };
+    c.fork("a", &forks, &Silent).unwrap();
+    c.unmount("a", false).unwrap();
+    c.unmount("a", false).unwrap();
+    c.mount("a").unwrap();
+    c.remove_or_defer("a-b", &RemoveOptions::default(), &Silent)
+        .unwrap();
+    c.restore("a-b", None, &Silent).unwrap();
+    assert!(c.restore("a-b", None, &Silent).is_err());
+    c.remove("a-b", &RemoveOptions::default(), &Silent).unwrap();
+    assert!(c.remove("a-b", &RemoveOptions::default(), &Silent).is_err());
+    c.purge_trash(&["a-b".into()]).unwrap();
+    c.remove(
+        "a-c",
+        &RemoveOptions {
+            purge: true,
+            ..Default::default()
+        },
+        &Silent,
+    )
+    .unwrap();
+
+    let stats = c.operation_stats();
+    let runs: Vec<_> = stats.iter().map(|s| (s.operation.as_str(), s.runs)).collect();
+    assert_eq!(
+        runs,
+        [
+            ("checkpoint", 1),
+            ("fork", 1),
+            ("mount", 1),
+            ("purge", 1),
+            ("remove", 3),
+            ("restore", 1),
+            ("rewind", 1),
+            ("unmount", 1),
+            ("update", 1)
+        ]
+    );
+    let removed = stats.iter().find(|s| s.operation == "remove").unwrap();
+    let methods: Vec<_> = removed.recent.iter().map(|s| s.method.as_deref()).collect();
+    assert_eq!(methods, [Some("permanent"), Some("trash"), Some("trash")]);
+}
+
+#[test]
 fn new_unmount_and_rm() {
     let (_t, c) = repo();
     assert_eq!(c.current_generation().unwrap(), Some(1));
@@ -730,7 +792,9 @@ fn purge_and_keep_zero_skip_the_trash_and_old_entries_expire() {
     let due = c.trash_due();
     assert_eq!(due.len(), 1);
     assert_eq!(due[0].why, crate::PurgeWhy::Expired);
+    let before = c.operation_stats();
     let listed = c.gc(false).unwrap();
+    assert_eq!(c.operation_stats(), before);
     assert!(
         listed.iter().any(|a| a.starts_with("delete b from the trash")),
         "{listed:?}"

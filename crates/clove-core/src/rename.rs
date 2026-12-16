@@ -219,7 +219,7 @@ impl Clove {
     /// would lose their working directory), unless `force`.
     pub fn rename(&self, name: &str, new: &str, opts: &RenameOptions, r: &dyn Reporter) -> Result<Renamed> {
         // The worktree's `.git` file is inside the volume.
-        self.mount(name)?;
+        self.mount_inner(name, false)?;
         let lock = self.lock()?;
         self.recover_rename_locked()?;
         let plan = self.plan_rename(name, new, opts)?;

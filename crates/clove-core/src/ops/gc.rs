@@ -31,7 +31,7 @@ impl Clove {
     /// made at, with the index read from it, so any difference shows as a change.
     fn relink_clone(&self, name: &str, meta: &CloneMeta) -> Result<()> {
         if !self.store()?.clone_attached(&self.layout(), name, &meta.mount) {
-            self.mount(name)?;
+            self.mount_inner(name, false)?;
         }
         let admin = self.clone_admin(name);
         if admin.exists() {

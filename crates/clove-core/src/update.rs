@@ -111,7 +111,7 @@ fn stderr(o: &std::process::Output) -> String {
 impl Clove {
     fn update_target(&self, name: &str) -> Result<(PathBuf, PathBuf)> {
         self.clone_meta(name)?.ok_or_else(|| self.no_clone(name))?;
-        let wt = self.mount(name)?;
+        let wt = self.mount_inner(name, false)?;
         Ok((wt, self.clone_admin(name)))
     }
 
@@ -119,6 +119,7 @@ impl Clove {
     /// changes unless `autostash`, a detached HEAD, and a clone already mid
     /// rebase or merge.
     pub fn update(&self, name: &str, opts: &UpdateOptions, r: &dyn Reporter) -> Result<Update> {
+        let started = std::time::Instant::now();
         let (wt, admin) = self.update_target(name)?;
         if let Some(op) = operation(&admin) {
             bail!(
@@ -168,12 +169,15 @@ impl Clove {
             }
             bail!("git {} failed: {}", args.join(" "), stderr(&out));
         }
-        self.after_update(name, &wt, base, strategy, Some(behind), r)
+        let updated = self.after_update(name, &wt, base, strategy, Some(behind), r)?;
+        self.record_operation("update", started, None);
+        Ok(updated)
     }
 
     /// After the conflicts are fixed and added: finishes the rebase or merge,
     /// which may stop again on the next commit's conflicts.
     pub fn update_continue(&self, name: &str, r: &dyn Reporter) -> Result<Update> {
+        let started = std::time::Instant::now();
         let (wt, admin) = self.update_target(name)?;
         let strategy = operation(&admin).with_context(|| format!("`{name}` has no update in progress"))?;
         let left = conflicted(&wt);
@@ -206,7 +210,9 @@ impl Clove {
             }
             bail!("git {} failed: {}", args.join(" "), stderr(&out));
         }
-        self.after_update(name, &wt, base, strategy, None, r)
+        let updated = self.after_update(name, &wt, base, strategy, None, r)?;
+        self.record_operation("update", started, None);
+        Ok(updated)
     }
 
     /// Undoes a stopped update: the branch goes back to where it was.

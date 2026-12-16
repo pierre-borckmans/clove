@@ -1,9 +1,9 @@
-//! How fast clones really come: every clone creation and golden image build
-//! logged with its step timings, and the stats people look for (median, p90,
-//! where the time goes, which clones had to rerun setup).
+//! Local timings for clone creation, golden image builds and completed repo operations.
 
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::PathBuf;
+use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
@@ -122,10 +122,82 @@ pub struct Stats {
     pub golden_median_ms: Option<f64>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct OperationTiming {
+    pub at: u64,
+    pub total_ms: f64,
+    /// How a clone was removed: "trash" or "permanent".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct OperationStat {
+    pub operation: String,
+    pub runs: usize,
+    pub median_ms: f64,
+    pub p90_ms: f64,
+    /// Up to twelve samples, newest first.
+    pub recent: Vec<OperationTiming>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct OperationRecord {
+    operation: String,
+    #[serde(flatten)]
+    timing: OperationTiming,
+}
+
 /// Lines kept per log; older ones go when a file reaches twice this.
 const KEEP: usize = 1000;
 
 impl Clove {
+    fn operations_path(&self) -> PathBuf {
+        self.state.join("operations.jsonl")
+    }
+
+    pub(crate) fn record_operation(&self, operation: &str, started: Instant, method: Option<&str>) -> f64 {
+        let total_ms = started.elapsed().as_secs_f64() * 1000.0;
+        let timing = OperationTiming {
+            at: crate::util::now_unix(),
+            total_ms,
+            method: method.map(str::to_owned),
+        };
+        // Mounts and updates run outside the repo lock. Serialize append and trim together.
+        if let Ok(_lock) = crate::util::FileLock::acquire(&self.state.join("operations.lock")) {
+            append(
+                &self.operations_path(),
+                &OperationRecord {
+                    operation: operation.into(),
+                    timing,
+                },
+            );
+        }
+        total_ms
+    }
+
+    pub fn operation_stats(&self) -> Vec<OperationStat> {
+        let mut grouped: BTreeMap<String, Vec<OperationTiming>> = BTreeMap::new();
+        for entry in read::<OperationRecord>(&self.operations_path()).into_iter().rev() {
+            grouped.entry(entry.operation).or_default().push(entry.timing);
+        }
+        grouped
+            .into_iter()
+            .map(|(operation, mut recent)| {
+                let totals: Vec<_> = recent.iter().map(|sample| sample.total_ms).collect();
+                recent.sort_by_key(|sample| std::cmp::Reverse(sample.at));
+                recent.truncate(12);
+                OperationStat {
+                    operation,
+                    runs: totals.len(),
+                    median_ms: percentile(&totals, 50.0).unwrap_or_default(),
+                    p90_ms: percentile(&totals, 90.0).unwrap_or_default(),
+                    recent,
+                }
+            })
+            .collect()
+    }
+
     fn created_path(&self) -> PathBuf {
         self.state.join("created.jsonl")
     }
@@ -323,6 +395,45 @@ mod tests {
         assert_eq!(percentile(&v, 90.0), Some(5.0));
         assert_eq!(percentile(&v, 0.0), Some(1.0));
         assert_eq!(percentile(&[], 50.0), None);
+    }
+
+    #[test]
+    fn operation_stats_use_all_runs_and_keep_the_latest_samples() {
+        let t = tempfile::tempdir().unwrap();
+        let mut c = Clove::open(t.path()).unwrap();
+        c.state = t.path().to_owned();
+        assert!(c.operation_stats().is_empty());
+        std::fs::write(c.operations_path(), "bad line\n").unwrap();
+        for n in 1..=20 {
+            let entry = serde_json::json!({"operation":"remove", "at":n / 3, "total_ms":n, "method":"trash"});
+            append(&c.operations_path(), &entry);
+        }
+        let stats = c.operation_stats();
+        assert_eq!(stats.len(), 1);
+        let s = &stats[0];
+        assert_eq!((s.operation.as_str(), s.runs), ("remove", 20));
+        assert_eq!((s.median_ms, s.p90_ms), (10.0, 18.0));
+        assert_eq!(s.recent.len(), 12);
+        assert_eq!(s.recent[0].total_ms, 20.0);
+        assert_eq!(s.recent[11].total_ms, 9.0);
+        assert_eq!(s.recent[0].method.as_deref(), Some("trash"));
+    }
+
+    #[test]
+    fn operation_log_trims_and_ignores_write_failures() {
+        let t = tempfile::tempdir().unwrap();
+        let mut c = Clove::open(t.path()).unwrap();
+        c.state = t.path().to_owned();
+        let line = r#"{"operation":"mount","at":1,"total_ms":2}"#;
+        std::fs::write(c.operations_path(), format!("{line}\n").repeat(2 * KEEP - 1)).unwrap();
+        c.record_operation("mount", Instant::now(), None);
+        let stats = c.operation_stats();
+        assert_eq!(stats[0].runs, KEEP);
+        assert!(stats[0].recent[0].at > 1);
+        std::fs::remove_file(c.operations_path()).unwrap();
+        std::fs::create_dir(c.operations_path()).unwrap();
+        c.record_operation("mount", Instant::now(), None);
+        assert!(c.operation_stats().is_empty());
     }
 
     #[test]

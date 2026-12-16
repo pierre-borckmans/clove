@@ -10,12 +10,17 @@ use std::path::{Path, PathBuf};
 impl Clove {
     /// Mounts a clone if needed and returns its worktree path.
     pub fn mount(&self, name: &str) -> Result<PathBuf> {
+        self.mount_inner(name, true)
+    }
+
+    pub(crate) fn mount_inner(&self, name: &str, measure: bool) -> Result<PathBuf> {
+        let started = std::time::Instant::now();
         let record = self.require_record()?;
         let meta = self.clone_meta(name)?.ok_or_else(|| self.no_clone(name))?;
-        record
-            .backend
-            .store()?
-            .clone_attach(&self.layout(), name, &meta.mount)?;
+        let store = record.backend.store()?;
+        let layout = self.layout();
+        let mounting = measure && !store.clone_attached(&layout, name, &meta.mount);
+        store.clone_attach(&layout, name, &meta.mount)?;
         // Clones made before these existed get them on their next mount.
         let _ = self.write_clone_env(&meta.mount, &meta.path, name);
         let admin = self.clone_admin(name);
@@ -27,10 +32,18 @@ impl Clove {
                 let _ = crate::rename::link_admin(&admin, &meta.path, name);
             }
         }
+        if mounting {
+            self.record_operation("mount", started, None);
+        }
         Ok(meta.path)
     }
 
     pub fn unmount(&self, name: &str, force: bool) -> Result<()> {
+        self.unmount_inner(name, force, true)
+    }
+
+    pub(crate) fn unmount_inner(&self, name: &str, force: bool, measure: bool) -> Result<()> {
+        let started = std::time::Instant::now();
         let meta = self.clone_meta(name)?.ok_or_else(|| self.no_clone(name))?;
         if self.shared_volume() {
             bail!(
@@ -38,8 +51,14 @@ impl Clove {
             );
         }
         stop_daemons(&meta.path, &meta.mount);
-        self.store()?
-            .clone_detach(&self.layout(), name, &meta.mount, force)
+        let store = self.store()?;
+        let layout = self.layout();
+        let unmounting = measure && store.clone_attached(&layout, name, &meta.mount);
+        store.clone_detach(&layout, name, &meta.mount, force)?;
+        if unmounting {
+            self.record_operation("unmount", started, None);
+        }
+        Ok(())
     }
 }
 

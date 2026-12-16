@@ -126,8 +126,13 @@ impl Clove {
     /// Unmounts the repo's shared volume unless something uses it (`force`
     /// unmounts lazily). Errors on macOS, where each clone is its own volume.
     pub fn unmount_volume(&self, force: bool) -> Result<()> {
+        let started = std::time::Instant::now();
+        let mounted = is_mounted(&self.clone_root());
         if !self.store()?.unmount_volume(&self.layout(), force)? {
             bail!("each clone is its own volume here; unmount clones by name");
+        }
+        if mounted {
+            self.record_operation("unmount", started, None);
         }
         Ok(())
     }
