@@ -26,7 +26,7 @@ import { Rosette } from "@/components/rosette";
 import { SectionNav, tocProps } from "@/components/section-nav";
 import { Segmented } from "@/components/segmented";
 import { Shortcut } from "@/components/shortcut";
-import { RepoMark } from "@/components/sidebar";
+import { RepoMark } from "@/components/repo-color";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -105,7 +105,7 @@ export function SettingsPage() {
                   <SelectContent>
                     {repos.map((r) => (
                       <SelectItem key={r.id} value={r.id}>
-                        <RepoMark name={r.name} />
+                        <RepoMark root={r.root} name={r.name} />
                         {r.name}
                       </SelectItem>
                     ))}

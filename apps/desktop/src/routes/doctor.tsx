@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { ChevronDown, CircleCheck, CircleX, Copy, Laptop, RefreshCw, Stethoscope, TriangleAlert } from "lucide-react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
-import { RepoMark } from "@/components/sidebar";
+import { RepoMark } from "@/components/repo-color";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
@@ -56,7 +56,7 @@ export function DoctorPage() {
           {repos.map((r, i) => (
             <Section
               key={r.id}
-              icon={<RepoMark name={r.name} />}
+              icon={<RepoMark root={r.root} name={r.name} />}
               title={r.name}
               subtitle={r.root}
               checks={perRepo[i]?.data}

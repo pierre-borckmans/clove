@@ -26,8 +26,9 @@ import { setUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { MachinesSection } from "./machine-switcher";
 import { PointerMenu } from "./pointer-menu";
+import { CustomRepoColor, RepoColorMenu, RepoMark } from "./repo-color";
 import { Shortcut } from "./shortcut";
-import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
 import { Skeleton } from "./ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
@@ -61,6 +62,7 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
     rows.map((r) => r.root),
     compact,
   );
+  const [custom, setCustom] = useState<RepoRef | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; repo: RepoRef } | null>(null);
 
   return (
@@ -96,6 +98,12 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
               <div
                 key={r.id}
                 {...drag.props(i)}
+                onKeyDownCapture={(e) => {
+                  if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
+                  e.preventDefault();
+                  const { left, bottom } = e.currentTarget.getBoundingClientRect();
+                  setMenu({ x: left + 32, y: bottom, repo: r });
+                }}
                 data-menu-open={menu?.repo.id === r.id ? "" : undefined}
                 onContextMenu={(e) => {
                   e.preventDefault();
@@ -106,7 +114,7 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
                   compact={compact}
                   active={active}
                   link={{ to: "/repo/$repoId", params: { repoId: r.id } }}
-                  icon={<RepoMark name={r.name} active={active} />}
+                  icon={<RepoMark root={r.root} name={r.name} active={active} />}
                   dot={
                     busy || r.generation === undefined
                       ? null
@@ -172,8 +180,11 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
         </div>
       </nav>
 
+      {custom && <CustomRepoColor repo={custom} close={() => setCustom(null)} />}
       {menu && (
         <PointerMenu at={menu} onClose={() => setMenu(null)}>
+          <RepoColorMenu repo={menu.repo} onCustom={() => setCustom(menu.repo)} />
+          <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
             onSelect={() => setUi({ removeRepo: { root: menu.repo.root, name: menu.repo.name } })}
@@ -548,28 +559,6 @@ function ServiceState() {
     >
       <span className={cn("size-1.5 rounded-full", on ? "bg-sage" : "border border-faint")} />
       {on ? "on" : "off"}
-    </span>
-  );
-}
-
-/** A small monogram tile, tinted from the name so repos are easy to tell apart. */
-export function RepoMark({ name, active, className }: { name: string; active?: boolean; className?: string }) {
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
-  const hues = [36, 132, 178, 232, 300, 75, 265, 150, 195, 72, 326];
-  const hue = hues[h % hues.length];
-  return (
-    <span
-      className={cn(
-        "flex size-[20px] shrink-0 items-center justify-center rounded-[6px] text-[11px] font-semibold uppercase leading-none",
-        className,
-      )}
-      style={{
-        background: `oklch(0.69 0.11 ${hue} / ${active ? 0.34 : 0.2})`,
-        color: `color-mix(in oklab, oklch(0.64 0.16 ${hue}) 55%, var(--foreground))`,
-      }}
-    >
-      {name.slice(0, 1)}
     </span>
   );
 }

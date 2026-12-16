@@ -11,8 +11,8 @@ import { useBranchCandidates, useClones, useRefs, useRepos } from "@/lib/queries
 import type { GitRef } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
 import { CommandPicker } from "./command-picker";
+import { RepoMark } from "./repo-color";
 import { Shortcut } from "./shortcut";
-import { RepoMark } from "./sidebar";
 
 export function sanitize(branch: string) {
   return branch.replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+|[-.]+$/g, "");
@@ -295,7 +295,7 @@ function RepoPicker({ value, onChange }: { value: string; onChange: (root: strin
           aria-label={`Repository: ${current?.name ?? "Choose"}`}
           className="flex min-w-0 items-center gap-1.5 rounded-md bg-muted px-2 py-1 font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {current && <RepoMark name={current.name} className="size-4 text-[9px]" />}
+          {current && <RepoMark root={current.root} name={current.name} className="size-4 text-[9px]" />}
           <span className="truncate">{current?.name ?? "Choose"}</span>
           <ChevronsUpDown className="size-3 shrink-0 opacity-50" />
         </button>
@@ -311,7 +311,7 @@ function RepoPicker({ value, onChange }: { value: string; onChange: (root: strin
             }}
             className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-[13px] hover:bg-accent"
           >
-            <RepoMark name={r.name} />
+            <RepoMark root={r.root} name={r.name} />
             <span className="truncate">{r.name}</span>
             {r.root === value && <Check className="ml-auto size-3.5" />}
           </button>

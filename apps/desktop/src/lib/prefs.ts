@@ -12,6 +12,7 @@ export type Prefs = {
   diffGroup: boolean;
   /** Diff view file tree width, px. */
   diffTree: number;
+  repoColors: Record<string, string>;
   sidebarCollapsed: boolean;
   toolsOpen: boolean;
   mapDetails: boolean;
@@ -33,6 +34,7 @@ const DEFAULTS: Prefs = {
   diffSort: "path",
   diffGroup: false,
   diffTree: 256,
+  repoColors: {},
   sidebarCollapsed: false,
   toolsOpen: false,
   mapDetails: false,

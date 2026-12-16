@@ -3,7 +3,7 @@ import { ChevronRight, HardDrive, Loader, TriangleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { BigBytes } from "@/components/big-bytes";
-import { RepoMark } from "@/components/sidebar";
+import { RepoMark } from "@/components/repo-color";
 import { type Arc, Sunburst } from "@/components/sunburst";
 import { Skeleton } from "@/components/ui/skeleton";
 import { elapsedLabel, useDelayed, useElapsed } from "@/hooks/use-elapsed";
@@ -392,7 +392,7 @@ function RepoRow({
   const secs = useElapsed(!u && !row.error);
   const body = (
     <>
-      <RepoMark name={row.ref.name} />
+      <RepoMark root={row.ref.root} name={row.ref.name} />
       <span className="min-w-0">
         <span className="flex items-baseline gap-2">
           {color && <span className="size-2 shrink-0 self-center rounded-full" style={{ background: color }} />}

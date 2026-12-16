@@ -3,7 +3,7 @@ import { GitBranch, RotateCcw, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { Empty } from "@/components/empty";
-import { RepoMark } from "@/components/sidebar";
+import { RepoMark } from "@/components/repo-color";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -78,7 +78,7 @@ export function TrashPage() {
             groups.map((g) => (
               <section key={g.root} className="overflow-hidden rounded-xl border bg-card">
                 <div className="flex items-center gap-2.5 border-b px-5 py-4">
-                  <RepoMark name={g.repo} />
+                  <RepoMark root={g.root} name={g.repo} />
                   <span className="text-[16px] font-semibold tracking-tight">{g.repo}</span>
                   <span className="text-[12px] text-muted-foreground tabular-nums">
                     {g.rows.length} clone{g.rows.length === 1 ? "" : "s"} · {bytes(totalBytes(g.rows))}

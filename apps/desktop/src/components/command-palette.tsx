@@ -47,7 +47,7 @@ import { toast } from "@/lib/toast";
 import type { CloneInfo, RepoSummary } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
 import { CommandPicker } from "./command-picker";
-import { RepoMark } from "./sidebar";
+import { RepoMark } from "./repo-color";
 
 type Page = { kind: "root" } | { kind: "clone"; repo: RepoSummary; clone: CloneInfo } | { kind: "apps" };
 
@@ -182,7 +182,7 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
             value={`repo ${r.name} ${r.root}`}
             onSelect={run(() => void navigate({ to: "/repo/$repoId", params: { repoId: r.id } }))}
           >
-            <RepoMark name={r.name} />
+            <RepoMark root={r.root} name={r.name} />
             <span className="truncate">{r.name}</span>
             <span className="shrink-0 text-[12px] text-muted-foreground">
               {r.clones} clone{r.clones === 1 ? "" : "s"}

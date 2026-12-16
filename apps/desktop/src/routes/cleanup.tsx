@@ -4,7 +4,7 @@ import { BrushCleaning, ChevronDown, CircleCheck, GitMerge, Loader, TriangleAler
 import { useEffect, useState } from "react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { Empty } from "@/components/empty";
-import { RepoMark } from "@/components/sidebar";
+import { RepoMark } from "@/components/repo-color";
 import { Button } from "@/components/ui/button";
 import { useElapsed } from "@/hooks/use-elapsed";
 import { api } from "@/lib/api";
@@ -145,7 +145,7 @@ function CheckingRow({ repo, progress }: { repo: RepoSummary; progress: CheckPro
   const share = progress?.stage === "local" && progress.total > 0 ? progress.done / progress.total : null;
   return (
     <div className="relative flex items-center gap-2.5 border-b px-4 py-2.5 last:border-b-0">
-      <RepoMark name={repo.name} />
+      <RepoMark root={repo.root} name={repo.name} />
       <span className="text-[16px] font-semibold tracking-tight">{repo.name}</span>
       <Loader className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
       <span className="min-w-0 truncate text-[12.5px] text-muted-foreground">{progressText(progress)}</span>
@@ -265,7 +265,7 @@ function RepoCleanup({
   return (
     <section className="overflow-hidden rounded-xl border bg-card">
       <div className="flex items-center gap-2.5 border-b px-5 py-4">
-        <RepoMark name={repo.name} />
+        <RepoMark root={repo.root} name={repo.name} />
         <span className="text-[16px] font-semibold tracking-tight">{repo.name}</span>
         <span className="text-[12px] text-muted-foreground">
           {[

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { Empty } from "@/components/empty";
 import { Segmented } from "@/components/segmented";
-import { RepoMark } from "@/components/sidebar";
+import { RepoMark } from "@/components/repo-color";
 import { Skeleton } from "@/components/ui/skeleton";
 import { since } from "@/lib/format";
 import { copyText, useHistory, useStats } from "@/lib/queries";
@@ -72,7 +72,7 @@ export function RemovalList({ entries }: { entries: Removed[] }) {
         >
           <span className={cn("size-1.5 shrink-0 rounded-full", e.by === "auto-prune" ? "bg-amber" : "bg-faint")} />
           <span className="w-[72px] shrink-0 text-[12px] text-faint">{since(e.at)}</span>
-          <RepoMark name={e.repo} />
+          <RepoMark root={e.root} name={e.repo} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate">
               <span className={e.by === "auto-prune" ? "text-amber" : "text-muted-foreground"}>
@@ -139,7 +139,7 @@ function Timings() {
   );
 }
 
-function RepoTimings({ data: { repo, stats: s, created } }: { data: RepoStats }) {
+function RepoTimings({ data: { root, repo, stats: s, created } }: { data: RepoStats }) {
   // One scale for the whole card: a clone that reran nothing. Setup reruns
   // overflow it, which is the point.
   const scale = Math.max(1, s.clean_median_ms ?? s.median_ms);
@@ -147,7 +147,7 @@ function RepoTimings({ data: { repo, stats: s, created } }: { data: RepoStats })
   return (
     <details className="group overflow-hidden rounded-xl border bg-card">
       <summary className="flex list-none items-center gap-4 px-5 py-5 hover:bg-accent/40">
-        <RepoMark name={repo} className="size-8 text-[14px]" />
+        <RepoMark root={root} name={repo} className="size-8 text-[14px]" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[16px] font-semibold tracking-tight">{repo}</span>
           <span className="text-[12.5px] text-muted-foreground">
