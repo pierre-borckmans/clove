@@ -8,8 +8,9 @@
     "tag": "v0.1.51"
   },
   "checkpoint.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "checks-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -20,8 +21,9 @@
     "tag": "v0.1.51"
   },
   "checks.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "cleanup-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -32,8 +34,9 @@
     "tag": "v0.1.51"
   },
   "cleanup.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "diff-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -44,8 +47,9 @@
     "tag": "v0.1.51"
   },
   "diff.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "dc696d8d19a0f5d8bb39150c57822604f228a2b6",
+    "tag": "v0.1.53"
   },
   "fork-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -56,8 +60,9 @@
     "tag": "v0.1.51"
   },
   "fork.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "forks-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -68,12 +73,14 @@
     "tag": "v0.1.51"
   },
   "forks.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "live.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "map-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -84,8 +91,9 @@
     "tag": "v0.1.51"
   },
   "map.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "processes-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -96,8 +104,9 @@
     "tag": "v0.1.51"
   },
   "processes.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "prune-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -108,8 +117,9 @@
     "tag": "v0.1.51"
   },
   "prune.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "refresh-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -120,8 +130,9 @@
     "tag": "v0.1.51"
   },
   "refresh.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "rewind-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -132,8 +143,9 @@
     "tag": "v0.1.51"
   },
   "rewind.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "sessions-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -144,8 +156,9 @@
     "tag": "v0.1.51"
   },
   "sessions.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "speed-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -156,8 +169,9 @@
     "tag": "v0.1.51"
   },
   "speed.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "suggest-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -168,8 +182,9 @@
     "tag": "v0.1.51"
   },
   "suggest.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "tracking-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -180,8 +195,9 @@
     "tag": "v0.1.51"
   },
   "tracking.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   },
   "usage-cli.cast": {
     "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
@@ -192,7 +208,8 @@
     "tag": "v0.1.51"
   },
   "usage.mp4": {
-    "commit": "366e5be1ca61f9d0162dd3fcf1bc0f85a0f8100f",
-    "tag": "v0.1.51"
+    "commit": "c088e9d588563d4b70e16a7fb2130ddb575cc49b",
+    "desktopCommit": "305768c74154b3ec921fcd42270b11fd97f41aee",
+    "tag": "v0.1.53"
   }
 }

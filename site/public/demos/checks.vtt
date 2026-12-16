@@ -7,7 +7,10 @@ Look for a worktree marked with an exclamation point.
 Inspect the cache fix on PR #1441.
 
 00:00:04.417 --> 00:00:06.917
+Open Details in the inspector.
+
+00:00:06.917 --> 00:00:09.417
 The rust-linux job failed.
 
-00:00:06.917 --> 00:00:10.208
+00:00:09.417 --> 00:00:12.708
 Resume the session that worked on the cache.
