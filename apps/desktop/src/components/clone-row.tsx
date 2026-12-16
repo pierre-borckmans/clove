@@ -11,7 +11,8 @@ import {
   History,
   TriangleAlert,
 } from "lucide-react";
-import { type MouseEvent, memo, type ReactNode, useState } from "react";
+import { type MouseEvent, memo, useState } from "react";
+import { PrIcon } from "@/components/map/pr-icon";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { attentionText } from "@/lib/attention";
@@ -27,10 +28,10 @@ import { holders, InUse, busy as inUseBy } from "./processes";
 import { SessionSubtitle, SessionsPill } from "./sessions";
 
 export const COLS = cn(
-  "grid h-[58px] items-center gap-x-2.5 px-3 grid-cols-[14px_16px_minmax(0,1fr)_112px_64px_52px]",
-  "@min-[760px]:grid-cols-[14px_16px_minmax(0,1fr)_128px_74px_104px]",
-  "@min-[1000px]:grid-cols-[14px_16px_minmax(0,1fr)_146px_150px_182px]",
-  "@min-[1300px]:grid-cols-[14px_16px_minmax(0,1fr)_166px_178px_210px]",
+  "grid min-h-[68px] items-center gap-x-2.5 px-3 grid-cols-[14px_30px_minmax(0,1fr)_112px_64px_28px]",
+  "@min-[760px]:grid-cols-[14px_32px_minmax(0,1fr)_150px_108px_28px] @min-[760px]:gap-x-3",
+  "@min-[1000px]:grid-cols-[14px_34px_minmax(0,1fr)_190px_158px_28px] @min-[1000px]:gap-x-4",
+  "@min-[1300px]:grid-cols-[14px_34px_minmax(0,1fr)_220px_184px_28px]",
 );
 
 /** A row's pick box: shown on hover, or once any is picked. */
@@ -78,6 +79,7 @@ export const CloneRow = memo(CloneRowView, (a, b) => {
 });
 
 type CloneRowProps = {
+  id: string;
   clone: CloneInfo;
   root: string;
   /** Its actions: the list's one builder, shared by every row. */
@@ -105,6 +107,7 @@ type CloneRowProps = {
 };
 
 function CloneRowView({
+  id,
   clone: c,
   root,
   tree,
@@ -128,11 +131,13 @@ function CloneRowView({
   const act = (id: CloneActionId) => pick(actions, id);
 
   const failed = c.failed_steps.length > 0;
+  const created = new Date(c.created_at * 1000).toLocaleString();
   const state = busy ? "busy" : c.issue ? "warn" : !c.mounted ? "unmounted" : failed ? "warn" : "mounted";
   return (
+    // biome-ignore lint/a11y/useFocusableInteractive: The listbox owns focus and tracks this row via aria-activedescendant.
     <div
+      id={id}
       role="option"
-      tabIndex={-1}
       aria-selected={selected}
       data-selected={selected}
       onMouseDown={(e) => onSelect(c.name, e)}
@@ -151,9 +156,13 @@ function CloneRowView({
         e.dataTransfer.effectAllowed = "move";
       }}
       className={cn(
-        "group rounded-lg transition-colors [contain-intrinsic-size:auto_58px] [content-visibility:auto]",
+        "group relative mt-1.5 rounded-xl border border-border/70 transition-colors [contain-intrinsic-size:auto_68px] [content-visibility:auto]",
         COLS,
-        picked ? "bg-bottle-soft" : "hover:bg-muted focus-within:bg-muted",
+        picked
+          ? "border-bottle/35 bg-bottle-soft"
+          : "bg-card hover:border-bottle/25 hover:bg-muted has-[.clone-action:focus-visible]:bg-muted",
+        selected &&
+          "group-focus/clones:bg-bottle-soft before:absolute before:inset-y-4 before:left-0 before:w-[3px] before:rounded-full group-focus-visible/clones:before:bg-bottle",
         busy && "opacity-55",
         tree?.context && "opacity-50",
       )}
@@ -171,11 +180,18 @@ function CloneRowView({
       />
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="flex items-center" role="img" aria-label={state}>
+          <span
+            className={cn(
+              "flex aspect-square items-center justify-center rounded-[10px]",
+              state === "warn" ? "bg-amber/10" : state === "unmounted" ? "bg-muted" : "bg-bottle-soft",
+            )}
+            role="img"
+            aria-label={state}
+          >
             <svg
               viewBox="0 0 18 18"
               className={cn(
-                "size-[16px]",
+                "size-[17px]",
                 state === "warn" ? "text-amber" : state === "unmounted" ? "text-faint" : "text-sage",
                 busy && "animate-pulse",
               )}
@@ -201,6 +217,10 @@ function CloneRowView({
                 : failed
                   ? `Setup failed: ${c.failed_steps.join(", ")}`
                   : "Mounted"}
+          <div className="mt-1 opacity-80">
+            Created {created}
+            {c.own_bytes !== undefined && ` · ${bytes(c.own_bytes)} on disk`}
+          </div>
         </TooltipContent>
       </Tooltip>
 
@@ -211,7 +231,7 @@ function CloneRowView({
             <span
               title={c.name === c.branch ? `Branch: ${c.name}` : c.name}
               className={cn(
-                "truncate text-[13.5px] font-[550] tracking-[-0.012em]",
+                "min-w-0 truncate text-[14px] font-semibold tracking-[-0.015em]",
                 !c.mounted && "text-muted-foreground",
               )}
             >
@@ -227,7 +247,7 @@ function CloneRowView({
                   e.stopPropagation();
                   onToggle(c.name, tree.open, e.altKey);
                 }}
-                className="flex shrink-0 items-center gap-1 rounded px-1 text-[11.5px] text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                className="flex shrink-0 items-center gap-1 rounded-md bg-foreground/5 px-1.5 py-0.5 text-[11.5px] text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
               >
                 <ChevronRight className={cn("size-3 transition-transform", tree.open && "rotate-90")} />
                 {tree.forks}
@@ -302,14 +322,15 @@ function CloneRowView({
               </span>
             )}
           </div>
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 font-mono text-[11.5px] text-muted-foreground">
+          <div className="mt-1 flex min-w-0 items-center gap-2 font-mono text-[11.5px] text-muted-foreground empty:hidden">
             {c.branch === c.name ? null : c.branch ? (
-              <>
-                <GitBranch className="size-3 shrink-0 text-faint" />
-                <span className="truncate" title={c.branch}>
-                  {c.branch}
-                </span>
-              </>
+              <span
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-foreground/[0.045] px-1.5 py-0.5"
+                title={c.branch}
+              >
+                <GitBranch className="size-3 shrink-0" />
+                <span className="truncate">{c.branch}</span>
+              </span>
             ) : (
               <>
                 <GitCommitHorizontal className="size-3 shrink-0 text-faint" />
@@ -324,14 +345,12 @@ function CloneRowView({
                 <GitFork className="size-3 shrink-0" /> <span className="truncate">{c.forked_from}</span>
               </span>
             )}
-            <span className="hidden min-w-0 @min-[900px]:flex">
-              <SessionSubtitle links={links} />
-            </span>
+            {links?.length && c.name === c.branch && !c.forked_from ? <SessionSubtitle links={links} /> : null}
             {stale && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="shrink-0 font-sans text-[11px] text-muted-foreground">
-                    · gen {c.golden_generation}
+                  <span className="shrink-0 rounded-md border px-1.5 font-sans text-[10.5px] leading-[16px] text-faint">
+                    Gen {c.golden_generation}
                   </span>
                 </TooltipTrigger>
                 <TooltipContent>Made from an older golden image</TooltipContent>
@@ -364,13 +383,13 @@ function CloneRowView({
           act("diff")?.run();
         }}
         title={c.mounted ? "View changes (D)" : undefined}
-        className="-mx-1.5 flex min-w-0 items-center h-[44px] rounded-md px-1.5 text-left enabled:hover:bg-foreground/[0.04] disabled:cursor-default"
+        className="-mx-1.5 flex min-w-0 items-center min-h-[44px] rounded-md px-1.5 text-left enabled:hover:bg-foreground/[0.04] disabled:cursor-default"
       >
         <Changes clone={c} check={check} />
       </button>
 
-      <div className="grid items-center text-right text-[12px] text-muted-foreground tabular-nums @min-[1000px]:grid-cols-2">
-        <span title={`Created ${new Date(c.created_at * 1000).toLocaleString()}`}>{since(c.created_at)}</span>
+      <div className="grid items-center gap-y-1 text-right text-[12px] text-muted-foreground tabular-nums transition-opacity group-hover:opacity-0 group-has-[.clone-action:focus-visible]:opacity-0 @min-[1000px]:grid-cols-2">
+        <span title={`Created ${created}`}>{since(c.created_at)}</span>
         <span
           className="text-[11.5px] text-muted-foreground/85 @min-[1000px]:text-[12px]"
           title={c.own_bytes === undefined ? "Measuring what it holds of its own" : "Disk space owned by this clone"}
@@ -378,8 +397,8 @@ function CloneRowView({
           {c.own_bytes === undefined ? "…" : bytes(c.own_bytes)}
         </span>
       </div>
-      <div className="flex items-center justify-end gap-0.5">
-        <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      <div className="relative flex items-center justify-end">
+        <div className="absolute right-full flex items-center gap-0.5 pr-0.5 opacity-0 transition-opacity group-hover:opacity-100 has-focus-visible:opacity-100">
           {INLINE.map(({ id, className }) => {
             const a = act(id);
             return a?.enabled ? <RowAction key={id} action={a} className={className} /> : null;
@@ -401,81 +420,75 @@ function CloneRowView({
 }
 
 function Changes({ clone: c, check }: { clone: CloneInfo; check?: MergeCheck }) {
-  // The last PR check: merged leads, an open PR's number trails.
   const pr = check?.pr;
-  const prParts: ReactNode[] = [];
-  if (pr?.state === "merged")
-    prParts.push(
-      <span
-        key="m"
-        className="rounded-full bg-sage-soft px-1.5 text-[11px] leading-[17px] text-sage"
-        title={check?.reason ?? `PR #${pr.number} merged`}
-      >
-        merged
-      </span>,
-    );
   const attention = attentionText(pr);
-  // Needs attention: the PR leads, rose, with what it needs on hover.
-  if (pr && attention)
-    prParts.push(
-      <span key="!" className="font-mono text-[11.5px] font-medium text-rose" title={attention}>
-        #{pr.number}!
-      </span>,
-    );
-  const openPr =
-    pr?.state === "open" && !attention ? (
-      <span key="o" className="font-mono text-[11.5px] text-muted-foreground" title={`PR #${pr.number} open`}>
-        #{pr.number}
-      </span>
-    ) : null;
-  if (!c.mounted)
-    return (
-      <span className="flex flex-wrap items-center gap-x-2 text-[12px] text-muted-foreground">
-        {prParts}unmounted{openPr}
-      </span>
-    );
-  const parts: ReactNode[] = [...prParts];
-  if (c.ahead)
-    parts.push(
-      <span
-        key="a"
-        className="flex items-center gap-0.5 font-mono text-foreground/80"
-        title={`${c.ahead} commits ahead of base`}
-      >
-        <ArrowUp className="size-3" />
-        {c.ahead}
-      </span>,
-    );
-  if (c.behind)
-    parts.push(
-      <span
-        key="b"
-        className="flex items-center gap-0.5 font-mono text-muted-foreground"
-        title={`${c.behind} commits behind base`}
-      >
-        <ArrowDown className="size-3" />
-        {c.behind}
-      </span>,
-    );
-  // "modified" gets its own line under the commits and PR, so the column stays narrow.
-  const modified = c.dirty && (
-    <span className="flex items-center gap-1 text-amber">
-      <span className="size-1.5 rounded-full bg-amber" />
-      modified
-    </span>
-  );
-  if (parts.length === 0 && !modified)
-    return <span className="flex items-center gap-2.5 text-[12px] text-muted-foreground">clean{openPr}</span>;
-  const commits = parts.length > 0 || openPr;
+  const changes = c.mounted && !!(c.ahead || c.behind);
   return (
-    <span className="flex min-w-0 flex-col justify-center gap-0.5 overflow-hidden text-[12px] tabular-nums">
-      {commits && (
-        <span className="flex min-w-0 flex-wrap items-center gap-x-1 @min-[760px]:gap-x-2">
-          {parts}
-          {openPr}
+    <span className="flex min-w-0 flex-col items-start gap-1 text-[11.5px] leading-[14px] tabular-nums @min-[760px]:leading-[16px]">
+      <span className="flex min-w-0 flex-wrap items-center gap-1 empty:hidden">
+        {pr && (
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium",
+              attention
+                ? "bg-rose/10 text-rose"
+                : pr.state === "merged"
+                  ? "bg-[color:var(--tone-violet)]/10 text-[color:var(--tone-violet)]"
+                  : pr.state === "open"
+                    ? "bg-sage-soft text-sage"
+                    : "bg-foreground/5 text-muted-foreground",
+            )}
+            title={[`PR #${pr.number} ${pr.state}`, pr.title, attention ?? check?.reason].filter(Boolean).join(" · ")}
+          >
+            <PrIcon state={pr.state} className="size-3.5" />
+            <span className="sr-only">PR {pr.state}</span>#{pr.number}
+            {pr.state !== "open" && (
+              <span
+                aria-hidden
+                className={cn("hidden", c.dirty || !c.mounted ? "@min-[1000px]:inline" : "@min-[760px]:inline")}
+              >
+                {pr.state}
+              </span>
+            )}
+            {attention && <TriangleAlert className="size-3.5" />}
+          </span>
+        )}
+        {!c.mounted ? (
+          <span className="rounded-md bg-foreground/5 px-1.5 py-0.5 text-muted-foreground">Unmounted</span>
+        ) : c.dirty ? (
+          <span className="inline-flex items-center gap-1 rounded-md bg-amber/10 px-1.5 py-0.5 font-medium text-amber">
+            <span className="size-1.5 rounded-full bg-amber" />
+            Modified
+          </span>
+        ) : !pr && !changes ? (
+          <span className="inline-flex items-center gap-1 rounded-md bg-sage-soft px-1.5 py-0.5 text-sage">
+            <Check className="size-3" />
+            Clean
+          </span>
+        ) : null}
+      </span>
+      {changes && (
+        <span className="inline-flex items-center gap-2 rounded-md bg-foreground/[0.045] px-1.5 py-0.5 font-mono text-muted-foreground">
+          {!!c.ahead && (
+            <span
+              className="inline-flex items-center gap-0.5 text-foreground/85"
+              title={`${c.ahead} commit${c.ahead === 1 ? "" : "s"} ahead of base`}
+            >
+              <ArrowUp className="size-3" />
+              {c.ahead}
+            </span>
+          )}
+          {!!c.behind && (
+            <span
+              className="inline-flex items-center gap-0.5"
+              title={`${c.behind} commit${c.behind === 1 ? "" : "s"} behind base`}
+            >
+              <ArrowDown className="size-3" />
+              {c.behind}
+            </span>
+          )}
         </span>
       )}
-      {modified}
     </span>
   );
 }
@@ -504,7 +517,10 @@ function RowAction({ action, className }: { action: CloneAction; className?: str
             e.stopPropagation();
             action.run();
           }}
-          className={cn("size-7 text-muted-foreground hover:text-foreground [&_svg]:size-[15px]", className)}
+          className={cn(
+            "clone-action size-7 text-muted-foreground hover:text-foreground [&_svg]:size-[15px]",
+            className,
+          )}
         >
           <Icon />
         </Button>
@@ -517,7 +533,7 @@ function RowAction({ action, className }: { action: CloneAction; className?: str
 const STEP = 14;
 
 function TreeGutter({ row }: { row: TreeRow }) {
-  const h = 58;
+  const h = 68;
   const w = row.depth * STEP;
   return (
     <svg width={w} height={h} className="shrink-0 text-border" aria-hidden="true">

@@ -1,5 +1,6 @@
 import { ChevronsDownUp, ChevronsUpDown, FolderInput, Keyboard, Plus, Search, Sprout, Trash2, X } from "lucide-react";
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { forest, isFolded } from "@/components/map/lineage";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -32,6 +33,7 @@ export function CloneList({
   const [filter, setFilter] = useState("");
   const filtered = useUi((s) => !!s.groupFilter[root]?.length);
   const listRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
   const filterRef = useRef<HTMLInputElement>(null);
 
   const { data: prs } = usePrs(root);
@@ -107,7 +109,6 @@ export function CloneList({
       },
       select: (name: string, e: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) => {
         live.current.list.select(live.current.indexOf.get(name) ?? 0, e);
-        listRef.current?.focus({ preventScroll: true });
       },
       dragNames: (name: string) => {
         const { picked } = live.current;
@@ -119,12 +120,13 @@ export function CloneList({
 
   useHotkey({ key: "/" }, () => filterRef.current?.focus());
 
+  const optionId = (c: CloneInfo) => `${listId}-${encodeURIComponent(c.name)}`;
+  const selectedId = shown[selected] ? optionId(shown[selected]) : undefined;
   useLayoutEffect(() => {
-    const el = listRef.current;
-    if (el && document.activeElement === el) {
-      el.querySelectorAll('[role="option"]')[selected]?.scrollIntoView({ block: "nearest" });
+    if (selectedId && document.activeElement === listRef.current) {
+      document.getElementById(selectedId)?.scrollIntoView({ block: "nearest" });
     }
-  }, [selected]);
+  }, [selectedId]);
 
   if (clones.length === 0 && filtered) {
     return (
@@ -157,6 +159,49 @@ export function CloneList({
       >
         Create a worktree from the golden image with dependencies already installed.
       </Empty>
+    );
+  }
+
+  const forks = new Map<string, TreeRow[]>();
+  for (const row of tree) {
+    if (!row.parent) continue;
+    const siblings = forks.get(row.parent) ?? [];
+    siblings.push(row);
+    forks.set(row.parent, siblings);
+  }
+  function renderRow(row: TreeRow, group: string | null): ReactNode {
+    const c = row.clone;
+    const i = indexOf.get(c.name);
+    return (
+      <Fragment key={c.name}>
+        <CloneRow
+          id={optionId(c)}
+          clone={c}
+          root={root}
+          tree={treeShown ? row : undefined}
+          onToggle={handlers.toggle}
+          selected={i === selected}
+          picked={picked.has(c.name)}
+          picking={picked.size > 0}
+          busy={removing.has(c.name)}
+          stale={goldenGeneration !== null && c.golden_generation < goldenGeneration}
+          check={prs?.get(c.name)}
+          procs={procs?.[c.name]}
+          onPick={handlers.pick}
+          onSelect={handlers.select}
+          dragNames={handlers.dragNames}
+          actionsFor={actionsFor}
+          links={linked?.[c.name]}
+          apart={
+            grouped && row.depth > 0 && (c.group ?? null) !== group
+              ? { group: c.group ?? null, color: c.group ? colors.get(c.group) : undefined }
+              : undefined
+          }
+        />
+        {row.forks > 0 && (
+          <Disclosure open={row.open}>{forks.get(c.name)?.map((child) => renderRow(child, group))}</Disclosure>
+        )}
+      </Fragment>
     );
   }
 
@@ -229,7 +274,7 @@ export function CloneList({
               if (e.key === "ArrowDown" || e.key === "Enter") {
                 e.preventDefault();
                 listRef.current?.focus({ preventScroll: true });
-                listRef.current?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: "nearest" });
+                if (selectedId) document.getElementById(selectedId)?.scrollIntoView({ block: "nearest" });
               }
             }}
             aria-label="Filter clones"
@@ -261,8 +306,9 @@ export function CloneList({
         role="listbox"
         tabIndex={0}
         aria-label="Clones"
+        aria-activedescendant={selectedId}
         onKeyDown={list.onKeyDown}
-        className="pt-1 outline-none [&:focus_[data-selected=true]]:bg-bottle-soft [&:focus-visible_[data-selected=true]]:ring-1 [&:focus-visible_[data-selected=true]]:ring-ring/40 [&:focus-visible_[data-selected=true]]:ring-inset"
+        className="group/clones pt-1 outline-none"
       >
         {secs.map((s) => {
           const isFolded = s.group !== null && folded.has(s.group);
@@ -277,37 +323,9 @@ export function CloneList({
                   folded={isFolded}
                 />
               )}
-              {!isFolded &&
-                s.items.map((row) => {
-                  const c = row.clone;
-                  const i = indexOf.get(c.name) ?? 0;
-                  return (
-                    <CloneRow
-                      key={c.name}
-                      clone={c}
-                      root={root}
-                      tree={treeShown ? row : undefined}
-                      onToggle={handlers.toggle}
-                      selected={i === selected}
-                      picked={picked.has(c.name)}
-                      picking={picked.size > 0}
-                      busy={removing.has(c.name)}
-                      stale={goldenGeneration !== null && c.golden_generation < goldenGeneration}
-                      check={prs?.get(c.name)}
-                      procs={procs?.[c.name]}
-                      onPick={handlers.pick}
-                      onSelect={handlers.select}
-                      dragNames={handlers.dragNames}
-                      actionsFor={actionsFor}
-                      links={linked?.[c.name]}
-                      apart={
-                        grouped && row.depth > 0 && (c.group ?? null) !== s.group
-                          ? { group: c.group ?? null, color: c.group ? colors.get(c.group) : undefined }
-                          : undefined
-                      }
-                    />
-                  );
-                })}
+              <Disclosure open={!isFolded}>
+                {s.items.filter((r) => !r.depth).map((row) => renderRow(row, s.group))}
+              </Disclosure>
             </Fragment>
           );
         })}
@@ -371,9 +389,9 @@ export function CloneListSkeleton({ rows = 3 }: { rows?: number }) {
       </div>
       <div className="border-t">
         {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className={cn("border-b", COLS)}>
+          <div key={i} className={cn("mt-1.5 rounded-xl border border-border/70 bg-card", COLS)}>
             <span />
-            <Skeleton className="size-3 rounded-full" />
+            <Skeleton className="size-8 rounded-[10px]" />
             <div className="flex flex-col gap-1.5">
               <Skeleton className="h-3.5 w-40" />
               <Skeleton className="h-3 w-28" />

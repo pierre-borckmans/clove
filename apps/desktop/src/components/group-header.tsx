@@ -69,8 +69,8 @@ export function GroupHeader({
         setMenuAt({ x: e.clientX, y: e.clientY });
       }}
       className={cn(
-        "group/head flex h-[36px] items-center gap-2 rounded-lg px-3 text-[13px] transition-colors not-first:mt-3 first:mt-1 mb-0.5",
-        drop.over ? "bg-bottle-soft ring-1 ring-bottle" : "bg-foreground/[0.035] hover:bg-foreground/[0.06]",
+        "group/head flex h-[36px] items-center gap-2 rounded-lg px-3 text-[13px] transition-colors not-first:mt-3 first:mt-1",
+        drop.over ? "bg-bottle-soft ring-1 ring-bottle" : "hover:bg-foreground/[0.04]",
       )}
     >
       {menuAt && group && (

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useRef } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,10 +13,27 @@ import type { CloneInfo } from "@/lib/types";
 import { MoveToGroupSub } from "./groups";
 
 export function CloneMenu({ clone: c, root, children }: { clone: CloneInfo; root: string; children: ReactNode }) {
+  const byPointer = useRef(false);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuTrigger
+        asChild
+        onPointerDown={() => {
+          byPointer.current = true;
+        }}
+        onKeyDown={() => {
+          byPointer.current = false;
+        }}
+      >
+        {children}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className="w-60"
+        onCloseAutoFocus={(event) => {
+          if (byPointer.current) event.preventDefault();
+        }}
+      >
         <CloneMenuItems clone={c} root={root} />
       </DropdownMenuContent>
     </DropdownMenu>
