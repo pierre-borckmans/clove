@@ -16,6 +16,12 @@ The `version` in `Cargo.toml` on `main` is only what builds from source report. 
 
 The `app-linux` job builds the desktop app for Linux (`.deb` and `.AppImage`, x86_64 and aarch64, unsigned) and uploads its artifacts to the GitHub release. It needs no secrets.
 
+## Release notes on the site
+
+The `notes` job runs `site/scripts/releases.mjs` on `main` once the release is published. The script adds the new tag and the PRs it shipped to `site/src/data/releases.json`, and the job opens a `notes/<tag>` PR with the change. Before merging, write the release's `title` and `summary` in that PR. They're the headline and paragraph on the site's Releases page; without them it shows `Clove <tag>` and the PR list. To sync by hand, run `pnpm releases:data` in `site/` from a checkout with the release tags.
+
+The job needs "Allow GitHub Actions to create and approve pull requests" in the repo's Actions settings, like the bench workflow. Without it, the job pushes the branch and leaves a link to open the PR.
+
 ## npm
 
 The `npm` job publishes `@pborck/clove`, a small launcher, and one package per platform (`@pborck/clove-darwin-arm64`, `-darwin-x64`, `-linux-arm64`, `-linux-x64`) that it pulls in as an optional dependency. `scripts/npm/assemble.mjs` builds them from the release tarballs, so the macOS binaries keep their signature. A prerelease tag publishes under the `next` dist-tag.
