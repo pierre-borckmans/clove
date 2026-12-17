@@ -160,6 +160,7 @@ table! {
     shell_install(),
     clone_diff(root: PathBuf, name: String),
     clone_file(root: PathBuf, name: String, rev: Option<String>, path: String),
+    clone_image(root: PathBuf, name: String, rev: Option<String>, path: String),
     list_checkpoints(root: PathBuf, name: String),
     clone_env(root: PathBuf, name: String),
     checkpoint_clone(root: PathBuf, name: String, label: Option<String>),

@@ -687,6 +687,11 @@ pub fn clone_file(root: PathBuf, name: String, rev: Option<String>, path: String
     Clove::open(&root)?.file_at(&name, rev.as_deref(), &path)
 }
 
+/// An image as it was at `rev` (`None`: in the worktree now), as a data URL.
+pub fn clone_image(root: PathBuf, name: String, rev: Option<String>, path: String) -> Result<Option<String>> {
+    Clove::open(&root)?.image_at(&name, rev.as_deref(), &path)
+}
+
 /// A clone's checkpoints, oldest first (`clove checkpoints`).
 pub fn list_checkpoints(root: PathBuf, name: String) -> Result<Vec<clove_core::CheckpointInfo>> {
     Clove::open(&root)?.checkpoints(&name)

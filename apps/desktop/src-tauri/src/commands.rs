@@ -351,7 +351,7 @@ pub async fn resolve_in_terminal(
             let inner = format!(
                 "{} \"$(printf %s {} | base64 -d)\"",
                 plan.resolver,
-                base64(&plan.prompt)
+                clove_core::util::base64(plan.prompt.as_bytes())
             );
             let remote = format!(
                 "cd {} && exec \"${{SHELL:-/bin/sh}}\" -ilc {}",
@@ -479,23 +479,6 @@ fn resume_script(cwd: &Path, cmd: &str) -> String {
     )
 }
 
-fn base64(s: &str) -> String {
-    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let b = s.as_bytes();
-    let mut out = String::with_capacity(b.len().div_ceil(3) * 4);
-    for c in b.chunks(3) {
-        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
-        for i in 0..4 {
-            if i <= c.len() {
-                out.push(T[(n >> (18 - 6 * i) & 63) as usize] as char);
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     #[test]
@@ -503,14 +486,5 @@ mod tests {
         let s = super::resume_script("/w/it's here".as_ref(), "claude --resume s-1");
         assert!(s.contains(r"cd '/w/it'\''s here' || exit 1"), "{s}");
         assert!(s.contains("-ilc 'claude --resume s-1'"), "{s}");
-    }
-
-    #[test]
-    fn base64_matches_the_standard_alphabet() {
-        assert_eq!(super::base64(""), "");
-        assert_eq!(super::base64("f"), "Zg==");
-        assert_eq!(super::base64("fo"), "Zm8=");
-        assert_eq!(super::base64("foo"), "Zm9v");
-        assert_eq!(super::base64("hello, world"), "aGVsbG8sIHdvcmxk");
     }
 }

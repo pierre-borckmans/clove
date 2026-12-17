@@ -1,6 +1,7 @@
-import type { CodeViewItem, FileDiffMetadata } from "@pierre/diffs";
+import type { CodeViewItem, DiffLineAnnotation, FileDiffMetadata } from "@pierre/diffs";
 import {
   CodeView,
+  type CodeViewAnnotationArgs,
   type CodeViewHandle,
   type CodeViewReactOptions,
   WorkerPoolContextProvider,
@@ -28,6 +29,7 @@ import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState
 import { PaneHeader } from "@/components/app-shell";
 import { Disclosure } from "@/components/disclosure";
 import { Empty } from "@/components/empty";
+import { IMAGE, ImageDiff } from "@/components/image-diff";
 import { Segmented } from "@/components/segmented";
 import { Shortcut } from "@/components/shortcut";
 import { Tip, truncated } from "@/components/tip";
@@ -55,6 +57,8 @@ type Entry = {
   attrs?: FileAttrs;
   pkg?: Package;
   hidden?: Hidden;
+  /** A binary file the webview can show: previewed instead of folded. */
+  image?: boolean;
 };
 type Group = {
   /** A directory: the package's, or a folder for files with no package of their own. */
@@ -298,16 +302,18 @@ const Diffs = memo(function Diffs({
   const items = useMemo<CodeViewItem<undefined>[]>(
     () =>
       ordered.map((e) => {
-        const folded = e.hidden === "binary" || (!!e.hidden && !opened.has(e.id));
+        const folded = e.image ? !!opened.has(e.id) : e.hidden === "binary" || (!!e.hidden && !opened.has(e.id));
         return {
           id: e.id,
           type: "diff",
           fileDiff: e.file,
           collapsed: folded,
           version: generation * 2 + (folded ? 1 : 0),
+          // A file-level annotation: the only place CodeView lets a file without lines show something.
+          annotations: e.image ? imageSides(e.file, prefs.diffStyle) : undefined,
         };
       }),
-    [ordered, opened, generation],
+    [ordered, opened, generation, prefs.diffStyle],
   );
 
   const mergeBase = diff.merge_base;
@@ -356,8 +362,9 @@ const Diffs = memo(function Diffs({
     (item: CodeViewItem<undefined>) => {
       const e = byId.get(item.id);
       if (!e?.hidden) return null;
-      if (e.hidden === "binary") return <Badge>binary · not shown</Badge>;
-      const folded = !opened.has(e.id);
+      if (e.hidden === "binary" && !e.image) return <Badge>binary · not shown</Badge>;
+      // Images start open, the rest of the hidden kinds start folded.
+      const folded = e.image ? opened.has(e.id) : !opened.has(e.id);
       return (
         <Tip
           content={
@@ -373,7 +380,7 @@ const Diffs = memo(function Diffs({
             onClick={() => toggle(e.id)}
             className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground hover:text-foreground"
           >
-            <Badge>{HIDDEN_LABEL[e.hidden]}</Badge>
+            <Badge>{e.image ? "image" : HIDDEN_LABEL[e.hidden]}</Badge>
             {folded ? "Show" : "Hide"}
             <ChevronRight className={cn("size-3 transition-transform", !folded && "rotate-90")} />
           </button>
@@ -381,6 +388,17 @@ const Diffs = memo(function Diffs({
       );
     },
     [byId, opened, toggle],
+  );
+
+  const renderImage = useCallback(
+    (...[annotation, , item]: CodeViewAnnotationArgs<undefined>) => {
+      const e = byId.get(item.id);
+      if (!e?.image) return null;
+      // Split puts each side in its own column; unified shows both in one.
+      const side = prefs.diffStyle === "split" && "side" in annotation ? annotation.side : undefined;
+      return <ImageDiff root={root} name={name} mergeBase={mergeBase} file={e.file} side={side} />;
+    },
+    [byId, root, name, mergeBase, prefs.diffStyle],
   );
 
   // The file list follows the item at the top, at most once a frame.
@@ -425,6 +443,7 @@ const Diffs = memo(function Diffs({
       options={options}
       onScroll={onScroll}
       renderHeaderMetadata={renderMeta}
+      renderAnnotation={renderImage}
       renderCodeViewHeader={header}
       renderCodeViewFooter={footer}
       className="diff-pane min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4"
@@ -432,6 +451,17 @@ const Diffs = memo(function Diffs({
     />
   );
 });
+
+/** Where an image's preview goes: one file-level annotation per side in split, one in unified. */
+function imageSides(file: FileDiffMetadata, style: "split" | "unified"): DiffLineAnnotation<undefined>[] {
+  const before = file.type !== "new";
+  const after = file.type !== "deleted";
+  if (style === "unified") return [{ side: after ? "additions" : "deletions", lineNumber: 0 }];
+  return [
+    ...(before ? [{ side: "deletions" as const, lineNumber: 0 }] : []),
+    ...(after ? [{ side: "additions" as const, lineNumber: 0 }] : []),
+  ];
+}
 
 function toEntries(files: FileDiffMetadata[] | undefined, diff: CloneDiff | undefined): Entry[] {
   if (!files || !diff) return [];
@@ -462,7 +492,8 @@ function toEntries(files: FileDiffMetadata[] | undefined, diff: CloneDiff | unde
     let id = file.name;
     while (seen.has(id)) id += "#";
     seen.add(id);
-    return { id, file, added, removed, attrs: a, pkg: pkgOf(file.name), hidden };
+    const image = binary && IMAGE.test(file.name);
+    return { id, file, added, removed, attrs: a, pkg: pkgOf(file.name), hidden, image };
   });
 }
 

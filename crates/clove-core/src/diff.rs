@@ -151,6 +151,20 @@ impl Clove {
     /// One file as it was at `rev` (`None`: as it is in the worktree now), for
     /// viewers that expand the unchanged lines around a hunk. Missing is empty.
     pub fn file_at(&self, name: &str, rev: Option<&str>, path: &str) -> Result<String> {
+        Ok(String::from_utf8_lossy(&self.bytes_at(name, rev, path)?).into_owned())
+    }
+
+    /// An image file as [`Self::file_at`] finds it, as a data URL for the
+    /// diff's preview. None when it is missing, too big, or not an image.
+    pub fn image_at(&self, name: &str, rev: Option<&str>, path: &str) -> Result<Option<String>> {
+        let Some(mime) = image_mime(path) else {
+            return Ok(None);
+        };
+        let bytes = self.bytes_at(name, rev, path)?;
+        Ok((!bytes.is_empty() && bytes.len() <= MAX_IMAGE).then(|| crate::util::data_url(mime, &bytes)))
+    }
+
+    fn bytes_at(&self, name: &str, rev: Option<&str>, path: &str) -> Result<Vec<u8>> {
         let meta = self
             .clone_meta(name)?
             .with_context(|| format!("no clone named {name}"))?;
@@ -163,13 +177,30 @@ impl Clove {
                 .output()
                 .ok()
                 .filter(|o| o.status.success())
-                .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+                .map(|o| o.stdout)
                 .unwrap_or_default(),
-            None => std::fs::read(meta.path.join(path))
-                .map(|b| String::from_utf8_lossy(&b).into_owned())
-                .unwrap_or_default(),
+            None => std::fs::read(meta.path.join(path)).unwrap_or_default(),
         })
     }
+}
+
+/// Past this an image preview costs more than it shows.
+const MAX_IMAGE: usize = 20 << 20;
+
+/// The browser-viewable image types, by extension.
+pub fn image_mime(path: &str) -> Option<&'static str> {
+    let ext = Path::new(path).extension()?.to_str()?.to_ascii_lowercase();
+    Some(match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "avif" => "image/avif",
+        "bmp" => "image/bmp",
+        "ico" => "image/x-icon",
+        "svg" => "image/svg+xml",
+        _ => return None,
+    })
 }
 
 /// The nearest package above each path, deduplicated. Deleted files still
