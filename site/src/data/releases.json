@@ -1,5 +1,31 @@
 [
   {
+    "tag": "v0.1.58",
+    "published": "2026-12-17T18:46:50Z",
+    "title": "Intro and command palette fixes",
+    "summary": "The intro in the desktop app's welcome window plays with its timeline again; release builds dropped its inline styles. The command palette now selects the best match first, so typing \"intro\" lands on Watch the intro.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "a5217952a3b5e16cd0289fdcc72fdfb61b9e26a0",
+        "number": 158,
+        "title": "fix(desktop): put the palette's best match first"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d8ca1272c2afd909b81f70ab5d77786db7de8fce",
+        "number": 156,
+        "title": "docs(site): add v0.1.57 to the release notes"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "e61105875ad368baefcd7bd5594c1bbf0ca36a76",
+        "number": 157,
+        "title": "fix(desktop): keep the welcome intro's inline styles in release builds"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.57",
     "published": "2026-12-17T18:07:11Z",
     "title": "Image previews in the diff view",
