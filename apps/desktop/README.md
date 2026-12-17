@@ -34,6 +34,7 @@ node scripts/check-clone-list.mjs      # filters, selection, grouping and worktr
 node scripts/check-command-picker.mjs  # palette, new clone and add repository
 node scripts/check-repo-groups.mjs     # repo groups: menus, folding, drags
 node scripts/check-repo-icons.mjs      # repo icons: picker, sidebar, reset
+node scripts/check-map-shelf.mjs       # worktree shelf stays inside the map in small windows
 ```
 
 ## Screenshots
