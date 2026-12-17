@@ -239,13 +239,14 @@ function Upgrade() {
 function WatchIntro() {
   if (usePrefs().watchIntroHidden) return null;
   return (
-    <span className="ml-1 flex shrink-0 items-center rounded-md bg-bottle-soft font-medium text-[12px] text-bottle">
+    // The × slides in on hover or keyboard focus, so the pill stays as quiet as Update.
+    <span className="group ml-1 flex shrink-0 items-center rounded-md bg-bottle-soft font-medium text-[12px] text-bottle">
       <Tip content="Watch intro" when={labelHidden}>
         <button
           type="button"
           aria-label="Watch intro"
           onClick={() => void api.openWelcome()}
-          className="flex items-center gap-1.5 rounded-l-md py-1 pr-1.5 pl-2.5 transition-opacity hover:opacity-80"
+          className="flex items-center gap-1.5 rounded-md py-1 pr-2.5 pl-2.5 transition-[padding,opacity] group-focus-within:pr-1.5 group-hover:pr-1.5 hover:opacity-80"
         >
           <Clapperboard className="size-3.5" />
           <span className="hidden @min-[790px]:inline">Watch intro</span>
@@ -256,7 +257,7 @@ function WatchIntro() {
           type="button"
           aria-label="Hide Watch intro"
           onClick={() => setPrefs({ watchIntroHidden: true })}
-          className="flex self-stretch items-center rounded-r-md border-bottle/20 border-l px-1.5 opacity-70 transition-opacity hover:opacity-100"
+          className="flex max-w-0 self-stretch items-center overflow-hidden rounded-r-md border-bottle/20 opacity-0 transition-[max-width,opacity,padding] group-focus-within:max-w-6 group-focus-within:border-l group-focus-within:px-1.5 group-focus-within:opacity-70 group-hover:max-w-6 group-hover:border-l group-hover:px-1.5 group-hover:opacity-70 hover:opacity-100!"
         >
           <X className="size-3" />
         </button>
