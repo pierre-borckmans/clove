@@ -15,7 +15,8 @@ const MAX_BYTES: u64 = 512 * 1024;
 /// How many the picker shows.
 const MAX: usize = 9;
 
-/// Folders whose images are someone else's or test data.
+/// Folders whose images are someone else's (other companies' logos, tools)
+/// or test data.
 const SKIP: &[&str] = &[
     "node_modules",
     "vendor",
@@ -35,6 +36,17 @@ const SKIP: &[&str] = &[
     "screenshots",
     "snapshots",
     ".clove",
+    "logos",
+    "partners",
+    "customers",
+    "clients",
+    "sponsors",
+    "integrations",
+    "pricing",
+    "testimonials",
+    "companies",
+    "tools",
+    "providers",
 ];
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -57,37 +69,93 @@ fn ext(path: &str) -> Option<String> {
     EXTS.contains(&e.as_str()).then_some(e)
 }
 
+/// A folder that holds one icon at several sizes: Xcode's `AppIcon.appiconset`,
+/// an Icon Composer `.icon` bundle, Android's `mipmap-*`, Tauri's and
+/// Electron's `icons/`. The picker shows one image of each.
+fn icon_set(dir: &str) -> bool {
+    let last = dir.rsplit('/').next().unwrap_or(dir);
+    last.ends_with(".appiconset")
+        || last.starts_with("mipmap")
+        || last == "icons"
+        || dir.split('/').any(|p| p.ends_with(".icon"))
+}
+
+/// One icon at its sizes: `app-icon-512.png` and `app-icon-180.png`, or
+/// `logo@2x.png` and `logo.png`, are one family; the formats stay apart.
+fn family(path: &str) -> String {
+    let lower = path.to_ascii_lowercase();
+    let (dir, file) = lower.rsplit_once('/').unwrap_or(("", &lower));
+    let (stem, ext) = file.rsplit_once('.').unwrap_or((file, ""));
+    let stem = stem.split('@').next().unwrap_or(stem);
+    let trimmed = stem.trim_end_matches(|c: char| c.is_ascii_digit() || c == 'x' || c == '-' || c == '_');
+    let stem = if trimmed.is_empty() { stem } else { trimmed };
+    format!("{dir}/{stem}.{ext}")
+}
+
 /// Lower is better; None: not an icon.
 fn rank(path: &str) -> Option<i32> {
     let e = ext(path)?;
     let lower = path.to_ascii_lowercase();
     let parts: Vec<&str> = lower.split('/').collect();
-    if parts[..parts.len() - 1].iter().any(|p| SKIP.contains(p)) {
+    let dirs = &parts[..parts.len() - 1];
+    if dirs.iter().any(|p| SKIP.contains(p)) {
         return None;
     }
     let file = parts[parts.len() - 1];
     let stem = file.rsplit_once('.').map_or(file, |(s, _)| s);
+    // `app-icon`, `app_icon`, `AppIcon` and `appicon` are one name.
+    let n: String = stem
+        .chars()
+        .filter(|c| !matches!(c, '-' | '_' | ' ' | '.'))
+        .collect();
+    let dir = dirs.join("/");
+    let brandish = dirs.iter().any(|p| {
+        matches!(
+            *p,
+            "public"
+                | "static"
+                | "assets"
+                | ".github"
+                | "docs"
+                | "brand"
+                | "branding"
+                | "icons"
+                | "build"
+                | "resources"
+        )
+    }) || dirs
+        .iter()
+        .any(|p| p.ends_with(".icon") || p.ends_with(".appiconset"));
     let name = if lower == ".idea/icon.svg" || lower == ".idea/icon.png" {
         0
-    } else if stem == "logo"
-        || stem == "icon"
-        || stem == "app-icon"
-        || stem == "logo-mark"
-        || stem == "logomark"
-    {
+    } else if dirs.iter().any(|p| p.ends_with(".icon")) || dir.ends_with(".appiconset") {
+        // An app's own icon: Icon Composer or Xcode.
+        6
+    } else if n == "appicon" || n == "applogo" {
+        8
+    } else if n == "logo" || n == "icon" || n == "logomark" || n == "brandmark" || (n == "mark" && brandish) {
         10
-    } else if stem.starts_with("apple-touch-icon") {
+    } else if n.starts_with("appletouchicon") {
         12
-    } else if stem == "favicon" {
+    } else if n.starts_with("iclauncher") && dirs.last().is_some_and(|d| d.starts_with("mipmap")) {
+        13
+    } else if n == "favicon" {
         14
-    } else if stem.starts_with("logo") || stem.starts_with("icon") || stem.starts_with("android-chrome") {
-        20
-    } else if parts.len() >= 2
-        && parts[parts.len() - 2] == "icons"
-        && (stem == "128x128" || stem == "128x128@2x")
-    {
+    } else if dirs.last() == Some(&"icons") && (n == "128x128" || n == "128x1282x" || n == "icon") {
         // Tauri's app icons.
         16
+    } else if n.starts_with("logo")
+        || n.starts_with("icon")
+        || n.starts_with("appicon")
+        || n.starts_with("androidchrome")
+    {
+        20
+    } else if n.ends_with("mark") && brandish {
+        // `balise-mark.svg` in a brand folder.
+        22
+    } else if n.ends_with("logo") || n.ends_with("appicon") {
+        // `daikin-logo.svg`; also `github-logo.svg`, so after the rest.
+        24
     } else {
         return None;
     };
@@ -97,23 +165,13 @@ fn rank(path: &str) -> Option<i32> {
         "ico" => 4,
         _ => 5,
     };
-    let depth = parts.len() as i32 - 1;
-    // Where a project keeps its own brand.
-    let home = if parts.iter().any(|p| {
-        matches!(
-            *p,
-            "public" | "static" | "assets" | ".github" | "docs" | "brand" | "branding" | "icons"
-        )
-    }) {
-        0
-    } else {
-        3
-    };
-    Some(name + format + home + depth * 2)
+    let depth = dirs.len() as i32;
+    let home = if brandish { 0 } else { 3 };
+    Some(name + format + home + depth)
 }
 
 /// The repo's likely icons, best first, at most [`MAX`]. Copies with the
-/// same bytes count once.
+/// same bytes count once, and an icon set shows its biggest image only.
 pub fn candidates(root: &Path) -> Vec<IconCandidate> {
     let Ok(o) = crate::git::cmd(root).args(["ls-files", "-z"]).output() else {
         return vec![];
@@ -121,36 +179,46 @@ pub fn candidates(root: &Path) -> Vec<IconCandidate> {
     if !o.status.success() {
         return vec![];
     }
-    let mut ranked: Vec<(i32, String)> = o
+    let mut ranked: Vec<(i32, std::cmp::Reverse<u64>, String)> = o
         .stdout
         .split(|b| *b == 0)
         .filter_map(|f| std::str::from_utf8(f).ok())
-        .filter_map(|p| rank(p).map(|r| (r, p.to_string())))
+        .filter_map(|p| {
+            let r = rank(p)?;
+            let meta = std::fs::metadata(root.join(p)).ok()?;
+            (meta.is_file() && meta.len() <= MAX_BYTES && meta.len() >= 64)
+                .then(|| (r, std::cmp::Reverse(meta.len()), p.to_string()))
+        })
         .collect();
     ranked.sort();
     let mut out: Vec<IconCandidate> = vec![];
     let mut seen: Vec<Vec<u8>> = vec![];
-    for (_, path) in ranked {
+    let mut sets: Vec<String> = vec![];
+    let mut families: Vec<String> = vec![];
+    for (_, std::cmp::Reverse(len), path) in ranked {
         if out.len() >= MAX {
             break;
         }
-        let Ok(meta) = std::fs::metadata(root.join(&path)) else {
-            continue;
-        };
-        if !meta.is_file() || meta.len() > MAX_BYTES || meta.len() < 64 {
+        let dir = path.rsplit_once('/').map_or("", |(d, _)| d).to_ascii_lowercase();
+        if icon_set(&dir) {
+            if sets.contains(&dir) {
+                continue;
+            }
+            sets.push(dir);
+        }
+        let family = family(&path);
+        if families.contains(&family) {
             continue;
         }
         let Ok(bytes) = std::fs::read(root.join(&path)) else {
             continue;
         };
+        families.push(family);
         if seen.contains(&bytes) {
             continue;
         }
         seen.push(bytes);
-        out.push(IconCandidate {
-            path,
-            bytes: meta.len(),
-        });
+        out.push(IconCandidate { path, bytes: len });
     }
     out
 }
@@ -220,6 +288,52 @@ mod tests {
                 "web/public/favicon.ico",
                 "apps/desktop/src-tauri/icons/128x128.png",
             ]
+        );
+        // Daikin's: Wails' build/appicon, an Icon Composer bundle; not a picture.
+        assert_eq!(
+            order(&[
+                "droplet/Assets/Creator.png",
+                "app/build/icon/appicon.svg",
+                "droplet/Boreas.icon/Assets/mark.png",
+                "app/build/appicon.png",
+            ]),
+            [
+                "app/build/icon/appicon.svg",
+                "droplet/Boreas.icon/Assets/mark.png",
+                "app/build/appicon.png"
+            ]
+        );
+        assert_eq!(
+            order(&[
+                "ios/App/Assets.xcassets/AppIcon.appiconset/Icon-1024.png",
+                "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+                "site/src/components/github-logo.svg",
+                "src/assets/mark.svg",
+                "src/mark.svg",
+            ]),
+            [
+                "ios/App/Assets.xcassets/AppIcon.appiconset/Icon-1024.png",
+                "src/assets/mark.svg",
+                "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+                "site/src/components/github-logo.svg",
+            ]
+        );
+    }
+
+    #[test]
+    fn sizes_of_one_icon_are_one_family() {
+        assert_eq!(
+            family("public/brand/app-icon-512.png"),
+            family("public/brand/app-icon-180.png")
+        );
+        assert_eq!(family("img/logo@2x.png"), family("img/logo.png"));
+        assert_ne!(family("img/logo.png"), family("img/logo.svg"));
+        assert_ne!(family("img/logo.png"), family("img/favicon.png"));
+        assert!(rank("public/brand/balise-mark.svg").is_some());
+        assert!(rank("public/pricing/logo-senja.svg").is_none());
+        assert!(
+            rank("src/mark.svg").is_none(),
+            "a bare mark outside a brand folder"
         );
     }
 
