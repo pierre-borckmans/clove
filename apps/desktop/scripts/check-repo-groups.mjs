@@ -144,10 +144,21 @@ try {
   );
   // Out of it, onto the ungrouped site in the rail: ungrouped, before site.
   await drag(pop.getByRole("link", { name: "clove" }), repo("site"), 0.3);
+  // Onto another group's tile: into that group.
+  await repo("site").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Move to group" }).hover();
+  await page.getByRole("menuitem", { name: "New group…" }).click();
+  await page.getByLabel("Group name").fill("Other");
+  await page.keyboard.press("Enter");
+  await page.getByRole("alertdialog").waitFor({ state: "detached" });
+  await tile.click();
+  await drag(
+    pop.getByRole("link", { name: "mono" }),
+    page.locator("aside").getByRole("button", { name: "Other", exact: true }),
+  );
   await page.getByTitle("Expand sidebar", { exact: true }).click();
   await page.waitForTimeout(300);
-  assert.deepEqual(await order(), ["clove", "site", "# Rail", "mono"]);
-  await repo("site").click();
+  assert.deepEqual(await order(), ["clove", "# Other", "site", "mono"]);
   assert.deepEqual(errors, []);
   console.log("repo groups: ok");
 } finally {

@@ -49,7 +49,7 @@ import { CustomRepoColor, RepoColorMenu, RepoIconChoices, RepoIconSub, RepoMark 
 import { GroupMark, MoveRepoToGroupSub, RepoGroupHeading, RepoGroupMenuItems, useRepoSections } from "./repo-groups";
 import { Shortcut } from "./shortcut";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
-import { Popover, PopoverAnchor, PopoverContent } from "./ui/popover";
+import { Popover, PopoverAnchor, PopoverArrow, PopoverContent } from "./ui/popover";
 import { Skeleton } from "./ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
@@ -776,8 +776,9 @@ function RailGroup({
   style?: CSSProperties;
 }) {
   const [open, setOpen] = useState(false);
-  // The ungrouped repos' middles when a drag leaves the popover, before the rail slides.
-  const railMids = useRef<number[] | null>(null);
+  // The rail as it stood when a drag left the popover, before anything slid:
+  // where the drop lands is read from it, so a sliding tile can't flip it.
+  const rail = useRef<{ mids: number[]; tiles: { el: HTMLElement; top: number; bottom: number }[] } | null>(null);
   const gapAt = useRef<number | null>(null);
   // Hover opens it after a beat and keeps it open while the pointer crosses
   // into it; leaving both closes it after another, unless a drag is on.
@@ -811,11 +812,6 @@ function RailGroup({
       ? Math.max(0, Math.min(repos.length - 1, from + Math.round(drag.dy / PITCH)))
       : from;
 
-  // What the pointer is over on the rail: a group's tile or an ungrouped repo.
-  const target = (x: number, y: number) => {
-    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-rail-group]") ?? null;
-    return el && el.dataset.railGroup !== name ? el : null;
-  };
   const mark = (el: HTMLElement | null) => {
     if (over.current === el) return;
     over.current?.removeAttribute("data-drop-over");
@@ -823,9 +819,33 @@ function RailGroup({
     over.current = el;
   };
 
+  // Off the popover: a group's tile (its own: nowhere), or a gap among the ungrouped repos.
+  const landing = (x: number, y: number): { tile: HTMLElement | null; gap: number | null } => {
+    if (inside(x)) return { tile: null, gap: null };
+    rail.current ??= {
+      mids: [...document.querySelectorAll<HTMLElement>("[data-rail-root]")].map((el) => {
+        const b = el.getBoundingClientRect();
+        return b.top + b.height / 2;
+      }),
+      tiles: [...document.querySelectorAll<HTMLElement>("[data-rail-group]")].map((el) => {
+        const b = el.getBoundingClientRect();
+        return { el, top: b.top, bottom: b.bottom };
+      }),
+    };
+    const { tiles } = rail.current;
+    // Among the group tiles, the nearest one, so the slits between them don't flicker a gap.
+    if (tiles.length && y >= tiles[0].top && y < tiles[tiles.length - 1].bottom) {
+      const near = tiles.reduce((a, t) =>
+        Math.abs(y - (t.top + t.bottom) / 2) < Math.abs(y - (a.top + a.bottom) / 2) ? t : a,
+      );
+      return { tile: near.el, gap: null };
+    }
+    return { tile: null, gap: rail.current.mids.filter((m) => m < y).length };
+  };
+
   const end = () => {
     mark(null);
-    railMids.current = null;
+    rail.current = null;
     gapAt.current = null;
     onRailGap(null);
     setDrag(null);
@@ -844,18 +864,8 @@ function RailGroup({
       e.currentTarget.setPointerCapture(e.pointerId);
       clearTimeout(timer.current);
       setDrag({ ...drag, dx, dy });
-      const out = !inside(e.clientX);
-      const tile = out ? target(e.clientX, e.clientY) : null;
-      mark(tile);
-      // Off the popover and off a group's tile: a gap among the ungrouped repos.
-      let gap: number | null = null;
-      if (out && !tile) {
-        railMids.current ??= [...document.querySelectorAll<HTMLElement>("[data-rail-root]")].map((el) => {
-          const b = el.getBoundingClientRect();
-          return b.top + b.height / 2;
-        });
-        gap = railMids.current.filter((m) => m < e.clientY).length;
-      }
+      const { tile, gap } = landing(e.clientX, e.clientY);
+      mark(tile && tile.dataset.railGroup !== name ? tile : null);
       if (gap !== gapAt.current) {
         gapAt.current = gap;
         onRailGap(gap);
@@ -864,8 +874,8 @@ function RailGroup({
     onPointerUp: (e: PointerEvent) => {
       if (drag && moving) {
         dragged.current = true;
-        const t = inside(e.clientX) ? null : target(e.clientX, e.clientY);
-        if (t?.dataset.railGroup) {
+        const t = landing(e.clientX, e.clientY).tile;
+        if (t?.dataset.railGroup && t.dataset.railGroup !== name) {
           save(moveRepo(sections, drag.root, t.dataset.railGroup), `Moved ${r.name} to ${t.dataset.railGroup}`);
           setOpen(false);
         } else if (gapAt.current !== null) {
@@ -937,6 +947,7 @@ function RailGroup({
         onOpenAutoFocus={(e) => e.preventDefault()}
         {...hover}
       >
+        <PopoverArrow />
         <div className="flex items-center gap-2 px-2 pt-1 pb-1.5 text-[12px] font-medium text-muted-foreground">
           <GroupMark name={name} repos={repos} className="size-4 rounded-[4.5px] p-[1.5px]" />
           <span className="truncate">{name}</span>

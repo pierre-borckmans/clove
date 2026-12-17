@@ -114,7 +114,7 @@ export function RepoGroupHeading({
         onMenu({ x: left + 24, y: bottom });
       }}
       className={cn(
-        "group/heading mx-2 flex h-7 w-[calc(100%-16px)] shrink-0 items-center gap-1 rounded-md pr-3 pl-[13px] text-left text-[12px] transition-[background-color,color,box-shadow] duration-150",
+        "group/heading mx-2 flex h-8 w-[calc(100%-16px)] shrink-0 items-center rounded-lg pr-2.5 pl-[10px] text-left text-[12.5px] transition-[background-color,color,box-shadow] duration-150",
         first ? "mt-1" : "mt-3",
         over
           ? "bg-bottle-soft text-bottle ring-1 ring-bottle/60 ring-inset"
@@ -123,12 +123,9 @@ export function RepoGroupHeading({
             : "text-muted-foreground hover:bg-foreground/[0.035] hover:text-foreground",
       )}
     >
-      <ChevronRight
-        aria-hidden
-        className={cn("size-3 shrink-0 opacity-70 transition-transform duration-200 ease-out", !folded && "rotate-90")}
-      />
-      <GroupMark name={name} repos={repos} className="ml-1 size-4 rounded-[4.5px] p-[1.5px] text-[9px]" />
-      <span className="min-w-0 truncate pl-1.5 font-semibold tracking-[0.01em]">{name}</span>
+      {/* In the repos' mark column, so the name lines up with theirs. */}
+      <GroupMark name={name} repos={repos} />
+      <span className="min-w-0 truncate pl-[10px] font-semibold tracking-[0.01em]">{name}</span>
       <span className="ml-auto flex shrink-0 items-center">
         {folded ? (
           <span className="flex items-center gap-[3px] pl-2">
@@ -161,6 +158,13 @@ export function RepoGroupHeading({
             {repos.length}
           </span>
         )}
+        <ChevronRight
+          aria-hidden
+          className={cn(
+            "ml-1.5 size-3.5 shrink-0 opacity-60 transition-transform duration-200 ease-out",
+            !folded && "rotate-90",
+          )}
+        />
       </span>
     </button>
   );

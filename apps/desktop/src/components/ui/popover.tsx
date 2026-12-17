@@ -38,6 +38,18 @@ function PopoverContent({
   )
 }
 
+/** The bubble's tip, pointing at what opened it, like the tooltips'. */
+function PopoverArrow({ className, ...props }: React.ComponentProps<typeof PopoverPrimitive.Arrow>) {
+  return (
+    <PopoverPrimitive.Arrow
+      width={12}
+      height={6}
+      className={cn("-mt-px fill-popover stroke-border [stroke-dasharray:0_12_14]", className)}
+      {...props}
+    />
+  )
+}
+
 function PopoverAnchor({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
@@ -82,6 +94,7 @@ export {
   PopoverTrigger,
   PopoverContent,
   PopoverAnchor,
+  PopoverArrow,
   PopoverHeader,
   PopoverTitle,
   PopoverDescription,
