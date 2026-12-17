@@ -1616,6 +1616,7 @@ const commands: CommandHandlers = {
     };
   },
   clone_file: () => "",
+  clone_image: () => null,
   session_sources: () => mockSources,
   clone_sessions: (a) => {
     const root = a.root;

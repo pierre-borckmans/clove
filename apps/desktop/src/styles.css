@@ -1433,3 +1433,8 @@ html[data-effects="reduced"] .map-piece.map-node-selected .map-piece-svg {
     radial-gradient(ellipse 180px 120px at 65px center, #2b66445c, transparent),
     linear-gradient(110deg, #1e2924, var(--card) 55%, #262722);
 }
+
+/* Behind image previews, so transparent pixels read as transparent. */
+.checkerboard {
+  background: repeating-conic-gradient(var(--muted) 0 25%, var(--card) 0 50%) 0 0 / 16px 16px;
+}

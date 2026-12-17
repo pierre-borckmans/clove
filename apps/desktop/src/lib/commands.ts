@@ -123,6 +123,7 @@ export type Commands = {
   cleanup_cached: { args: Root; result: Cleanup | null };
   clone_diff: { args: Clone; result: CloneDiff };
   clone_file: { args: Clone & { rev: string | null; path: string }; result: string };
+  clone_image: { args: Clone & { rev: string | null; path: string }; result: string | null };
   list_checkpoints: { args: Clone; result: Checkpoint[] };
   clone_env: { args: Clone; result: string };
   checkpoint_clone: { args: Clone & { label: string | null }; result: Checkpoint };

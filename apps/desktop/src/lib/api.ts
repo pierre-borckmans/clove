@@ -98,6 +98,9 @@ export const api = {
   /** A file at `rev`, or as it is in the worktree when `rev` is null. */
   cloneFile: (root: string, name: string, rev: string | null, path: string) =>
     invoke("clone_file", { root, name, rev, path }),
+  /** An image as a data URL, or null when missing, too big or not an image. */
+  cloneImage: (root: string, name: string, rev: string | null, path: string) =>
+    invoke("clone_image", { root, name, rev, path }),
   checkpoints: (root: string, name: string) => invoke("list_checkpoints", { root, name }),
   /** `export` lines for every variable clove's commands get in the clone (`clove env`). */
   cloneEnv: (root: string, name: string) => invoke("clone_env", { root, name }),
