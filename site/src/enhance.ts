@@ -287,6 +287,34 @@ function guideSearch() {
   filter();
 }
 
+/**
+ * Runs `start` once the page is on screen. Arriving through a view transition
+ * (the landing page's "Watch intro"), the new page runs before it is shown and
+ * while the old one fades out, so the intro would open part way through.
+ */
+function startWhenShown(start: () => void) {
+  let transition = false;
+  let started = false;
+  const go = () => {
+    if (!started) start();
+    started = true;
+  };
+  addEventListener(
+    "pagereveal",
+    (event) => {
+      const shown = (event as Event & { viewTransition?: ViewTransition | null }).viewTransition;
+      if (!shown) return;
+      transition = true;
+      shown.finished.finally(go);
+    },
+    { once: true },
+  );
+  // pagereveal fires before animation frames: no transition by then, start.
+  requestAnimationFrame(() => {
+    if (!transition) go();
+  });
+}
+
 function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
   const opening = map.querySelector<HTMLElement>(".opening");
   const pause = map.querySelector<HTMLButtonElement>(".play-intro");
@@ -358,20 +386,23 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
   function titleCard() {
     const meet = steps.findIndex((s) => s.dataset.beat === "meet");
     player.seek(player.starts[meet + 1] - 1);
-    setTimeout(() => {
-      map.classList.add("title-card-out");
+    startWhenShown(() =>
       setTimeout(() => {
-        root.remove("title-card");
-        map.classList.remove("title-card-out");
-        player.start(reduced.matches);
-      }, 600);
-    }, 4200);
+        map.classList.add("title-card-out");
+        setTimeout(() => {
+          root.remove("title-card");
+          map.classList.remove("title-card-out");
+          play();
+        }, 600);
+      }, 4200),
+    );
   }
   if (root.contains("cold-start")) {
     const url = new URL(location.href);
     url.searchParams.delete("intro");
     history.replaceState(history.state, "", url);
-    play();
+    if (root.contains("title-card")) titleCard();
+    else startWhenShown(play);
   }
   opening.addEventListener("animationend", (event) => {
     if (
@@ -396,7 +427,6 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
       event.preventDefault();
       openLink(link.getAttribute("href") ?? "");
     });
-    if (root.contains("title-card")) titleCard();
     return;
   }
   opening.querySelector(".skip-intro")?.addEventListener("click", showClove);

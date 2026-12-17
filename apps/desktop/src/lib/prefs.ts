@@ -30,6 +30,8 @@ export type Prefs = {
   diskChart: "treemap" | "radial";
   /** Blurs and soft shadows. Auto reduces them where the webview paints on the CPU (lib/effects.ts). */
   effects: "auto" | "full" | "reduced";
+  /** The title bar's "Watch intro" was closed; the palette still has it. */
+  watchIntroHidden: boolean;
 };
 
 const KEY = "clove.prefs";
@@ -52,6 +54,7 @@ const DEFAULTS: Prefs = {
   appearance: "system",
   diskChart: "treemap",
   effects: "auto",
+  watchIntroHidden: false,
 };
 const subs = new Set<() => void>();
 

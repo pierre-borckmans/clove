@@ -162,8 +162,10 @@ html:not(.js) .watch-intro {
   }
   .watch-intro::before {
     animation: play-pulse var(--pulse) ease-in-out;
+    will-change: scale;
     transition:
-      transform 240ms ease-out,
+      scale 240ms ease-out,
+      translate 240ms ease-out,
       background-color 200ms ease;
   }
   .watch-intro::after {
@@ -172,11 +174,18 @@ html:not(.js) .watch-intro {
     opacity: 0;
     animation: play-ripple var(--pulse) ease-out;
   }
+  /* Hover stills the pulse: the two scaling the button at once made it jump. */
   .watch-intro:is(:hover, :focus-visible)::before {
-    transform: translateY(-2px) scale(1.08);
+    animation: none;
+    translate: 0 -2px;
+    scale: 1.08;
+  }
+  .watch-intro:is(:hover, :focus-visible)::after {
+    animation: none;
   }
   .watch-intro:active::before {
-    transform: scale(0.96);
+    translate: none;
+    scale: 0.96;
     transition-duration: 80ms;
   }
   .welcome .explore svg {

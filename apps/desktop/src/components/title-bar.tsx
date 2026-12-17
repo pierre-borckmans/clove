@@ -11,6 +11,7 @@ import {
   PanelLeft,
   Search,
   Sun,
+  X,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { RepoMark } from "@/components/repo-color";
@@ -29,6 +30,7 @@ import { AppPicker } from "./app-picker";
 import { Glyph } from "./glyph";
 import { machineColor, machineIcon } from "./machine-switcher";
 import { Shortcut } from "./shortcut";
+import { labelHidden, Tip } from "./tip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { skew } from "./upgrade-dialog";
 
@@ -64,9 +66,7 @@ export function TitleBar() {
         >
           <PanelLeft />
         </BarButton>
-        <BarButton label="Watch the intro" onClick={() => void api.openWelcome()}>
-          <Clapperboard />
-        </BarButton>
+        <WatchIntro />
       </div>
       <div data-tauri-drag-region className="flex min-w-0 items-center gap-1.5">
         <button
@@ -232,6 +232,36 @@ function Upgrade() {
       </TooltipTrigger>
       <TooltipContent side="bottom">{tip}</TooltipContent>
     </Tooltip>
+  );
+}
+
+/** "Watch intro", shaped like Update, until it's closed: then only the palette offers it. */
+function WatchIntro() {
+  if (usePrefs().watchIntroHidden) return null;
+  return (
+    <span className="ml-1 flex shrink-0 items-center rounded-md bg-bottle-soft font-medium text-[12px] text-bottle">
+      <Tip content="Watch intro" when={labelHidden}>
+        <button
+          type="button"
+          aria-label="Watch intro"
+          onClick={() => void api.openWelcome()}
+          className="flex items-center gap-1.5 rounded-l-md py-1 pr-1.5 pl-2.5 transition-opacity hover:opacity-80"
+        >
+          <Clapperboard className="size-3.5" />
+          <span className="hidden @min-[790px]:inline">Watch intro</span>
+        </button>
+      </Tip>
+      <Tip content="Hide. Watch the intro stays in the command palette.">
+        <button
+          type="button"
+          aria-label="Hide Watch intro"
+          onClick={() => setPrefs({ watchIntroHidden: true })}
+          className="flex self-stretch items-center rounded-r-md border-bottle/20 border-l px-1.5 opacity-70 transition-opacity hover:opacity-100"
+        >
+          <X className="size-3" />
+        </button>
+      </Tip>
+    </span>
   );
 }
 
