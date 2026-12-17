@@ -4,6 +4,7 @@ import { useWindowActive } from "@/hooks/use-window-active";
 import { code, toast } from "@/lib/toast";
 import { api } from "./api";
 import { listen } from "./bridge";
+import { plural } from "./format";
 import { groupHex } from "./groups";
 import { trimIcon } from "./icon-trim";
 import { startOp } from "./ops";
@@ -35,7 +36,6 @@ export const keys = {
   checkpoints: (root: string, name: string) => ["checkpoints", root, name] as const,
   processes: (root: string) => ["processes", root] as const,
   sessions: (root: string) => ["sessions", root] as const,
-  sessionSources: ["session-sources"] as const,
   suggestions: (root: string) => ["suggestions", root] as const,
   config: (root: string) => ["config", root] as const,
   prs: (root: string) => ["prs", root] as const,
@@ -119,8 +119,6 @@ export function useProcesses(root: string | undefined, fast = false) {
     staleTime: 1000,
   });
 }
-
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : w.endsWith("s") ? "es" : "s"}`;
 
 /** Stops processes using a clone and says how it went; `pids` null: all it may. */
 export async function stopProcesses(
@@ -211,11 +209,6 @@ export function useApplySuggestion(root: string) {
     },
     onError: (e, name) => toast.error(`Could not add ${name}`, { description: String(e) }),
   });
-}
-
-/** The agents clove reads sessions from: labels and capabilities. */
-export function useSessionSources() {
-  return useQuery({ queryKey: keys.sessionSources, queryFn: api.sessionSources, staleTime: Infinity });
 }
 
 /** Rejoins a session in the preferred terminal, and says so. */
@@ -745,7 +738,7 @@ export async function checkpointNow(qc: QueryClient, root: string, name: string)
     toast.error(`Could not checkpoint ${name}`, { description: String(e) });
   } finally {
     void qc.invalidateQueries({ queryKey: keys.clones(root) });
-    void qc.invalidateQueries({ queryKey: ["checkpoints", root, name] });
+    void qc.invalidateQueries({ queryKey: keys.checkpoints(root, name) });
   }
 }
 

@@ -2,7 +2,7 @@
 //! integration.
 
 use crate::app::{App, Effect};
-use crate::fmt::{self, pad, trunc, trunc_left, width};
+use crate::fmt::{self, pad, plural, trunc, trunc_left, width};
 use crate::jobs::Finish;
 use crate::keys::{Binding, Hint, Key::Any, bind, find, hint};
 use crate::layout::{
@@ -355,7 +355,7 @@ impl App {
                 ToastKind::Warn,
                 format!(
                     "skipped {skipped_foreign} existing file{} not written by clove",
-                    if skipped_foreign == 1 { "" } else { "s" }
+                    plural(skipped_foreign)
                 ),
             );
         }
@@ -365,7 +365,7 @@ impl App {
                 format!(
                     "skipped {skipped_links} symlinked file{}: clove doesn't write through links; \
                      `clove agents status` says what to add by hand",
-                    if skipped_links == 1 { "" } else { "s" }
+                    plural(skipped_links)
                 ),
             );
         }

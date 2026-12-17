@@ -30,6 +30,12 @@ export function ms(v: number): string {
   return `${m}m ${s.toString().padStart(2, "0")}s`;
 }
 
+/** `1 clone`, `3 clones`, `2 processes`. */
+/** "1 clone", "2 clones", "2 processes"; `many` for the irregular ones ("repositories"). */
+export function plural(n: number, word: string, many?: string): string {
+  return `${n} ${n === 1 ? word : (many ?? `${word}${word.endsWith("s") ? "es" : "s"}`)}`;
+}
+
 export function shortSha(sha: string | null | undefined, n = 8): string {
   return sha ? sha.slice(0, n) : "";
 }

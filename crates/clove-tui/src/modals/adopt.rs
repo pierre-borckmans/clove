@@ -1,7 +1,7 @@
 //! Turns a plain git worktree into a clone on its branch.
 
 use crate::app::{App, Effect};
-use crate::fmt::{self, trunc_left};
+use crate::fmt::{self, plural, trunc_left};
 use crate::keys::{ASK, Ask, Hint, find, hint, hit};
 use crate::layout::{button, buttons, inner_width, modal_block, modal_rect, open_modal};
 use crate::model::*;
@@ -126,7 +126,7 @@ pub fn draw(f: &mut Frame, out: &mut Drawn, area: Rect, a: &AdoptForm) {
         for l in fmt::wrap(
             &format!(
                 "→ its {n} uncommitted change{} move{} to the clone (through a git stash, untracked files too)",
-                if n == 1 { "" } else { "s" },
+                plural(n),
                 if n == 1 { "s" } else { "" }
             ),
             iw,

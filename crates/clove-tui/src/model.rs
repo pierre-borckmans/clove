@@ -1,6 +1,7 @@
 //! Plain data the UI renders: repos, tasks and jobs, toasts, which modal is
 //! open (each modal's state lives in its module). No I/O here.
 
+use crate::fmt::plural;
 use clove_core::doctor::Check;
 use clove_core::settings::Layer;
 use clove_core::{
@@ -495,11 +496,9 @@ impl Job {
                 (None, None) => "new clone".into(),
             },
             Task::Remove { name, .. } => format!("remove {name}"),
-            Task::RemoveTree { name, forks, .. } => format!(
-                "remove {name} and {} fork{}",
-                forks.len(),
-                if forks.len() == 1 { "" } else { "s" }
-            ),
+            Task::RemoveTree { name, forks, .. } => {
+                format!("remove {name} and {} fork{}", forks.len(), plural(forks.len()))
+            }
             Task::Checkpoint { name } => format!("checkpoint {name}"),
             Task::Rewind { name, id, .. } => format!("rewind {name} to {id}"),
             Task::Fork { from, name } => format!("fork {from} as {name}"),

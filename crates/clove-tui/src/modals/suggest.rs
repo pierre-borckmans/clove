@@ -2,7 +2,7 @@
 //! learned from what agents ran by hand in the repo's clones.
 
 use crate::app::{App, Effect};
-use crate::fmt::{self, pad, trunc, width};
+use crate::fmt::{self, pad, plural, trunc, width};
 use crate::keys::{Binding, Hint, Key::Any, bind, find, hint};
 use crate::layout::{
     focus_mark, inner_width, key_row, modal_block, modal_width, open_modal, tall_modal_rect,
@@ -177,9 +177,9 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &SuggestVi
                 format!(
                     "from {} agent session{} in {} clone{}",
                     r.sessions,
-                    if r.sessions == 1 { "" } else { "s" },
+                    plural(r.sessions),
                     r.clones,
-                    if r.clones == 1 { "" } else { "s" }
+                    plural(r.clones)
                 ),
                 muted(),
             )));

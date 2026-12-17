@@ -121,10 +121,7 @@ function effective(): Prefs {
 }
 
 export function usePrefs(): Prefs {
-  return useSyncExternalStore((cb) => {
-    subs.add(cb);
-    return () => subs.delete(cb);
-  }, effective);
+  return useSyncExternalStore(subscribePrefs, effective);
 }
 
 export function getPrefs(): Prefs {

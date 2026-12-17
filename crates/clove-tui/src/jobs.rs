@@ -3,7 +3,7 @@
 //! to the view it belongs to; this module dispatches.
 
 use crate::app::{App, Effect, Exit};
-use crate::fmt;
+use crate::fmt::{self, plural};
 use crate::model::*;
 use clove_core::{Event, GoldenMeta};
 use std::path::PathBuf;
@@ -315,7 +315,7 @@ impl App {
             }) => {
                 let mut s = format!("{name} is on {base}");
                 if let Some(n) = commits {
-                    s.push_str(&format!(" ({n} new commit{})", if n == 1 { "" } else { "s" }));
+                    s.push_str(&format!(" ({n} new commit{})", plural(n)));
                 }
                 if !failed_steps.is_empty() {
                     s.push_str(&format!("; setup failed: {}", failed_steps.join(", ")));

@@ -1,7 +1,7 @@
 //! Offered when an update stops on conflicts: hand them to the resolver?
 
 use crate::app::{App, Effect};
-use crate::fmt::{self, trunc_left};
+use crate::fmt::{self, plural, trunc_left};
 use crate::keys::{Ask, Binding, Hint, Key::Any, bind, find, hint, hit};
 use crate::layout::{button, buttons, inner_width, modal_block, modal_rect, modal_width, open_modal};
 use crate::model::*;
@@ -115,7 +115,7 @@ pub fn draw(f: &mut Frame, out: &mut Drawn, area: Rect, o: &ResolveOffer) {
             "{}: {} stopped on conflicts in {n} file{}:",
             o.name,
             o.strategy.word(),
-            if n == 1 { "" } else { "s" }
+            plural(n)
         ),
         iw,
     ) {

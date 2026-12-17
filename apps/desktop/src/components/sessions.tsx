@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Bot, CircleDot, MessagesSquare, SquareTerminal } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -41,6 +41,21 @@ const LINK_LABEL: Record<Strength, string> = {
   medium: "on its branch",
   weak: "touched it",
 };
+
+/** How the session is tied to the clone, as a pill; strong ties stand out. */
+function StrengthChip({ strength, ...props }: { strength: Strength } & ComponentProps<"span">) {
+  return (
+    <span
+      {...props}
+      className={cn(
+        "shrink-0 rounded-full px-1.5 text-[10.5px] leading-[16px]",
+        RANK[strength] >= RANK.strong ? "bg-bottle-soft text-bottle" : "bg-foreground/[0.05] text-muted-foreground",
+      )}
+    >
+      {LINK_LABEL[strength]}
+    </span>
+  );
+}
 
 /**
  * What a clone is for (clove_core::sessions::best_title): the strongest
@@ -158,16 +173,7 @@ export function SessionRow({
       </div>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span
-            className={cn(
-              "shrink-0 rounded-full px-1.5 text-[10.5px] leading-[16px]",
-              RANK[l.strength] >= RANK.strong
-                ? "bg-bottle-soft text-bottle"
-                : "bg-foreground/[0.05] text-muted-foreground",
-            )}
-          >
-            {LINK_LABEL[l.strength]}
-          </span>
+          <StrengthChip strength={l.strength} />
         </TooltipTrigger>
         <TooltipContent>{l.why}</TooltipContent>
       </Tooltip>
@@ -242,16 +248,7 @@ function ListRow({
           <span className="shrink-0 text-[11px] text-faint tabular-nums">{ago(l.last_at)}</span>
         </div>
         <div className="flex min-w-0 items-center gap-1.5 pl-[22px] text-[11px] text-faint">
-          <span
-            className={cn(
-              "shrink-0 rounded-full px-1.5 text-[10.5px] leading-[16px]",
-              RANK[l.strength] >= RANK.strong
-                ? "bg-bottle-soft text-bottle"
-                : "bg-foreground/[0.05] text-muted-foreground",
-            )}
-          >
-            {LINK_LABEL[l.strength]}
-          </span>
+          <StrengthChip strength={l.strength} />
           <LiveBadge live={l.live} />
           <span className="min-w-0 truncate">{what}</span>
           <span className="ml-auto shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-aria-[current]:opacity-100">

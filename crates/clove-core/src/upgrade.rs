@@ -111,10 +111,7 @@ pub fn load_cache(path: &Path) -> Cache {
 }
 
 fn save_cache(path: &Path, c: &Cache) -> Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    crate::util::write_atomic(path, &serde_json::to_vec_pretty(c)?)
+    crate::repo::write_json(path, c)
 }
 
 /// The last known answer, without asking GitHub.

@@ -106,27 +106,13 @@ export function SceneView({
   const members = useSyncExternalStore(scene.subscribe, scene.members);
   const bands = useSyncExternalStore(scene.subscribe, scene.bandMembers);
   const bandEls = useRef(new Map<string, BandEls>());
-  const bandEl = (id: string) => {
-    let e = bandEls.current.get(id);
-    if (!e) {
-      e = {};
-      bandEls.current.set(id, e);
-    }
-    return e;
-  };
+  const bandEl = (id: string) => entryOf(bandEls.current, id);
   const writeBands = useMemo(() => bandWriter(scene, bandEls.current), [scene]);
   useLayoutEffect(() => scene.onFrame(writeBands), [scene, writeBands]);
   // New bands get their shape before they're painted.
   useLayoutEffect(() => writeBands());
   const parts = useRef(new Map<string, Parts>());
-  const part = (id: string) => {
-    let p = parts.current.get(id);
-    if (!p) {
-      p = {};
-      parts.current.set(id, p);
-    }
-    return p;
-  };
+  const part = (id: string) => entryOf(parts.current, id);
   const coreRef = useRef<SVGGElement>(null);
   /** The bulb's drawing: it breathes while the image refreshes. */
   const breathRef = useRef<SVGGElement>(null);
@@ -389,12 +375,7 @@ export function SceneView({
               e.stopPropagation();
               ctx.toggleBulb(m.id);
             }}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter" && e.key !== " ") return;
-              e.preventDefault();
-              e.stopPropagation();
-              ctx.toggleBulb(m.id);
-            }}
+            onKeyDown={onActivateKey(() => ctx.toggleBulb(m.id))}
           >
             <rect x={-12} y={-8} width={24} height={16} rx={8} />
             <text textAnchor="middle" y={3.5}>
@@ -403,20 +384,38 @@ export function SceneView({
           </g>
         );
       })}
-      {
-        <LayerButtons
-          layout={layout}
-          ctx={ctx}
-          shape={shape.current}
-          hover={hoverAge}
-          cloveAge={cloveFocus?.age ?? null}
-          onHover={setHoverAge}
-          layersRef={columnRef}
-          cloveTagRef={cloveTagRef}
-        />
-      }
+      <LayerButtons
+        layout={layout}
+        ctx={ctx}
+        shape={shape.current}
+        hover={hoverAge}
+        cloveAge={cloveFocus?.age ?? null}
+        onHover={setHoverAge}
+        layersRef={columnRef}
+        cloveTagRef={cloveTagRef}
+      />
     </svg>
   );
+}
+
+/** `map`'s entry for `id`, created empty on first use. */
+function entryOf<T extends object>(map: Map<string, T>, id: string): T {
+  let e = map.get(id);
+  if (!e) {
+    e = {} as T;
+    map.set(id, e);
+  }
+  return e;
+}
+
+/** Enter or Space on an SVG "button": runs `run` and keeps the key from the map. */
+function onActivateKey(run: (e: React.KeyboardEvent<SVGGElement>) => void) {
+  return (e: React.KeyboardEvent<SVGGElement>) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    e.stopPropagation();
+    run(e);
+  };
 }
 
 /**
@@ -452,7 +451,6 @@ function pullTint(strain: number): CSSProperties {
   };
 }
 
-/** A clone on the map: a focusable group centred on its place (the frame loop moves it). */
 type Spot = readonly [number, number];
 
 /** How far apart two directions are, in radians (0 to π). */
@@ -462,7 +460,7 @@ const turnBetween = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b
  * A clove's badges, round it where neither its label (centre at `lx`, `ly`) nor
  * its stem (coming in opposite `angle`, the way it points) would cover them.
  */
-export function badgeSpots(lx: number, ly: number, angle: number): { inUse: Spot; attention: Spot; count: Spot } {
+function badgeSpots(lx: number, ly: number, angle: number): { inUse: Spot; attention: Spot; count: Spot } {
   const avoid = [Math.atan2(ly, lx), angle + Math.PI];
   const clear = (a: number) => Math.min(...avoid.map((v) => turnBetween(a, v)));
   const picked: number[] = [];
@@ -479,10 +477,12 @@ export function badgeSpots(lx: number, ly: number, angle: number): { inUse: Spot
   return { inUse: at(picked[0]), attention: at(picked[1]), count: at(picked[2], 3) };
 }
 
+/** A clone on the map: a focusable group centred on its place (the frame loop moves it). */
 function Clove({ m, leaving, ctx, parts }: { m: SceneNode; leaving: boolean; ctx: MapCtx; parts: Parts }) {
   const c = m.clone;
   const pr = ctx.prOf(c.name);
   const pull = pullOn(ctx, c.name);
+  const attention = attentionText(pr);
   const warning = !!(c.failed_steps.length || c.issue || c.operation);
   const count = c.checkpoints ?? 0;
   const length = Math.max(32, Math.min(38, cloveLength(c) + 6));
@@ -563,20 +563,20 @@ function Clove({ m, leaving, ctx, parts }: { m: SceneNode; leaving: boolean; ctx
           </TooltipContent>
         </Tooltip>
       )}
-      {attentionText(pr) && (
+      {attention && (
         // Its PR needs attention: a rose badge at the other shoulder.
         <Tooltip>
           <TooltipTrigger asChild>
             <g
               className="map-attention"
               transform={`translate(${badges.attention[0]} ${badges.attention[1]})`}
-              aria-label={attentionText(pr) ?? undefined}
+              aria-label={attention}
             >
               <circle r={6.5} />
               <GitPullRequest x={-4} y={-4} width={8} height={8} strokeWidth={2.75} />
             </g>
           </TooltipTrigger>
-          <TooltipContent className="max-w-72 p-2 text-[12px]">{attentionText(pr)}</TooltipContent>
+          <TooltipContent className="max-w-72 p-2 text-[12px]">{attention}</TooltipContent>
         </Tooltip>
       )}
       {count > 3 && (
@@ -661,7 +661,8 @@ function Label({
   const nameFont = `500 13.5px ${SANS}`;
   // Cut to fit; while its clove is hovered or focused, the full name shows in place (over its neighbours).
   const expanded = ctx.hovered === c.name;
-  const name = expanded ? c.name : fit(c.name, w - 12, nameFont);
+  const fitted = fit(c.name, w - 12, nameFont);
+  const name = expanded ? c.name : fitted;
   const nameW = textWidth(name, nameFont) + 12;
   const parts = cloneState(c, ctx.prOf(c.name), ctx.allDetails || expanded || ctx.picked === c.name);
   const stateText = (p: StatePart) => `${p.arrow === "up" ? "↑" : p.arrow === "down" ? "↓" : ""}${p.text}`;
@@ -686,7 +687,7 @@ function Label({
         isDimmed(ctx, c.golden_generation, c.name) && "map-dim",
         pullOn(ctx, c.name)?.torn && "map-pull-torn",
         leaving && "map-leaving",
-        expanded && name !== fit(c.name, w - 12, nameFont) && "map-label-expanded",
+        expanded && name !== fitted && "map-label-expanded",
       )}
     >
       <rect className="map-clone-name-bg" x={x(nameW)} y={0} width={nameW} height={15} rx={4} />
@@ -895,12 +896,7 @@ function LayerButtons({
                 e.stopPropagation();
                 pick();
               }}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter" && e.key !== " ") return;
-                e.preventDefault();
-                e.stopPropagation();
-                pick();
-              }}
+              onKeyDown={onActivateKey(pick)}
             >
               <path d={paths.get(l.age)} className="map-bulb-contour-hit" />
               <path d={paths.get(l.age)} className="map-bulb-contour" />
@@ -990,13 +986,10 @@ function GroupRegion({
         // A press would focus the label, and the map pans to a focused node
         // near its edge: the release then lands elsewhere and the click is lost.
         onMouseDown={(e) => e.preventDefault()}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter" && e.key !== " ") return;
-          e.preventDefault();
-          e.stopPropagation();
+        onKeyDown={onActivateKey((e) => {
           const r = e.currentTarget.getBoundingClientRect();
           onMenu?.(g.name, { x: r.left, y: r.bottom }, "menu");
-        }}
+        })}
       >
         <path
           id={id}

@@ -38,7 +38,6 @@ export const api = {
   setGroupColor: (root: string, name: string, color: string) => invoke("set_group_color", { root, name, color }),
   /** Dissolves a group; its clones stay. */
   ungroup: (root: string, name: string) => invoke("ungroup", { root, name }),
-  discover: (dir: string) => invoke("discover", { dir }),
   repoCandidates: () => invoke("repo_candidates"),
   initPreview: (dir: string) => invoke("init_preview", { dir }),
   installedApps: () => invoke("installed_apps"),
@@ -111,8 +110,6 @@ export const api = {
   /** Stops processes using a clone; pids null: every one clove may stop. */
   stopProcesses: (root: string, name: string, pids: number[] | null, kill = false) =>
     invoke("stop_processes", { root, name, pids, kill }),
-  /** The agents clove reads sessions from. */
-  sessionSources: () => invoke("session_sources"),
   /** Agent sessions linked to each clone of the repo (refreshes the index). */
   sessions: (root: string) => invoke("clone_sessions", { root }),
   /** Setup steps learned from the agent sessions in the repo's clones (`clove suggest`). */
@@ -135,7 +132,6 @@ export const api = {
   shellStatus: () => invoke("shell_status"),
   shellInstall: () => invoke("shell_install"),
   startOp: (op: OpRequest) => invoke("start_op", { op }),
-  upgradeStatus: () => invoke("upgrade_status"),
   /** Asks GitHub when forced, else only when the shared cache is 5 minutes old. */
   checkUpgrade: (force: boolean) => invoke("check_upgrade", { force }),
   clearUpgradeError: () => invoke("clear_upgrade_error"),

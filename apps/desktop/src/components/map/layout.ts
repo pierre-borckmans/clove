@@ -23,7 +23,7 @@ export const STRETCH = 1.6;
 export const CORE_RADIUS = 78;
 /** The repo's name and image, two lines centred under the bulb: their middle, and their box. */
 export const REPO_LABEL_Y = 100;
-export const REPO_LABEL_BOX = { w: 180, h: 32 };
+const REPO_LABEL_BOX = { w: 180, h: 32 };
 const PAD = 30;
 /** How far out each generation of forks grows past the clone it came off. */
 const FORK_STEP = 62;
@@ -34,7 +34,7 @@ const REGION_PAD = 34;
 /** The height of a group's name, written along its band. */
 const GROUP_TEXT_H = 11;
 /** The group name's font, for its box. */
-export const GROUP_FONT = `600 11px ${SANS}`;
+const GROUP_FONT = `600 11px ${SANS}`;
 
 /** Where a label may go: out along the clove's ray, sliding a little along the ring before moving further out. */
 function outwardSpots(x: number, y: number, ux: number, uy: number, w: number, h: number) {
@@ -402,7 +402,7 @@ export type RingsLayout = ReturnType<typeof ringsLayout>;
 export type RingNode = RingsLayout["nodes"][number];
 
 /** A fork's stem from its parent clove: the image edges' gentle sweep, trimmed clear of both cloves. */
-export function stemGeom(px: number, py: number, x: number, y: number): Quad {
+function stemGeom(px: number, py: number, x: number, y: number): Quad {
   const dx = x - px;
   const dy = y - py;
   const len = Math.hypot(dx, dy) || 1;

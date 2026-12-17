@@ -424,8 +424,6 @@ function RepoList({
             />
           );
         const isFolded = folded.includes(s.group);
-        // Folded, a group still shows the repo you are in.
-
         return (
           <div
             key={`g:${s.group}`}
@@ -434,23 +432,21 @@ function RepoList({
             data-dragging={groupDrag.dragging === s.group ? "" : undefined}
             style={groupDrag.slide(s.group)}
           >
-            {
-              <RepoGroupHeading
-                style={drag.slide(`h:${s.group}`)}
-                drag={groupDrag.props(s.group)}
-                movable={sections.length > 2}
-                onStep={(dir) => save(stepGroup(sections, s.group as string, dir))}
-                name={s.group}
-                repos={members}
-                first={si === 1 && sections[0].roots.length === 0}
-                over={drag.over === s.group}
-                menuOpen={headMenu?.group === s.group}
-                onMenu={(at) => setHeadMenu({ ...at, group: s.group as string })}
-                innerRef={drag.headRef(s.group)}
-              />
-            }
-            {/* Its repos, indented under the group's mark. */}
+            <RepoGroupHeading
+              style={drag.slide(`h:${s.group}`)}
+              drag={groupDrag.props(s.group)}
+              movable={sections.length > 2}
+              onStep={(dir) => save(stepGroup(sections, s.group as string, dir))}
+              name={s.group}
+              repos={members}
+              first={si === 1 && sections[0].roots.length === 0}
+              over={drag.over === s.group}
+              menuOpen={headMenu?.group === s.group}
+              onMenu={(at) => setHeadMenu({ ...at, group: s.group as string })}
+              innerRef={drag.headRef(s.group)}
+            />
             <div className="pl-3.5">
+              {/* Folded, a group still shows the repo you are in. */}
               {members.map((r) => (
                 <Collapse key={r.id} open={!isFolded || params.repoId === r.id} gap={1}>
                   {repoRow(r)}
@@ -486,6 +482,17 @@ function RepoList({
   );
 }
 
+const groupOf = (sections: RepoSection[], root: string) => sections.find((s) => s.roots.includes(root))?.group ?? null;
+
+/** The click that ends a drag lands on the dragged element; it must not navigate or fold. */
+const swallowClickAfterDrag =
+  (dragged: { current: boolean }) => (e: { preventDefault(): void; stopPropagation(): void }) => {
+    if (!dragged.current) return;
+    dragged.current = false;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
 /**
  * Drag a repo row to reorder the repos, into another group too, or ⌥↑ / ⌥↓
  * on a focused one, which crosses a group's edge. The rows and headings
@@ -518,7 +525,6 @@ function useRepoDrag(
   };
   const [drag, setDrag] = useState<Drag | null>(null);
   const els = useRef(new Map<string, HTMLElement>());
-  // A drag ends with a click on the row it started from; that click must not navigate.
   const dragged = useRef(false);
   const moving = drag !== null && !Number.isNaN(drag.dy);
   const isFolded = (g: string | null) => g !== null && !compact && folded.includes(g);
@@ -577,17 +583,14 @@ function useRepoDrag(
     const t = moving ? drag.target : null;
     if (drag && t) {
       dragged.current = true;
-      const from = sections.find((s) => s.roots.includes(drag.root))?.group ?? null;
+      const from = groupOf(sections, drag.root);
       if (t.onto !== undefined) {
         // Onto a grouped repo: next to it in its group. Onto an ungrouped one: a new group of the two, named first.
         const next = dropOnto(sections, drag.root, t.onto);
         if (!next) setUi({ repoGroupName: { roots: [t.onto, drag.root] } });
-        else if (JSON.stringify(next) !== JSON.stringify(sections))
-          save(next, from !== t.group ? movedNote(drag.root, t.group) : undefined);
+        else commit(next, drag.root, from, t.group);
       } else {
-        const next = moveRepo(sections, drag.root, t.group, t.index);
-        if (JSON.stringify(next) !== JSON.stringify(sections))
-          save(next, from !== t.group ? movedNote(drag.root, t.group) : undefined);
+        commit(moveRepo(sections, drag.root, t.group, t.index), drag.root, from, t.group);
       }
     }
     setDrag(null);
@@ -628,12 +631,7 @@ function useRepoDrag(
     },
     onPointerUp: finish,
     onPointerCancel: () => setDrag(null),
-    onClickCapture: (e: { preventDefault(): void; stopPropagation(): void }) => {
-      if (!dragged.current) return;
-      dragged.current = false;
-      e.preventDefault();
-      e.stopPropagation();
-    },
+    onClickCapture: swallowClickAfterDrag(dragged),
     // Links are natively draggable; that would cancel the pointer events.
     onDragStart: (e: { preventDefault(): void }) => e.preventDefault(),
     onKeyDown: (e: KeyboardEvent) => {
@@ -641,9 +639,7 @@ function useRepoDrag(
       if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
       e.preventDefault();
       const next = stepRepo(sections, root, e.key === "ArrowUp" ? -1 : 1);
-      const was = sections.find((s) => s.roots.includes(root))?.group ?? null;
-      const now = next.find((s) => s.roots.includes(root))?.group ?? null;
-      if (JSON.stringify(next) !== JSON.stringify(sections)) save(next, was !== now ? movedNote(root, now) : undefined);
+      commit(next, root, groupOf(sections, root), groupOf(next, root));
     },
     "aria-keyshortcuts": "Alt+ArrowUp Alt+ArrowDown",
     "data-dragging": moving && drag.root === root ? "" : undefined,
@@ -665,6 +661,10 @@ function useRepoDrag(
   const movedNote = (root: string, group: string | null) => {
     const name = els.current.get(`r:${root}`)?.querySelector("a")?.getAttribute("aria-label") ?? "Repository";
     return group ? `Moved ${name} to ${group}` : `${name} is ungrouped`;
+  };
+
+  const commit = (next: RepoSection[], root: string, from: string | null, to: string | null) => {
+    if (JSON.stringify(next) !== JSON.stringify(sections)) save(next, from !== to ? movedNote(root, to) : undefined);
   };
 
   const over =
@@ -740,13 +740,7 @@ function useGroupDrag(sections: RepoSection[], compact: boolean, save: (s: RepoS
       setDrag(null);
     },
     onPointerCancel: () => setDrag(null),
-    // The click that ends a drag must not fold the group.
-    onClickCapture: (e: { preventDefault(): void; stopPropagation(): void }) => {
-      if (!dragged.current) return;
-      dragged.current = false;
-      e.preventDefault();
-      e.stopPropagation();
-    },
+    onClickCapture: swallowClickAfterDrag(dragged),
   });
 
   const blockRef = (group: string) => (el: HTMLElement | null) => {
@@ -903,12 +897,7 @@ function RailGroup({
       end();
     },
     onPointerCancel: end,
-    onClickCapture: (e: { preventDefault(): void; stopPropagation(): void }) => {
-      if (!dragged.current) return;
-      dragged.current = false;
-      e.preventDefault();
-      e.stopPropagation();
-    },
+    onClickCapture: swallowClickAfterDrag(dragged),
     onDragStart: (e: { preventDefault(): void }) => e.preventDefault(),
     onContextMenu: (e: { preventDefault(): void; clientX: number; clientY: number }) => {
       e.preventDefault();
@@ -1056,7 +1045,7 @@ function Collapse({ open, gap, children }: { open: boolean; gap: number; childre
 }
 
 /** Text that fades out as the sidebar collapses; its space stays so nothing shifts. */
-export function Fade({ compact, className, children }: { compact: boolean; className?: string; children: ReactNode }) {
+function Fade({ compact, className, children }: { compact: boolean; className?: string; children: ReactNode }) {
   return (
     <span
       aria-hidden={compact || undefined}
@@ -1083,7 +1072,7 @@ type LinkTarget =
  * A sidebar row: icon slot, label, and whatever sits on the right. Its width
  * shrinks to the icon slot with the sidebar; the tooltip only shows then.
  */
-export function Item({
+function Item({
   compact,
   active = false,
   muted = false,

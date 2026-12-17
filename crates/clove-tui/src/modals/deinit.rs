@@ -2,7 +2,7 @@
 //! clones first, lists what goes and what work would be lost, then asks.
 
 use crate::app::{App, Effect};
-use crate::fmt::{self, pad, trunc, trunc_left, width};
+use crate::fmt::{self, pad, plural, trunc, trunc_left, width};
 use crate::jobs::Finish;
 use crate::keys::{Binding, Hint, Key::Any, bind, find, hint, hit};
 use crate::layout::{
@@ -107,7 +107,7 @@ impl App {
         fin.ok(format!(
             "clove no longer manages {}: {n} clone{} removed, {} freed",
             d.deinit,
-            if n == 1 { "" } else { "s" },
+            plural(n),
             fmt::bytes(d.freed_bytes)
         ))
     }
@@ -197,7 +197,7 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &DeinitVie
             let n = p.clones.len();
             let mut what = vec![];
             if n > 0 {
-                what.push(format!("{n} clone{}", if n == 1 { "" } else { "s" }));
+                what.push(format!("{n} clone{}", plural(n)));
             }
             if p.trash > 0 {
                 what.push(format!("{} in the trash", p.trash));

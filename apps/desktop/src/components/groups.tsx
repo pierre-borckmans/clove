@@ -28,6 +28,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { api } from "@/lib/api";
+import { plural } from "@/lib/format";
 import { groupHex, PALETTE, sharedGroup, suggestionFor } from "@/lib/groups";
 import { changeGroups, useClones, useGroups } from "@/lib/queries";
 import { setUi, useUi } from "@/lib/ui";
@@ -43,7 +44,6 @@ export function GroupDot({ color, className }: { color: string; className?: stri
   );
 }
 
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const who = (clones: string[]) => (clones.length === 1 ? clones[0] : plural(clones.length, "clone"));
 
 /** Files clones under a group (null: out of theirs), with a toast. */

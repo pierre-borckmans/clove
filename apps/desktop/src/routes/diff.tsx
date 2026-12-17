@@ -38,6 +38,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { api } from "@/lib/api";
 import { isTauri } from "@/lib/bridge";
 import { highlightWorker, useParsedPatch } from "@/lib/diff-workers";
+import { plural } from "@/lib/format";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { useCloneDiff, useClones, useRepo } from "@/lib/queries";
 import type { CloneDiff, FileAttrs, Package } from "@/lib/types";
@@ -684,10 +685,6 @@ function ResizeHandle({ target }: { target: React.RefObject<HTMLElement | null> 
       />
     </Tip>
   );
-}
-
-function plural(n: number, word: string) {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
 function GroupRow({

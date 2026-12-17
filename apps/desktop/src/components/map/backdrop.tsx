@@ -3,7 +3,7 @@ import { useTheme } from "@/hooks/use-theme";
 
 // WebKit rounds CSS gradient stops into visible rings at this contrast.
 // Dither the final colour before rounding, sharing the noise across RGB.
-export function paintBackdrop(pixels: Uint8ClampedArray, width: number, height: number, dark: boolean) {
+function paintBackdrop(pixels: Uint8ClampedArray, width: number, height: number, dark: boolean) {
   let seed = 127;
   let i = 0;
   for (let y = 0; y < height; y++) {

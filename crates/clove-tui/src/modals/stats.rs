@@ -2,7 +2,7 @@
 
 use super::log::{RemovalsView, Scroll};
 use crate::app::{App, Effect};
-use crate::fmt::width;
+use crate::fmt::{plural, width};
 use crate::keys::{Binding, Hint, Key::Any, bind, hint};
 use crate::layout::{inner_width, modal_block, modal_width, open_modal, scrollbar, tall_modal_rect};
 use crate::model::*;
@@ -90,10 +90,7 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &RemovalsV
         )));
     } else {
         lines.push(Line::from(vec![
-            Span::styled(
-                format!("{} clone{}", s.clones, if s.clones == 1 { "" } else { "s" }),
-                bold(),
-            ),
+            Span::styled(format!("{} clone{}", s.clones, plural(s.clones)), bold()),
             Span::styled("  median ", muted()),
             Span::styled(secs(s.median_ms), bold()),
             Span::styled("  p90 ", muted()),
@@ -130,7 +127,7 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &RemovalsV
             Span::raw(format!(
                 "{} build{} · median {}",
                 s.golden_builds,
-                if s.golden_builds == 1 { "" } else { "s" },
+                plural(s.golden_builds),
                 secs(g)
             )),
         ]));

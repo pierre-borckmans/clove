@@ -2,7 +2,7 @@
 
 use crate::app::Exit;
 use crate::app::{App, Effect};
-use crate::fmt::{self, trunc, width};
+use crate::fmt::{self, plural, trunc, width};
 use crate::jobs::Finish;
 use crate::keys::{Binding, Hint, Key::Any, bind, find, hint, hit};
 use crate::layout::{
@@ -618,7 +618,7 @@ pub fn draw(f: &mut Frame, out: &mut Drawn, area: Rect, r: &RemoveForm) {
                 let count = if n == 0 {
                     "uncommitted changes".to_string()
                 } else {
-                    format!("{n} uncommitted change{}", if n == 1 { "" } else { "s" })
+                    format!("{n} uncommitted change{}", plural(n))
                 };
                 lines.push(Line::from(Span::styled(
                     format!(
@@ -678,7 +678,7 @@ pub fn draw(f: &mut Frame, out: &mut Drawn, area: Rect, r: &RemoveForm) {
     }
     if !r.forks.is_empty() {
         let n = r.forks.len();
-        let what = format!("{n} fork{}", if n == 1 { "" } else { "s" });
+        let what = format!("{n} fork{}", plural(n));
         let s = if r.remove_forks {
             format!("· its {what} go first:")
         } else {
@@ -704,7 +704,7 @@ pub fn draw(f: &mut Frame, out: &mut Drawn, area: Rect, r: &RemoveForm) {
         // nor pushed, so deleting it never loses them.
         let s = format!(
             "· {a} commit{} not on {}{}",
-            if a == 1 { "" } else { "s" },
+            plural(a),
             r.base,
             if r.delete_branch {
                 ": branch kept if unpushed"
@@ -737,7 +737,7 @@ pub fn draw(f: &mut Frame, out: &mut Drawn, area: Rect, r: &RemoveForm) {
         lines.push(checkbox(
             focused == RemoveItem::Forks,
             r.remove_forks,
-            format!("also remove {n} fork{}", if n == 1 { "" } else { "s" }),
+            format!("also remove {n} fork{}", plural(n)),
             vec![],
         ));
     }
@@ -957,7 +957,7 @@ fn draw_remove_many(f: &mut Frame, out: &mut Drawn, area: Rect, r: &RemoveForm) 
     let rect = modal_rect(area, W, lines.len());
     open_modal(f, &mut out.hits, area, rect);
     let wts = b.iter().filter(|t| t.worktree).count();
-    let n = |k: usize, one: &str| format!("{k} {one}{}", if k == 1 { "" } else { "s" });
+    let n = |k: usize, one: &str| format!("{k} {one}{}", plural(k));
     let what = match (b.len() - wts, wts) {
         (c, 0) => n(c, "clone"),
         (0, w) => n(w, "worktree"),

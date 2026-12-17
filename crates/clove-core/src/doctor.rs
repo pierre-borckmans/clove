@@ -300,12 +300,17 @@ pub fn repo(c: &Clove) -> Vec<Check> {
     if c.config.steps_detected {
         let plan = crate::detect::plan(&c.root, c.config.nested_installs);
         // Ones the config already warms (an [[add_step]] watching their files) are fine.
-        let covered = |d: &String| {
-            let prefix = format!("{d}/");
-            c.config
-                .steps
-                .iter()
-                .any(|s| s.watch.iter().any(|w| w.starts_with(&prefix)))
+        let uncovered = |dirs: &[String]| -> Vec<String> {
+            dirs.iter()
+                .filter(|d| {
+                    let prefix = format!("{d}/");
+                    !c.config
+                        .steps
+                        .iter()
+                        .any(|s| s.watch.iter().any(|w| w.starts_with(&prefix)))
+                })
+                .cloned()
+                .collect()
         };
         let list = |v: &[String]| {
             let shown: Vec<&str> = v.iter().take(6).map(String::as_str).collect();
@@ -317,12 +322,7 @@ pub fn repo(c: &Clove) -> Vec<Check> {
             };
             format!("{}{more}", shown.join(", "))
         };
-        let installs: Vec<String> = plan
-            .skipped_installs
-            .iter()
-            .filter(|d| !covered(d))
-            .cloned()
-            .collect();
+        let installs = uncovered(&plan.skipped_installs);
         if !installs.is_empty() {
             out.push(check(
                 "nested installs",
@@ -343,12 +343,7 @@ pub fn repo(c: &Clove) -> Vec<Check> {
                 )),
             ));
         }
-        let locks: Vec<String> = plan
-            .unreadable_locks
-            .iter()
-            .filter(|d| !covered(d))
-            .cloned()
-            .collect();
+        let locks = uncovered(&plan.unreadable_locks);
         if !locks.is_empty() {
             out.push(check(
                 "nested lockfiles",
@@ -360,12 +355,7 @@ pub fn repo(c: &Clove) -> Vec<Check> {
                 Some("run `pnpm install` in each to rewrite its lockfile, or delete the project if it's dead".into()),
             ));
         }
-        let builds: Vec<String> = plan
-            .skipped_builds
-            .iter()
-            .filter(|d| !covered(d))
-            .cloned()
-            .collect();
+        let builds = uncovered(&plan.skipped_builds);
         if !builds.is_empty() {
             out.push(check(
                 "nested builds",

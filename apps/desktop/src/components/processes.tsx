@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ago } from "@/lib/format";
+import { ago, plural } from "@/lib/format";
 import { stopProcesses, useClones, useProcesses } from "@/lib/queries";
 import type { CloneProcess } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
@@ -33,7 +33,7 @@ export function ProcessesBrief({ procs, max = 5 }: { procs: CloneProcess[]; max?
   const where = (p: CloneProcess) => [p.app, p.via].filter(Boolean).join(" › ");
   return (
     <div className="flex min-w-[180px] flex-col gap-1">
-      <div className="text-[11px] text-muted-foreground">In use by {plural(procs.length)}</div>
+      <div className="text-[11px] text-muted-foreground">In use by {plural(procs.length, "process")}</div>
       {procs.slice(0, max).map((p) => (
         <div key={p.pid} className="flex items-baseline gap-2 text-[12px]">
           <span className="font-medium">{p.label}</span>
@@ -48,8 +48,6 @@ export function ProcessesBrief({ procs, max = 5 }: { procs: CloneProcess[]; max?
     </div>
   );
 }
-
-const plural = (n: number) => `${n} process${n === 1 ? "" : "es"}`;
 
 /** A button that asks once more before it acts: click, then click "Stop?" within 4s. */
 function StopButton({ label, onStop, all }: { label: string; onStop: () => void; all?: number }) {
@@ -72,7 +70,7 @@ function StopButton({ label, onStop, all }: { label: string; onStop: () => void;
           onStop();
         }}
       >
-        {all ? `Stop ${plural(all)}?` : "Stop?"}
+        {all ? `Stop ${plural(all, "process")}?` : "Stop?"}
       </Button>
     );
   return all ? (

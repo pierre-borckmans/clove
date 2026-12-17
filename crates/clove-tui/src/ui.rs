@@ -3,7 +3,7 @@
 //! [`Drawn`]: the clickable regions, tooltips and sizes input acts on next.
 
 use crate::app::App;
-use crate::fmt::{self, pad, trunc, trunc_left, width};
+use crate::fmt::{self, pad, plural, trunc, trunc_left, width};
 use crate::keys::Hint;
 use crate::layout::{Cells, Cols, columns, empty_state, key_hit, kv, line_width, panel, put, row, scrollbar};
 use crate::modals::{
@@ -408,7 +408,7 @@ fn draw_header(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, tabs: bool
             let mut s = format!(
                 "{} clone{} · {} mounted",
                 d.status.clones,
-                if d.status.clones == 1 { "" } else { "s" },
+                plural(d.status.clones),
                 d.status.mounted
             );
             if busy > 0 {
@@ -480,11 +480,7 @@ fn golden_line<'a>(app: &App, data: Option<&RepoData>, w: usize) -> (Line<'a>, S
         } else {
             "refreshing"
         };
-        let mut step = p.step.clone().unwrap_or_else(|| "starting".into());
-        if let Some((at, of)) = p.position() {
-            step = format!("{at}/{of} · {step}");
-        }
-        let (step, _) = cut(&step, w.saturating_sub(60).max(8));
+        let (step, _) = cut(&build_step(p), w.saturating_sub(60).max(8));
         let elapsed = p
             .step_since
             .or(p.since)
@@ -575,7 +571,7 @@ fn golden_line<'a>(app: &App, data: Option<&RepoData>, w: usize) -> (Line<'a>, S
         Some(n) => Tip::new(format!(
             "{} has {n} commit{} the golden image lacks.",
             g.meta.base,
-            if n == 1 { "" } else { "s" }
+            plural(n)
         ))
         .note("r refreshes it"),
         None => Tip::new(format!("Unknown: {} could not be compared.", g.meta.base)),
@@ -623,6 +619,15 @@ fn golden_line<'a>(app: &App, data: Option<&RepoData>, w: usize) -> (Line<'a>, S
         ));
     }
     (Line::from(spans), tips)
+}
+
+/// Where another process's golden build is: `at/of · step`.
+fn build_step(p: &clove_core::RefreshProgress) -> String {
+    let step = p.step.as_deref().unwrap_or("starting");
+    match p.position() {
+        Some((at, of)) => format!("{at}/{of} · {step}"),
+        None => step.to_string(),
+    }
 }
 
 fn draw_tabs(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect) {
@@ -710,7 +715,7 @@ fn draw_sidebar(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect) {
                     'I',
                     "setup",
                     Line::from(Span::styled(
-                        format!("{tips} suggestion{}", if tips == 1 { "" } else { "s" }),
+                        format!("{tips} suggestion{}", plural(tips)),
                         fg(AMBER),
                     )),
                 ),
@@ -779,7 +784,7 @@ fn draw_sidebar(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect) {
             }
             Some(s) if s.generation.is_none() => Some(Tip::new("No golden image yet: i builds it.")),
             Some(s) => {
-                let clones = format!("{} clone{}", s.clones, if s.clones == 1 { "" } else { "s" });
+                let clones = format!("{} clone{}", s.clones, plural(s.clones));
                 Some(Tip::new(if s.refreshing {
                     format!("{clones} · golden image refreshing")
                 } else if s.stale {
@@ -927,10 +932,7 @@ fn draw_list(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, inline_wts: 
         t.push(Span::styled(count, muted()));
         if total_wt > 0 {
             t.push(Span::styled(
-                format!(
-                    " · {total_wt} git worktree{}",
-                    if total_wt == 1 { "" } else { "s" }
-                ),
+                format!(" · {total_wt} git worktree{}", plural(total_wt)),
                 muted(),
             ));
         }
@@ -1011,10 +1013,6 @@ fn draw_list(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, inline_wts: 
                 Span::styled(" to watch", muted()),
             ]));
         } else if let Some(p) = app.background_build() {
-            let mut step = p.step.clone().unwrap_or_else(|| "starting".into());
-            if let Some((at, of)) = p.position() {
-                step = format!("{at}/{of} · {step}");
-            }
             let who = match (p.command.is_empty(), p.pid) {
                 (true, _) => "another clove".to_string(),
                 (false, 0) => format!("`{}`", p.command),
@@ -1023,7 +1021,7 @@ fn draw_list(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, inline_wts: 
             lines.push(Line::from(vec![
                 Span::styled(format!("{} ", spinner(app.now_ms)), fg(BOTTLE)),
                 Span::styled("building it in the background · ", muted()),
-                Span::raw(step),
+                Span::raw(build_step(p)),
             ]));
             lines.push(Line::from(Span::styled(format!("started by {who}"), muted())));
         } else {
@@ -1440,19 +1438,7 @@ fn clone_row<'a>(app: &App, c: &CloneInfo, cols: &Cols, tree: Option<&TreeMark>)
         (None, false) => Span::styled("○ ", muted()),
     };
     let name_style = if c.mounted { bold() } else { muted() };
-    let branch = match &c.branch {
-        Some(b) => Span::styled(pad(b, cols.branch), fg(PLUM)),
-        None => Span::styled(
-            pad(
-                &match c.head.as_deref() {
-                    Some(h) => format!("detached @{}", &h[..h.len().min(7)]),
-                    None => "detached".into(),
-                },
-                cols.branch,
-            ),
-            muted(),
-        ),
-    };
+    let branch = branch_cell(c.branch.as_deref(), c.head.as_deref(), cols.branch);
     let mut spans = vec![dot];
     match tree {
         None => spans.push(Span::styled(pad(&c.name, cols.name), name_style)),
@@ -1483,6 +1469,15 @@ fn clone_row<'a>(app: &App, c: &CloneInfo, cols: &Cols, tree: Option<&TreeMark>)
         spans.push(Span::styled(trunc_left(&fmt::tilde(&c.path), cols.path), muted()));
     }
     Line::from(spans)
+}
+
+/// The BRANCH cell, padded to `w`: the branch, else the detached head.
+fn branch_cell<'a>(branch: Option<&str>, head: Option<&str>, w: usize) -> Span<'a> {
+    match (branch, head) {
+        (Some(b), _) => Span::styled(pad(b, w), fg(PLUM)),
+        (None, Some(h)) => Span::styled(pad(&format!("detached @{}", &h[..h.len().min(7)]), w), muted()),
+        (None, None) => Span::styled(pad("detached", w), muted()),
+    }
 }
 
 /// A mounted clone's dot: ◉ while processes use it.
@@ -1563,10 +1558,7 @@ fn row_tips(app: &App, out: &mut Drawn, c: &CloneInfo, cols: &Cols, r: Rect, tre
 /// What each part of the CHANGES cell says, one per line.
 fn changes_tip(app: &App, c: &CloneInfo, base: &str) -> Option<Tip> {
     let mut out: Vec<String> = vec![];
-    let pr = app
-        .current()
-        .and_then(|d| d.prs.get(&c.name))
-        .and_then(|m| m.pr.as_ref());
+    let pr = app.pr_of(&c.name);
     if let Some(pr) = pr
         && pr.state == clove_core::PrState::Merged
     {
@@ -1592,16 +1584,10 @@ fn changes_tip(app: &App, c: &CloneInfo, base: &str) -> Option<Tip> {
             None => {}
         }
         if let Some(a) = c.ahead.filter(|a| *a > 0) {
-            out.push(format!(
-                "↑{a}: commit{} not on {base}",
-                if a == 1 { "" } else { "s" }
-            ));
+            out.push(format!("↑{a}: commit{} not on {base}", plural(a)));
         }
         if let Some(b) = c.behind.filter(|b| *b > 0) {
-            out.push(format!(
-                "↓{b}: commit{} on {base} it lacks",
-                if b == 1 { "" } else { "s" }
-            ));
+            out.push(format!("↓{b}: commit{} on {base} it lacks", plural(b)));
         }
     }
     if let Some(pr) = pr
@@ -1682,19 +1668,7 @@ fn worktree_row<'a>(app: &App, w: &OtherWorktree, cols: &Cols) -> Line<'a> {
         Some(_) => Span::styled(format!("{} ", spinner(app.now_ms)), fg(BOTTLE)),
         None => Span::styled("◇ ", muted()),
     };
-    let branch = match &w.branch {
-        Some(b) => Span::styled(pad(b, cols.branch), fg(PLUM)),
-        None => Span::styled(
-            pad(
-                &match w.head.as_deref() {
-                    Some(h) => format!("detached @{}", &h[..h.len().min(7)]),
-                    None => "detached".into(),
-                },
-                cols.branch,
-            ),
-            muted(),
-        ),
-    };
+    let branch = branch_cell(w.branch.as_deref(), w.head.as_deref(), cols.branch);
     let mut parts: Vec<(String, Style)> = vec![];
     if let Some(j) = busy {
         parts.push((format!("{}…", j.verb()), fg(BOTTLE)));
@@ -1775,11 +1749,7 @@ fn changes<'a>(app: &App, c: &CloneInfo, w: usize) -> Vec<Span<'a>> {
     }
     // The last PR check: a merged clone says so first, an open PR goes last
     // unless it needs attention.
-    if let Some(pr) = app
-        .current()
-        .and_then(|d| d.prs.get(&c.name))
-        .and_then(|m| m.pr.as_ref())
-    {
+    if let Some(pr) = app.pr_of(&c.name) {
         match pr.state {
             clove_core::PrState::Merged => parts.insert(0, ("merged".into(), fg(SAGE))),
             // Needs attention: the number leads, red with a bang, so a narrow cell keeps it.
@@ -2027,9 +1997,7 @@ fn draw_detail(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect) {
         lines.push(kv("head", vec![Span::styled(fmt::short_commit(h), muted())]));
     }
     if let Some(pr) = app
-        .current()
-        .and_then(|d| d.prs.get(&c.name))
-        .and_then(|m| m.pr.as_ref())
+        .pr_of(&c.name)
         .filter(|p| p.state == clove_core::PrState::Open)
     {
         let num = format!("#{}", pr.number);
@@ -2151,10 +2119,7 @@ fn draw_detail(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect) {
     if forks > 0 {
         lines.push(kv(
             "forks",
-            vec![Span::raw(format!(
-                "{forks} fork{}",
-                if forks == 1 { "" } else { "s" }
-            ))],
+            vec![Span::raw(format!("{forks} fork{}", plural(forks)))],
         ));
     }
     if c.checkpoints > 0 {
@@ -2162,7 +2127,7 @@ fn draw_detail(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect) {
         lines.push(kv(
             "saved",
             vec![
-                Span::raw(format!("{n} checkpoint{}", if n == 1 { "" } else { "s" })),
+                Span::raw(format!("{n} checkpoint{}", plural(n))),
                 sep(),
                 Span::styled("b", key()),
                 Span::styled(" rewinds", muted()),
@@ -2179,10 +2144,7 @@ fn draw_detail(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect) {
             if helpers > 0 {
                 v.extend([
                     sep(),
-                    Span::styled(
-                        format!("{helpers} helper{}", if helpers == 1 { "" } else { "s" }),
-                        muted(),
-                    ),
+                    Span::styled(format!("{helpers} helper{}", plural(helpers)), muted()),
                 ]);
             }
             v

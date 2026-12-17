@@ -3,7 +3,7 @@
 //! names a new one.
 
 use crate::app::{App, Effect};
-use crate::fmt::trunc;
+use crate::fmt::{plural, trunc};
 use crate::keys::{Binding, Hint, Key::Any, bind, find, hint};
 use crate::layout::{inner_width, modal_block, modal_rect, open_modal};
 use crate::model::*;
@@ -265,7 +265,7 @@ pub fn draw(f: &mut Frame, out: &mut Drawn, area: Rect, p: &GroupPicker) {
                 let count = p.groups.iter().find(|x| &x.0 == g).map(|x| x.2);
                 l.push(Span::styled(
                     match count {
-                        Some(n) => format!("  {n} clone{}", if n == 1 { "" } else { "s" }),
+                        Some(n) => format!("  {n} clone{}", plural(n)),
                         None => "  suggested from the branch".into(),
                     },
                     muted(),
@@ -294,7 +294,7 @@ pub fn draw(f: &mut Frame, out: &mut Drawn, area: Rect, p: &GroupPicker) {
         lines.push(Line::from(""));
         lines.push(Line::from(vec![
             Span::styled(if p.with_forks { "[x] " } else { "[ ] " }, key()),
-            Span::raw(format!("also move its {n} fork{}", if n == 1 { "" } else { "s" })),
+            Span::raw(format!("also move its {n} fork{}", plural(n))),
             Span::styled("  tab", muted()),
         ]));
     }

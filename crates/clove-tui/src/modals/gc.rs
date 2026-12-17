@@ -1,7 +1,7 @@
 //! Cleanup: merged clones and worktrees, and leftovers, then removing them.
 
 use crate::app::{App, Effect};
-use crate::fmt::{self, pad, trunc, width};
+use crate::fmt::{self, pad, plural, trunc, width};
 use crate::jobs::Finish;
 use crate::keys::{Ask, Binding, Hint, Key::Any, bind, find, hint, hit};
 use crate::layout::{button, buttons, inner_width, modal_block, modal_width, open_modal, tall_modal_rect};
@@ -117,9 +117,9 @@ impl App {
             let n = cleanup.removed.len() + wt + cleanup.leftovers.len();
             let text = match (cleanup.removed.len(), wt, cleanup.leftovers.len()) {
                 (0, 0, 0) => "nothing to clean".to_string(),
-                (c, 0, 0) => format!("removed {c} merged clone{}", if c == 1 { "" } else { "s" }),
-                (0, w, 0) => format!("removed {w} merged worktree{}", if w == 1 { "" } else { "s" }),
-                _ => format!("cleaned {n} item{}", if n == 1 { "" } else { "s" }),
+                (c, 0, 0) => format!("removed {c} merged clone{}", plural(c)),
+                (0, w, 0) => format!("removed {w} merged worktree{}", plural(w)),
+                _ => format!("cleaned {n} item{}", plural(n)),
             };
             match self.repo().cloned() {
                 Some(repo) if self.trash_on() && !cleanup.removed.is_empty() => {
@@ -284,7 +284,7 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, g: &GcView) {
                 lines.push(Line::from(Span::styled(
                     format!(
                         "  {kept} other clone{} kept: open PR, no PR, or not merged",
-                        if kept == 1 { "" } else { "s" }
+                        plural(kept)
                     ),
                     muted(),
                 )));
@@ -326,7 +326,7 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, g: &GcView) {
                     lines.push(Line::from(Span::styled(
                         format!(
                             "  {wt_kept} other worktree{} kept: no PR, open, or detached",
-                            if wt_kept == 1 { "" } else { "s" }
+                            plural(wt_kept)
                         ),
                         muted(),
                     )));

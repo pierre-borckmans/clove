@@ -37,7 +37,7 @@ export type DrawerItem =
   | { kind: "clone"; clone: CloneInfo }
   | { kind: "worktree"; worktree: OtherWorktree };
 
-export const drawerKey = (item: DrawerItem) =>
+const drawerKey = (item: DrawerItem) =>
   item.kind === "image"
     ? "image"
     : item.kind === "layer"
