@@ -845,6 +845,48 @@ fn gc_puts_back_what_an_interrupted_trash_or_restore_left() {
 }
 
 #[test]
+fn gc_drops_a_trash_entry_that_holds_nothing() {
+    let (_t, c) = repo();
+    new(&c, "x");
+    force_rm(&c, "x");
+    let id = c.trash()[0].entry.id.clone();
+    let mut e: crate::TrashEntry = crate::repo::read_json(&c.layout().trash_entry(&id).join("entry.json"))
+        .unwrap()
+        .unwrap();
+    e.id = format!("{id}-2");
+    let empty = c.layout().trash_entry(&e.id);
+    std::fs::create_dir_all(&empty).unwrap();
+    crate::repo::write_json(&empty.join("entry.json"), &e).unwrap();
+
+    let want = vec![format!("remove empty trash entry {}", e.id)];
+    assert_eq!(c.gc(false).unwrap(), want);
+    assert_eq!(c.gc(true).unwrap(), want);
+    assert!(!empty.exists());
+    assert_eq!(c.trash().len(), 1, "the real entry stays");
+    assert_eq!(c.gc(false).unwrap(), Vec::<String>::new());
+}
+
+#[test]
+fn removals_racing_on_one_clone_trash_it_once() {
+    let (_t, c) = repo();
+    new(&c, "x");
+    let opts = RemoveOptions {
+        force: true,
+        ..Default::default()
+    };
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| {
+                let _ = c.remove("x", &opts, &Silent);
+            });
+        }
+    });
+    assert_eq!(c.trash().len(), 1);
+    assert_eq!(c.history().len(), 1);
+    assert_eq!(c.gc(false).unwrap(), Vec::<String>::new());
+}
+
+#[test]
 fn checkpoints_go_to_the_trash_and_come_back_with_the_clone() {
     let (_t, c) = repo();
     let info = new(&c, "cp");
