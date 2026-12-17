@@ -136,7 +136,7 @@ export function RepoGroupHeading({
       )}
       {/* In the repos' mark column, so the name lines up with theirs. */}
       <GroupMark name={name} repos={repos} />
-      <span className="min-w-0 truncate pl-[10px] font-semibold tracking-[0.01em]">{name}</span>
+      <span className="min-w-0 truncate pl-[10px] text-[11px] font-semibold tracking-[0.06em] uppercase">{name}</span>
       <span className="ml-auto flex shrink-0 items-center">
         {folded ? (
           <span className="flex items-center gap-[3px] pl-2">

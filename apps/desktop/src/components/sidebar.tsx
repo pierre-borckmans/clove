@@ -952,10 +952,13 @@ function RailGroup({
         {...hover}
       >
         <PopoverArrow />
-        <div className="flex items-center gap-2 px-2 pt-1 pb-1.5 text-[12px] font-medium text-muted-foreground">
-          <GroupMark name={name} repos={repos} className="size-4 rounded-[4.5px] p-[1.5px]" />
+        {/* A header, not a row: a small label over a rule. */}
+        <div className="mb-1 flex items-center gap-2 border-b px-2 pt-1 pb-2 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+          <GroupMark name={name} repos={repos} className="size-3.5 rounded-[4px] p-[1px]" />
           <span className="truncate">{name}</span>
-          <span className="ml-auto tabular-nums text-faint">{repos.length}</span>
+          <span className="ml-auto font-normal tracking-normal text-faint normal-case tabular-nums">
+            {repos.length} {repos.length === 1 ? "repo" : "repos"}
+          </span>
         </div>
         {out &&
           dragging &&
