@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { BrushCleaning, ChevronDown, CircleCheck, GitMerge, Loader, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
+import { BranchCleanup } from "@/components/branch-cleanup";
 import { Disclosure } from "@/components/disclosure";
 import { Empty } from "@/components/empty";
 import { RepoMark } from "@/components/repo-color";
@@ -44,9 +45,14 @@ const merged = (c: Cleanup) => c.checks.filter((m) => m.verdict !== "keep");
 /** Plain git worktrees worth showing, the same way. */
 const mergedWorktrees = (c: Cleanup) => c.worktrees.filter((m) => m.verdict !== "keep");
 
-/** Something on the page for this listing: merged ones, leftovers, busy clones or a warning. */
+/** Something on the page for this listing: merged ones, leftovers, busy clones, local branches or a warning. */
 const worthShowing = (c: Cleanup) =>
-  merged(c).length > 0 || mergedWorktrees(c).length > 0 || c.leftovers.length > 0 || c.busy.length > 0 || !!c.warning;
+  merged(c).length > 0 ||
+  mergedWorktrees(c).length > 0 ||
+  c.leftovers.length > 0 ||
+  c.busy.length > 0 ||
+  c.branches.length > 0 ||
+  !!c.warning;
 
 /** The latest `cleanup-progress` per repo root, for as long as the page is open. */
 function useCleanupProgress() {
@@ -270,7 +276,7 @@ function RepoCleanup({
       return { ...done, trashed };
     },
     onSuccess: ({ trashed, ...done }) => {
-      qc.setQueryData(keys.cleanup(repo.root), done);
+      qc.setQueryData(keys.cleanup(repo.root), { ...done, branches: data.branches });
       setAppliedAt(Date.now());
       const count = (n: number, w: string) => (n ? [`${n} ${w}${n === 1 ? "" : "s"}`] : []);
       const parts = [
@@ -329,6 +335,7 @@ function RepoCleanup({
             ready.length && `${ready.length} merged`,
             readyWt.length && `${readyWt.length} merged worktree${readyWt.length === 1 ? "" : "s"}`,
             result.leftovers.length && `${result.leftovers.length} leftover${result.leftovers.length === 1 ? "" : "s"}`,
+            data.branches.length && `${data.branches.length} local branch${data.branches.length === 1 ? "" : "es"}`,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -434,6 +441,7 @@ function RepoCleanup({
           </ul>
         </>
       )}
+      <BranchCleanup repo={repo} branches={data.branches} stale={stale} />
     </section>
   );
 }

@@ -10,7 +10,7 @@ const files = import.meta.glob("../../docs/**/*.md", {
 
 export const groups = [
   ["Getting started", ["", "commands", "agents"]],
-  ["Working with clones", ["design/checkpoints", "cleanup", "disk-usage", "machines"]],
+  ["Working with clones", ["design/checkpoints", "cleanup", "design/branch-cleanup", "disk-usage", "machines"]],
   ["Repository setup", ["configuration", "freshness", "suggestions"]],
   [
     "Reference",
@@ -23,6 +23,7 @@ const LABELS: Record<string, string> = {
   commands: "Everyday commands",
   "design/checkpoints": "Checkpoints and forks",
   cleanup: "Cleanup and restore",
+  "design/branch-cleanup": "Branch cleanup",
   machines: "Remote machines",
   freshness: "Background refresh",
   "reference/commands": "CLI reference",

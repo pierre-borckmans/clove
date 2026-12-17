@@ -36,6 +36,8 @@ pub fn refresh(ctx: &Ctx, a: &RefreshArgs) -> Result<()> {
         }
         if a.if_stale {
             let _ = c.fetch_if_due();
+            // Keeps cleanup's branch section current; cached per tip, so cheap.
+            let _ = c.branch_checks_background();
             let fresh = c.freshness().ok().flatten();
             let skip = match &fresh {
                 None => Some("no golden image".to_string()),

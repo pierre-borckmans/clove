@@ -125,6 +125,11 @@ export function Workflows() {
                 merges. It leaves worktrees with local edits or newer commits for you to review.
                 Automatic cleanup is opt-in.
               </p>
+              <p>
+                Old branches and worktrees outside your clones are judged on content instead: is
+                their change already in the base? <code>clove prune --branches</code> lists only those,
+                grades each one exact, likely or empty, and deletes only what you pick. <a href="/docs/design/branch-cleanup/">See how the check works</a>.
+              </p>
               <Shot
                 id="app-trash"
                 alt="Clove’s trash lists two removed worktrees, why they were removed and how long they can be restored"

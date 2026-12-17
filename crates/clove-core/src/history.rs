@@ -1,4 +1,4 @@
-//! Removal history: one JSON line per clone or plain worktree clove removed,
+//! Removal history: one JSON line per clone, plain worktree or branch clove removed,
 //! so people and agents can see what went, who removed it and why, and how
 //! to get the branch back.
 
@@ -44,6 +44,8 @@ impl By {
 pub enum Kind {
     Clone,
     Worktree,
+    /// A local branch no worktree had checked out.
+    Branch,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

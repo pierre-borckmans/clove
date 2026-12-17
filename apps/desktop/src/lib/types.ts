@@ -689,7 +689,28 @@ export type Cleanup = {
   kept: string[];
   /** Clones something holds: marked to go once free, or kept by this cleanup. */
   busy: BusyClone[];
+  /** Local branches no worktree has checked out; empty after an apply, which never deletes them. */
+  branches: BranchCheck[];
 };
+
+/** How sure cleanup is that a branch's change is in the base (clove_core::Grade). */
+export type BranchGrade = "exact" | "likely" | "empty";
+
+/** A local branch outside every worktree, judged on content (clove_core::BranchCheck). */
+export type BranchCheck = {
+  branch: string;
+  /** Short commit. */
+  head: string;
+  grade: BranchGrade;
+  /** The proof that held. */
+  proof: string;
+  /** Newest of its tip's commit date and its reflog (unix seconds). */
+  touched_at: number;
+  upstream?: string;
+};
+
+/** What `remove_branches` did; kept lines read "kept feat-x: <why>". */
+export type BranchRemoval = { removed: string[]; kept: string[] };
 
 /** A process keeping a clone busy (clove_core::Holder). */
 export type Holder = {
@@ -737,7 +758,7 @@ export type Removed = {
   repo: string;
   root: string;
   at: number;
-  kind: "clone" | "worktree";
+  kind: "clone" | "worktree" | "branch";
   name: string;
   path: string;
   branch: string | null;

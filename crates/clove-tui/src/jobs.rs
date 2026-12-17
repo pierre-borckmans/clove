@@ -203,6 +203,7 @@ impl App {
         let first = e.message.lines().next().unwrap_or("failed").to_string();
         match task {
             Task::Gc { .. } => self.cleanup_failed(&first),
+            Task::RemoveBranches { .. } => self.branch_removal_failed(),
             Task::DeinitPlan => self.deinit_plan_failed(&first),
             Task::Doctor => self.doctor_failed(&first),
             _ => {}
@@ -230,6 +231,7 @@ impl App {
             Outcome::Unmounted => self.unmounted(id, fin),
             Outcome::Updated(u) => self.updated(id, u, fin),
             Outcome::Gc(c) => self.cleaned(matches!(task, Task::Gc { apply: true }), c, fin),
+            Outcome::BranchesRemoved(r) => self.branches_removed(r, fin),
             Outcome::Doctor(checks) => self.doctor_done(checks),
             Outcome::ShellInstalled(path, changed) => {
                 crate::modals::settings::shell_installed(path, changed, fin)
@@ -387,6 +389,7 @@ fn job_title(t: &Task) -> String {
         Task::Mount { name } => format!("mount {name}"),
         Task::Unmount { name } => format!("unmount {name}"),
         Task::Gc { .. } => "gc".into(),
+        Task::RemoveBranches { .. } => "delete branches".into(),
         Task::DeinitPlan | Task::Deinit { .. } => "deinit".into(),
         Task::Restore { query } => format!("restore {query}"),
         Task::PurgeTrash { .. } => "trash".into(),

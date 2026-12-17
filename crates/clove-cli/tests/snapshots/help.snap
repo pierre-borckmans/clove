@@ -1,6 +1,5 @@
 ---
 source: crates/clove-cli/tests/cli.rs
-assertion_line: 469
 ---
 $ clove --help
 exit: 0
@@ -78,11 +77,12 @@ Commands:
   unmount      Unmount clones without deleting them. No argument: all of them
   doctor       Check the machine and repo setup
   prune        Remove clones whose pull request is merged (asks GitHub through `gh`), and plain git
-               worktrees whose PR is merged and that are clean and unlocked. Lists them unless
-               --apply, or you confirm the prompt
-  log          Clones and worktrees clove removed: when, by what (rm, prune, auto-prune, Claude
-               Code, OpenCode), why, and how to get the branch back. Codex and Pi use the regular
-               clove commands
+               worktrees that are clean and unlocked and whose PR is merged or whose content the
+               base already has. --branches does the same for local branches no worktree has checked
+               out. Lists them unless --apply, or you confirm the prompt
+  log          Clones, worktrees and branches clove removed: when, by what (rm, prune, auto-prune,
+               Claude Code, OpenCode), why, and how to get the branch back. Codex and Pi use the
+               regular clove commands
   stats        Timings for clone creation, golden image builds, removals and other operations. Show
                median and p90, setup reruns and recent clones
   du           Disk this repo's clove state takes, blocks clones share counted once
@@ -789,23 +789,34 @@ Options:
 $ clove prune --help
 exit: 0
 --- stdout
-Remove clones whose pull request is merged (asks GitHub through `gh`), and plain git worktrees whose
-PR is merged and that are clean and unlocked. Lists them unless --apply, or you confirm the prompt
+Remove clones whose pull request is merged (asks GitHub through `gh`), and plain git worktrees that
+are clean and unlocked and whose PR is merged or whose content the base already has. --branches does
+the same for local branches no worktree has checked out. Lists them unless --apply, or you confirm
+the prompt
 
-Usage: clove prune [OPTIONS]
+Usage: clove prune [OPTIONS] [BRANCH]...
+
+Arguments:
+  [BRANCH]...  With --branches: delete only these (any that isn't partial)
 
 Options:
-      --apply    Remove them and their branches without asking
-  -C <DIR>       Run as if started in <DIR>
-      --json     Machine-readable output on stdout
-  -v, --verbose  Show every line of step output
-  -h, --help     Print help
+      --apply     Remove them and their branches without asking
+  -C <DIR>        Run as if started in <DIR>
+      --branches  Local branches no worktree has checked out, judged on content: is their change
+                  already in the base? Squash merges count. Deletes the exact ones after asking, or
+                  the BRANCH names given
+      --json      Machine-readable output on stdout
+      --likely    With --branches: also delete the likely ones (every changed line is in the base's
+                  history, but not whole files)
+  -v, --verbose   Show every line of step output
+      --empty     With --branches: also delete branches with no commits of their own
+  -h, --help      Print help
 --- stderr
 $ clove log --help
 exit: 0
 --- stdout
-Clones and worktrees clove removed: when, by what (rm, prune, auto-prune, Claude Code, OpenCode),
-why, and how to get the branch back. Codex and Pi use the regular clove commands
+Clones, worktrees and branches clove removed: when, by what (rm, prune, auto-prune, Claude Code,
+OpenCode), why, and how to get the branch back. Codex and Pi use the regular clove commands
 
 Usage: clove log [OPTIONS]
 

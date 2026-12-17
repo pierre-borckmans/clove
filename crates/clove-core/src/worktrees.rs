@@ -897,7 +897,7 @@ mod tests {
         let locked = mk("lockedm");
         git(&r.dir, &["worktree", "lock", locked.to_str().unwrap()]);
         let open = mk("open");
-        r.add("det", &["--detach"]);
+        let det = r.add("det", &["--detach"]);
         let pr = |w: &OtherWorktree, state: PrState| Pr {
             number: 1,
             state,
@@ -925,9 +925,11 @@ mod tests {
         assert_eq!(v("dirtym"), Verdict::Review);
         assert_eq!(v("lockedm"), Verdict::Review);
         assert_eq!(v("open"), Verdict::Keep);
-        assert_eq!(v("det"), Verdict::Keep);
+        // Detached on the base's own history: no PR, but nothing to lose.
+        assert_eq!(v("det"), Verdict::Prune);
         let (removed, kept) = r.clove.remove_merged_worktrees(&checks, &Silent);
-        assert_eq!(removed, vec![merged.clone()]);
+        assert_eq!(removed.len(), 2);
+        assert!(removed.contains(&merged) && removed.contains(&det));
         assert!(kept.is_empty());
         assert!(!merged.exists() && dirty.exists() && locked.exists() && open.exists());
         // Merged by its PR (not by ancestry): -D still deletes the branch.

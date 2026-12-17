@@ -161,6 +161,14 @@ pub struct Prune<'a> {
 }
 
 #[derive(Serialize)]
+pub struct PruneBranches<'a> {
+    pub base: &'a str,
+    pub branches: &'a [clove_core::BranchCheck],
+    pub removed: Vec<String>,
+    pub kept: Vec<String>,
+}
+
+#[derive(Serialize)]
 pub struct ConfigSet<'a> {
     pub key: &'a str,
     pub value: String,

@@ -9,6 +9,7 @@ import type {
   AgentsUpdated,
   AllUsage,
   AppId,
+  BranchRemoval,
   Check,
   Checkpoint,
   Cleanup,
@@ -121,6 +122,8 @@ export type Commands = {
   cleanup: { args: Root & { apply: boolean }; result: Cleanup };
   /** The last PR check as a listing, at once; null before the first. */
   cleanup_cached: { args: Root; result: Cleanup | null };
+  /** Deletes the named branches, each judged again first: one no longer proven in the base is kept, with why. */
+  remove_branches: { args: Root & { names: string[] }; result: BranchRemoval };
   clone_diff: { args: Clone; result: CloneDiff };
   clone_file: { args: Clone & { rev: string | null; path: string }; result: string };
   clone_image: { args: Clone & { rev: string | null; path: string }; result: string | null };

@@ -135,10 +135,11 @@ export function RemovalList({ entries }: { entries: Removed[] }) {
               </span>
               <span className="font-medium">{e.name}</span>
               {e.kind === "worktree" && <span className="text-faint"> (git worktree)</span>}
+              {e.kind === "branch" && <span className="text-faint"> (branch)</span>}
               <span className="text-faint"> · {e.repo}</span>
             </span>
             <span className="truncate text-[12px] text-muted-foreground">
-              {[e.reason, e.branch ?? "detached"].filter(Boolean).join(" · ")}
+              {(e.kind === "branch" ? [e.reason] : [e.reason, e.branch ?? "detached"]).filter(Boolean).join(" · ")}
             </span>
           </span>
           {e.in_trash && e.trash ? (

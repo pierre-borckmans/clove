@@ -12,7 +12,7 @@
 With `prune.auto` on (off by default), the service prunes on its own:
 
 - only clones proven merged and clean, that git has been quiet in for an hour
-- never plain git worktrees
+- never plain git worktrees or branches outside clones
 - nothing at all when GitHub can't be asked
 - a clone something still has open is removed as soon as it's free
 
@@ -20,6 +20,26 @@ With `prune.auto` on (off by default), the service prunes on its own:
 [prune]
 auto = true
 ```
+
+## Branches and worktrees outside clones
+
+Branches whose worktree is long gone, agents' scaffolding branches, plain worktrees another tool made: cleanup judges these on content, not on a PR. The question is whether the branch's change is already in the base, so a squash merge counts, even after later commits rewrote the same lines.
+
+```
+clove prune --branches                  # list, then delete the exact ones after asking
+clove prune --branches --likely --empty # also the likely and empty ones
+clove prune --branches feat-x feat-y    # only these
+```
+
+Only branches whose change the base already has are listed. One holding work the base lacks isn't a cleanup candidate, so it doesn't show; delete it with `git branch -D` if it's abandoned. Each listed branch gets a grade:
+
+- **exact:** merging it changes nothing, or the base's history has every file it changed exactly as it left them. Nothing to lose. Ticked by default.
+- **likely:** every line it changes shows up in the base's changes since it branched, but not as whole files: a squash that landed together with other work. Its proof is shown; you decide.
+- **empty:** no commits of its own. Fresh work or a fast-forwarded branch; shown with how long ago it was touched.
+
+Nothing here happens on its own. The background service keeps the list current, cached per branch, and the TUI's cleanup view (`branches` section) and the app's **Cleanup** tab show it with the exact ones ticked. Each deletion is judged again first, lands in `clove log`, and comes with the `git branch` command that brings it back.
+
+Plain worktrees use the same check. One with no PR, or a closed one, goes with `clove prune` once its content is in the base and it's clean. A worktree with uncommitted changes stays, and the reason says when the base already has those changes too. How it works, and how it did on a real monorepo: [Branch cleanup](design/branch-cleanup.md).
 
 **Every removal is recorded,** whether by hand, by prune or by the service. `clove log` shows what went, when, by what and why, plus `clove restore <name>` while the clone is in the trash, or the `git branch` command that brings a deleted branch back. A command on a removed clone says what happened to it.
 

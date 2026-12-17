@@ -2,6 +2,7 @@
 //! missing from the base. Squash merges leave no ancestry, so the proof is the
 //! PR's head commit from GitHub (via `gh`), not `git branch --merged`.
 
+use crate::absorbed::Grade;
 use crate::git;
 use crate::history::By;
 use crate::repo::{CloneInfo, Clove, read_json, write_json};
@@ -119,6 +120,11 @@ pub struct Cleanup {
     pub worktrees: Vec<WorktreeCheck>,
     /// GitHub could not be asked; only local proofs counted.
     pub warning: Option<String>,
+    /// Local branches no worktree has checked out, judged on content. Only
+    /// listed: cleanup never deletes them, the user picks (see
+    /// [`Clove::remove_branches`]).
+    #[serde(default)]
+    pub branches: Vec<crate::BranchCheck>,
     pub removed: Vec<String>,
     pub removed_worktrees: Vec<PathBuf>,
     /// Merged ones that could not be removed, with why.
@@ -186,14 +192,21 @@ impl Clove {
         r: &dyn crate::events::Reporter,
         progress: &(dyn Fn(CheckProgress) + Sync),
     ) -> Result<Cleanup> {
-        let (leftovers, checks) = if apply {
-            (self.gc(true)?, self.all_merge_checks_with(true, progress)?)
+        let (leftovers, checks, branches) = if apply {
+            (
+                self.gc(true)?,
+                self.all_merge_checks_with(true, progress)?,
+                vec![],
+            )
         } else {
             std::thread::scope(|s| {
                 let gc = s.spawn(|| self.gc(false));
+                let branches = s.spawn(|| self.branch_checks());
                 let checks = self.all_merge_checks_with(true, progress);
                 let gc = gc.join().map_err(|_| anyhow::anyhow!("leftover scan panicked"))?;
-                anyhow::Ok((gc?, checks?))
+                // A failed branch check leaves the section empty, not the cleanup.
+                let branches = branches.join().ok().and_then(Result::ok).unwrap_or_default();
+                anyhow::Ok((gc?, checks?, branches))
             })?
         };
         let mut out = Cleanup {
@@ -202,6 +215,7 @@ impl Clove {
             checks: checks.clones,
             worktrees: checks.worktrees,
             warning: checks.warning,
+            branches,
             ..Default::default()
         };
         if !apply {
@@ -344,6 +358,7 @@ impl Clove {
                 .filter(|m| names.contains(&m.clone))
                 .collect(),
             worktrees: c.worktrees.into_iter().filter(|w| w.path.exists()).collect(),
+            branches: self.branch_checks_cached().map(|(_, b)| b).unwrap_or_default(),
             ..Default::default()
         })
     }
@@ -504,11 +519,9 @@ impl Clove {
             Some(p) => p.state == PrState::Merged,
             None => branch.is_none(),
         };
-        let total = infos.iter().filter(|i| candidate(&i.name, &i.branch)).count()
-            + others
-                .iter()
-                .filter(|w| candidate(&wt_key(&w.path), &w.branch))
-                .count();
+        // Plain worktrees are few, and with no merged PR their content can
+        // still prove them done: each gets a closer look.
+        let total = infos.iter().filter(|i| candidate(&i.name, &i.branch)).count() + others.len();
         progress(CheckProgress::Local { done: 0, total });
         let done = std::sync::atomic::AtomicUsize::new(0);
         let tick = || {
@@ -526,11 +539,7 @@ impl Clove {
             m
         });
         let worktrees = crate::util::par_map(&others, LOCAL_CHECKS, |w| {
-            let key = wt_key(&w.path);
-            let pr = prs.get(&key).cloned();
-            if !candidate(&key, &w.branch) {
-                return self.classify_worktree(w, pr);
-            }
+            let pr = prs.get(&wt_key(&w.path)).cloned();
             let mut w = w.clone();
             self.fill_status(&mut w);
             let m = self.classify_worktree(&w, pr);
@@ -559,8 +568,10 @@ impl Clove {
         out
     }
 
-    /// Plain worktrees only go on a merged PR's proof: no PR (a detached
-    /// checkout, another tool's worktree) always stays.
+    /// A plain worktree goes on a merged PR's proof or, without one, when its
+    /// content is all in the base (see [`crate::absorbed`]). An open PR keeps
+    /// it; so do uncommitted changes, even ones the base already has, which
+    /// the reason then says.
     pub(crate) fn classify_worktree(&self, w: &OtherWorktree, pr: Option<Pr>) -> WorktreeCheck {
         let mk = |verdict, reason: String, pr: Option<Pr>| WorktreeCheck {
             name: w.name.clone(),
@@ -574,19 +585,54 @@ impl Clove {
         if w.missing {
             return mk(Verdict::Keep, "folder is gone".into(), pr);
         }
-        let (Some(_), Some(head)) = (&w.branch, w.head.clone()) else {
-            return mk(Verdict::Keep, "detached, no PR".into(), pr);
+        let Some(head) = w.head.clone() else {
+            return mk(Verdict::Keep, "no commit".into(), pr);
         };
-        let proven = match &pr {
-            Some(p) if p.state == PrState::Merged => {
-                match merged_proof(&self.root, &self.config.base, &head, p) {
-                    Ok(r) => r,
-                    Err(r) => return mk(Verdict::Review, r, pr),
+        let base = &self.config.base;
+        let by_pr = match &pr {
+            Some(p) if p.state == PrState::Merged => Some(merged_proof(&self.root, base, &head, p)),
+            Some(p) if p.state == PrState::Open => return mk(Verdict::Keep, pr_word(p), pr),
+            _ => None,
+        };
+        let proven = match by_pr {
+            Some(Ok(r)) => r,
+            by_pr => match crate::absorbed::judge(&self.root, base, &head) {
+                Ok(a) => match a.grade {
+                    Grade::Exact => a.proof,
+                    Grade::Empty if w.branch.is_none() => format!("detached, nothing {base} lacks"),
+                    Grade::Likely => {
+                        return mk(Verdict::Review, format!("likely in {base}: {}", a.proof), pr);
+                    }
+                    _ => {
+                        let why = match (by_pr, &pr) {
+                            (Some(Err(r)), _) => r,
+                            (_, Some(p)) => format!("{}; {}", pr_word(p), a.proof),
+                            (_, None) if a.grade == Grade::Empty => "no commits of its own".into(),
+                            (_, None) => a.proof,
+                        };
+                        return mk(Verdict::Keep, why, pr);
+                    }
+                },
+                Err(_) => {
+                    let why = match (by_pr, &pr) {
+                        (Some(Err(r)), _) => r,
+                        (_, Some(p)) => pr_word(p),
+                        (_, None) => "no PR".into(),
+                    };
+                    return mk(Verdict::Keep, why, pr);
                 }
-            }
-            Some(p) => return mk(Verdict::Keep, pr_word(p), pr),
-            None => return mk(Verdict::Keep, "no PR".into(), pr),
+            },
         };
+        if let Some(n) = w.detached_commits.filter(|n| *n > 0) {
+            return mk(
+                Verdict::Review,
+                format!(
+                    "{proven}, but {n} commit{} on no branch",
+                    if n == 1 { "" } else { "s" }
+                ),
+                pr,
+            );
+        }
         if w.locked {
             let why = w
                 .lock_reason
@@ -596,11 +642,19 @@ impl Clove {
             return mk(Verdict::Review, format!("{proven}, but locked{why}"), pr);
         }
         match w.dirty {
-            Some(true) => mk(
-                Verdict::Review,
-                format!("{proven}, but has uncommitted changes"),
-                pr,
-            ),
+            Some(true) => {
+                let absorbed = crate::absorbed::snapshot(&w.path)
+                    .ok()
+                    .flatten()
+                    .and_then(|c| crate::absorbed::judge(&self.root, base, &c).ok())
+                    .is_some_and(|a| matches!(a.grade, Grade::Exact | Grade::Empty));
+                let why = if absorbed {
+                    format!("{proven}; its uncommitted changes are already in {base}")
+                } else {
+                    format!("{proven}, but has uncommitted changes")
+                };
+                mk(Verdict::Review, why, pr)
+            }
             None => mk(
                 Verdict::Review,
                 format!("{proven}, but couldn't check for changes"),
@@ -703,7 +757,7 @@ fn merged_proof(root: &Path, base: &str, head: &str, p: &Pr) -> Result<String, S
         Ok(format!("PR #{} merged", p.number))
     } else if git::ok(root, &["merge-base", "--is-ancestor", head, &p.head_oid]) {
         Ok(format!("PR #{} merged (contains this tip)", p.number))
-    } else if in_base || merge_is_noop(root, base, head) {
+    } else if in_base || crate::absorbed::merge_is_noop(root, base, head) {
         Ok(format!("PR #{} merged, nothing left that {base} lacks", p.number))
     } else {
         let extra = git::count_commits(root, &format!("{}..{head}", p.head_oid)).unwrap_or(0);
@@ -713,13 +767,6 @@ fn merged_proof(root: &Path, base: &str, head: &str, p: &Pr) -> Result<String, S
             if extra == 1 { "" } else { "s" }
         ))
     }
-}
-
-/// A merge of `head` into `base` would change nothing.
-fn merge_is_noop(root: &Path, base: &str, head: &str) -> bool {
-    let tree = git::out(root, &["merge-tree", "--write-tree", base, head]);
-    let base_tree = git::out(root, &["rev-parse", &format!("{base}^{{tree}}")]);
-    matches!((tree, base_tree), (Ok(t), Ok(b)) if t.lines().next() == Some(b.trim()))
 }
 
 /// The PR head may never have been fetched (someone else pushed it, or the

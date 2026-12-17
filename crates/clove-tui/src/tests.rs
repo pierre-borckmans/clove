@@ -2256,6 +2256,132 @@ fn cleanup_lists_merged_worktrees() {
     assert!(s.contains("1 other worktree kept"), "{s}");
 }
 
+fn branch_cleanup() -> Cleanup {
+    use clove_core::{BranchCheck, Grade};
+    let b = |branch: &str, grade, proof: &str, ago: u64| BranchCheck {
+        branch: branch.into(),
+        head: "9f8e7d6".into(),
+        grade,
+        proof: proof.into(),
+        touched_at: NOW - ago,
+        upstream: None,
+    };
+    Cleanup {
+        branches: vec![
+            b("scratch", Grade::Empty, "no commits of its own", 600),
+            b(
+                "fix-race",
+                Grade::Likely,
+                "every changed line is in origin/main (2 files)",
+                2 * 3600,
+            ),
+            b(
+                "feat-login",
+                Grade::Exact,
+                "origin/main has every file it changed, as it left them (3 files)",
+                5 * 86_400,
+            ),
+        ],
+        ..Default::default()
+    }
+}
+
+/// The cleanup view after a scan that found `c`.
+fn cleanup_found(app: &mut App, c: Cleanup) {
+    app.modal = Some(Modal::Gc(GcView {
+        running: true,
+        ..Default::default()
+    }));
+    app.cleaned(false, c, &mut crate::jobs::Finish::default());
+}
+
+#[test]
+fn cleanup_lists_local_branches() {
+    let mut app = app();
+    app.now_unix = NOW;
+    cleanup_found(&mut app, branch_cleanup());
+    let (s, _) = render(&mut app, 120, 36);
+    insta::assert_snapshot!(s);
+    assert_hints_bound(&app, "cleanup with branches");
+}
+
+#[test]
+fn cleanup_ticks_exact_branches_and_sends_only_ticked_ones() {
+    let mut app = app();
+    app.now_unix = NOW;
+    cleanup_found(&mut app, branch_cleanup());
+    let gc = |app: &App| match &app.modal {
+        Some(Modal::Gc(g)) => g.clone(),
+        m => panic!("{m:?}"),
+    };
+    let names: Vec<String> = crate::modals::gc::branch_rows(gc(&app).result.as_ref().unwrap())
+        .iter()
+        .map(|b| b.branch.clone())
+        .collect();
+    assert_eq!(names, ["feat-login", "fix-race", "scratch"]);
+    assert_eq!(gc(&app).to_delete(), ["feat-login"], "exact ones start ticked");
+    // down to the empty one, past the end: it ticks
+    for _ in 0..4 {
+        key(&mut app, KeyCode::Down);
+    }
+    assert_eq!(gc(&app).cursor, 2);
+    key(&mut app, KeyCode::Char(' '));
+    assert_eq!(gc(&app).to_delete(), ["feat-login", "scratch"]);
+    // tick the likely one, untick the exact and the empty ones
+    key(&mut app, KeyCode::Char(' '));
+    key(&mut app, KeyCode::Up);
+    key(&mut app, KeyCode::Char(' '));
+    key(&mut app, KeyCode::Char('k'));
+    key(&mut app, KeyCode::Char(' '));
+    assert_eq!(gc(&app).to_delete(), ["fix-race"]);
+    let fx = key(&mut app, KeyCode::Char('d'));
+    assert!(matches!(&fx[..], [Effect::Spawn { .. }]), "{fx:?}");
+    assert!(
+        matches!(&app.jobs.last().unwrap().task, Task::RemoveBranches { names } if names == &["fix-race"]),
+        "{:?}",
+        app.jobs.last().unwrap().task
+    );
+    assert!(gc(&app).deleting);
+    let mut fin = crate::jobs::Finish::default();
+    app.branches_removed(
+        clove_core::BranchRemoval {
+            removed: vec![],
+            kept: vec!["kept fix-race: origin/main lacks +1 −0 in 1 file".into()],
+        },
+        &mut fin,
+    );
+    assert!(matches!(&fin.effects[..], [Effect::Spawn { .. }]), "reloads");
+    assert!(matches!(app.jobs.last().unwrap().task, Task::Gc { apply: false }));
+    assert_eq!(
+        fin.toasts,
+        [(ToastKind::Warn, "deleted 0 branches, kept 1".to_string())]
+    );
+    let (s, _) = render(&mut app, 120, 36);
+    assert!(s.contains("! kept fix-race: origin/main lacks"), "{s}");
+    assert!(s.contains("checking again"), "{s}");
+}
+
+#[test]
+fn cleanup_without_branches_keeps_its_keys() {
+    let mut app = app();
+    cleanup_found(
+        &mut app,
+        Cleanup {
+            leftovers: vec!["remove old golden gen-2".into()],
+            ..Default::default()
+        },
+    );
+    key(&mut app, KeyCode::Down);
+    assert!(
+        matches!(&app.modal, Some(Modal::Gc(g)) if g.focus_close),
+        "↓ moves to close"
+    );
+    key(&mut app, KeyCode::Up);
+    let fx = key(&mut app, KeyCode::Char(' '));
+    assert!(matches!(&fx[..], [Effect::Spawn { .. }]), "space removes");
+    assert!(matches!(app.jobs.last().unwrap().task, Task::Gc { apply: true }));
+}
+
 // ---- resizable panels ----------------------------------------------------
 
 fn mouse(app: &mut App, kind: MouseEventKind, x: u16, y: u16) -> Vec<Effect> {

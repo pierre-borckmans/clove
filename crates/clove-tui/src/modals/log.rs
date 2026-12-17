@@ -186,8 +186,10 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &RemovalsV
             ),
             Span::styled(pad(&name, nw), if on { selected() } else { bold() }),
         ];
-        if e.kind == Kind::Worktree {
-            s.push(Span::styled(" worktree", muted()));
+        match e.kind {
+            Kind::Worktree => s.push(Span::styled(" worktree", muted())),
+            Kind::Branch => s.push(Span::styled(" branch", muted())),
+            Kind::Clone => {}
         }
         let rest = iw.saturating_sub(9 + 12 + nw + 2);
         let why = match (&e.reason, &e.branch) {

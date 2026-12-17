@@ -610,6 +610,12 @@ pub fn cleanup_cached(root: PathBuf) -> Result<Option<clove_core::Cleanup>> {
     Ok(Clove::open(&root)?.cleanup_cached())
 }
 
+/// Deletes local branches cleanup listed, each judged again first: a partial
+/// one, or one checked out since, is kept with why.
+pub fn remove_branches(root: PathBuf, names: Vec<String>) -> Result<clove_core::BranchRemoval> {
+    Clove::open(&root)?.remove_branches(&names, &clove_core::Silent)
+}
+
 type Flights<T> = std::sync::Mutex<
     std::collections::HashMap<PathBuf, Arc<std::sync::Mutex<Option<(std::time::Instant, T)>>>>,
 >;
