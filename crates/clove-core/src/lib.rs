@@ -57,6 +57,7 @@ pub(crate) mod sizes;
 pub mod spare;
 pub mod stats;
 pub(crate) mod steps;
+pub(crate) mod submodules;
 pub mod suggest;
 pub(crate) mod toolchains;
 pub mod trash;
