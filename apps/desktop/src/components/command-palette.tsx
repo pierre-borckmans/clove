@@ -54,6 +54,7 @@ import { CommandPicker } from "./command-picker";
 import { RepoMark } from "./repo-color";
 import { repoViews, useOpenRepoView } from "./repo-views";
 import { SuggestionWand } from "./suggestions";
+import { Tip, truncated } from "./tip";
 
 type Page = { kind: "root" } | { kind: "clone"; repo: RepoSummary; clone: CloneInfo } | { kind: "apps" };
 
@@ -347,9 +348,9 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
               onSelect={() => go({ kind: "clone", repo: r, clone: c })}
             >
               <GitBranch />
-              <span className="max-w-[65%] truncate font-medium" title={c.name}>
-                {c.name}
-              </span>
+              <Tip content={c.name} when={truncated}>
+                <span className="max-w-[65%] truncate font-medium">{c.name}</span>
+              </Tip>
               {c.branch && c.branch !== c.name && (
                 <span className="truncate font-mono text-[12px] text-muted-foreground">{c.branch}</span>
               )}

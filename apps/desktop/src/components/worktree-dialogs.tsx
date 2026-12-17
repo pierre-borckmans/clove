@@ -2,6 +2,7 @@ import { TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PathCode } from "@/components/path-code";
 import { BRANCH_RULE, startEach } from "@/components/remove-clone-dialog";
+import { Tip } from "@/components/tip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -102,9 +103,9 @@ export function RemoveWorktreeDialog() {
                 <span className="truncate font-mono">{x.name}</span>
                 {x.branch && <span className="truncate font-mono text-[11.5px] text-muted-foreground">{x.branch}</span>}
                 {stuck(x) ? (
-                  <span className="shrink-0 text-[11.5px] text-amber" title={x.blocker ?? undefined}>
-                    can't go
-                  </span>
+                  <Tip content={x.blocker}>
+                    <span className="shrink-0 text-[11.5px] text-amber">can't go</span>
+                  </Tip>
                 ) : x.locked ? (
                   <span className="shrink-0 text-[11.5px] text-amber">locked</span>
                 ) : x.dirty ? (

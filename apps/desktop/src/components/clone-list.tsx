@@ -20,6 +20,7 @@ import { CloneRow, COLS } from "./clone-row";
 import { Empty } from "./empty";
 import { GroupHeader, GroupSuggestionButton } from "./group-header";
 import { Shortcut } from "./shortcut";
+import { Tip } from "./tip";
 
 export function CloneList({
   root,
@@ -210,12 +211,9 @@ export function CloneList({
       <div className="sticky top-0 z-10 -mt-2 flex flex-wrap items-center gap-1 border-b bg-background pt-2 pb-3">
         <div className={cn("flex items-center gap-2", pickedClones.length > 0 && "hidden @min-[760px]:flex")}>
           <h2 className="mr-1.5 text-[18px] font-semibold tracking-tight">Clones</h2>
-          <span
-            className="text-[14px] text-muted-foreground tabular-nums"
-            title={`${clones.filter((c) => c.mounted).length} mounted`}
-          >
-            {clones.length}
-          </span>
+          <Tip content={`${clones.filter((c) => c.mounted).length} mounted`}>
+            <span className="text-[14px] text-muted-foreground tabular-nums">{clones.length}</span>
+          </Tip>
         </div>
         <div className="flex-1" />
         {pickedClones.length > 0 && (
@@ -244,16 +242,17 @@ export function CloneList({
         <div className={cn("flex items-center gap-1", pickedClones.length > 0 && "hidden @min-[940px]:flex")}>
           <GroupSuggestionButton root={root} suggestions={groups?.suggestions} />
           {parents.length > 0 && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground"
-              aria-label={allOpen ? "Fold forks" : "Expand forks"}
-              title={allOpen ? "Fold forks" : "Expand forks"}
-              onClick={() => setAllForks(!allOpen)}
-            >
-              {allOpen ? <ChevronsDownUp /> : <ChevronsUpDown />}
-            </Button>
+            <Tip content={allOpen ? "Fold forks" : "Expand forks"}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground"
+                aria-label={allOpen ? "Fold forks" : "Expand forks"}
+                onClick={() => setAllForks(!allOpen)}
+              >
+                {allOpen ? <ChevronsDownUp /> : <ChevronsUpDown />}
+              </Button>
+            </Tip>
           )}
           <Shortcuts forks={parents.length > 0} picked={pickedClones.length} />
         </div>
@@ -343,17 +342,13 @@ function Shortcuts({ forks, picked }: { forks: boolean; picked: number }) {
   const prefs = usePrefs();
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="text-muted-foreground"
-          aria-label="Clone shortcuts"
-          title="Clone shortcuts"
-        >
-          <Keyboard />
-        </Button>
-      </PopoverTrigger>
+      <Tip content="Clone shortcuts">
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Clone shortcuts">
+            <Keyboard />
+          </Button>
+        </PopoverTrigger>
+      </Tip>
       <PopoverContent
         align="end"
         className="grid w-[300px] max-h-[var(--radix-popover-content-available-height)] grid-cols-2 gap-3 overflow-y-auto rounded-xl text-[12px]"

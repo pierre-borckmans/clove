@@ -36,9 +36,10 @@ try {
   );
   await pressEscape();
   await image.click();
-  const rail = page.getByTitle("Collapse sidebar", { exact: true }).and(button("Toggle sidebar"));
+  // The sidebar's edge, which says whether it's expanded.
+  const rail = button("Toggle sidebar");
   await rail.click();
-  const expand = page.getByTitle("Expand sidebar", { exact: true }).and(button("Toggle sidebar"));
+  const expand = rail;
   assert.equal(await expand.getAttribute("aria-expanded"), "false");
   await expand.click();
   assert.equal(await rail.getAttribute("aria-expanded"), "true");

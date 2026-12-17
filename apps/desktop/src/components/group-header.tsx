@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { CLONES_MIME } from "./clone-row";
 import { ColorDotPicker, GroupMenuItems, useFileClones } from "./groups";
 import { PointerMenu } from "./pointer-menu";
+import { Tip } from "./tip";
 
 /** Takes clone rows dropped on it into `group` (null: out of theirs). */
 export function useCloneDrop(root: string, group: string | null) {
@@ -155,17 +156,13 @@ export function GroupSuggestionButton({ root, suggestions }: { root: string; sug
   };
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label="Suggested group"
-          title={`Suggested group: ${s.name}`}
-          className="text-bottle"
-        >
-          <Sparkles />
-        </Button>
-      </PopoverTrigger>
+      <Tip content={`Suggested group: ${s.name}`}>
+        <PopoverTrigger asChild>
+          <Button size="icon-sm" variant="ghost" aria-label="Suggested group" className="text-bottle">
+            <Sparkles />
+          </Button>
+        </PopoverTrigger>
+      </Tip>
       <PopoverContent align="end" className="w-[284px] rounded-xl text-[13px]" aria-label="Suggested group">
         <h3 className="font-semibold [overflow-wrap:anywhere]">
           Group {s.clones.length} clones as {s.name}?

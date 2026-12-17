@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { labelHidden, Tip } from "./tip";
 
 export type SegmentedOption<T extends string> = { value: T; label: string; icon?: ReactNode };
 
@@ -40,25 +41,26 @@ export function Segmented<T extends string>({
         />
       )}
       {options.map((option) => (
-        <button
-          key={option.value}
-          ref={(el) => {
-            if (el) buttons.current.set(option.value, el);
-            else buttons.current.delete(option.value);
-          }}
-          type="button"
-          aria-label={option.label}
-          title={option.label}
-          aria-pressed={value === option.value}
-          onClick={() => value !== option.value && onChange(option.value)}
-          className={cn(
-            "relative flex h-[29px] items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5",
-            "aria-pressed:text-bottle aria-pressed:hover:text-bottle",
-          )}
-        >
-          {option.icon}
-          <span className={compactLabels ? "hidden @min-[735px]:inline" : undefined}>{option.label}</span>
-        </button>
+        // Its label says what it is, until a narrow window hides it: only then a tooltip.
+        <Tip key={option.value} content={compactLabels ? option.label : null} when={labelHidden}>
+          <button
+            ref={(el) => {
+              if (el) buttons.current.set(option.value, el);
+              else buttons.current.delete(option.value);
+            }}
+            type="button"
+            aria-label={option.label}
+            aria-pressed={value === option.value}
+            onClick={() => value !== option.value && onChange(option.value)}
+            className={cn(
+              "relative flex h-[29px] items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5",
+              "aria-pressed:text-bottle aria-pressed:hover:text-bottle",
+            )}
+          >
+            {option.icon}
+            <span className={compactLabels ? "hidden @min-[735px]:inline" : undefined}>{option.label}</span>
+          </button>
+        </Tip>
       ))}
     </fieldset>
   );

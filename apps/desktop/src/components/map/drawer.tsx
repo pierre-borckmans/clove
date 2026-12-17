@@ -18,6 +18,7 @@ import { PathCode } from "@/components/path-code";
 import { ProcessesSection } from "@/components/processes";
 import { RefreshSteps } from "@/components/refresh-steps";
 import { SessionsSection } from "@/components/sessions";
+import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { barsFromTimings, Waterfall } from "@/components/waterfall";
 import { useOpenDiff } from "@/hooks/use-clone-actions";
@@ -381,19 +382,16 @@ function CloneDetails({ status, clone: c, clones }: { status: RepoStatus; clone:
         <Row label="Path">
           <CopyPath path={c.path} />
           {c.placed && (
-            <span
-              className="text-[11px] text-faint"
-              title="Made with clove new --path, where the tool that made it chose"
-            >
-              set by --path
-            </span>
+            <Tip content="Made with clove new --path, where the tool that made it chose">
+              <span className="text-[11px] text-faint">set by --path</span>
+            </Tip>
           )}
         </Row>
         {c.port_offset !== undefined && (
           <Row label="Ports">
-            <span className="font-mono tabular-nums" title="CLOVE_PORT_OFFSET: add it to dev server ports">
-              +{c.port_offset}
-            </span>
+            <Tip content="CLOVE_PORT_OFFSET: add it to dev server ports">
+              <span className="font-mono tabular-nums">+{c.port_offset}</span>
+            </Tip>
             <Button
               variant="ghost"
               size="sm"
@@ -407,9 +405,9 @@ function CloneDetails({ status, clone: c, clones }: { status: RepoStatus; clone:
         )}
         {c.id !== undefined && (
           <Row label="ID">
-            <span className="font-mono" title="CLOVE_ID: kept across renames and the trash">
-              {c.id}
-            </span>
+            <Tip content="CLOVE_ID: kept across renames and the trash">
+              <span className="font-mono">{c.id}</span>
+            </Tip>
           </Row>
         )}
       </Col>

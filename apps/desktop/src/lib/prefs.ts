@@ -22,7 +22,8 @@ export type Prefs = {
   sidebarCollapsed: boolean;
   toolsOpen: boolean;
   mapDetails: boolean;
-  repoView: "map" | "list";
+  /** The view repos open in: the last one picked. */
+  repoView: "list" | "map" | "disk" | "timings";
   /** System follows macOS/Linux appearance; light and dark pin it. */
   appearance: "system" | "light" | "dark";
   /** The chart on a repo's Disk tab. */

@@ -48,6 +48,7 @@ import { PointerMenu } from "./pointer-menu";
 import { CustomRepoColor, RepoColorMenu, RepoIconChoices, RepoIconSub, RepoMark } from "./repo-color";
 import { GroupMark, MoveRepoToGroupSub, RepoGroupHeading, RepoGroupMenuItems, useRepoSections } from "./repo-groups";
 import { Shortcut } from "./shortcut";
+import { Tip } from "./tip";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
 import { Popover, PopoverAnchor, PopoverArrow, PopoverContent } from "./ui/popover";
 import { Skeleton } from "./ui/skeleton";
@@ -91,19 +92,26 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
           <Fade compact={compact} className="text-[12px] font-medium text-muted-foreground">
             Repositories
           </Fade>
-          <button
-            type="button"
-            aria-label="Add repository"
-            title={`Add repository (${MOD}O)`}
-            tabIndex={compact ? -1 : 0}
-            onClick={() => setUi({ addRepo: true })}
-            className={cn(
-              "rounded p-1 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground",
-              compact && "invisible",
-            )}
+          <Tip
+            content={
+              <>
+                Add repository <Shortcut keys="mod+o" className="ml-1" />
+              </>
+            }
           >
-            <Plus className="size-4" />
-          </button>
+            <button
+              type="button"
+              aria-label="Add repository"
+              tabIndex={compact ? -1 : 0}
+              onClick={() => setUi({ addRepo: true })}
+              className={cn(
+                "rounded p-1 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground",
+                compact && "invisible",
+              )}
+            >
+              <Plus className="size-4" />
+            </button>
+          </Tip>
         </div>
         <RepoList compact={compact} running={running.map((o) => o.req.root)} onMenu={setMenu} menuFor={menu?.repo.id} />
       </nav>
@@ -162,37 +170,37 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
           tip={trash.length ? `Trash · ${trash.length} · ${bytes(totalBytes(trash))}` : "Trash"}
           right={
             trash.length > 0 ? (
-              <span
-                title="Held by removed clones until they expire"
-                className="rounded-full bg-foreground/[0.06] px-1.5 font-mono text-[10.5px] leading-[18px] text-muted-foreground"
-              >
-                {bytes(totalBytes(trash))}
-              </span>
+              <Tip content="Held by removed clones until they expire">
+                <span className="rounded-full bg-foreground/[0.06] px-1.5 font-mono text-[10.5px] leading-[18px] text-muted-foreground">
+                  {bytes(totalBytes(trash))}
+                </span>
+              </Tip>
             ) : null
           }
         />
         <div>
-          <button
-            type="button"
-            inert={compact}
-            aria-controls="sidebar-tools"
-            aria-expanded={showTools}
-            className={cn(
-              "mx-2 flex w-[calc(100%-16px)] items-center overflow-hidden rounded-lg text-[13px] text-foreground/85 transition-[height,opacity,background-color] duration-200 ease-out hover:bg-foreground/5",
-              compact ? "h-0 opacity-0" : "h-[36px]",
-            )}
-            onClick={() => setPrefs({ toolsOpen: !toolsOpen })}
-            title="History, Doctor and Disk usage"
-          >
-            <Wrench className="mx-[13px] size-4 text-muted-foreground" />
-            <span className={cn(toolsActive && !showTools && "font-semibold text-bottle")}>Tools</span>
-            <ChevronDown
+          <Tip content={showTools ? null : "History, Doctor and Disk usage"}>
+            <button
+              type="button"
+              inert={compact}
+              aria-controls="sidebar-tools"
+              aria-expanded={showTools}
               className={cn(
-                "ml-auto mr-3 size-3.5 text-muted-foreground transition-transform duration-200 ease-out",
-                showTools && "rotate-180",
+                "mx-2 flex w-[calc(100%-16px)] items-center overflow-hidden rounded-lg text-[13px] text-foreground/85 transition-[height,opacity,background-color] duration-200 ease-out hover:bg-foreground/5",
+                compact ? "h-0 opacity-0" : "h-[36px]",
               )}
-            />
-          </button>
+              onClick={() => setPrefs({ toolsOpen: !toolsOpen })}
+            >
+              <Wrench className="mx-[13px] size-4 text-muted-foreground" />
+              <span className={cn(toolsActive && !showTools && "font-semibold text-bottle")}>Tools</span>
+              <ChevronDown
+                className={cn(
+                  "ml-auto mr-3 size-3.5 text-muted-foreground transition-transform duration-200 ease-out",
+                  showTools && "rotate-180",
+                )}
+              />
+            </button>
+          </Tip>
           <div
             id="sidebar-tools"
             aria-hidden={!showTools}
@@ -218,12 +226,11 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
                 tip={autoPruned > 0 ? `History · ${autoPruned} pruned today` : "History"}
                 right={
                   autoPruned > 0 ? (
-                    <span
-                      title="Auto-pruned in the last day"
-                      className="rounded-full px-1 text-[11.5px] leading-[18px] text-amber"
-                    >
-                      {autoPruned} pruned
-                    </span>
+                    <Tip content="Auto-pruned in the last day">
+                      <span className="rounded-full px-1 text-[11.5px] leading-[18px] text-amber">
+                        {autoPruned} pruned
+                      </span>
+                    </Tip>
                   ) : null
                 }
               />
@@ -326,18 +333,22 @@ function RepoList({
               <RepoMark root={r.root} name={r.name} active={active} />
             ) : (
               // A click on the mark picks its icon and colour; on the rest of the row it opens the repo.
-              <span
-                title="Icon and color"
-                className="rounded-[6px] transition-shadow hover:ring-2 hover:ring-foreground/15"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  const { left, bottom } = e.currentTarget.getBoundingClientRect();
-                  onMenu({ x: left, y: bottom + 4, repo: r, look: true });
-                }}
-              >
-                <RepoMark root={r.root} name={r.name} active={active} />
-              </span>
+              <Tip content="Icon and color">
+                {/* biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: a button can't sit inside the row's link; the row's context menu has the same choices for the keyboard. */}
+                <span
+                  role="button"
+                  aria-label="Icon and color"
+                  className="rounded-[6px] transition-shadow hover:ring-2 hover:ring-foreground/15"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const { left, bottom } = e.currentTarget.getBoundingClientRect();
+                    onMenu({ x: left, y: bottom + 4, repo: r, look: true });
+                  }}
+                >
+                  <RepoMark root={r.root} name={r.name} active={active} />
+                </span>
+              </Tip>
             )
           }
           dot={
@@ -1197,16 +1208,20 @@ export function Item({
 
 /** Clone count and a dot for the golden image: sage when fresh, amber when stale; "set up" before init. */
 function RepoState({ repo: r }: { repo: RepoSummary }) {
-  if (r.error) return <span className="size-1.5 rounded-full bg-destructive" title={r.error} />;
+  if (r.error)
+    return (
+      <Tip content={r.error}>
+        <span className="size-1.5 rounded-full bg-destructive" />
+      </Tip>
+    );
   if (r.generation === null) return <span className="text-[11px] text-amber group-hover:hidden">set up</span>;
   return (
-    <span
-      className="flex items-center gap-1.5 group-hover:hidden"
-      title={r.stale ? "Golden image is stale: a new clone would redo work" : "Golden image is fresh"}
-    >
-      <span className="text-[12px] tabular-nums text-muted-foreground">{r.clones || ""}</span>
-      <span className={cn("size-1.5 rounded-full", r.stale ? "bg-amber" : "bg-sage")} />
-    </span>
+    <Tip content={r.stale ? "Golden image is stale: a new clone would redo work" : "Golden image is fresh"}>
+      <span className="flex items-center gap-1.5 group-hover:hidden">
+        <span className="text-[12px] tabular-nums text-muted-foreground">{r.clones || ""}</span>
+        <span className={cn("size-1.5 rounded-full", r.stale ? "bg-amber" : "bg-sage")} />
+      </span>
+    </Tip>
   );
 }
 
@@ -1214,12 +1229,11 @@ function ServiceState() {
   const { data: on } = useService();
   if (on === undefined) return null;
   return (
-    <span
-      className={cn("flex items-center gap-1 text-[11px]", on ? "text-sage" : "text-faint")}
-      title="Background service"
-    >
-      <span className={cn("size-1.5 rounded-full", on ? "bg-sage" : "border border-faint")} />
-      {on ? "on" : "off"}
-    </span>
+    <Tip content="Background service">
+      <span className={cn("flex items-center gap-1 text-[11px]", on ? "text-sage" : "text-faint")}>
+        <span className={cn("size-1.5 rounded-full", on ? "bg-sage" : "border border-faint")} />
+        {on ? "on" : "off"}
+      </span>
+    </Tip>
   );
 }

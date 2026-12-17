@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { InitPreview } from "@/lib/types";
 import { PreviewDetails } from "./add-repo-dialog";
 
@@ -23,7 +24,11 @@ const preview: InitPreview = {
 
 describe("Repository setup preview", () => {
   it("keeps build risks and local files visible with storage locations collapsed", () => {
-    const html = renderToStaticMarkup(<PreviewDetails p={preview} />);
+    const html = renderToStaticMarkup(
+      <TooltipProvider>
+        <PreviewDetails p={preview} />
+      </TooltipProvider>,
+    );
     const [visible, storage] = html.split("<details");
     expect(visible).toContain("missing from PATH");
     expect(visible).toContain("Low disk space");

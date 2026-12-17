@@ -52,6 +52,7 @@ import { keys } from "@/lib/queries";
 import { toast } from "@/lib/toast";
 import type { Hello, Machine } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Tip, truncated } from "./tip";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 const HERE = navigator.userAgent.includes("Mac") ? "This Mac" : "This computer";
@@ -164,29 +165,30 @@ export function MachinesSection({ compact }: { compact: boolean }) {
   return (
     <div className="mb-5 shrink-0">
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={`Switch machine: ${machine ?? HERE}`}
-            title={machine ?? HERE}
-            className={cn(
-              "flex h-10 items-center gap-2.5 rounded-lg border border-sidebar-line bg-background/60 text-[13px] font-medium transition-colors hover:bg-background data-[state=open]:bg-background",
-              compact ? "ml-[10px] w-10 justify-center" : "mx-3 w-[calc(100%-1.5rem)] px-3",
-            )}
-          >
-            {connecting ? (
-              <Loader className="size-4 animate-spin text-bottle" />
-            ) : (
-              <MachineTile Icon={machineIcon(selected)} color={selected ? machineColor(selected) : undefined} />
-            )}
-            {!compact && (
-              <>
-                <span className="truncate">{connecting ?? machine ?? HERE}</span>
-                <ChevronsUpDown className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
-              </>
-            )}
-          </button>
-        </PopoverTrigger>
+        <Tip content={machine ?? HERE} when={compact ? undefined : truncated}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Switch machine: ${machine ?? HERE}`}
+              className={cn(
+                "flex h-10 items-center gap-2.5 rounded-lg border border-sidebar-line bg-background/60 text-[13px] font-medium transition-colors hover:bg-background data-[state=open]:bg-background",
+                compact ? "ml-[10px] w-10 justify-center" : "mx-3 w-[calc(100%-1.5rem)] px-3",
+              )}
+            >
+              {connecting ? (
+                <Loader className="size-4 animate-spin text-bottle" />
+              ) : (
+                <MachineTile Icon={machineIcon(selected)} color={selected ? machineColor(selected) : undefined} />
+              )}
+              {!compact && (
+                <>
+                  <span className="truncate">{connecting ?? machine ?? HERE}</span>
+                  <ChevronsUpDown className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
+                </>
+              )}
+            </button>
+          </PopoverTrigger>
+        </Tip>
         <PopoverContent
           aria-label="Machines"
           align="start"
@@ -216,10 +218,12 @@ export function MachinesSection({ compact }: { compact: boolean }) {
                   <MachineTile Icon={machineIcon(m)} color={machineColor(m)} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{m.name}</span>
-                    <span className="block truncate text-[11px] text-muted-foreground" title={m.ssh}>
-                      {m.ssh}
-                      {h && ` · ${h.os}, clove ${h.version}`}
-                    </span>
+                    <Tip content={m.ssh} when={truncated}>
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {m.ssh}
+                        {h && ` · ${h.os}, clove ${h.version}`}
+                      </span>
+                    </Tip>
                   </span>
                   {machine === m.name && <Check className="size-4 text-bottle" />}
                 </button>
@@ -433,38 +437,38 @@ function MachineDialog({
             </span>
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(MACHINE_COLORS).map(([id, hex]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={color === id}
-                  aria-label={id}
-                  title={id}
-                  onClick={() => setColor(id)}
-                  className={cn(
-                    "size-6 rounded-full ring-offset-2 ring-offset-background",
-                    color === id && "ring-2 ring-foreground/60",
-                  )}
-                  style={{ backgroundColor: hex }}
-                />
+                <Tip key={id} content={id}>
+                  <button
+                    type="button"
+                    aria-pressed={color === id}
+                    aria-label={id}
+                    onClick={() => setColor(id)}
+                    className={cn(
+                      "size-6 rounded-full ring-offset-2 ring-offset-background",
+                      color === id && "ring-2 ring-foreground/60",
+                    )}
+                    style={{ backgroundColor: hex }}
+                  />
+                </Tip>
               ))}
             </div>
             <div className="grid grid-cols-12 gap-1">
               {Object.entries(MACHINE_ICONS).map(([id, Icon]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={icon === id}
-                  aria-label={id}
-                  title={id}
-                  onClick={() => setIcon(id)}
-                  className={cn(
-                    "flex aspect-square items-center justify-center rounded-md border text-muted-foreground hover:bg-foreground/5",
-                    icon === id && "border-transparent text-white",
-                  )}
-                  style={icon === id ? { backgroundColor: MACHINE_COLORS[color] } : undefined}
-                >
-                  <Icon className="size-4" />
-                </button>
+                <Tip key={id} content={id}>
+                  <button
+                    type="button"
+                    aria-pressed={icon === id}
+                    aria-label={id}
+                    onClick={() => setIcon(id)}
+                    className={cn(
+                      "flex aspect-square items-center justify-center rounded-md border text-muted-foreground hover:bg-foreground/5",
+                      icon === id && "border-transparent text-white",
+                    )}
+                    style={icon === id ? { backgroundColor: MACHINE_COLORS[color] } : undefined}
+                  >
+                    <Icon className="size-4" />
+                  </button>
+                </Tip>
               ))}
             </div>
           </div>

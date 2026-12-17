@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ChevronDown, Loader, RefreshCw, TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Disclosure } from "@/components/disclosure";
+import { Tip, truncated } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -94,16 +95,11 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
                 )}
               />
               {g.dirty && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="flex items-center gap-1 text-[12px] text-amber">
-                      <TriangleAlert className="size-3.5" /> dirty
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Warm steps modified tracked files; every clone starts with those changes.
-                  </TooltipContent>
-                </Tooltip>
+                <Tip content="Warm steps modified tracked files; every clone starts with those changes.">
+                  <span className="flex items-center gap-1 text-[12px] text-amber">
+                    <TriangleAlert className="size-3.5" /> dirty
+                  </span>
+                </Tip>
               )}
               {g.failed_steps.length > 0 && (
                 <Tooltip>
@@ -120,21 +116,22 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
               )}
             </span>
             <span className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] text-muted-foreground">
-              <span className="max-w-[195px] truncate font-mono text-[12px]" title={g.base}>
-                {g.base}
-              </span>
-              <span
-                title={status.freshness?.reason ?? undefined}
-                className={stale || behind ? "text-amber" : behind == null ? "text-muted-foreground" : "text-bottle"}
-              >
-                {stale && !behind
-                  ? "Refresh recommended"
-                  : behind == null
-                    ? "Base status unknown"
-                    : behind
-                      ? `${behind} commit${behind === 1 ? "" : "s"} behind`
-                      : "Up to date"}
-              </span>
+              <Tip content={g.base} when={truncated}>
+                <span className="max-w-[195px] truncate font-mono text-[12px]">{g.base}</span>
+              </Tip>
+              <Tip content={status.freshness?.reason}>
+                <span
+                  className={stale || behind ? "text-amber" : behind == null ? "text-muted-foreground" : "text-bottle"}
+                >
+                  {stale && !behind
+                    ? "Refresh recommended"
+                    : behind == null
+                      ? "Base status unknown"
+                      : behind
+                        ? `${behind} commit${behind === 1 ? "" : "s"} behind`
+                        : "Up to date"}
+                </span>
+              </Tip>
               <span className="hidden @min-[700px]:inline">· Built {ago(g.age_secs)}</span>
             </span>
           </span>
@@ -173,17 +170,20 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
           <div className="flex items-center gap-1.5 px-4 pt-3 text-[13px] font-medium">Generation {g.generation}</div>
           <div className="grid grid-cols-3 @min-[780px]:grid-cols-5">
             <Stat label="Commit">
-              <button
-                type="button"
-                className="font-mono text-[13px] hover:text-bottle"
-                onClick={() => void copyText(g.commit, "Commit copied")}
-                title="Copy full commit"
-              >
-                {shortSha(g.commit, 10)}
-              </button>
+              <Tip content="Copy full commit">
+                <button
+                  type="button"
+                  className="font-mono text-[13px] hover:text-bottle"
+                  onClick={() => void copyText(g.commit, "Commit copied")}
+                >
+                  {shortSha(g.commit, 10)}
+                </button>
+              </Tip>
             </Stat>
             <Stat label="Base">
-              <span className="truncate font-mono text-[13px]">{g.base}</span>
+              <Tip content={g.base} when={truncated}>
+                <span className="truncate font-mono text-[13px]">{g.base}</span>
+              </Tip>
             </Stat>
             <Stat label="Behind base">
               {behind == null ? (
@@ -199,9 +199,9 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
               )}
             </Stat>
             <Stat label="Built">
-              <span className="text-[13px]" title={new Date(g.created_at * 1000).toLocaleString()}>
-                {ago(g.age_secs)}
-              </span>
+              <Tip content={new Date(g.created_at * 1000).toLocaleString()}>
+                <span className="text-[13px]">{ago(g.age_secs)}</span>
+              </Tip>
             </Stat>
             <Stat label="Image">
               <span className="font-mono text-[13px] tabular-nums">{bytes(g.image_bytes)}</span>
@@ -299,19 +299,16 @@ export function GoldenSteps({ status }: { status: RepoStatus }) {
       {total > 0 && (
         <div className="mb-3 flex h-1.5 gap-px overflow-hidden rounded-full bg-foreground/[0.05]">
           {warm.map((t, i) => (
-            <Tooltip key={t.step}>
-              <TooltipTrigger asChild>
-                <span
-                  className={cn("h-full first:rounded-l-full", STEP_SHADES[i % STEP_SHADES.length])}
-                  style={{ width: `${(t.ms / total) * 100}%` }}
-                />
-              </TooltipTrigger>
-              <TooltipContent>
-                {t.step} · {ms(t.ms)}
-              </TooltipContent>
-            </Tooltip>
+            <Tip key={t.step} content={`${t.step} · ${ms(t.ms)}`}>
+              <span
+                className={cn("h-full first:rounded-l-full", STEP_SHADES[i % STEP_SHADES.length])}
+                style={{ width: `${(t.ms / total) * 100}%` }}
+              />
+            </Tip>
           ))}
-          <span className="h-full flex-1 bg-foreground/[0.12]" title={`checkout, fetch and image work · ${ms(rest)}`} />
+          <Tip content={`checkout, fetch and image work · ${ms(rest)}`}>
+            <span className="h-full flex-1 bg-foreground/[0.12]" />
+          </Tip>
         </div>
       )}
       <div className="flex flex-wrap gap-1.5">

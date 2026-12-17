@@ -1,6 +1,7 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { squarify } from "@/lib/disk";
 import { cn } from "@/lib/utils";
+import { Tip } from "./tip";
 
 export type Tile = {
   key: string;
@@ -92,11 +93,9 @@ export function Treemap({
             ? `repeating-linear-gradient(135deg, ${t.color} 0 6px, color-mix(in oklab, ${t.color} 72%, var(--card)) 6px 12px)`
             : `linear-gradient(160deg, color-mix(in oklab, ${t.color} 88%, white), ${t.color} 70%)`,
         };
-        return t.onClick ? (
+        const tile = t.onClick ? (
           <button
-            key={t.key}
             type="button"
-            title={t.title}
             aria-label={t.title}
             className={cls}
             style={style}
@@ -106,9 +105,15 @@ export function Treemap({
             {body}
           </button>
         ) : (
-          <div key={t.key} title={t.title} className={cls} style={style} onMouseEnter={() => onHover?.(t.key)}>
+          <div className={cls} style={style} onMouseEnter={() => onHover?.(t.key)}>
             {body}
           </div>
+        );
+        // Hovering marks the matching row elsewhere; a tile too small to name itself also gets a tooltip.
+        return (
+          <Tip key={t.key} content={big ? null : t.title}>
+            {tile}
+          </Tip>
         );
       })}
     </div>

@@ -126,7 +126,7 @@ try {
   await page.getByRole("menuitem", { name: "Rail" }).click();
   await page.waitForTimeout(200);
   assert.deepEqual(await order(), ["site", "# Rail", "clove", "mono"]);
-  await page.getByTitle("Collapse sidebar", { exact: true }).click();
+  await page.getByRole("button", { name: "Toggle sidebar" }).click();
   await page.waitForTimeout(300);
   const tile = page.locator("aside").getByRole("button", { name: "Rail", exact: true });
   await tile.hover();
@@ -156,7 +156,7 @@ try {
     pop.getByRole("link", { name: "mono" }),
     page.locator("aside").getByRole("button", { name: "Other", exact: true }),
   );
-  await page.getByTitle("Expand sidebar", { exact: true }).click();
+  await page.getByRole("button", { name: "Toggle sidebar" }).click();
   await page.waitForTimeout(300);
   assert.deepEqual(await order(), ["clove", "# Other", "site", "mono"]);
   assert.deepEqual(errors, []);

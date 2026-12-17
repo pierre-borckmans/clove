@@ -6,9 +6,9 @@ import { Conversation } from "@/components/conversation";
 import { Empty } from "@/components/empty";
 import { ParentRow, SessionRow, sessionTree } from "@/components/sessions";
 import { Shortcut } from "@/components/shortcut";
+import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { useRepo, useSessions } from "@/lib/queries";
 
@@ -35,29 +35,31 @@ export function SessionsPage() {
   return (
     <>
       <PaneHeader>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon-sm" className="-ml-1.5 size-7 text-muted-foreground" asChild>
-              <Link to="/repo/$repoId" params={{ repoId }} aria-label="Back to clones">
-                <ArrowLeft className="size-4" />
-              </Link>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            Back <Shortcut keys="escape" className="ml-1" />
-          </TooltipContent>
-        </Tooltip>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="text-muted-foreground"
-          aria-label="Session list"
-          title={sessionsOpen ? "Hide session list" : "Show session list"}
-          aria-expanded={sessionsOpen}
-          onClick={() => setSessionsOpen(!sessionsOpen)}
+        <Tip
+          content={
+            <>
+              Back <Shortcut keys="escape" className="ml-1" />
+            </>
+          }
         >
-          <PanelLeft />
-        </Button>
+          <Button variant="ghost" size="icon-sm" className="-ml-1.5 size-7 text-muted-foreground" asChild>
+            <Link to="/repo/$repoId" params={{ repoId }} aria-label="Back to clones">
+              <ArrowLeft className="size-4" />
+            </Link>
+          </Button>
+        </Tip>
+        <Tip content={sessionsOpen ? "Hide session list" : "Show session list"}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            aria-label="Session list"
+            aria-expanded={sessionsOpen}
+            onClick={() => setSessionsOpen(!sessionsOpen)}
+          >
+            <PanelLeft />
+          </Button>
+        </Tip>
         <h1 className="truncate text-[16px] font-semibold tracking-tight">
           Agent sessions in <span className="font-medium text-muted-foreground">{clone}</span>
         </h1>

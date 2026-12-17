@@ -42,7 +42,7 @@ try {
 
   // A click on the mark opens the icon and colour menu, without opening the repo.
   const before = page.url();
-  await repo("mono").locator("[title='Icon and color']").click();
+  await repo("mono").getByRole("button", { name: "Icon and color" }).click();
   await page.getByRole("menuitem", { name: "packages/frontend/public/favicon.ico" }).click();
   await mark("mono").waitFor();
   assert.equal(page.url(), before);

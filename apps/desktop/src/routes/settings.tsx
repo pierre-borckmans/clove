@@ -29,6 +29,7 @@ import { SectionNav, tocProps } from "@/components/section-nav";
 import { Segmented } from "@/components/segmented";
 import { Shortcut } from "@/components/shortcut";
 import { TerminalCommands } from "@/components/terminal-commands";
+import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -528,17 +529,18 @@ function FieldRow({
       </div>
       <div className="flex items-center gap-1.5 pt-1">
         <span className="text-[11.5px] text-faint">{field.source ? labelOf(field.source) : "default"}</span>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-6"
-          disabled={mine === null || save.isPending}
-          title={mine === null ? `Not set in ${labelOf(target)}` : `Remove from ${labelOf(target)}`}
-          aria-label={`Reset ${field.key}`}
-          onClick={() => write(null)}
-        >
-          <RotateCcw className="size-3.5" />
-        </Button>
+        <Tip content={mine === null ? `Not set in ${labelOf(target)}` : `Remove from ${labelOf(target)}`}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-6"
+            disabled={mine === null || save.isPending}
+            aria-label={`Reset ${field.key}`}
+            onClick={() => write(null)}
+          >
+            <RotateCcw className="size-3.5" />
+          </Button>
+        </Tip>
       </div>
     </div>
   );

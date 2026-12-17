@@ -15,8 +15,8 @@ import { Disclosure } from "@/components/disclosure";
 import { Glyph } from "@/components/glyph";
 import { RepoMark } from "@/components/repo-color";
 import { StatusDot } from "@/components/status-dot";
+import { Tip } from "@/components/tip";
 import { Toaster } from "@/components/ui/sonner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCloneActions } from "@/hooks/use-clone-actions";
 import { useNow } from "@/hooks/use-now";
 import { api } from "@/lib/api";
@@ -155,34 +155,30 @@ function RepoBlock({
           </span>
         )}
         {!!repo.behind && (
-          <span
-            className="flex items-center font-mono text-[11px] text-bottle"
-            title={`${repo.behind} commits behind base`}
-          >
-            <ArrowDown className="size-3" />
-            {repo.behind}
-          </span>
+          <Tip content={`${repo.behind} commits behind base`}>
+            <span className="flex items-center font-mono text-[11px] text-bottle">
+              <ArrowDown className="size-3" />
+              {repo.behind}
+            </span>
+          </Tip>
         )}
         <div className="flex-1" />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              aria-label={`New clone in ${repo.name}`}
-              onClick={() => {
-                setFolded(false);
-                setAdding(!adding);
-              }}
-              className={cn(
-                "flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.07] hover:text-foreground",
-                adding && "bg-foreground/[0.07] text-foreground",
-              )}
-            >
-              <Plus className="size-3.5" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent>New clone</TooltipContent>
-        </Tooltip>
+        <Tip content="New clone">
+          <button
+            type="button"
+            aria-label={`New clone in ${repo.name}`}
+            onClick={() => {
+              setFolded(false);
+              setAdding(!adding);
+            }}
+            className={cn(
+              "flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.07] hover:text-foreground",
+              adding && "bg-foreground/[0.07] text-foreground",
+            )}
+          >
+            <Plus className="size-3.5" />
+          </button>
+        </Tip>
       </div>
       {adding && <QuickNew root={repo.root} done={() => setAdding(false)} />}
       <Disclosure open={!folded}>
@@ -244,22 +240,24 @@ function CloneRow({ root, clone: c }: { root: string; clone: CloneInfo }) {
   return (
     <div className="group flex h-12 items-center gap-2.5 rounded-md px-2 transition-colors hover:bg-foreground/[0.055]">
       <StatusDot state={!c.mounted ? "unmounted" : c.failed_steps.length ? "warn" : "mounted"} />
-      <button type="button" onClick={open?.run} className="min-w-0 flex-1 text-left" title={open?.label}>
-        <div className={cn("truncate text-[13px] leading-tight font-medium", !c.mounted && "text-muted-foreground")}>
-          {c.name}
-          {c.dirty && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-amber align-middle" />}
-        </div>
-        <div className="flex items-center gap-1 truncate font-mono text-[11px] leading-tight text-muted-foreground">
-          {c.branch === c.name
-            ? null
-            : (c.branch ?? (
-                <>
-                  <GitCommitHorizontal className="size-3" /> {c.head?.slice(0, 8)}
-                </>
-              ))}
-          {!c.mounted && <span className="text-faint">· unmounted</span>}
-        </div>
-      </button>
+      <Tip content={open?.label}>
+        <button type="button" onClick={open?.run} className="min-w-0 flex-1 text-left">
+          <div className={cn("truncate text-[13px] leading-tight font-medium", !c.mounted && "text-muted-foreground")}>
+            {c.name}
+            {c.dirty && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-amber align-middle" />}
+          </div>
+          <div className="flex items-center gap-1 truncate font-mono text-[11px] leading-tight text-muted-foreground">
+            {c.branch === c.name
+              ? null
+              : (c.branch ?? (
+                  <>
+                    <GitCommitHorizontal className="size-3" /> {c.head?.slice(0, 8)}
+                  </>
+                ))}
+            {!c.mounted && <span className="text-faint">· unmounted</span>}
+          </div>
+        </button>
+      </Tip>
       <div className="flex items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
         {HOVER.map((id) => {
           const a = pick(actions, id);
@@ -305,19 +303,16 @@ function MiniOp({ op }: { op: Op }) {
 
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-label={label}
-          onClick={onClick}
-          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground [&_svg]:size-[15px]"
-        >
-          {children}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+    <Tip content={label}>
+      <button
+        type="button"
+        aria-label={label}
+        onClick={onClick}
+        className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground [&_svg]:size-[15px]"
+      >
+        {children}
+      </button>
+    </Tip>
   );
 }
 

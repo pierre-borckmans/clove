@@ -14,6 +14,7 @@ import { repoViews, useOpenRepoView } from "@/components/repo-views";
 import { Segmented } from "@/components/segmented";
 import { Shortcut } from "@/components/shortcut";
 import { SuggestionsBadge } from "@/components/suggestions";
+import { Tip, truncated } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorktreeList } from "@/components/worktree-list";
@@ -105,21 +106,21 @@ export function RepoPage() {
           <div data-tauri-drag-region className="flex min-w-0 flex-1 items-center gap-3.5">
             <RepoMark root={repo.root} name={repo.name} active className="size-[42px] rounded-[11px] text-[20px]" />
             <div data-tauri-drag-region className="flex min-w-0 flex-1 flex-col items-start">
-              <h1
-                className="max-w-full truncate text-[25px] leading-tight font-semibold tracking-[-0.045em]"
-                title={repo.name}
-              >
-                {repo.name}
-              </h1>
-              <button
-                type="button"
-                onClick={() => void copyPath(repo.root)}
-                className="group mt-1 flex max-w-full items-center gap-1.5 rounded font-mono text-[11.5px] text-muted-foreground hover:text-bottle"
-                title={`Copy path · ${repo.root}`}
-              >
-                <span className="truncate">{tildify(repo.root)}</span>
-                <Copy className="size-3 shrink-0 opacity-0 group-hover:opacity-70" />
-              </button>
+              <Tip content={repo.name} when={truncated}>
+                <h1 className="max-w-full truncate text-[25px] leading-tight font-semibold tracking-[-0.045em]">
+                  {repo.name}
+                </h1>
+              </Tip>
+              <Tip content={`Copy path · ${repo.root}`}>
+                <button
+                  type="button"
+                  onClick={() => void copyPath(repo.root)}
+                  className="group mt-1 flex max-w-full items-center gap-1.5 rounded font-mono text-[11.5px] text-muted-foreground hover:text-bottle"
+                >
+                  <span className="truncate">{tildify(repo.root)}</span>
+                  <Copy className="size-3 shrink-0 opacity-0 group-hover:opacity-70" />
+                </button>
+              </Tip>
             </div>
           </div>
           <div className="flex">
