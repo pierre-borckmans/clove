@@ -1,5 +1,43 @@
 [
   {
+    "tag": "v0.1.55",
+    "published": "2026-12-17T12:53:42Z",
+    "title": "Repo groups and repo icons",
+    "summary": "Sort a long repo list into groups with `clove repos group`, or by dragging repos together in the app, where each repo can also show the favicon, logo or app icon it already tracks. The terminal UI opens with a short splash; `CLOVE_SPLASH_MS=0` skips it.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "34fab7ac30f080feb062d5030cdf1478e6a393d7",
+        "number": 149,
+        "title": "fix(desktop): one tooltip, only where it tells something"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "e58814d94f7c2764d3fcc1156c8294821b55daa5",
+        "number": 148,
+        "title": "feat(desktop): repo icons, group marks, and groups in the collapsed sidebar"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "3f0847874cf0fd82a343aa9f6a23dc4becec45bb",
+        "number": 147,
+        "title": "feat: repo groups, named sections of the repo list"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d08d8e28cd7fec32781c51dbf69379979e9ca482",
+        "number": 146,
+        "title": "feat(tui): open with a skippable botanical splash"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "df0ba9d7452b52565f106e21372f876ffbe87836",
+        "number": 145,
+        "title": "build: add a release skill and catch up the site's release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.54",
     "published": "2026-12-16T23:09:07Z",
     "title": "See how long repository operations take",
