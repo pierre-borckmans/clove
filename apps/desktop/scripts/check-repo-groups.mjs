@@ -13,7 +13,12 @@ try {
   const shot = (name) => shots && page.locator("aside").screenshot({ path: `${shots}/${name}.png` });
   const repo = (name) => page.locator("aside").getByRole("link", { name, exact: true });
   const heading = (name) => page.locator("aside").getByRole("button", { name: new RegExp(`^${name}, `) });
-  const order = () =>
+  // A closing dialog keeps the page aria-hidden for a moment: read the list after it.
+  const order = async () => {
+    await page.getByRole("alertdialog").waitFor({ state: "detached" });
+    return orderNow();
+  };
+  const orderNow = () =>
     page
       .locator("aside nav")
       .evaluate((nav) =>
@@ -109,6 +114,40 @@ try {
   await page.getByRole("menuitem", { name: "Ungroup" }).click();
   await page.waitForTimeout(200);
   assert.deepEqual(await order(), ["mono", "clove", "site"]);
+  // Collapsed, a group is one tile; hovering it lists its repos beside the rail.
+  await repo("clove").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Move to group" }).hover();
+  await page.getByRole("menuitem", { name: "New group…" }).click();
+  await page.getByLabel("Group name").fill("Rail");
+  await page.keyboard.press("Enter");
+  await heading("Rail").waitFor();
+  await repo("mono").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Move to group" }).hover();
+  await page.getByRole("menuitem", { name: "Rail" }).click();
+  await page.waitForTimeout(200);
+  assert.deepEqual(await order(), ["site", "# Rail", "clove", "mono"]);
+  await page.getByTitle("Collapse sidebar", { exact: true }).click();
+  await page.waitForTimeout(300);
+  const tile = page.locator("aside").getByRole("button", { name: "Rail", exact: true });
+  await tile.hover();
+  const pop = page.getByRole("dialog");
+  await pop.getByRole("link", { name: "clove" }).waitFor();
+  await page.mouse.move(900, 700);
+  await pop.waitFor({ state: "detached" });
+  await tile.click();
+  // In the popover: drag mono above clove.
+  await drag(pop.getByRole("link", { name: "mono" }), pop.getByRole("link", { name: "clove" }), 0.3);
+  await tile.click();
+  assert.deepEqual(
+    await pop.getByRole("link").evaluateAll((as) => as.map((a) => a.querySelector(".truncate")?.textContent)),
+    ["mono", "clove"],
+  );
+  // Out of it, onto the ungrouped site in the rail: ungrouped, before site.
+  await drag(pop.getByRole("link", { name: "clove" }), repo("site"), 0.3);
+  await page.getByTitle("Expand sidebar", { exact: true }).click();
+  await page.waitForTimeout(300);
+  assert.deepEqual(await order(), ["clove", "site", "# Rail", "mono"]);
+  await repo("site").click();
   assert.deepEqual(errors, []);
   console.log("repo groups: ok");
 } finally {

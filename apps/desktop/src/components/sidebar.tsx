@@ -22,6 +22,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { bytes } from "@/lib/format";
 import { useOpStates } from "@/lib/ops";
 import { MOD } from "@/lib/platform";
@@ -45,9 +46,10 @@ import { cn } from "@/lib/utils";
 import { MachinesSection } from "./machine-switcher";
 import { PointerMenu } from "./pointer-menu";
 import { CustomRepoColor, RepoColorMenu, RepoIconChoices, RepoIconSub, RepoMark } from "./repo-color";
-import { MoveRepoToGroupSub, RepoGroupHeading, RepoGroupMenuItems, useRepoSections } from "./repo-groups";
+import { GroupMark, MoveRepoToGroupSub, RepoGroupHeading, RepoGroupMenuItems, useRepoSections } from "./repo-groups";
 import { Shortcut } from "./shortcut";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
+import { Popover, PopoverAnchor, PopoverContent } from "./ui/popover";
 import { Skeleton } from "./ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
@@ -104,22 +106,6 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
           </button>
         </div>
         <RepoList compact={compact} running={running.map((o) => o.req.root)} onMenu={setMenu} menuFor={menu?.repo.id} />
-        {compact && (
-          <div className="mt-1 flex flex-col">
-            <Item
-              compact={compact}
-              onClick={() => setUi({ addRepo: true })}
-              muted
-              icon={<Plus />}
-              label="Add repository…"
-              tip={
-                <>
-                  Add repository… <Shortcut keys="mod+o" className="ml-1.5" />
-                </>
-              }
-            />
-          </div>
-        )}
       </nav>
 
       {custom && <CustomRepoColor repo={custom} close={() => setCustom(null)} />}
@@ -297,6 +283,13 @@ function RepoList({
   const drag = useRepoDrag(sections, compact, folded, save);
   const groupDrag = useGroupDrag(sections, compact, save);
   const [headMenu, setHeadMenu] = useState<{ x: number; y: number; group: string } | null>(null);
+  // Collapsed: where a repo dragged out of a group's popover would land among
+  // the ungrouped repos. The rail opens a gap there.
+  const [railGap, setRailGap] = useState<number | null>(null);
+  const railSlide = (after: boolean): CSSProperties | undefined =>
+    railGap === null
+      ? undefined
+      : { transform: after ? `translateY(${RAIL_ITEM + 4}px)` : undefined, transition: "transform 150ms ease-out" };
   const byRoot = new Map(rows.map((r) => [r.root, r]));
   const index = new Map(rows.map((r, i) => [r.root, i]));
 
@@ -308,6 +301,10 @@ function RepoList({
       <div
         key={r.id}
         {...drag.props(r.root)}
+        {...(compact && !r.group && railGap !== null
+          ? { style: railSlide(sections[0].roots.indexOf(r.root) >= railGap) }
+          : {})}
+        data-rail-root={compact && !r.group ? r.root : undefined}
         onKeyDownCapture={(e) => {
           if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
           e.preventDefault();
@@ -398,7 +395,24 @@ function RepoList({
       {sections.map((s, si) => {
         const members = s.roots.flatMap((root) => byRoot.get(root) ?? []);
         if (s.group === null) return members.map(repoRow);
-        const isFolded = !compact && folded.includes(s.group);
+        if (compact)
+          return (
+            <RailGroup
+              key={`g:${s.group}`}
+              name={s.group}
+              repos={members}
+              activeId={params.repoId}
+              index={index}
+              running={running}
+              headRef={drag.headRef(s.group)}
+              sections={sections}
+              save={save}
+              onMenu={onMenu}
+              onRailGap={setRailGap}
+              style={railSlide(true)}
+            />
+          );
+        const isFolded = folded.includes(s.group);
         // Folded, a group still shows the repo you are in.
 
         return (
@@ -409,15 +423,7 @@ function RepoList({
             data-dragging={groupDrag.dragging === s.group ? "" : undefined}
             style={groupDrag.slide(s.group)}
           >
-            {compact ? (
-              <div
-                ref={drag.headRef(s.group)}
-                aria-hidden
-                className="mx-auto my-1 h-px w-5 shrink-0 bg-sidebar-line"
-                title={s.group}
-                style={drag.slide(`h:${s.group}`)}
-              />
-            ) : (
+            {
               <RepoGroupHeading
                 style={drag.slide(`h:${s.group}`)}
                 drag={groupDrag.props(s.group)}
@@ -430,15 +436,32 @@ function RepoList({
                 onMenu={(at) => setHeadMenu({ ...at, group: s.group as string })}
                 innerRef={drag.headRef(s.group)}
               />
-            )}
+            }
             {members.map((r) => (
-              <Collapse key={r.id} open={!isFolded || params.repoId === r.id} gap={compact ? 4 : 1}>
+              <Collapse key={r.id} open={!isFolded || params.repoId === r.id} gap={1}>
                 {repoRow(r)}
               </Collapse>
             ))}
           </div>
         );
       })}
+      {compact && (
+        // Under the repos, so it slides with them when the rail opens a gap.
+        <div className="mt-1 flex flex-col" style={railSlide(true)}>
+          <Item
+            compact={compact}
+            onClick={() => setUi({ addRepo: true })}
+            muted
+            icon={<Plus />}
+            label="Add repository…"
+            tip={
+              <>
+                Add repository… <Shortcut keys="mod+o" className="ml-1.5" />
+              </>
+            }
+          />
+        </div>
+      )}
       {headMenu && (
         <PointerMenu at={headMenu} onClose={() => setHeadMenu(null)}>
           <RepoGroupMenuItems name={headMenu.group} />
@@ -720,6 +743,264 @@ function useGroupDrag(sections: RepoSection[], compact: boolean, save: (s: RepoS
 }
 
 /**
+ * A group in the collapsed sidebar: one tile with the group's mark, lit when
+ * the repo you're in belongs to it. Hover or a click opens its repos beside
+ * the rail. Drag one up or down there to reorder the group, or out onto the
+ * rail: onto another group's tile to move it there, onto an ungrouped repo
+ * to take it out of the group, in that place.
+ */
+function RailGroup({
+  name,
+  repos,
+  activeId,
+  index,
+  running,
+  headRef,
+  sections,
+  save,
+  onMenu,
+  onRailGap,
+  style,
+}: {
+  name: string;
+  repos: (RepoRef & Partial<RepoSummary>)[];
+  activeId?: string;
+  index: Map<string, number>;
+  running: string[];
+  headRef: (el: HTMLElement | null) => void;
+  sections: RepoSection[];
+  save: (s: RepoSection[], done?: string) => void;
+  onMenu: (m: { x: number; y: number; repo: RepoRef }) => void;
+  /** Where among the ungrouped repos a repo dragged out would land; null: not there. */
+  onRailGap: (at: number | null) => void;
+  style?: CSSProperties;
+}) {
+  const [open, setOpen] = useState(false);
+  // The ungrouped repos' middles when a drag leaves the popover, before the rail slides.
+  const railMids = useRef<number[] | null>(null);
+  const gapAt = useRef<number | null>(null);
+  // Hover opens it after a beat and keeps it open while the pointer crosses
+  // into it; leaving both closes it after another, unless a drag is on.
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const later = (next: boolean, ms: number) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(next), ms);
+  };
+  type Drag = { root: string; x: number; y: number; dx: number; dy: number; id: number };
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const moving = drag !== null && (Math.abs(drag.dx) > 3 || Math.abs(drag.dy) > 3);
+  const dragged = useRef(false);
+  const list = useRef<HTMLDivElement>(null);
+  const over = useRef<HTMLElement | null>(null);
+  const hover = {
+    onPointerEnter: () => later(true, 120),
+    onPointerLeave: () => {
+      if (!drag) later(false, 220);
+    },
+  };
+  const active = repos.some((r) => r.id === activeId);
+  const busy = repos.some((r) => running.includes(r.root) || r.refreshing);
+  const PITCH = 32;
+  const from = drag ? repos.findIndex((r) => r.root === drag.root) : -1;
+  const inside = (x: number) => {
+    const b = list.current?.getBoundingClientRect();
+    return !!b && x >= b.left;
+  };
+  const to =
+    drag && moving && inside(drag.x + drag.dx)
+      ? Math.max(0, Math.min(repos.length - 1, from + Math.round(drag.dy / PITCH)))
+      : from;
+
+  // What the pointer is over on the rail: a group's tile or an ungrouped repo.
+  const target = (x: number, y: number) => {
+    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-rail-group]") ?? null;
+    return el && el.dataset.railGroup !== name ? el : null;
+  };
+  const mark = (el: HTMLElement | null) => {
+    if (over.current === el) return;
+    over.current?.removeAttribute("data-drop-over");
+    el?.setAttribute("data-drop-over", "");
+    over.current = el;
+  };
+
+  const end = () => {
+    mark(null);
+    railMids.current = null;
+    gapAt.current = null;
+    onRailGap(null);
+    setDrag(null);
+  };
+
+  const rowDrag = (r: RepoRef) => ({
+    onPointerDown: (e: PointerEvent) => {
+      dragged.current = false;
+      if (e.button === 0) setDrag({ root: r.root, x: e.clientX, y: e.clientY, dx: 0, dy: 0, id: e.pointerId });
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (!moving && Math.abs(dx) <= 3 && Math.abs(dy) <= 3) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      clearTimeout(timer.current);
+      setDrag({ ...drag, dx, dy });
+      const out = !inside(e.clientX);
+      const tile = out ? target(e.clientX, e.clientY) : null;
+      mark(tile);
+      // Off the popover and off a group's tile: a gap among the ungrouped repos.
+      let gap: number | null = null;
+      if (out && !tile) {
+        railMids.current ??= [...document.querySelectorAll<HTMLElement>("[data-rail-root]")].map((el) => {
+          const b = el.getBoundingClientRect();
+          return b.top + b.height / 2;
+        });
+        gap = railMids.current.filter((m) => m < e.clientY).length;
+      }
+      if (gap !== gapAt.current) {
+        gapAt.current = gap;
+        onRailGap(gap);
+      }
+    },
+    onPointerUp: (e: PointerEvent) => {
+      if (drag && moving) {
+        dragged.current = true;
+        const t = inside(e.clientX) ? null : target(e.clientX, e.clientY);
+        if (t?.dataset.railGroup) {
+          save(moveRepo(sections, drag.root, t.dataset.railGroup), `Moved ${r.name} to ${t.dataset.railGroup}`);
+          setOpen(false);
+        } else if (gapAt.current !== null) {
+          save(moveRepo(sections, drag.root, null, gapAt.current), `${r.name} is ungrouped`);
+          setOpen(false);
+        } else if (to !== from) {
+          save(moveRepo(sections, drag.root, name, to));
+        }
+      }
+      end();
+    },
+    onPointerCancel: end,
+    onClickCapture: (e: { preventDefault(): void; stopPropagation(): void }) => {
+      if (!dragged.current) return;
+      dragged.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    onDragStart: (e: { preventDefault(): void }) => e.preventDefault(),
+    onContextMenu: (e: { preventDefault(): void; clientX: number; clientY: number }) => {
+      e.preventDefault();
+      onMenu({ x: e.clientX, y: e.clientY, repo: r });
+    },
+  });
+
+  const out = !!drag && moving && !inside(drag.x + drag.dx);
+  const dragging = drag && moving ? repos.find((r) => r.root === drag.root) : undefined;
+  const slide = (i: number): CSSProperties | undefined => {
+    if (!drag || !moving) return undefined;
+    // Out on the rail, only its mark follows the pointer; the row waits, faded.
+    if (i === from && out) return { opacity: 0.35 };
+    if (out) return { transition: "transform 150ms ease-out" };
+    if (i === from) {
+      return { transform: `translateY(${drag.dy}px)`, transition: "none", position: "relative", zIndex: 10 };
+    }
+    const dy = from < to && i > from && i <= to ? -PITCH : from > to && i >= to && i < from ? PITCH : 0;
+    return { transform: dy ? `translateY(${dy}px)` : undefined, transition: "transform 150ms ease-out" };
+  };
+
+  return (
+    <Popover open={open || !!drag} onOpenChange={(o) => !drag && setOpen(o)}>
+      <PopoverAnchor asChild>
+        <div ref={headRef} data-rail-group={name} className="group/rail relative w-fit" style={style} {...hover}>
+          <Item
+            compact
+            noTip
+            active={active}
+            onClick={() => {
+              clearTimeout(timer.current);
+              setOpen(!open);
+            }}
+            icon={<GroupMark name={name} repos={repos} active={active} />}
+            big
+            spinning={busy}
+            label={name}
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 rounded-lg opacity-0 ring-2 ring-bottle transition-opacity group-data-[drop-over]/rail:opacity-100"
+            style={{ width: RAIL_ITEM, height: RAIL_ITEM, marginLeft: (RAIL - RAIL_ITEM) / 2 }}
+          />
+        </div>
+      </PopoverAnchor>
+      <PopoverContent
+        side="right"
+        align="start"
+        sideOffset={10}
+        className="w-60 p-1.5"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        {...hover}
+      >
+        <div className="flex items-center gap-2 px-2 pt-1 pb-1.5 text-[12px] font-medium text-muted-foreground">
+          <GroupMark name={name} repos={repos} className="size-4 rounded-[4.5px] p-[1.5px]" />
+          <span className="truncate">{name}</span>
+          <span className="ml-auto tabular-nums text-faint">{repos.length}</span>
+        </div>
+        {out &&
+          dragging &&
+          drag &&
+          createPortal(
+            <span
+              aria-hidden
+              className="pointer-events-none fixed z-50 flex items-center justify-center rounded-lg bg-sidebar shadow-lg ring-1 ring-border"
+              style={{
+                left: drag.x + drag.dx - RAIL_ITEM / 2,
+                top: drag.y + drag.dy - RAIL_ITEM / 2,
+                width: RAIL_ITEM,
+                height: RAIL_ITEM,
+              }}
+            >
+              <RepoMark root={dragging.root} name={dragging.name} className="size-[22px]" />
+            </span>,
+            document.body,
+          )}
+        <div ref={list}>
+          {repos.map((r, i) => {
+            const n = index.get(r.root) ?? 0;
+            const here = r.id === activeId;
+            return (
+              <Link
+                key={r.id}
+                to="/repo/$repoId"
+                params={{ repoId: r.id }}
+                onClick={() => setOpen(false)}
+                {...rowDrag(r)}
+                style={slide(i)}
+                className={cn(
+                  "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] outline-none transition-colors",
+                  here
+                    ? "bg-bottle-soft font-semibold text-bottle"
+                    : "text-foreground/85 hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05]",
+                  // It follows the pointer; hit tests look past it, at the rail.
+                  drag?.root === r.root && moving && "pointer-events-none",
+                  drag?.root === r.root && moving && !out && "bg-popover shadow-md ring-1 ring-border",
+                )}
+              >
+                <RepoMark root={r.root} name={r.name} active={here} />
+                <span className="min-w-0 flex-1 truncate">{r.name}</span>
+                {r.generation !== undefined && <RepoState repo={r as RepoSummary} />}
+                {n < 9 && (
+                  <span className="font-mono text-[11px] text-faint">
+                    {MOD}
+                    {n + 1}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
  * A row that folds away with its group: its height eases to nothing. It
  * clips only while it folds or opens, so a dragged row's shadow shows.
  */
@@ -787,6 +1068,7 @@ export function Item({
   spinning = false,
   big = false,
   tip,
+  noTip = false,
 }: {
   compact: boolean;
   active?: boolean;
@@ -804,6 +1086,8 @@ export function Item({
   /** Repo tiles grow more than line icons. */
   big?: boolean;
   tip?: ReactNode;
+  /** No tooltip: something else names it (a popover). */
+  noTip?: boolean;
 }) {
   const className = cn(
     ITEM,
@@ -886,7 +1170,7 @@ export function Item({
   );
   // The tooltip stays mounted either way, so collapsing never remounts the row.
   return (
-    <Tooltip open={compact ? undefined : false}>
+    <Tooltip open={compact && !noTip ? undefined : false}>
       <TooltipTrigger asChild>{row}</TooltipTrigger>
       <TooltipContent side="right">{tip ?? label}</TooltipContent>
     </Tooltip>
