@@ -145,6 +145,8 @@ const fileName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
 /** The icon choices, in the Icon submenu or the menu a click on the mark opens. */
 export function RepoIconChoices({ repo }: { repo: RepoRef }) {
   const { icon, choose } = useRepoIcon(repo.root);
+  // Previews sit on the repo's own tile, as they will in the sidebar.
+  const { color } = useRepoColor(repo.root);
   const { data: found, isLoading, error } = useRepoIcons(repo.root);
   // A picked icon the repo no longer has still shows, so it can be unpicked.
   const paths = [...new Set([...(found ?? []).map((c) => c.path), ...(icon && found ? [icon] : [])])];
@@ -174,7 +176,7 @@ export function RepoIconChoices({ repo }: { repo: RepoRef }) {
                 icon === p && "bg-bottle-soft ring-1 ring-bottle/60 ring-inset",
               )}
             >
-              <IconImage root={repo.root} path={p} className="size-full" />
+              <IconImage root={repo.root} path={p} tile={letterStyle(color, repo.name)} className="size-full" />
               {icon === p && (
                 <span className="absolute -top-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full bg-bottle text-white">
                   <Check className="!size-2.5" strokeWidth={3} />
@@ -194,11 +196,21 @@ export function RepoIconChoices({ repo }: { repo: RepoRef }) {
   );
 }
 
-function IconImage({ root, path, className }: { root: string; path: string; className?: string }) {
+function IconImage({
+  root,
+  path,
+  tile,
+  className,
+}: {
+  root: string;
+  path: string;
+  tile?: CSSProperties;
+  className?: string;
+}) {
   const { data: icon, isError } = useRepoIconSrc(root, path);
   if (isError) return <span className={cn("rounded bg-foreground/5", className)} title="Couldn't read it" />;
   if (!icon) return <span className={cn("animate-pulse rounded bg-foreground/5", className)} />;
-  return <IconTile icon={icon} className={cn("rounded-[22%]", className)} />;
+  return <IconTile icon={icon} tile={tile} className={cn("rounded-[22%]", className)} />;
 }
 
 /**
@@ -262,11 +274,26 @@ export function RepoColorMenu({ repo, onCustom }: { repo: RepoRef; onCustom: () 
               </Menu.ItemIndicator>
             </Menu.RadioItem>
           ))}
+          {isHex(color) && (
+            // The custom colour in use, next to the presets.
+            <Menu.RadioItem
+              value={color}
+              aria-label={`Custom ${color}`}
+              textValue={color}
+              title={color}
+              className="flex size-[21px] items-center justify-center rounded-full outline-none ring-1 ring-border ring-offset-2 ring-offset-popover data-[highlighted]:ring-foreground/60"
+              style={{ backgroundColor: color, color: ink(color) }}
+            >
+              <Menu.ItemIndicator>
+                <Check className="size-3.5" strokeWidth={3} />
+              </Menu.ItemIndicator>
+            </Menu.RadioItem>
+          )}
         </div>
       </Menu.RadioGroup>
       <DropdownMenuItem onSelect={onCustom}>
         <Pipette /> Custom color…
-        {isHex(color) && <span className="ml-auto size-4 rounded-full border" style={{ background: color }} />}
+        {isHex(color) && <span className="ml-auto font-mono text-[11.5px] text-muted-foreground">{color}</span>}
       </DropdownMenuItem>
     </>
   );
