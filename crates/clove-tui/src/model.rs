@@ -32,6 +32,8 @@ pub struct RepoTab {
     pub root: PathBuf,
     /// Clone counts and golden state for the sidebar; None until loaded.
     pub summary: Option<RepoSummary>,
+    /// Its repo group: the sidebar shows a heading where a group starts.
+    pub group: Option<String>,
 }
 
 #[derive(Debug, Clone)]

@@ -65,7 +65,7 @@ pub(crate) fn move_in(home: &Path, root: &Path, index: usize) -> Result<Vec<Repo
 }
 
 /// The known root `p` names, also through a symlink.
-fn resolve(repos: &[RepoRecord], p: &Path) -> Result<PathBuf> {
+pub(crate) fn resolve(repos: &[RepoRecord], p: &Path) -> Result<PathBuf> {
     if let Some(r) = repos.iter().find(|r| r.root == p) {
         return Ok(r.root.clone());
     }

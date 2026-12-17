@@ -178,6 +178,8 @@ pub struct ConfigUnset<'a> {
 pub struct Repo<'a> {
     pub name: &'a str,
     pub root: &'a Path,
+    /// Its repo group, if any.
+    pub group: Option<&'a str>,
     /// None when the repo no longer opens.
     pub summary: Option<&'a RepoSummary>,
 }
@@ -418,9 +420,10 @@ mod tests {
             &Repo {
                 name: "app",
                 root: &p,
+                group: Some("work"),
                 summary: None,
             },
-            json!({ "name": "app", "root": p, "summary": null }),
+            json!({ "name": "app", "root": p, "group": "work", "summary": null }),
         );
         let stats = clove_core::stats::stats(&[], &[]);
         same(

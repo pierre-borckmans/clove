@@ -27,6 +27,7 @@ import { ProcessesDialog } from "./processes";
 import { RemoveCloneDialog } from "./remove-clone-dialog";
 import { RemoveRepoDialog } from "./remove-repo-dialog";
 import { RenameCloneDialog } from "./rename-clone-dialog";
+import { RepoGroupNameDialog } from "./repo-groups";
 import { RewindDialog } from "./rewind-dialog";
 import { RAIL, SIDEBAR, Sidebar } from "./sidebar";
 import { SuggestionsDialog } from "./suggestions";
@@ -125,6 +126,7 @@ export function AppShell() {
       <RenameCloneDialog />
       <GroupPickDialog />
       <GroupEditDialog />
+      <RepoGroupNameDialog />
       <CloseCloneDialog />
       <ProcessesDialog />
       <RemoveWorktreeDialog />

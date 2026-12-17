@@ -25,6 +25,8 @@ pub struct RepoSummary {
     /// Clones the last PR check found merged and clean.
     pub prunable: usize,
     pub error: Option<String>,
+    /// Its repo group, if any (`clove_core::repo_groups`).
+    pub group: Option<String>,
 }
 
 /// A known repo without asking git: enough to draw the sidebar and a repo's
@@ -34,12 +36,26 @@ pub struct RepoRef {
     pub id: String,
     pub name: String,
     pub root: PathBuf,
+    pub group: Option<String>,
+}
+
+/// Each repo's group, by the root clove keeps for it.
+fn groups_by_root() -> impl Fn(&std::path::Path) -> Option<String> {
+    let groups = clove_core::repo_groups::list();
+    move |root| {
+        groups
+            .iter()
+            .find(|g| g.repos.iter().any(|r| r == root))
+            .map(|g| g.name.clone())
+    }
 }
 
 pub fn repo_list() -> Result<Vec<RepoRef>> {
+    let group = groups_by_root();
     Ok(known_repos()
         .into_iter()
         .map(|r| {
+            let group = group(&r.root);
             // Same root, name and id as `Clove::open`, which `repos` uses.
             let root = r.root.canonicalize().unwrap_or(r.root);
             let name = root
@@ -49,6 +65,7 @@ pub fn repo_list() -> Result<Vec<RepoRef>> {
                 id: clove_core::repo::repo_id(&root, &name),
                 name,
                 root,
+                group,
             }
         })
         .collect())
@@ -59,14 +76,30 @@ pub fn set_repo_order(roots: Vec<PathBuf>) -> Result<()> {
     clove_core::repo_order::set(&roots).map(|_| ())
 }
 
+/// Saves the repo list's sections and order at once: `ungrouped` first, then
+/// each group with its repos.
+pub fn set_repo_layout(
+    ungrouped: Vec<PathBuf>,
+    groups: Vec<clove_core::repo_groups::RepoGroup>,
+) -> Result<()> {
+    clove_core::repo_groups::set_layout(&ungrouped, &groups).map(|_| ())
+}
+
 /// One thread per repo: each costs a few git calls, and a cold disk made
 /// them add up to seconds at startup.
 pub fn repos() -> Result<Vec<RepoSummary>> {
     let known = known_repos();
+    let group = groups_by_root();
     Ok(std::thread::scope(|s| {
         let handles: Vec<_> = known
             .into_iter()
-            .map(|r| s.spawn(move || repo_summary(r)))
+            .map(|r| {
+                let g = group(&r.root);
+                s.spawn(move || RepoSummary {
+                    group: g,
+                    ..repo_summary(r)
+                })
+            })
             .collect();
         handles
             .into_iter()
@@ -107,6 +140,7 @@ fn repo_summary(r: clove_core::RepoRecord) -> RepoSummary {
             refreshing: sum.refreshing,
             prunable: sum.prunable,
             error: None,
+            group: None,
         },
         Err(e) => RepoSummary {
             id,
@@ -120,6 +154,7 @@ fn repo_summary(r: clove_core::RepoRecord) -> RepoSummary {
             refreshing: false,
             prunable: 0,
             error: Some(format!("{e:#}")),
+            group: None,
         },
     }
 }

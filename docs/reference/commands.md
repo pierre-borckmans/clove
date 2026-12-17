@@ -698,6 +698,22 @@ clove repos move [OPTIONS] <REPO> <POSITION>
 | `<REPO>` | Its name, or a path in it |
 | `<POSITION>` | Where it goes: 1 is first; past the end is last |
 
+## clove repos group
+
+File repos under a group, a named section of the repo list every surface shows. Ungrouped repos stay first
+
+```
+clove repos group [OPTIONS] [NAME]...
+```
+
+| Argument | Description |
+|---|---|
+| `<NAME>...` | Repos (names, or paths in them), then the group. With --clear, only repos |
+| `--clear` | Take the repos out of their group |
+| `--rename <OLD> <NEW>` | Rename a group; its repos move with it (into NEW if it exists) |
+| `--ungroup <GROUP>` | Take every repo out of a group, which then no longer exists |
+| `--move <GROUP> <POSITION>` | Move a group among the groups: 1 is first; past the end is last |
+
 ## clove deinit
 
 Delete the golden image and clove's state for this repo

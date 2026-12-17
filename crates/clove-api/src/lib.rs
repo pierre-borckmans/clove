@@ -108,6 +108,7 @@ macro_rules! table {
 table! {
     repo_list(),
     set_repo_order(roots: Vec<PathBuf>),
+    set_repo_layout(ungrouped: Vec<PathBuf>, groups: Vec<clove_core::repo_groups::RepoGroup>),
     repos(),
     forget_cache(),
     repo_status(root: PathBuf),

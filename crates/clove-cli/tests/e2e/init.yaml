@@ -30,6 +30,21 @@ steps:
     expect: { json: [{ root: "${repo}" }], contains: { "${home}/.clove/repo-order.json": "${repo}" } }
   - run: clove repos move nope 1
     expect: { exit: 1, stderr: ["no repo named nope"] }
+  - name: repos group files a repo under a named section of the list
+    run: clove repos group app work --json
+    expect: { json: [{ root: "${repo}", group: work }], contains: { "${home}/.clove/repo-groups.json": "work" } }
+  - run: clove repos group --rename work Railway --json
+    expect: { json: [{ group: Railway }] }
+  - run: clove repos group --move Railway 1 --json
+    expect: { json: [{ group: Railway }] }
+  - run: clove repos group --move nope 1
+    expect: { exit: 1, stderr: ["no repo group named nope"] }
+  - run: clove repos
+    expect: { stdout: ["Railway 1"] }
+  - run: clove repos group --clear app --json
+    expect: { json: [{ group: null }] }
+  - run: clove repos group app side >/dev/null && clove repos group --ungroup side --json
+    expect: { json: [{ group: null }] }
 
   # A change to a watched file makes the golden image stale; refresh rebuilds it.
   - sh: echo v2 > lock.txt && git commit -qam v2 && git push -q origin main

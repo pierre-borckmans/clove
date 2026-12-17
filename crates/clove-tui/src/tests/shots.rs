@@ -82,6 +82,7 @@ fn demo_app() -> App {
             name: n.into(),
             root: PathBuf::from(format!("~/src/{n}")),
             summary: (k > 0).then(|| summary(k, Some(14), stale)),
+            group: None,
         })
         .collect();
     let mut app = App::new(tabs, 1);

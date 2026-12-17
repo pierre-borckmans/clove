@@ -1,5 +1,6 @@
 ---
 source: crates/clove-cli/tests/cli.rs
+assertion_line: 469
 ---
 $ clove --help
 exit: 0
@@ -1124,14 +1125,16 @@ Usage: clove repos [OPTIONS]
        clove repos <COMMAND>
 
 Commands:
-  move  Move a repo in the list every surface shows (CLI, TUI, app)
-  help  Print this message or the help of the given subcommand(s)
+  move   Move a repo in the list every surface shows (CLI, TUI, app)
+  group  File repos under a group, a named section of the repo list every surface shows. Ungrouped
+         repos stay first
+  help   Print this message or the help of the given subcommand(s)
 
 Options:
   -C <DIR>          Run as if started in <DIR>
+      --json        Machine-readable output on stdout
       --candidates  Instead, git repos on this machine clove doesn't manage yet, most recently used
                     first (looks in the usual code folders)
-      --json        Machine-readable output on stdout
   -v, --verbose     Show every line of step output
   -h, --help        Print help
 --- stderr
@@ -1151,6 +1154,34 @@ Options:
       --json     Machine-readable output on stdout
   -v, --verbose  Show every line of step output
   -h, --help     Print help
+--- stderr
+$ clove repos group --help
+exit: 0
+--- stdout
+File repos under a group, a named section of the repo list every surface shows. Ungrouped repos stay
+first
+
+Usage: clove repos group [OPTIONS] [NAME]...
+
+Arguments:
+  [NAME]...  Repos (names, or paths in them), then the group. With --clear, only repos
+
+Options:
+  -C <DIR>                       Run as if started in <DIR>
+      --clear                    Take the repos out of their group
+      --json                     Machine-readable output on stdout
+      --rename <OLD> <NEW>       Rename a group; its repos move with it (into NEW if it exists)
+      --ungroup <GROUP>          Take every repo out of a group, which then no longer exists
+  -v, --verbose                  Show every line of step output
+      --move <GROUP> <POSITION>  Move a group among the groups: 1 is first; past the end is last
+  -h, --help                     Print help
+
+Examples:
+       clove repos group mono infra work
+       clove repos group --clear infra
+       clove repos group --rename work Railway
+       clove repos group --move Railway 1
+       clove repos group --ungroup Railway
 --- stderr
 $ clove deinit --help
 exit: 0

@@ -1,0 +1,318 @@
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronRight,
+  FolderInput,
+  FolderMinus,
+  PencilLine,
+  Plus,
+  Ungroup,
+} from "lucide-react";
+import { type CSSProperties, type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { getPrefs, setPrefs, usePrefs } from "@/lib/prefs";
+import { useRepoList, useRepos, useSetRepoLayout } from "@/lib/queries";
+import { fileRepos, type RepoSection, renameGroup, sectionsOf, stepGroup, ungroup } from "@/lib/repo-groups";
+import type { RepoRef } from "@/lib/types";
+import { setUi, useUi } from "@/lib/ui";
+import { cn } from "@/lib/utils";
+import { RepoMark } from "./repo-color";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+/** The sidebar's repos as sections, and a way to save new ones. */
+export function useRepoSections() {
+  const { data: repos } = useRepos();
+  const { data: list } = useRepoList();
+  const rows: RepoRef[] = repos ?? list ?? [];
+  const sections = sectionsOf(rows);
+  const set = useSetRepoLayout();
+  const save = (next: RepoSection[], done?: string) => set.mutate({ sections: next, done });
+  return { rows, sections, save, grouped: sections.length > 1 };
+}
+
+export function foldRepoGroup(name: string, folded: boolean) {
+  const now = getPrefs().foldedRepoGroups;
+  setPrefs({ foldedRepoGroups: folded ? [...new Set([...now, name])] : now.filter((g) => g !== name) });
+}
+
+/**
+ * A repo group's heading in the sidebar: click folds it; its menu renames,
+ * moves or dissolves the group. Folded, it shows its repos' marks instead.
+ */
+export function RepoGroupHeading({
+  name,
+  repos,
+  first,
+  over,
+  onMenu,
+  menuOpen,
+  innerRef,
+  style,
+  drag,
+  onStep,
+}: {
+  name: string;
+  repos: RepoRef[];
+  first: boolean;
+  over: boolean;
+  onMenu: (at: { x: number; y: number }) => void;
+  menuOpen: boolean;
+  innerRef?: (el: HTMLElement | null) => void;
+  /** The slide while a repo is dragged past it. */
+  style?: CSSProperties;
+  /** Pointer handlers that drag the whole group. */
+  drag?: Record<string, unknown>;
+  /** Alt-↑ / Alt-↓: the group up or down among the groups. */
+  onStep?: (dir: -1 | 1) => void;
+}) {
+  const folded = usePrefs().foldedRepoGroups.includes(name);
+  return (
+    <button
+      {...drag}
+      ref={innerRef}
+      style={style}
+      type="button"
+      aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+      aria-expanded={!folded}
+      aria-label={`${name}, ${plural(repos.length, "repository")}`}
+      onClick={() => foldRepoGroup(name, !folded)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onMenu({ x: e.clientX, y: e.clientY });
+      }}
+      onKeyDown={(e) => {
+        if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+          e.preventDefault();
+          onStep?.(e.key === "ArrowUp" ? -1 : 1);
+          return;
+        }
+        if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
+        e.preventDefault();
+        const { left, bottom } = e.currentTarget.getBoundingClientRect();
+        onMenu({ x: left + 24, y: bottom });
+      }}
+      className={cn(
+        "group/heading mx-2 flex h-7 w-[calc(100%-16px)] shrink-0 items-center gap-1 rounded-md pr-3 pl-[13px] text-left text-[12px] transition-[background-color,color,box-shadow] duration-150",
+        first ? "mt-1" : "mt-3",
+        over
+          ? "bg-bottle-soft text-bottle ring-1 ring-bottle/60 ring-inset"
+          : menuOpen
+            ? "bg-foreground/[0.045] text-foreground ring-1 ring-foreground/25 ring-inset"
+            : "text-muted-foreground hover:bg-foreground/[0.035] hover:text-foreground",
+      )}
+    >
+      <ChevronRight
+        aria-hidden
+        className={cn("size-3 shrink-0 opacity-70 transition-transform duration-200 ease-out", !folded && "rotate-90")}
+      />
+      <span className="min-w-0 truncate pl-1 font-semibold tracking-[0.01em]">{name}</span>
+      <span className="ml-auto flex shrink-0 items-center">
+        {folded ? (
+          <span className="flex items-center gap-[3px] pl-2">
+            {repos.slice(0, 4).map((r) => (
+              <Tooltip key={r.root}>
+                <TooltipTrigger asChild>
+                  <span>
+                    <RepoMark root={r.root} name={r.name} className="size-[14px] rounded-[4px] text-[8px]" />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top">{r.name}</TooltipContent>
+              </Tooltip>
+            ))}
+            {repos.length > 4 && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="text-[11px] tabular-nums text-faint">+{repos.length - 4}</span>
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  {repos
+                    .slice(4)
+                    .map((r) => r.name)
+                    .join(", ")}
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </span>
+        ) : (
+          <span className="text-[11px] tabular-nums text-faint opacity-0 transition-opacity group-hover/heading:opacity-100">
+            {repos.length}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+/** A group heading's menu. */
+export function RepoGroupMenuItems({ name }: { name: string }) {
+  const { sections, save } = useRepoSections();
+  const at = sections.findIndex((s) => s.group === name);
+  const count = sections[at]?.roots.length ?? 0;
+  return (
+    <>
+      <DropdownMenuItem onSelect={() => setUi({ repoGroupName: { rename: name } })}>
+        <PencilLine className="size-4 text-muted-foreground" /> Rename…
+      </DropdownMenuItem>
+      <DropdownMenuItem disabled={at <= 1} onSelect={() => save(stepGroup(sections, name, -1))}>
+        <ArrowUp className="size-4 text-muted-foreground" /> Move up
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        disabled={at < 1 || at >= sections.length - 1}
+        onSelect={() => save(stepGroup(sections, name, 1))}
+      >
+        <ArrowDown className="size-4 text-muted-foreground" /> Move down
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        onSelect={() => save(ungroup(sections, name), `${name} is gone; its ${plural(count, "repository")} stay`)}
+      >
+        <Ungroup className="size-4 text-muted-foreground" /> Ungroup
+      </DropdownMenuItem>
+    </>
+  );
+}
+
+/** "Move to group" in a repo's menu: the groups, a new one, or out of its own. */
+export function MoveRepoToGroupSub({ repo }: { repo: RepoRef }) {
+  const { sections, save } = useRepoSections();
+  const groups = sections.filter((s) => s.group !== null);
+  const current = repo.group ?? null;
+  const file = (g: string | null) =>
+    save(fileRepos(sections, [repo.root], g), g ? `Moved ${repo.name} to ${g}` : `${repo.name} is ungrouped`);
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <FolderInput className="size-4 text-muted-foreground" /> Move to group
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-56">
+        {groups.map((g) => (
+          <DropdownMenuItem key={g.group} disabled={g.group === current} onSelect={() => file(g.group)}>
+            <span className="truncate">{g.group}</span>
+            {g.group === current ? (
+              <Check className="ml-auto size-3.5" />
+            ) : (
+              <span className="ml-auto text-[11.5px] text-muted-foreground tabular-nums">{g.roots.length}</span>
+            )}
+          </DropdownMenuItem>
+        ))}
+        {groups.length > 0 && <DropdownMenuSeparator />}
+        <DropdownMenuItem onSelect={() => setUi({ repoGroupName: { roots: [repo.root] } })}>
+          <Plus className="size-4 text-muted-foreground" /> New group…
+        </DropdownMenuItem>
+        {current && (
+          <DropdownMenuItem onSelect={() => file(null)}>
+            <FolderMinus className="size-4 text-muted-foreground" /> Remove from group
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+/** Names a new group for repos, or renames one (into an existing name: merged). */
+export function RepoGroupNameDialog() {
+  const req = useUi((s) => s.repoGroupName);
+  const { rows, sections, save } = useRepoSections();
+  const folded = usePrefs().foldedRepoGroups;
+  const [name, setName] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const renaming = req && "rename" in req ? req.rename : null;
+  const roots = req && "roots" in req ? req.roots : [];
+  useEffect(() => {
+    if (!req) return;
+    setName("rename" in req ? req.rename : "");
+    requestAnimationFrame(() => input.current?.select());
+  }, [req]);
+  const close = () => setUi({ repoGroupName: null });
+  const typed = name.trim();
+  const valid = typed.length > 0 && typed.length <= 40 && !typed.includes("/");
+  const exists = sections.some((s) => s.group === typed && s.group !== renaming);
+  const submit = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (!valid || !req) return;
+    close();
+    if (renaming) {
+      if (typed === renaming) return;
+      if (folded.includes(renaming)) foldRepoGroup(typed, true);
+      save(
+        renameGroup(sections, renaming, typed),
+        exists ? `Merged ${renaming} into ${typed}` : `Renamed ${renaming} to ${typed}`,
+      );
+    } else {
+      foldRepoGroup(typed, false);
+      const who =
+        roots.length === 1 ? (rows.find((r) => r.root === roots[0])?.name ?? "it") : plural(roots.length, "repository");
+      save(fileRepos(sections, roots, typed), `Moved ${who} to ${typed}`);
+    }
+  };
+  return (
+    <AlertDialog open={!!req} onOpenChange={(o) => !o && close()}>
+      <AlertDialogContent width="sm" className="gap-5">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-[15px]">
+            {renaming
+              ? `Rename ${renaming}`
+              : roots.length > 1
+                ? `Group ${roots.map((r) => rows.find((x) => x.root === r)?.name ?? "?").join(" and ")}`
+                : "New repository group"}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-[13px] leading-relaxed">
+            {renaming
+              ? "Its repositories move with it. Renaming to an existing group merges them."
+              : "Groups sort the sidebar into sections, here and in the CLI and TUI. They stay on this computer."}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <form onSubmit={submit}>
+          <Input
+            ref={input}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Work, Personal, Clients…"
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            aria-label="Group name"
+            className="text-[13px]"
+          />
+          <p className="mt-2 h-4 text-[12px] text-muted-foreground">
+            {typed.includes("/")
+              ? "Group names can't hold a slash."
+              : typed.length > 40
+                ? "40 characters at most."
+                : exists
+                  ? renaming
+                    ? `${typed} exists: the two merge.`
+                    : `Adds to ${typed}.`
+                  : ""}
+          </p>
+        </form>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="h-8 text-[13px]">Cancel</AlertDialogCancel>
+          <Button className="h-8 text-[13px]" disabled={!valid} onClick={() => submit()}>
+            {renaming ? "Rename" : "Create group"}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

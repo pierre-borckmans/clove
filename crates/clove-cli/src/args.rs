@@ -918,6 +918,39 @@ pub enum ReposAction {
         #[arg(value_parser = clap::value_parser!(u32).range(1..))]
         position: u32,
     },
+    /// File repos under a group, a named section of the repo list every
+    /// surface shows. Ungrouped repos stay first.
+    #[command(after_help = "Examples:
+       clove repos group mono infra work
+       clove repos group --clear infra
+       clove repos group --rename work Railway
+       clove repos group --move Railway 1
+       clove repos group --ungroup Railway")]
+    Group(RepoGroupArgs),
+}
+
+#[derive(Args)]
+pub struct RepoGroupArgs {
+    /// Repos (names, or paths in them), then the group. With --clear, only repos.
+    #[arg(
+        value_name = "NAME",
+        add = ArgValueCompleter::new(complete::repos_and_groups),
+        required_unless_present_any = ["rename", "ungroup", "move_to"],
+        conflicts_with_all = ["rename", "ungroup", "move_to"]
+    )]
+    pub names: Vec<String>,
+    /// Take the repos out of their group.
+    #[arg(long)]
+    pub clear: bool,
+    /// Rename a group; its repos move with it (into NEW if it exists).
+    #[arg(long, num_args = 2, value_names = ["OLD", "NEW"], conflicts_with_all = ["ungroup", "move_to", "clear"])]
+    pub rename: Option<Vec<String>>,
+    /// Take every repo out of a group, which then no longer exists.
+    #[arg(long, value_name = "GROUP", add = ArgValueCompleter::new(complete::repo_groups), conflicts_with_all = ["move_to", "clear"])]
+    pub ungroup: Option<String>,
+    /// Move a group among the groups: 1 is first; past the end is last.
+    #[arg(long = "move", num_args = 2, value_names = ["GROUP", "POSITION"], conflicts_with = "clear")]
+    pub move_to: Option<Vec<String>>,
 }
 
 #[derive(Args)]
