@@ -1,5 +1,31 @@
 [
   {
+    "tag": "v0.1.57",
+    "published": "2026-12-17T18:07:11Z",
+    "title": "Image previews in the diff view",
+    "summary": "The desktop app's diff view now shows changed images: before and after side by side in split view, and a divider you drag between them in unified. Removing a clone twice at once no longer leaves an empty trash entry that cleanup can't clear.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "6170515cc971101272d0790f0c1f8b6af3c70a2f",
+        "number": 155,
+        "title": "feat(desktop): preview changed images in the diff view"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "a49546dfef52d27a16578ae1959c2e8149706f27",
+        "number": 154,
+        "title": "fix: trash a clone once when two removals race, and clear empty trash entries"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "000a01bdd425bc0a20391142cc11cd83204bada4",
+        "number": 153,
+        "title": "docs(site): add v0.1.56 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.56",
     "published": "2026-12-17T13:48:05Z",
     "title": "A welcome window with the intro",
