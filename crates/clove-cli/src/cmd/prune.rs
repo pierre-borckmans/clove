@@ -9,6 +9,9 @@ use anyhow::{Result, bail};
 use clove_core::{Clove, Silent, Verdict};
 
 pub fn prune(ctx: &Ctx, a: &PruneArgs) -> Result<()> {
+    if a.branches {
+        return prune_branches(ctx, a);
+    }
     let c = ctx.repo()?;
     let line = LiveLine::new("looking at clones");
     let checks = c.all_merge_checks_with(true, &|p| line.set(p.describe()));
@@ -67,6 +70,20 @@ pub fn prune(ctx: &Ctx, a: &PruneArgs) -> Result<()> {
                 ]);
             }
             t.print();
+        }
+    }
+    if !ctx.json
+        && let Some((_, b)) = c.branch_checks_cached()
+    {
+        let done = b.iter().filter(|b| b.preselected()).count();
+        if done > 0 {
+            eprintln!(
+                "\n{} branch{} outside any worktree already in {}: {}",
+                done,
+                if done == 1 { "" } else { "es" },
+                c.config.base,
+                paint(BOLD, "clove prune --branches")
+            );
         }
     }
     let freed: u64 = go.iter().filter_map(|m| m.own_bytes).sum();
@@ -164,6 +181,137 @@ pub fn prune(ctx: &Ctx, a: &PruneArgs) -> Result<()> {
     Ok(())
 }
 
+/// `clove prune --branches`: judge the branches no worktree has checked out,
+/// then delete the exact ones (plus likely or empty ones when asked), or
+/// only the names given.
+fn prune_branches(ctx: &Ctx, a: &PruneArgs) -> Result<()> {
+    use clove_core::Grade;
+    let c = ctx.repo()?;
+    let line = LiveLine::new("judging branches against the base");
+    let checks = c.branch_checks();
+    drop(line);
+    let mut checks = checks?;
+    let rank = |g: Grade| match g {
+        Grade::Exact => 0,
+        Grade::Likely => 1,
+        Grade::Empty => 2,
+        Grade::Partial => 3,
+    };
+    checks.sort_by(|x, y| {
+        rank(x.grade)
+            .cmp(&rank(y.grade))
+            .then(y.touched_at.cmp(&x.touched_at))
+    });
+    let base = c.config.base.clone();
+    let go: Vec<String> = if a.names.is_empty() {
+        checks
+            .iter()
+            .filter(|b| match b.grade {
+                Grade::Exact => true,
+                Grade::Likely => a.likely,
+                Grade::Empty => a.empty,
+                Grade::Partial => false,
+            })
+            .map(|b| b.branch.clone())
+            .collect()
+    } else {
+        if let Some(n) = a.names.iter().find(|n| !checks.iter().any(|b| &b.branch == *n)) {
+            bail!(
+                "{n} isn't one cleanup offers: it holds work {base} lacks, is checked out in a worktree, or doesn't exist"
+            );
+        }
+        a.names.clone()
+    };
+    if !ctx.json {
+        if checks.is_empty() {
+            eprintln!("nothing to clean up: no branch outside a worktree is already in {base}.");
+            return Ok(());
+        }
+        let now = clove_core::util::now_unix();
+        let mut t = Table::new(&["", "BRANCH", "GRADE", "WHY", "TOUCHED"]);
+        for b in &checks {
+            let (mark, color) = match b.grade {
+                Grade::Exact => ("✓", GREEN),
+                Grade::Likely => ("~", YELLOW),
+                Grade::Empty | Grade::Partial => ("·", DIM),
+            };
+            let mark = if go.contains(&b.branch) { mark } else { " " };
+            t.row(vec![
+                styled(color, mark),
+                styled(MAGENTA, b.branch.clone()),
+                styled(color, b.grade.word()),
+                cell(b.proof.clone()),
+                styled(DIM, clove_core::history::ago(now.saturating_sub(b.touched_at))),
+            ]);
+        }
+        t.print();
+    }
+    let mut confirmed = a.apply;
+    if go.is_empty() {
+        if !ctx.json {
+            let more = checks
+                .iter()
+                .filter(|b| matches!(b.grade, Grade::Likely | Grade::Empty))
+                .count();
+            eprintln!("\nnothing to delete");
+            if more > 0 {
+                eprintln!(
+                    "{}",
+                    paint(
+                        DIM,
+                        "--likely and --empty add those grades; or name branches to delete"
+                    )
+                );
+            }
+        }
+    } else if !a.apply && !ctx.json {
+        let what = format!("{} branch{}", go.len(), if go.len() == 1 { "" } else { "es" });
+        if ctx.interactive() {
+            confirmed = ask(&format!("Delete {what}?"), &[], false)?;
+        } else {
+            let mut cmd = "clove prune --branches --apply".to_string();
+            if a.names.is_empty() {
+                if a.likely {
+                    cmd.push_str(" --likely");
+                }
+                if a.empty {
+                    cmd.push_str(" --empty");
+                }
+            } else {
+                cmd = format!("{cmd} {}", a.names.join(" "));
+            }
+            eprintln!("\n{what} can go: {}", paint(BOLD, cmd));
+        }
+    }
+    let mut done = clove_core::BranchRemoval::default();
+    if confirmed {
+        done = c.remove_branches(&go, &Silent)?;
+        if !ctx.json {
+            for b in &done.removed {
+                eprintln!("{} {}", paint(MAGENTA, "−"), paint(MAGENTA, b));
+            }
+            for k in &done.kept {
+                eprintln!("{} {k}", paint(YELLOW, "!"));
+            }
+            if !done.removed.is_empty() {
+                eprintln!(
+                    "{}",
+                    paint(DIM, "`clove log` has the command that brings each back")
+                );
+            }
+        }
+    }
+    if ctx.json {
+        return output::emit(&output::PruneBranches {
+            base: &base,
+            branches: &checks,
+            removed: done.removed,
+            kept: done.kept,
+        });
+    }
+    Ok(())
+}
+
 /// Why a merged clone stayed: who holds it and how to remove it anyway, or the error.
 fn kept_why(clone: &str, e: &anyhow::Error) -> String {
     match clove_core::Refusal::of(e) {
@@ -247,8 +395,10 @@ pub fn log(ctx: &Ctx, a: &LogArgs) -> Result<()> {
             _ => cell(e.by.label()),
         };
         let mut name = e.name.clone();
-        if e.kind == clove_core::history::Kind::Worktree {
-            name.push_str(" (git worktree)");
+        match e.kind {
+            clove_core::history::Kind::Worktree => name.push_str(" (git worktree)"),
+            clove_core::history::Kind::Branch => name.push_str(" (branch)"),
+            clove_core::history::Kind::Clone => {}
         }
         let mut row = vec![
             styled(DIM, clove_core::history::ago(now.saturating_sub(e.at))),

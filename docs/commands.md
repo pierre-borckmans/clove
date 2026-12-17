@@ -42,6 +42,7 @@ clove rm feat-login              # unmount, move it to the trash, and delete the
 clove close feat-login           # give up on it: close its PR, trash the clone, delete its branch here and on origin (asks; -y skips)
                                  # --keep-remote keeps origin's branch, --comment "superseded by #12" posts on the PR
 clove prune                      # remove clones whose PR is merged, and their branches
+clove prune --branches           # local branches outside clones whose change the base already has
 clove restore feat-login         # bring it back from the trash, files and checkpoints as they were (--as <name> when the name is taken)
 clove trash                      # removed clones that can come back: age, disk held (checkpoints included), how they went
 clove trash empty                # delete them for good (--older-than 2d, or name entries)

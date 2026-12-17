@@ -43,6 +43,7 @@ import type {
   TrashRow,
   UpgradeState,
 } from "@/lib/types";
+import { mockBranchChecks, mockRemoveBranches, mockRemovedBranches } from "./branches";
 import {
   buildLog,
   buildOf,
@@ -1377,6 +1378,22 @@ const commands: CommandHandlers = {
     return mockInside(r, a.what, diskUsage(r));
   },
   history: () => [
+    ...mockRemovedBranches(),
+    {
+      repo: "mono",
+      root: "/Users/ada/src/mono",
+      at: now() - 2 * 86_400,
+      kind: "branch",
+      name: "fix/flaky-ledger-test",
+      path: "/Users/ada/src/mono",
+      branch: "fix/flaky-ledger-test",
+      head: "7d01e5a2c4b9",
+      by: "prune",
+      reason: "exact: origin/main has every file it changed, as it left them (1 file)",
+      branch_deleted: true,
+      restore: "git branch fix/flaky-ledger-test 7d01e5a2c4b9",
+      in_trash: false,
+    },
     {
       repo: "mono",
       root: "/Users/ada/src/mono",
@@ -1471,7 +1488,14 @@ const commands: CommandHandlers = {
       removed_worktrees: [],
       kept: [],
       busy: [],
+      branches: mockBranchChecks(a.root),
     };
+  },
+  remove_branches: (a) => {
+    const r = get(a.root);
+    const done = mockRemoveBranches(a.root, r.status.name, a.names);
+    r.refs = r.refs.filter((x) => !(x.kind === "local" && done.removed.includes(x.name)));
+    return done;
   },
   cleanup: async (a): Promise<Cleanup> => {
     const r = get(a.root);
@@ -1524,6 +1548,7 @@ const commands: CommandHandlers = {
       removed_worktrees,
       kept,
       busy: heldIn(r),
+      branches: a.apply ? [] : mockBranchChecks(a.root),
     };
   },
   installed_apps: (): AppId[] => ["terminal", "ghostty", "iterm", "rex", "vscode", "cursor", "zed", "xcode", "goland"],

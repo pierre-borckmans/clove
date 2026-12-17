@@ -152,6 +152,10 @@ pub enum Task {
     Gc {
         apply: bool,
     },
+    /// Deletes local branches the user ticked in cleanup.
+    RemoveBranches {
+        names: Vec<String>,
+    },
     /// Removes a clone cleanup found busy, unmounting it anyway.
     ForceRemove {
         name: String,
@@ -207,6 +211,7 @@ pub enum Outcome {
     Mounted(PathBuf),
     Unmounted,
     Gc(Cleanup),
+    BranchesRemoved(clove_core::BranchRemoval),
     Doctor(Vec<Check>),
     Service(bool),
     Agents {
@@ -521,6 +526,13 @@ impl Job {
             Task::Gc { apply: false } => "scan for leftovers".into(),
             Task::Gc { apply: true } => "clean leftovers".into(),
             Task::ForceRemove { name } => format!("force remove {name}"),
+            Task::RemoveBranches { names } => {
+                format!(
+                    "delete {} branch{}",
+                    names.len(),
+                    if names.len() == 1 { "" } else { "es" }
+                )
+            }
             Task::DeinitPlan => "check the clones before removing the repo".into(),
             Task::Deinit { .. } => "remove the repo from clove".into(),
             Task::Doctor => "doctor".into(),

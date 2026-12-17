@@ -159,10 +159,12 @@ pub enum Cmd {
     /// Check the machine and repo setup.
     Doctor,
     /// Remove clones whose pull request is merged (asks GitHub through `gh`),
-    /// and plain git worktrees whose PR is merged and that are clean and unlocked.
-    /// Lists them unless --apply, or you confirm the prompt.
+    /// and plain git worktrees that are clean and unlocked and whose PR is
+    /// merged or whose content the base already has. --branches does the same
+    /// for local branches no worktree has checked out. Lists them unless
+    /// --apply, or you confirm the prompt.
     Prune(PruneArgs),
-    /// Clones and worktrees clove removed: when, by what (rm, prune,
+    /// Clones, worktrees and branches clove removed: when, by what (rm, prune,
     /// auto-prune, Claude Code, OpenCode), why, and how to get the branch back.
     /// Codex and Pi use the regular clove commands.
     Log(LogArgs),
@@ -830,6 +832,21 @@ pub struct PruneArgs {
     /// Remove them and their branches without asking.
     #[arg(long)]
     pub apply: bool,
+    /// Local branches no worktree has checked out, judged on content: is
+    /// their change already in the base? Squash merges count. Deletes the
+    /// exact ones after asking, or the BRANCH names given.
+    #[arg(long)]
+    pub branches: bool,
+    /// With --branches: also delete the likely ones (every changed line is
+    /// in the base's history, but not whole files).
+    #[arg(long, requires = "branches")]
+    pub likely: bool,
+    /// With --branches: also delete branches with no commits of their own.
+    #[arg(long, requires = "branches")]
+    pub empty: bool,
+    /// With --branches: delete only these (any that isn't partial).
+    #[arg(value_name = "BRANCH", requires = "branches")]
+    pub names: Vec<String>,
 }
 
 #[derive(Args)]

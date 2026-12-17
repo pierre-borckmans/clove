@@ -7,10 +7,12 @@
 //! inputs changed since the golden commit run in the clone. On Linux the golden
 //! image and clones are btrfs subvolumes in one image per repo (see `backend`).
 
+pub mod absorbed;
 pub mod agent_update;
 pub mod agents;
 pub mod attention;
 pub mod backend;
+pub mod branches;
 pub mod brand;
 pub mod candidates;
 pub(crate) mod cargo_target;
@@ -69,7 +71,9 @@ pub(crate) mod venv;
 pub mod watch;
 pub(crate) mod worktrees;
 
+pub use absorbed::{Absorption, Grade, ResidualFile};
 pub use attention::{AgentSession, Attention, Reason};
+pub use branches::{BranchCheck, BranchRemoval};
 pub use candidates::RepoCandidate;
 pub use checkpoint::{CheckpointInfo, CheckpointMeta, ForkOptions, RewindOptions, Rewound};
 pub use clone_state::StatusPart;

@@ -1,5 +1,5 @@
 import { invoke, isTauri } from "./bridge";
-import type { AppId, Layer, Machine, OpRequest, Step } from "./types";
+import type { AppId, Cleanup, Layer, Machine, OpRequest, Step } from "./types";
 
 /**
  * clove-core leaves a step's defaults out of its JSON (an empty `watch` or
@@ -9,6 +9,9 @@ import type { AppId, Layer, Machine, OpRequest, Step } from "./types";
 export function normStep(s: Partial<Step> & { name: string }): Step {
   return { ...s, watch: s.watch ?? [], env: s.env ?? {}, wrap: s.wrap ?? true };
 }
+
+/** A clove older than branch cleanup sends no `branches`. */
+export const withBranches = (c: Cleanup): Cleanup => ({ ...c, branches: c.branches ?? [] });
 
 export const api = {
   repos: () => invoke("repos"),
@@ -92,8 +95,9 @@ export const api = {
   refreshLog: (root: string, lines = 200) => invoke("refresh_log", { root, lines }),
   branchCandidates: (root: string) => invoke("branch_candidates", { root }),
   /** Emits `cleanup-progress` ({ root, progress }) while it asks GitHub and git. */
-  cleanup: (root: string, apply: boolean) => invoke("cleanup", { root, apply }),
-  cleanupCached: (root: string) => invoke("cleanup_cached", { root }),
+  cleanup: (root: string, apply: boolean) => invoke("cleanup", { root, apply }).then(withBranches),
+  cleanupCached: (root: string) => invoke("cleanup_cached", { root }).then((c) => c && withBranches(c)),
+  removeBranches: (root: string, names: string[]) => invoke("remove_branches", { root, names }),
   cloneDiff: (root: string, name: string) => invoke("clone_diff", { root, name }),
   /** A file at `rev`, or as it is in the worktree when `rev` is null. */
   cloneFile: (root: string, name: string, rev: string | null, path: string) =>

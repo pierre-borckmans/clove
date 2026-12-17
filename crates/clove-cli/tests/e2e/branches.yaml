@@ -1,0 +1,103 @@
+about: >
+  prune --branches judges local branches outside every worktree on content,
+  with no PR lookup: a squash merge counts even after main rewrites its lines,
+  a squash mixed with other work is likely, and unmerged work isn't listed.
+  Deleting asks, re-judges, and lands in the log. A plain worktree
+  whose content main has can go without a PR.
+fixture: basic
+steps:
+  - run: clove init --yes --json
+
+  - name: feat/squashed lands as a squash, then a teammate rewrites its line
+    sh: >
+      git checkout -qb feat/squashed origin/main &&
+      printf 'squashed change here\n' > s.txt && git add s.txt && git commit -qm s &&
+      git push -q origin feat/squashed && git checkout -q main
+  - sh: >
+      git fetch -q origin feat/squashed && git merge -q --squash origin/feat/squashed && git commit -qm "s (#1)" &&
+      printf 'rewritten later by a teammate\n' > s.txt && git commit -qam later && git push -q origin main
+    in: ${seed}
+
+  - name: feat/mixed lands inside a bigger commit, then that line changes again
+    sh: >
+      git checkout -qb feat/mixed origin/main &&
+      printf 'hello\nmixed branch line here\n' > app.txt && git commit -qam mixed &&
+      git checkout -q main
+  - sh: >
+      git pull -q && printf 'hello\nmixed branch line here\nand something else entirely\n' > app.txt &&
+      git commit -qam "mixed (#2) plus more" &&
+      printf 'hello\nmixed branch line, third take\nand something else entirely\n' > app.txt &&
+      git commit -qam again && git push -q origin main
+    in: ${seed}
+
+  - name: feat/wip holds work main never got; feat/fresh and feat/fresh2 have no commits
+    sh: >
+      git checkout -qb feat/wip origin/main && echo "brand new behaviour" > w.txt && git add w.txt &&
+      git commit -qm w && git checkout -q main && git branch feat/fresh origin/main && git branch feat/fresh2 origin/main
+  - sh: git fetch -q origin
+
+  - run: clove prune --branches --json
+    expect:
+      json:
+        base: origin/main
+        removed: []
+        branches:
+          - { branch: feat/squashed, grade: exact, proof: "~as it left them" }
+          - { branch: feat/mixed, grade: likely }
+          - { branch: feat/fresh, grade: empty }
+      not_json:
+        branches: [{ branch: feat/wip }]
+  - name: without a terminal it only lists, and says how to delete
+    run: clove prune --branches
+    expect: { stdout: ["feat/squashed", "exact"], stderr: ["clove prune --branches --apply"] }
+  - name: a branch holding work main lacks can't be deleted by name
+    run: clove prune --branches feat/wip --apply --json
+    expect: { exit: 1, json: { error: "~holds work origin/main lacks" } }
+
+  - run: clove prune --branches --apply --json
+    expect: { json: { removed: [feat/squashed] } }
+  - run: clove prune --branches --likely --empty --apply --json
+    expect: { json: { removed: [feat/mixed, feat/fresh, feat/fresh2] } }
+  - run: git branch --list 'feat/*'
+    expect: { stdout: [feat/wip], not_stdout: [feat/squashed, feat/mixed, feat/fresh] }
+  - run: clove log --json
+    expect:
+      json:
+        - { name: feat/squashed, kind: branch, by: prune, branch_deleted: true, reason: "~exact", restore: "~git branch feat/squashed" }
+        - { name: feat/mixed, kind: branch, reason: "~likely" }
+
+  - name: a named branch goes alone
+    sh: git branch feat/named origin/main
+  - run: clove prune --branches feat/named --apply --json
+    expect: { json: { removed: [feat/named] } }
+
+  - name: a plain worktree whose squashed content main has goes without any PR
+    sh: >
+      git worktree add -q -b feat/wt ../wt-done origin/main &&
+      cd ../wt-done && echo "worktree change" > t.txt && git add t.txt && git commit -qm t &&
+      git push -q origin feat/wt
+  - sh: >
+      git pull -q && git fetch -q origin feat/wt && git merge -q --squash origin/feat/wt &&
+      git commit -qm "t (#3)" && git push -q origin main
+    in: ${seed}
+  - sh: git fetch -q origin
+  - run: clove prune --json
+    expect:
+      json:
+        worktrees: [{ name: wt-done, verdict: prune, reason: "~changes nothing" }]
+  - name: uncommitted edits keep it, even ones main already has, and the reason says which
+    sh: echo "teammate file" > u.txt && git add u.txt && git commit -qm u && git push -q origin main
+    in: ${seed}
+  - sh: git fetch -q origin
+  - sh: echo "teammate file" > u.txt
+    in: ${tmp}/wt-done
+  - run: clove prune --json
+    expect:
+      json:
+        worktrees: [{ name: wt-done, verdict: review, reason: "~uncommitted changes are already in origin/main" }]
+  - sh: echo "only here" > v.txt
+    in: ${tmp}/wt-done
+  - run: clove prune --json
+    expect:
+      json:
+        worktrees: [{ name: wt-done, verdict: review, reason: "~but has uncommitted changes" }]

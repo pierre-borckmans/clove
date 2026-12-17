@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { busyNote, keptBusy, progressText, staleNote } from "./cleanup";
+import { branchOutcome, busyNote, keptBusy, progressText, staleNote } from "./cleanup";
 
 describe("cleanup progress", () => {
   it("says what the check waits on", () => {
@@ -36,6 +36,24 @@ describe("busy clones", () => {
     expect(keptBusy(b)).toEqual({
       title: "Kept my-feature",
       description: "A Ghostty terminal is open in it (zsh, pid 71193, in packages/api). Close it, or force remove.",
+    });
+  });
+});
+
+describe("branch deletion outcome", () => {
+  it("names what went", () => {
+    expect(branchOutcome("api", { removed: ["feat-a", "feat-b"], kept: [] })).toEqual({
+      title: "Deleted 2 branches in api",
+      description: "Deleted feat-a, feat-b.",
+      warn: false,
+    });
+  });
+
+  it("warns with why some stayed", () => {
+    expect(branchOutcome("api", { removed: [], kept: ["kept feat-x: origin/main lacks +3 −1 in 1 file"] })).toEqual({
+      title: "No branches deleted in api",
+      description: "Kept: feat-x: origin/main lacks +3 −1 in 1 file",
+      warn: true,
     });
   });
 });

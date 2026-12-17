@@ -156,6 +156,7 @@ table! {
     refresh_progress(root: PathBuf),
     refresh_log(root: PathBuf, lines: usize),
     cleanup_cached(root: PathBuf),
+    remove_branches(root: PathBuf, names: Vec<String>),
     shell_status(),
     shell_install(),
     clone_diff(root: PathBuf, name: String),

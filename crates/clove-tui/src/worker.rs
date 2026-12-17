@@ -366,6 +366,10 @@ fn execute(
             .map(|()| Outcome::Removed)
             .map_err(e),
         Task::Gc { apply } => c.cleanup_with(apply, r, progress).map(Outcome::Gc).map_err(e),
+        Task::RemoveBranches { names } => c
+            .remove_branches(&names, r)
+            .map(Outcome::BranchesRemoved)
+            .map_err(e),
         Task::DeinitPlan => c
             .deinit_plan()
             .map(|p| Outcome::DeinitPlan(Box::new(p)))

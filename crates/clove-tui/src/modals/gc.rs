@@ -3,12 +3,15 @@
 use crate::app::{App, Effect};
 use crate::fmt::{self, pad, plural, trunc, width};
 use crate::jobs::Finish;
-use crate::keys::{Ask, Binding, Hint, Key::Any, bind, find, hint, hit};
-use crate::layout::{button, buttons, inner_width, modal_block, modal_width, open_modal, tall_modal_rect};
+use crate::keys::{Binding, Hint, Key::Any, bind, find, hint, hit};
+use crate::layout::{
+    button, buttons, focus_mark, inner_width, modal_block, modal_width, open_modal, tall_modal_rect,
+};
 use crate::model::*;
 use crate::theme::*;
-use crate::tooltip::{SpanTips, cut};
+use crate::tooltip::{SpanTips, Tip, cut};
 use crate::ui::Drawn;
+use clove_core::{BranchCheck, BranchRemoval, Grade};
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode::*;
 use ratatui::crossterm::event::KeyEvent;
@@ -16,6 +19,7 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
+use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Default)]
 pub struct GcView {
@@ -29,6 +33,63 @@ pub struct GcView {
     pub progress: Option<clove_core::prune::CheckProgress>,
     /// When the scan started (app clock), for the elapsed time.
     pub started_ms: u64,
+    /// Branches ticked for deleting, by name.
+    pub ticked: BTreeSet<String>,
+    /// The focused row of the branches section, in [`branch_rows`] order.
+    pub cursor: usize,
+    /// Ticked branches are being deleted.
+    pub deleting: bool,
+    /// The listing is being checked again after deleting branches.
+    pub reloading: bool,
+    /// Why the last delete kept some of the ticked branches.
+    pub branch_kept: Vec<String>,
+}
+
+impl GcView {
+    fn branches(&self) -> Vec<&BranchCheck> {
+        self.result.as_ref().map(branch_rows).unwrap_or_default()
+    }
+
+    /// Flips the focused branch's tick.
+    pub fn toggle(&mut self) {
+        let Some(name) = self.branches().get(self.cursor).map(|b| b.branch.clone()) else {
+            return;
+        };
+        if !self.ticked.remove(&name) {
+            self.ticked.insert(name);
+        }
+    }
+
+    /// The ticked branches a delete would send, in list order.
+    pub fn to_delete(&self) -> Vec<String> {
+        self.branches()
+            .into_iter()
+            .filter(|b| self.ticked.contains(&b.branch))
+            .map(|b| b.branch.clone())
+            .collect()
+    }
+}
+
+/// Branches as the view lists them: exact, likely, then empty. Partial ones
+/// are no cleanup candidates.
+pub fn branch_rows(c: &Cleanup) -> Vec<&BranchCheck> {
+    let rank = |g: Grade| match g {
+        Grade::Exact => Some(0),
+        Grade::Likely => Some(1),
+        Grade::Empty => Some(2),
+        Grade::Partial => None,
+    };
+    let mut v: Vec<_> = c
+        .branches
+        .iter()
+        .filter_map(|b| Some((rank(b.grade)?, b)))
+        .collect();
+    v.sort_by(|a, b| (a.0, &a.1.branch).cmp(&(b.0, &b.1.branch)));
+    v.into_iter().map(|(_, b)| b).collect()
+}
+
+fn es(n: usize) -> &'static str {
+    if n == 1 { "" } else { "es" }
 }
 
 /// Something cleanup can remove: a leftover, or a provably merged clone or worktree.
@@ -66,21 +127,48 @@ impl App {
             Some(c) if !g.running => still_busy(c).iter().map(|b| b.clone.clone()).collect(),
             _ => vec![],
         };
-        match find(KEYS, k) {
-            Some(Ask::No) => (None, vec![]),
-            Some(Ask::Force) if !busy.is_empty() => {
+        let rows = if g.running { 0 } else { g.branches().len() };
+        let act = match find(KEYS, k) {
+            Some(GcKey::Move(_)) if rows == 0 => Some(GcKey::Swap),
+            Some(GcKey::Toggle) if rows == 0 => Some(GcKey::Press),
+            a => a,
+        };
+        match act {
+            Some(GcKey::No) => (None, vec![]),
+            Some(GcKey::Move(d)) => {
+                g.cursor = (g.cursor as isize + d).clamp(0, rows as isize - 1) as usize;
+                (Some(Modal::Gc(g)), vec![])
+            }
+            Some(GcKey::Toggle) => {
+                g.toggle();
+                (Some(Modal::Gc(g)), vec![])
+            }
+            Some(GcKey::Delete) if rows > 0 => {
+                let names = g.to_delete();
+                if names.is_empty() {
+                    self.toast(ToastKind::Info, "no branch ticked: space ticks one");
+                    return (Some(Modal::Gc(g)), vec![]);
+                }
+                g.running = true;
+                g.deleting = true;
+                g.branch_kept.clear();
+                self.modal = Some(Modal::Gc(g));
+                let e = self.spawn(Task::RemoveBranches { names }, After::Nothing);
+                (None, e)
+            }
+            Some(GcKey::Force) if !busy.is_empty() => {
                 let fx = busy
                     .into_iter()
                     .flat_map(|name| self.spawn(Task::ForceRemove { name }, After::Nothing))
                     .collect();
                 (None, fx)
             }
-            Some(Ask::Swap) if can_apply => {
+            Some(GcKey::Swap) if can_apply => {
                 g.focus_close = !g.focus_close;
                 (Some(Modal::Gc(g)), vec![])
             }
-            Some(Ask::Press) if !can_apply || g.focus_close => (None, vec![]),
-            Some(Ask::Press | Ask::Yes) if can_apply => {
+            Some(GcKey::Press) if !can_apply || g.focus_close => (None, vec![]),
+            Some(GcKey::Press | GcKey::Yes) if can_apply => {
                 g.running = true;
                 self.modal = Some(Modal::Gc(g));
                 let e = self.spawn(Task::Gc { apply: true }, After::Nothing);
@@ -137,48 +225,119 @@ impl App {
         }
         if let Some(Modal::Gc(g)) = &mut self.modal {
             g.running = false;
+            g.deleting = false;
+            g.reloading = false;
             g.applied = applied;
+            g.ticked = cleanup
+                .branches
+                .iter()
+                .filter(|b| b.preselected())
+                .map(|b| b.branch.clone())
+                .collect();
+            g.cursor = g.cursor.min(cleanup.branches.len().saturating_sub(1));
             g.result = Some(cleanup);
         }
         String::new()
+    }
+
+    pub(crate) fn branch_removal_failed(&mut self) {
+        if let Some(Modal::Gc(g)) = &mut self.modal {
+            g.running = false;
+            g.deleting = false;
+        }
+    }
+
+    /// Ticked branches were deleted: says how it went, then checks again.
+    pub(crate) fn branches_removed(&mut self, r: BranchRemoval, fin: &mut Finish) -> String {
+        let n = r.removed.len();
+        let text = match r.kept.len() {
+            0 => format!("deleted {n} branch{}", es(n)),
+            k => format!("deleted {n} branch{}, kept {k}", es(n)),
+        };
+        let kind = if r.kept.is_empty() {
+            ToastKind::Ok
+        } else {
+            ToastKind::Warn
+        };
+        fin.toast(kind, text.clone());
+        if let Some(Modal::Gc(g)) = &mut self.modal {
+            g.deleting = false;
+            g.reloading = true;
+            g.branch_kept = r.kept;
+            if let Some(c) = &mut g.result {
+                c.branches.retain(|b| !r.removed.contains(&b.branch));
+            }
+            fin.effects
+                .extend(self.spawn(Task::Gc { apply: false }, After::Nothing));
+        }
+        text
     }
 }
 
 // ---- drawing -----------------------------------------------------------
 
-pub const KEYS: &[Binding<Ask>] = &[
-    bind(&[Any(Enter), Any(Char(' '))], "⏎", "remove", Ask::Press),
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GcKey {
+    /// The focused button.
+    Press,
+    /// Between the two buttons.
+    Swap,
+    /// To the next (1) or previous (-1) branch; without branches, [`GcKey::Swap`].
+    Move(isize),
+    /// Ticks the focused branch; without branches, [`GcKey::Press`].
+    Toggle,
+    /// Deletes the ticked branches.
+    Delete,
+    No,
+    /// Removes, whatever has focus.
+    Yes,
+    Force,
+}
+
+pub const KEYS: &[Binding<GcKey>] = &[
+    bind(&[Any(Enter)], "⏎", "remove", GcKey::Press),
+    bind(&[Any(Char(' '))], "space", "tick", GcKey::Toggle),
+    bind(&[Any(Down), Any(Char('j'))], "↑↓", "branch", GcKey::Move(1)),
+    bind(&[Any(Up), Any(Char('k'))], "↑", "branch", GcKey::Move(-1)),
     bind(
-        &[Any(Right), Any(Left), Any(Up), Any(Down), Any(Tab), Any(BackTab)],
+        &[Any(Right), Any(Left), Any(Tab), Any(BackTab)],
         "←→",
         "move",
-        Ask::Swap,
+        GcKey::Swap,
     ),
     bind(
         &[Any(Esc), Any(Char('q')), Any(Char('g'))],
         "esc",
         "close",
-        Ask::No,
+        GcKey::No,
     ),
-    bind(&[Any(Char('a'))], "a", "remove", Ask::Yes),
-    bind(&[Any(Char('f'))], "f", "force remove busy", Ask::Force),
+    bind(&[Any(Char('a'))], "a", "remove", GcKey::Yes),
+    bind(&[Any(Char('d'))], "d", "delete branches", GcKey::Delete).tip("deletes the ticked branches"),
+    bind(&[Any(Char('f'))], "f", "force remove busy", GcKey::Force),
 ];
 
 pub fn hints(g: &GcView) -> Vec<Hint> {
     let mut v = vec![];
+    if !g.running && !g.branches().is_empty() {
+        v.push(hint(KEYS, GcKey::Move(1)));
+        v.push(hint(KEYS, GcKey::Toggle));
+        if !g.to_delete().is_empty() {
+            v.push(hint(KEYS, GcKey::Delete));
+        }
+    }
     if !g.running && g.result.as_ref().is_some_and(|c| !still_busy(c).is_empty()) {
-        v.push(hint(KEYS, Ask::Force));
+        v.push(hint(KEYS, GcKey::Force));
     }
     if !g.running && !g.applied && g.result.as_ref().is_some_and(cleanup_has_work) {
-        v.push(hint(KEYS, Ask::Swap));
-        let press = hint(KEYS, Ask::Press);
+        v.push(hint(KEYS, GcKey::Swap));
+        let press = hint(KEYS, GcKey::Press);
         v.push(if g.focus_close {
             press.label("close")
         } else {
             press
         });
     }
-    v.push(hint(KEYS, Ask::No));
+    v.push(hint(KEYS, GcKey::No));
     v
 }
 
@@ -332,6 +491,11 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, g: &GcView) {
                     )));
                 }
             }
+            if !c.branches.is_empty() || !g.branch_kept.is_empty() {
+                lines.push(Line::from(""));
+                lines.push(section("local branches"));
+                branch_lines(app, g, c, iw, &mut lines, &mut tips);
+            }
             lines.push(Line::from(""));
             lines.push(section("leftovers"));
             let waiting: Vec<_> = c
@@ -390,9 +554,23 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, g: &GcView) {
                     muted(),
                 )));
             }
-            if g.running {
+            if !g.running && !g.to_delete().is_empty() {
+                let n = g.to_delete().len();
                 lines.push(Line::from(Span::styled(
-                    format!("{} cleaning", spinner(app.now_ms)),
+                    format!("d deletes the {n} ticked branch{}", es(n)),
+                    muted(),
+                )));
+            }
+            if g.running {
+                let what = if g.deleting {
+                    "deleting branches"
+                } else if g.reloading {
+                    "checking again"
+                } else {
+                    "cleaning"
+                };
+                lines.push(Line::from(Span::styled(
+                    format!("{} {what}", spinner(app.now_ms)),
                     fg(BOTTLE),
                 )));
             } else if g.applied {
@@ -408,9 +586,9 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, g: &GcView) {
                 btns = Some(buttons(
                     &mut lines,
                     iw,
-                    vec![(b1, hit(KEYS, Ask::Yes)), (b2, hit(KEYS, Ask::No))],
+                    vec![(b1, hit(KEYS, GcKey::Yes)), (b2, hit(KEYS, GcKey::No))],
                 ));
-            } else {
+            } else if c.branches.is_empty() {
                 lines.push(Line::from(Span::styled("✓ nothing to clean", fg(SAGE))));
             }
         }
@@ -423,5 +601,85 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, g: &GcView) {
     f.render_widget(Paragraph::new(lines).block(block), rect);
     if let Some(b) = btns {
         b.place(inner, &mut out.hits);
+    }
+}
+
+/// Branch rows shown at once; the rest scroll with the cursor.
+const BRANCH_ROWS: usize = 8;
+
+fn grade_style(g: Grade) -> Style {
+    match g {
+        Grade::Exact => fg(SAGE),
+        Grade::Likely => fg(BOTTLE),
+        Grade::Empty | Grade::Partial => muted(),
+    }
+}
+
+fn grade_tip(g: Grade) -> &'static str {
+    match g {
+        Grade::Exact => "the base has this change as it is: deleting loses nothing",
+        Grade::Likely => "every changed line is in the base, but not whole files: worth a look",
+        Grade::Empty => "no commits of its own",
+        Grade::Partial => "the base lacks part of this change",
+    }
+}
+
+/// The branches section: a tick, name, grade, proof and age per branch.
+fn branch_lines(
+    app: &App,
+    g: &GcView,
+    c: &Cleanup,
+    iw: usize,
+    lines: &mut Vec<Line<'static>>,
+    tips: &mut SpanTips,
+) {
+    let rows = branch_rows(c);
+    if rows.is_empty() {
+        lines.push(Line::from(Span::styled("  none", muted())));
+    }
+    let start = (g.cursor + 1).saturating_sub(BRANCH_ROWS);
+    let end = (start + BRANCH_ROWS).min(rows.len());
+    if start > 0 {
+        lines.push(Line::from(Span::styled(format!("    ↑ {start} more"), muted())));
+    }
+    let nw = rows.iter().map(|b| width(&b.branch)).max().unwrap_or(4).min(22);
+    let gw = 7;
+    let aw = 4;
+    for (i, b) in rows.iter().enumerate().take(end).skip(start) {
+        let on = i == g.cursor && !g.running;
+        let mark = if g.ticked.contains(&b.branch) {
+            Span::styled("[x] ", key())
+        } else {
+            Span::styled("[ ] ", muted())
+        };
+        let age = fmt::age(app.now_unix.saturating_sub(b.touched_at));
+        let room = iw.saturating_sub(2 + 4 + nw + 2 + gw + 2 + aw);
+        let (name, name_tip) = cut(&b.branch, nw);
+        let (proof, proof_tip) = cut(&b.proof, room);
+        let at = lines.len();
+        tips.add(at, 2, name_tip);
+        tips.add(at, 4, Some(Tip::new(grade_tip(b.grade))));
+        tips.add(at, 6, proof_tip);
+        lines.push(Line::from(vec![
+            focus_mark(on),
+            mark,
+            Span::styled(pad(&name, nw), if on { bold() } else { Style::new() }),
+            Span::raw("  "),
+            Span::styled(pad(b.grade.word(), gw), grade_style(b.grade)),
+            Span::raw("  "),
+            Span::styled(pad(&proof, room), muted()),
+            Span::styled(format!("{age:>aw$}"), muted()),
+        ]));
+    }
+    if end < rows.len() {
+        lines.push(Line::from(Span::styled(
+            format!("    ↓ {} more", rows.len() - end),
+            muted(),
+        )));
+    }
+    for k in &g.branch_kept {
+        for l in fmt::wrap(&format!("! {k}"), iw) {
+            lines.push(Line::from(Span::styled(l, fg(AMBER))));
+        }
     }
 }
