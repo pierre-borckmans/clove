@@ -1,5 +1,43 @@
 [
   {
+    "tag": "v0.1.59",
+    "published": "2026-12-17T22:42:17Z",
+    "title": "Clean up branches already in the base",
+    "summary": "`clove prune --branches`, the terminal UI's cleanup view and the app's Cleanup tab list local branches and worktrees whose change is already in the base, squash merges included, and delete only the ones you pick. `clove status` no longer stalls for minutes measuring trashed clones, each clone gets its own submodule repositories, and the map's worktree shelf fits in small windows.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "9300c084d474c4876a9b6d62b3056bfd4c7efb8a",
+        "number": 164,
+        "title": "fix(desktop): keep the worktree shelf inside the map in small windows"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "e174d7a959b202d81c368e87d6860f0348b9c483",
+        "number": 163,
+        "title": "fix(core): measure trashed clones in the background, not in clove status"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "ee970114cb4714e4b34db15713b3220f828db26d",
+        "number": 162,
+        "title": "feat: find branches and worktrees whose change is already in the base"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "677f299c9b6460fb3cf584a8e1174cb3cc0d2c76",
+        "number": 161,
+        "title": "fix: give each clone its own submodule repositories"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "9d25c5e637268de9d0e59be18eb5a20379c87001",
+        "number": 159,
+        "title": "docs(site): add v0.1.58 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.58",
     "published": "2026-12-17T18:46:50Z",
     "title": "Intro and command palette fixes",
