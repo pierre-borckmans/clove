@@ -30,6 +30,8 @@ function ink(hex: string) {
 
 export function CustomRepoColor({ repo, close }: { repo: RepoRef; close: () => void }) {
   const { color, choose } = useRepoColor(repo.root);
+  const { icon } = useRepoIcon(repo.root);
+  const { data: iconData } = useRepoIconSrc(repo.root, icon);
   const initial = isHex(color) ? color : (PALETTE[color] ?? PALETTE.bottle);
   const [input, setInput] = useState(initial);
   const [hex, setHex] = useState(initial);
@@ -44,14 +46,28 @@ export function CustomRepoColor({ repo, close }: { repo: RepoRef; close: () => v
       <DialogContent width="sm" className="sm:max-w-[328px] gap-4">
         <DialogTitle>Repository color</DialogTitle>
         <DialogDescription className="flex items-center gap-2 text-foreground">
-          <span
-            className="grid size-6 shrink-0 place-items-center rounded-md border text-xs font-semibold uppercase"
-            style={{ background: hex, color: ink(hex) }}
-          >
-            {repo.name[0]}
-          </span>
+          {icon && iconData ? (
+            // The mark as the sidebar will draw it: a logo shows the colour behind it, an app icon covers it.
+            <IconTile
+              icon={iconData}
+              tile={{ background: hex, boxShadow: "inset 0 0 0 1px var(--border)" }}
+              className="size-6 rounded-md"
+            />
+          ) : (
+            <span
+              className="grid size-6 shrink-0 place-items-center rounded-md border text-xs font-semibold uppercase"
+              style={{ background: hex, color: ink(hex) }}
+            >
+              {repo.name[0]}
+            </span>
+          )}
           <span className="truncate">{repo.name}</span>
         </DialogDescription>
+        {iconData?.fill && (
+          <p className="-mt-2 text-[12px] leading-snug text-muted-foreground">
+            Its icon covers the whole mark, so this color shows only where the letter or a logo would sit on it.
+          </p>
+        )}
         <HexColorPicker
           className="!w-full !h-44"
           color={hex}
