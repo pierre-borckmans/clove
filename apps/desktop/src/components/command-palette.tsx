@@ -28,7 +28,7 @@ import {
   Unplug,
 } from "lucide-react";
 import { useState } from "react";
-import { CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
+import { CommandEmpty, CommandItem, CommandShortcut } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useCloneActions } from "@/hooks/use-clone-actions";
 import { cycleAppearance } from "@/hooks/use-theme";
@@ -51,7 +51,7 @@ import {
 import { toast } from "@/lib/toast";
 import type { CloneInfo, RepoSummary } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
-import { CommandPicker } from "./command-picker";
+import { CommandPicker, PickerGroup } from "./command-picker";
 import { RepoMark } from "./repo-color";
 import { repoViews, useOpenRepoView } from "./repo-views";
 import { SuggestionWand } from "./suggestions";
@@ -158,17 +158,24 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
 
   return (
     <>
-      <CommandGroup heading="Quick actions">
-        <CommandItem onSelect={run(() => setUi({ newClone: { root: current?.root ?? repos[0]?.root ?? null } }))}>
+      <PickerGroup heading="Quick actions">
+        <CommandItem
+          value={`new clone create worktree branch ${current?.name ?? ""}`}
+          onSelect={run(() => setUi({ newClone: { root: current?.root ?? repos[0]?.root ?? null } }))}
+        >
           <Plus /> New clone{current ? ` in ${current.name}` : ""}…<CommandShortcut>{MOD}N</CommandShortcut>
         </CommandItem>
         {current && (
-          <CommandItem onSelect={run(() => void startOp({ kind: "refresh", root: current.root }))}>
+          <CommandItem
+            value={`refresh golden image ${current.name} rebuild update base`}
+            onSelect={run(() => void startOp({ kind: "refresh", root: current.root }))}
+          >
             <RefreshCw /> Refresh golden image of {current.name}
           </CommandItem>
         )}
         {current && (
           <CommandItem
+            value={`check prs pull requests ${current.name} now merged`}
             onSelect={run(
               () =>
                 void checkPrs(qc, current.root, true).then(
@@ -180,11 +187,11 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
             <GitPullRequest /> Check PRs of {current.name} now<CommandShortcut>{MOD}R</CommandShortcut>
           </CommandItem>
         )}
-        <CommandItem onSelect={run(() => setUi({ addRepo: true }))}>
+        <CommandItem value="add repository repo init folder project" onSelect={run(() => setUi({ addRepo: true }))}>
           <FolderPlus /> Add repository…<CommandShortcut>{MOD}O</CommandShortcut>
         </CommandItem>
-      </CommandGroup>
-      <CommandGroup heading="Repositories">
+      </PickerGroup>
+      <PickerGroup heading="Repositories">
         {repos.map((r, i) => (
           <CommandItem
             key={r.id}
@@ -204,9 +211,9 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
             )}
           </CommandItem>
         ))}
-      </CommandGroup>
+      </PickerGroup>
       {current && (
-        <CommandGroup heading={current.name}>
+        <PickerGroup heading={current.name}>
           {repoViews.map(({ value, command, icon }) => (
             <CommandItem
               key={value}
@@ -229,10 +236,13 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
             <SuggestionWand /> Setup suggestions
             <CommandShortcut className="tracking-normal">{current.name}</CommandShortcut>
           </CommandItem>
-        </CommandGroup>
+        </PickerGroup>
       )}
-      <CommandGroup heading="Tools and settings">
-        <CommandItem onSelect={run(() => void navigate({ to: "/doctor" }))}>
+      <PickerGroup heading="Tools and settings">
+        <CommandItem
+          value="run doctor health check diagnose problems"
+          onSelect={run(() => void navigate({ to: "/doctor" }))}
+        >
           <Stethoscope /> Run doctor
         </CommandItem>
         <CommandItem value="check for updates upgrade new version release" onSelect={run(() => checkUpgrade())}>
@@ -309,7 +319,7 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
         >
           <Power /> {serviceOn ? "Turn off the background service" : "Turn on the background service"}
         </CommandItem>
-        <CommandItem onSelect={run(() => setUi({ activity: true }))}>
+        <CommandItem value="show recent activity operations log" onSelect={run(() => setUi({ activity: true }))}>
           <Activity /> Show recent activity
         </CommandItem>
         {current && (
@@ -342,8 +352,8 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
             <Unplug /> Remove {current.name} from clove…
           </CommandItem>
         )}
-      </CommandGroup>
-      <CommandGroup heading="Clones">
+      </PickerGroup>
+      <PickerGroup heading="Clones">
         {repos.flatMap((r, i) =>
           (clones[i]?.data ?? []).map((c) => (
             <CommandItem
@@ -365,7 +375,7 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
             </CommandItem>
           )),
         )}
-      </CommandGroup>
+      </PickerGroup>
     </>
   );
 }
@@ -380,7 +390,7 @@ const KEYWORDS: Partial<Record<CloneActionId, string>> = {
 function ClonePage({ repo, clone: c, close }: { repo: RepoSummary; clone: CloneInfo; close: () => void }) {
   const actions = useCloneActions(repo.root, c).filter((a) => a.enabled);
   return (
-    <CommandGroup heading={c.branch ?? "detached"}>
+    <PickerGroup heading={c.branch ?? "detached"}>
       {actions.map((a) => (
         <CommandItem
           key={a.id}
@@ -394,7 +404,7 @@ function ClonePage({ repo, clone: c, close }: { repo: RepoSummary; clone: CloneI
           <a.icon className={a.destructive ? "!text-destructive" : undefined} /> {a.label}
         </CommandItem>
       ))}
-    </CommandGroup>
+    </PickerGroup>
   );
 }
 
@@ -404,7 +414,7 @@ function AppsPage({ close }: { close: () => void }) {
   const machine = useMachine();
   return (
     <>
-      <CommandGroup heading="Editor">
+      <PickerGroup heading="Editor">
         {offeredApps(EDITORS, installed, machine).map((a) => (
           <CommandItem
             key={a}
@@ -418,8 +428,8 @@ function AppsPage({ close }: { close: () => void }) {
             {prefs.editor === a && <Check className="ml-auto" />}
           </CommandItem>
         ))}
-      </CommandGroup>
-      <CommandGroup heading="Terminal">
+      </PickerGroup>
+      <PickerGroup heading="Terminal">
         {offeredApps(TERMINALS, installed, machine).map((a) => (
           <CommandItem
             key={a}
@@ -433,7 +443,7 @@ function AppsPage({ close }: { close: () => void }) {
             {prefs.terminal === a && <Check className="ml-auto" />}
           </CommandItem>
         ))}
-      </CommandGroup>
+      </PickerGroup>
     </>
   );
 }

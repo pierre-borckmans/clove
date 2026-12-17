@@ -1,7 +1,7 @@
-import { Command as CommandPrimitive } from "cmdk";
+import { Command as CommandPrimitive, useCommandState } from "cmdk";
 import { Search } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { Command, CommandList } from "@/components/ui/command";
+import { Command, CommandGroup, CommandList } from "@/components/ui/command";
 
 export function CommandPicker({
   children,
@@ -27,4 +27,15 @@ export function CommandPicker({
       </CommandList>
     </Command>
   );
+}
+
+/**
+ * A group that lets go of its items while a query is typed, so the best
+ * match leads the list. cmdk 1.1 sorts items within a group but never
+ * reorders the groups: its lookup uses the group's id where the attribute
+ * holds its heading.
+ */
+export function PickerGroup({ children, ...props }: ComponentProps<typeof CommandGroup>) {
+  const searching = useCommandState((s) => s.search.trim() !== "");
+  return searching ? children : <CommandGroup {...props}>{children}</CommandGroup>;
 }
