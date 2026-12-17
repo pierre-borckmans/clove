@@ -788,8 +788,8 @@ export type TrashRow = {
   at: number;
   by: Removed["by"];
   reason: string | null;
-  /** What deleting it frees, its checkpoints included. */
-  bytes: number;
+  /** What deleting it frees, its checkpoints included, as last measured. Absent until it is. */
+  bytes?: number;
   /** Checkpoints that come back with it. */
   checkpoints: number;
   /** When the service or `clove gc` deletes it. */

@@ -6,6 +6,7 @@ import {
   isNameClash,
   justTrashed,
   keepFor,
+  measuring,
   REMOVED_BY,
   restoreAsName,
   sortTrash,
@@ -50,6 +51,13 @@ describe("trash", () => {
   it("labels removals by who asked", () => {
     expect(REMOVED_BY["auto-prune"]).toBe("Auto-pruned");
     expect(REMOVED_BY.hand).toBe("Removed");
+  });
+
+  it("counts an entry not yet measured as nothing, and as measuring", () => {
+    const rows = [row({ name: "a", bytes: 10 }), row({ name: "b", bytes: undefined })];
+    expect(totalBytes(rows)).toBe(10);
+    expect(measuring(rows)).toBe(1);
+    expect(measuring([rows[0]])).toBe(0);
   });
 
   it("sums sizes and sorts and groups newest first", () => {

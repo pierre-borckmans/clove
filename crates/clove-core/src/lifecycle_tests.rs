@@ -706,20 +706,50 @@ fn assert_work(wt: &Path) {
 }
 
 #[test]
-fn trash_sizes_are_measured_once_for_every_caller() {
+fn trash_and_status_never_measure_trash_sizes() {
     let (_t, c) = repo();
+    let measured = || crate::sizes::MEASURED.with(std::cell::Cell::get);
     new(&c, "feat/x");
     force_rm(&c, "feat-x");
-    let id = c.trash_entries()[0].id.clone();
-    let bytes = c.trash()[0].bytes;
+    assert_eq!(c.trash()[0].bytes, None);
+    assert_eq!(c.trash_summary().bytes, 0);
+    assert_eq!(c.status().unwrap().trash.entries, 1);
+    assert!(c.trash_due().is_empty());
+    assert_eq!(measured(), 0);
+
+    assert_eq!(c.measure_due().unwrap(), 1);
+    let bytes = c.trash()[0].bytes.unwrap();
     assert!(bytes > 0);
-    // Measuring again would see this; within the TTL nobody measures again.
-    let extra = c.layout().trash_entry(&id).join("extra");
-    std::fs::write(&extra, vec![0u8; 1 << 20]).unwrap();
-    assert_eq!(c.trash()[0].bytes, bytes);
+    assert_eq!(c.measure_due().unwrap(), 0, "fresh: nothing to measure");
+    // Measuring again would see this; until the entry is due nobody does.
+    let id = c.trash_entries()[0].id.clone();
+    std::fs::write(c.layout().trash_entry(&id).join("extra"), vec![0u8; 1 << 20]).unwrap();
+    assert_eq!(c.trash()[0].bytes, Some(bytes));
     assert_eq!(c.trash_summary().bytes, bytes);
     assert_eq!(c.status().unwrap().trash.bytes, bytes);
-    std::fs::remove_file(extra).unwrap();
+    assert_eq!(measured(), 1);
+}
+
+#[test]
+fn a_trashed_clone_keeps_the_size_it_had_live() {
+    let (_t, c) = repo();
+    let measured = || crate::sizes::MEASURED.with(std::cell::Cell::get);
+    new(&c, "feat/x");
+    let at = crate::util::now_unix();
+    let size = format!(r#"{{"own":12345,"at":{at}}}"#);
+    std::fs::write(c.clone_dir("feat-x").join("size.json"), &size).unwrap();
+    force_rm(&c, "feat-x");
+    assert_eq!(c.trash()[0].bytes, Some(12345));
+    assert_eq!(c.measure_due().unwrap(), 0);
+    assert_eq!(measured(), 0);
+
+    // With checkpoints the live size leaves theirs out: measured instead.
+    new(&c, "feat/y");
+    std::fs::write(c.clone_dir("feat-y").join("size.json"), &size).unwrap();
+    c.checkpoint("feat-y", None, &Silent).unwrap();
+    force_rm(&c, "feat-y");
+    let y = c.trash().into_iter().find(|i| i.entry.name == "feat-y").unwrap();
+    assert_eq!(y.bytes, None);
 }
 
 #[test]

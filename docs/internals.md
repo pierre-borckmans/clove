@@ -27,7 +27,7 @@ On the monorepo above: ~1.1s and ~6 MB of disk per clone. `clove init` took ~1m2
   golden/current -> gen-N        the golden image, HEAD and index snapshot, meta.json
   clones/<name>/                 each clone's image, meta.json, and size.json (its own bytes as last measured)
   spare/                         the spare's image and spare.json (macOS)
-  trash/<id>/                    a removed clone: entry.json, and its state folder (image and checkpoints) as clone/
+  trash/<id>/                    a removed clone: entry.json, size.json, and its state folder (image and checkpoints) as clone/
   history.jsonl                  what clove removed (clove log)
 <repo parent>/<repo>.clove/<name>/<repo>   where a clone is mounted
 ```
@@ -50,7 +50,7 @@ Every lock is an advisory `flock(2)` on a file under `~/.clove`, so a process th
 - **`clones/<name>/creating.lock`**: a clone being made. `new` and `fork` take it under `lock` when they reserve the name and hold it until `meta.json` is written. `gc` leaves a clone folder alone while it is held; a folder with no `meta.json` and this lock free is a leftover.
 - **`spare/fill.lock`**: one spare fill at a time.
 - **`remove-pending.lock`**: one waiter per repo for clones `rm` marked to go once free.
-- **`measure.lock`**: one measurement of clones' own sizes per repo at a time (`clove measure`, or the app's and terminal UI's thread).
+- **`measure.lock`**: one measurement of clones' and trash entries' own sizes per repo at a time (`clove measure`, or the app's and terminal UI's thread).
 - **`~/.clove/service-sync.lock`**: one `clove service sync` at a time.
 
 ## The trash

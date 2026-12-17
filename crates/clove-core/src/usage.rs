@@ -362,7 +362,7 @@ impl Clove {
             });
         }
         for e in self.trash_entries() {
-            let bytes = self.store().map_or(0, |s| s.trash_bytes(&l, &e.id));
+            let bytes = self.measure_trash_bytes(&e.id).unwrap_or(0);
             others += bytes;
             u.items.push(UsageItem {
                 id: Some(e.id.clone()),

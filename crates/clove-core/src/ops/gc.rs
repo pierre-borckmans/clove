@@ -265,7 +265,7 @@ impl Clove {
             actions.push(format!(
                 "delete {} from the trash ({}): {}",
                 p.item.entry.name,
-                crate::util::human_bytes(p.item.bytes),
+                crate::util::human_bytes_or_pending(p.item.bytes),
                 p.why.label()
             ));
         }
