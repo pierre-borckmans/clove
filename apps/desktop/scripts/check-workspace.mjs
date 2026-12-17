@@ -69,7 +69,8 @@ try {
   await pressEscape();
   await page.setViewportSize({ width: 1660, height: 740 });
   const map = await page.locator(".repo-map").boundingBox();
-  const title = await page.locator(".pane-header h1").boundingBox();
+  // The header's left edge: the repo's mark, then its name.
+  const title = await page.locator(".pane-header h1").locator("xpath=../..").boundingBox();
   const action = await page
     .locator(".pane-header")
     .getByRole("button", { name: /New clone/ })

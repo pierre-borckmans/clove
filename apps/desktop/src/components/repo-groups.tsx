@@ -5,6 +5,7 @@ import {
   ChevronRight,
   FolderInput,
   FolderMinus,
+  GripVertical,
   ImageIcon,
   PencilLine,
   Plus,
@@ -72,6 +73,7 @@ export function RepoGroupHeading({
   style,
   drag,
   onStep,
+  movable = false,
 }: {
   name: string;
   repos: RepoRef[];
@@ -86,6 +88,8 @@ export function RepoGroupHeading({
   drag?: Record<string, unknown>;
   /** Alt-↑ / Alt-↓: the group up or down among the groups. */
   onStep?: (dir: -1 | 1) => void;
+  /** There are other groups to move it among: show the grip. */
+  movable?: boolean;
 }) {
   const folded = usePrefs().foldedRepoGroups.includes(name);
   return (
@@ -114,7 +118,7 @@ export function RepoGroupHeading({
         onMenu({ x: left + 24, y: bottom });
       }}
       className={cn(
-        "group/heading mx-2 flex h-8 w-[calc(100%-16px)] shrink-0 items-center rounded-lg pr-2.5 pl-[10px] text-left text-[12.5px] transition-[background-color,color,box-shadow] duration-150",
+        "group/heading relative mx-2 flex h-8 w-[calc(100%-16px)] shrink-0 items-center rounded-lg pr-2.5 pl-[10px] text-left text-[12.5px] transition-[background-color,color,box-shadow] duration-150",
         first ? "mt-1" : "mt-3",
         over
           ? "bg-bottle-soft text-bottle ring-1 ring-bottle/60 ring-inset"
@@ -123,6 +127,13 @@ export function RepoGroupHeading({
             : "text-muted-foreground hover:bg-foreground/[0.035] hover:text-foreground",
       )}
     >
+      {movable && (
+        // Where the repo rows show theirs: this heading drags its whole group.
+        <GripVertical
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 -left-0.5 size-3 -translate-y-1/2 text-faint opacity-0 transition-opacity group-hover/heading:opacity-100"
+        />
+      )}
       {/* In the repos' mark column, so the name lines up with theirs. */}
       <GroupMark name={name} repos={repos} />
       <span className="min-w-0 truncate pl-[10px] font-semibold tracking-[0.01em]">{name}</span>

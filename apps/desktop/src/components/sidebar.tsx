@@ -427,6 +427,7 @@ function RepoList({
               <RepoGroupHeading
                 style={drag.slide(`h:${s.group}`)}
                 drag={groupDrag.props(s.group)}
+                movable={sections.length > 2}
                 onStep={(dir) => save(stepGroup(sections, s.group as string, dir))}
                 name={s.group}
                 repos={members}
@@ -437,12 +438,8 @@ function RepoList({
                 innerRef={drag.headRef(s.group)}
               />
             }
-            {/* Its repos, indented under the group's mark, a line running down from it. */}
-            <div className="relative pl-3.5">
-              <span
-                aria-hidden
-                className="pointer-events-none absolute top-1 bottom-[18px] left-[28px] w-px rounded-full bg-foreground/[0.12]"
-              />
+            {/* Its repos, indented under the group's mark. */}
+            <div className="pl-3.5">
               {members.map((r) => (
                 <Collapse key={r.id} open={!isFolded || params.repoId === r.id} gap={1}>
                   {repoRow(r)}
