@@ -127,8 +127,9 @@ export function Workflows() {
               </p>
               <p>
                 Old branches and worktrees outside your clones are judged on content instead: is
-                their change already in the base? <code>clove prune --branches</code> lists only those,
-                grades each one exact, likely or empty, and deletes only what you pick. <a href="/docs/design/branch-cleanup/">See how the check works</a>.
+                their change already in the base? <code>clove prune --branches</code> lists only
+                those, grades each one exact, likely or empty, and deletes only what you pick.{" "}
+                <a href="/docs/design/branch-cleanup/">See how the check works</a>.
               </p>
               <Shot
                 id="app-trash"

@@ -10,7 +10,10 @@ const files = import.meta.glob("../../docs/**/*.md", {
 
 export const groups = [
   ["Getting started", ["", "commands", "agents"]],
-  ["Working with clones", ["design/checkpoints", "cleanup", "design/branch-cleanup", "disk-usage", "machines"]],
+  [
+    "Working with clones",
+    ["design/checkpoints", "cleanup", "design/branch-cleanup", "disk-usage", "machines"],
+  ],
   ["Repository setup", ["configuration", "freshness", "suggestions"]],
   [
     "Reference",
