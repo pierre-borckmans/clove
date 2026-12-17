@@ -2,16 +2,16 @@ import { type MouseEvent, type PointerEvent, useCallback, useRef, useState } fro
 import type { MenuTarget } from "./nodes";
 
 /** Screen pixels of radius (from the image) a rip gains before the clove tears free. */
-export const TEAR_PX = 100;
+const TEAR_PX = 100;
 /**
  * Before tearing, a ripped clove tracks this share of the radius gained:
  * RIP_GIVE at the start, easing to RIP_GIVE_AT_TEAR by the tear, so the
  * jump when it tears is small.
  */
-export const RIP_GIVE = 0.75;
-export const RIP_GIVE_AT_TEAR = 0.6;
+const RIP_GIVE = 0.75;
+const RIP_GIVE_AT_TEAR = 0.6;
 /** Screen pixels of radius a fork's copy gains before letting go forks. */
-export const ARM_PX = 24;
+const ARM_PX = 24;
 /** Back inside this, a pull leaves the release zone (a little below TEAR_PX, so it doesn't flicker). */
 const MEND_PX = TEAR_PX * 0.9;
 /** Movement that gains no radius gives this share, at most SIDE_CAP pixels. */

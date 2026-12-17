@@ -203,7 +203,6 @@ pub fn start_op(sink: Arc<dyn Sink>, op: OpRequest) -> anyhow::Result<String> {
     Ok(id)
 }
 
-/// Runs one operation to completion on the calling thread.
 /// `{ "trash": id }` for the removed clone's trash entry, which Undo
 /// restores; null when the trash is off.
 fn trashed(c: &Clove, name: &str) -> serde_json::Value {
@@ -217,6 +216,18 @@ fn trashed(c: &Clove, name: &str) -> serde_json::Value {
     }
 }
 
+/// The app stays up, so it waits for a busy clone itself; a later clove
+/// command picks the removal up if the app quits first.
+fn remove_when_free(root: &std::path::Path) {
+    let root = root.to_path_buf();
+    std::thread::spawn(move || {
+        if let Ok(c) = Clove::open(&root) {
+            let _ = c.wait_and_remove_pending(std::time::Duration::from_secs(12 * 3600), &clove_core::Silent);
+        }
+    });
+}
+
+/// Runs one operation to completion on the calling thread.
 pub fn run(op: &OpRequest, r: &dyn clove_core::Reporter) -> anyhow::Result<serde_json::Value> {
     Ok(match op {
         OpRequest::Init { root } => {
@@ -283,17 +294,7 @@ pub fn run(op: &OpRequest, r: &dyn clove_core::Reporter) -> anyhow::Result<serde
             match c.remove_or_defer(name, &opts, r)? {
                 clove_core::Removal::Removed => trashed(&c, name),
                 clove_core::Removal::WhenFree(users) => {
-                    // The app stays up, so it waits itself; a later clove
-                    // command picks the removal up if the app quits first.
-                    let root = root.clone();
-                    std::thread::spawn(move || {
-                        if let Ok(c) = Clove::open(&root) {
-                            let _ = c.wait_and_remove_pending(
-                                std::time::Duration::from_secs(12 * 3600),
-                                &clove_core::Silent,
-                            );
-                        }
-                    });
+                    remove_when_free(root);
                     serde_json::json!({ "when_free": users })
                 }
             }
@@ -314,15 +315,7 @@ pub fn run(op: &OpRequest, r: &dyn clove_core::Reporter) -> anyhow::Result<serde
             let plan = c.close_plan(name, &opts)?;
             let done = c.close(&plan, &opts, r)?;
             if !done.when_free.is_empty() {
-                let root = root.clone();
-                std::thread::spawn(move || {
-                    if let Ok(c) = Clove::open(&root) {
-                        let _ = c.wait_and_remove_pending(
-                            std::time::Duration::from_secs(12 * 3600),
-                            &clove_core::Silent,
-                        );
-                    }
-                });
+                remove_when_free(root);
             }
             serde_json::to_value(done)?
         }

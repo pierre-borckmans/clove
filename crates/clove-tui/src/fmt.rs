@@ -81,6 +81,11 @@ fn trunc_left_raw(s: &str, w: usize) -> String {
     out
 }
 
+/// The suffix that makes a noun counted `n` times plural: "s", or "" for one.
+pub fn plural<N: PartialEq + From<u8>>(n: N) -> &'static str {
+    if n == N::from(1) { "" } else { "s" }
+}
+
 /// Right-pads to `w` columns (truncating first if needed).
 pub fn pad(s: &str, w: usize) -> String {
     let s = trunc(s, w);

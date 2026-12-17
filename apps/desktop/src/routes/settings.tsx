@@ -325,7 +325,7 @@ function ShellRow() {
     <Row label="Shell integration">
       <div className="flex flex-col gap-1">
         {!sh ? (
-          <Plain muted>…</Plain>
+          <Plain>…</Plain>
         ) : sh.installed ? (
           <span className="flex items-center gap-1.5 text-[13px] text-sage">
             <CircleCheck className="size-3.5" />
@@ -333,14 +333,12 @@ function ShellRow() {
           </span>
         ) : !sh.shell ? (
           <>
-            <Plain muted>
-              Automatic setup supports zsh, bash and fish. Check the manual setup options for your shell.
-            </Plain>
+            <Plain>Automatic setup supports zsh, bash and fish. Check the manual setup options for your shell.</Plain>
             <TerminalCommands commands={[{ command: "clove shell-init --help" }]} />
           </>
         ) : (
           <span className="flex items-center gap-3">
-            <Plain muted>Off</Plain>
+            <Plain>Off</Plain>
             <Button
               variant="outline"
               size="sm"
@@ -747,6 +745,6 @@ function Mono({ children, className }: { children: ReactNode; className?: string
   );
 }
 
-function Plain({ children, muted }: { children: ReactNode; muted?: boolean }) {
-  return <span className={cn("text-[13px]", muted ? "text-muted-foreground" : "text-foreground/90")}>{children}</span>;
+function Plain({ children }: { children: ReactNode }) {
+  return <span className="text-[13px] text-muted-foreground">{children}</span>;
 }

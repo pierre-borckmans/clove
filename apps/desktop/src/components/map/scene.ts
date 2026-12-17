@@ -677,4 +677,4 @@ const SWAP_PX = 30;
 export const SWAP_MS = 280;
 
 /** How far a removed clove flies outward, enough to leave the view at a fitted zoom. */
-export const FLY = 900;
+const FLY = 900;

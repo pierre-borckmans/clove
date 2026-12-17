@@ -66,7 +66,7 @@ const RING: { id: CloneActionId | "bulb"; tone: string; more?: boolean }[] = [
 ];
 
 /** A clone's actions on the ring, from the shared list, with the ring's longer labels. */
-export function useRingActions(
+function useRingActions(
   c: CloneInfo,
   root: string,
   /** Its folded (or unfolded) forks on the map, in bulb mode. */
@@ -107,7 +107,7 @@ export function useRingActions(
 }
 
 /** The golden image's main actions: make a clone, refresh, and the repo itself. */
-export function useImageActions(status: RepoStatus, refreshing: boolean): RadialAction[] {
+function useImageActions(status: RepoStatus, refreshing: boolean): RadialAction[] {
   const prefs = usePrefs();
   const navigate = useNavigate();
   return [
@@ -150,7 +150,7 @@ const CLOSE_MS = 180;
  * keeps its size at any zoom; `x`/`y` are viewport pixels and `hole` the radius
  * left clear for the node itself.
  */
-export function RadialMenu({
+function RadialMenu({
   title,
   actions: all,
   x,

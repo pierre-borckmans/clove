@@ -1,9 +1,9 @@
 import type { CloneInfo } from "@/lib/types";
 
 /** A lineage folds once it has more forks than this... */
-export const BULB_MAX_FORKS = 3;
+const BULB_MAX_FORKS = 3;
 /** ...or goes deeper than this many forks of forks. */
-export const BULB_MAX_DEPTH = 2;
+const BULB_MAX_DEPTH = 2;
 
 /** Forks of forks, as a forest: a clone whose parent isn't on the map is a root. */
 export function forest(clones: CloneInfo[]) {

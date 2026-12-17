@@ -7,15 +7,13 @@ import { Button } from "@/components/ui/button";
 import { WorktreeMenu } from "@/components/worktree-list";
 import { useCloneActions } from "@/hooks/use-clone-actions";
 import { type CloneAction, pick } from "@/lib/clone-actions";
-import { ago, bytes, shortSha, since } from "@/lib/format";
+import { ago, bytes, plural, shortSha, since } from "@/lib/format";
 import { startOp } from "@/lib/ops";
 import { APP_LABELS, usePrefs } from "@/lib/prefs";
 import { openIn, useMountToggle, usePrs } from "@/lib/queries";
 import type { CloneInfo, OtherWorktree, RepoStatus } from "@/lib/types";
 import { setUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The bar under the map: what is picked, and what can be done with it. */
 export function MapInspector({

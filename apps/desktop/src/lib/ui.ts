@@ -107,14 +107,10 @@ let state: UiState = {
   upgrade: false,
   groupPick: null,
   groupEdit: null,
-  foldedGroups: readFolded(),
+  foldedGroups: readStored(FOLDED_KEY),
   groupFilter: readStored(FILTER_KEY),
   marked: {},
 };
-
-function readFolded(): Record<string, readonly string[]> {
-  return readStored(FOLDED_KEY);
-}
 
 function readStored(key: string): Record<string, readonly string[]> {
   try {

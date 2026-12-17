@@ -77,7 +77,7 @@ export const isDimmed = (ctx: MapCtx, generation: number, name: string) => {
   return ctx.focusAge !== null && ageOf(ctx.newest, generation) !== ctx.focusAge;
 };
 
-export function StateLine({ parts }: { parts: StatePart[] }) {
+function StateLine({ parts }: { parts: StatePart[] }) {
   return parts.map((p) =>
     p.arrow ? (
       <span key={p.arrow} className="flex items-center">

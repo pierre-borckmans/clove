@@ -99,11 +99,7 @@ impl App {
         if self.busy(&c.name).is_some() {
             return;
         }
-        let pr = self
-            .current()
-            .and_then(|d| d.prs.get(&c.name))
-            .and_then(|m| m.pr.as_ref())
-            .map(|p| (p.number, p.state.clone()));
+        let pr = self.pr_of(&c.name).map(|p| (p.number, p.state.clone()));
         self.modal = Some(Modal::Close(CloseForm {
             name: c.name,
             path: c.path,

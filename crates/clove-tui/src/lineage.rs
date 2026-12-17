@@ -1,6 +1,7 @@
 //! The clone list's fork tree (`clove_core::lineage`), with the desktop
 //! app's folding rules (`apps/desktop/src/components/map/lineage.ts`).
 
+use crate::fmt::plural;
 use clove_core::CloneInfo;
 use std::collections::HashSet;
 
@@ -45,7 +46,7 @@ pub fn folded(f: &Forest, name: &str, folds: &Folds) -> bool {
 
 /// What a folded parent says after its name.
 pub fn folded_note(r: &TreeRow) -> Option<String> {
-    (!r.open && r.forks > 0).then(|| format!("+{} fork{}", r.forks, if r.forks == 1 { "" } else { "s" }))
+    (!r.open && r.forks > 0).then(|| format!("+{} fork{}", r.forks, plural(r.forks)))
 }
 
 /// The list's rows (see [`Forest::rows`]); folded lineages hide their forks.

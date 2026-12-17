@@ -333,6 +333,11 @@ impl App {
         self.repo().and_then(|r| self.errors.get(&r.root))
     }
 
+    /// The PR the last check found for a clone of the current repo.
+    pub fn pr_of(&self, name: &str) -> Option<&clove_core::Pr> {
+        self.current()?.prs.get(name)?.pr.as_ref()
+    }
+
     pub fn has_golden(&self) -> bool {
         self.current().is_some_and(|d| d.status.golden.is_some())
     }

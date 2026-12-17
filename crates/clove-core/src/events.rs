@@ -66,7 +66,12 @@ pub fn timed<T>(
     r.event(Event::Start { step: step.into() });
     let start = std::time::Instant::now();
     let out = f()?;
-    let took = start.elapsed();
+    done(r, timings, step, start.elapsed());
+    Ok(out)
+}
+
+/// Reports `step` as finished after `took`, and records its timing.
+pub(crate) fn done(r: &dyn Reporter, timings: &mut Vec<Timing>, step: &str, took: Duration) {
     r.event(Event::Done {
         step: step.into(),
         took,
@@ -75,7 +80,6 @@ pub fn timed<T>(
         step: step.into(),
         ms: took.as_secs_f64() * 1000.0,
     });
-    Ok(out)
 }
 
 #[derive(Debug, Clone, Serialize, serde::Deserialize, PartialEq)]

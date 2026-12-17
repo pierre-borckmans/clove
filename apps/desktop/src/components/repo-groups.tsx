@@ -30,6 +30,7 @@ import {
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { plural } from "@/lib/format";
 import { activeMachine, useMachine } from "@/lib/machine";
 import { getPrefs, setPrefs, usePrefs } from "@/lib/prefs";
 import { useRepoList, useRepos, useSetRepoLayout } from "@/lib/queries";
@@ -39,8 +40,6 @@ import { setUi, useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { RepoMark } from "./repo-color";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
-
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 /** The sidebar's repos as sections, and a way to save new ones. */
 export function useRepoSections() {
@@ -100,7 +99,7 @@ export function RepoGroupHeading({
       type="button"
       aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
       aria-expanded={!folded}
-      aria-label={`${name}, ${plural(repos.length, "repository")}`}
+      aria-label={`${name}, ${plural(repos.length, "repository", "repositories")}`}
       onClick={() => foldRepoGroup(name, !folded)}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -306,7 +305,9 @@ export function RepoGroupMenuItems({ name }: { name: string }) {
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem
-        onSelect={() => save(ungroup(sections, name), `${name} is gone; its ${plural(count, "repository")} stay`)}
+        onSelect={() =>
+          save(ungroup(sections, name), `${name} is gone; its ${plural(count, "repository", "repositories")} stay`)
+        }
       >
         <Ungroup className="size-4 text-muted-foreground" /> Ungroup
       </DropdownMenuItem>
@@ -385,7 +386,9 @@ export function RepoGroupNameDialog() {
     } else {
       foldRepoGroup(typed, false);
       const who =
-        roots.length === 1 ? (rows.find((r) => r.root === roots[0])?.name ?? "it") : plural(roots.length, "repository");
+        roots.length === 1
+          ? (rows.find((r) => r.root === roots[0])?.name ?? "it")
+          : plural(roots.length, "repository", "repositories");
       save(fileRepos(sections, roots, typed), `Moved ${who} to ${typed}`);
     }
   };

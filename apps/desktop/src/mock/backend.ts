@@ -38,6 +38,7 @@ import type {
   RepoRef,
   RepoStatus,
   RepoSummary,
+  ShellStatus,
   TrashItem,
   TrashRow,
   UpgradeState,
@@ -70,9 +71,12 @@ import { mockConversation, mockPaths, mockSessions, mockSources, mockUnwatch, mo
 import { mockStats } from "./stats";
 import { mockSuggestions } from "./suggestions";
 
+/** A `?name=value` from the page URL, to play an edge case. */
+const param = (name: string) => new URLSearchParams(globalThis.location?.search).get(name);
+
 const repos = seed();
 // `?many=200`: the first repo gets that many more clones, to try long lists.
-const MANY = Number(new URLSearchParams(globalThis.location?.search).get("many")) || 0;
+const MANY = Number(param("many")) || 0;
 if (MANY) {
   const r = [...repos.values()][0];
   const tops = r.clones.filter((c) => !c.forked_from);
@@ -138,7 +142,6 @@ function mockCheckpoint(root: string, name: string, label: string | null, auto =
   syncCount(root, name);
   return cp;
 }
-/** Processes "holding" a mock clone, so a plain rewind is refused. */
 const MONOREPO_NOTES: NestedNote[] = [
   {
     warn: true,
@@ -157,6 +160,7 @@ const MONOREPO_NOTES: NestedNote[] = [
   },
 ];
 
+/** Processes "holding" a mock clone, so a plain rewind is refused. */
 const MOCK_BUSY: Record<string, string> = {
   "feat-onboarding-checklist": "zsh (pid 48213), node (pid 48390)",
 };
@@ -170,7 +174,6 @@ const MOCK_HELD: Record<string, BusyClone> = {
   },
 };
 const heldIn = (r: MockRepo) => Object.values(MOCK_HELD).filter((b) => r.clones.some((c) => c.name === b.clone));
-/** Who uses each mock clone (by `root\0name`), for the process lists. */
 const mockProc = (
   pid: number,
   label: string,
@@ -193,6 +196,7 @@ const mockProc = (
   keep,
   helper: args.includes("fsmonitor--daemon"),
 });
+/** Who uses each mock clone (by `root\0name`), for the process lists. */
 const procs = new Map<string, CloneProcess[]>([
   [
     "/Users/ada/src/mono\0feat-onboarding-checklist",
@@ -235,6 +239,12 @@ const procs = new Map<string, CloneProcess[]>([
 let serviceOn = true;
 let agentsState: "installed" | "outdated" | "missing" | "symlink" = "missing";
 let shellOn = false;
+const shellStatus = (): ShellStatus => ({
+  shell: "zsh",
+  installed: shellOn,
+  rc: "/Users/ada/.zshrc",
+  line: 'eval "$(clove shell-init zsh)"',
+});
 let machines: Machine[] = [{ name: "homelab", ssh: "lab.local", icon: "home", color: "teal" }];
 
 // A Homebrew install one release behind. `start_upgrade` "relaunches" (a
@@ -379,17 +389,16 @@ function emit(event: string, payload: unknown) {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // `?slow=3000` makes the git-backed reads take that long, to see loading states.
-const SLOW_MS = Number(new URLSearchParams(globalThis.location?.search).get("slow")) || 0;
+const SLOW_MS = Number(param("slow")) || 0;
 const SLOW = new Set(SLOW_MS ? ["repos", "repo_status", "clones", "worktrees"] : []);
 const now = () => Math.floor(Date.now() / 1000);
 /** `?prslow=3000`: cleanup's PR check takes that long, to see its progress. */
-const PR_SLOW_MS = Number(new URLSearchParams(globalThis.location?.search).get("prslow")) || 0;
+const PR_SLOW_MS = Number(param("prslow")) || 0;
 /** `?prsfail=1`: cleanup's GitHub lookup fails as when gh is logged out. */
-const PR_FAIL = !!new URLSearchParams(globalThis.location?.search).get("prsfail");
-/** `?duslow=2000`: disk measures take seconds, to see their loading states. */
+const PR_FAIL = !!param("prsfail");
 /** `?gpu=software|unknown` plays a Linux box whose WebKit paints on the CPU, or can't say. */
 function mockRenderInfo(): RenderInfo {
-  const gpu = new URLSearchParams(globalThis.location?.search).get("gpu");
+  const gpu = param("gpu");
   if (gpu === "software")
     return {
       gpu,
@@ -401,7 +410,8 @@ function mockRenderInfo(): RenderInfo {
   return { gpu: "hardware", source: "platform", view_transitions: true, reasons: [] };
 }
 
-const DU_SLOW_MS = Number(new URLSearchParams(globalThis.location?.search).get("duslow")) || 0;
+/** `?duslow=2000`: disk measures take seconds, to see their loading states. */
+const DU_SLOW_MS = Number(param("duslow")) || 0;
 
 /** Mirrors clove_core::repo::sanitize_name. */
 function sanitizeName(s: string): string {
@@ -522,10 +532,6 @@ for (const [name, branch, by, reason, ago, mb, checkpoints] of [
   Object.assign(trash[0], { at: now() - ago, expires_at: now() - ago + KEEP, checkpoints, branch_deleted: true });
 }
 
-function sanitize(branch: string) {
-  return branch.replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+|[-.]+$/g, "");
-}
-
 let opSeq = 1;
 
 type Script = { step: string; ms: number; output?: string[]; skip?: string }[];
@@ -539,19 +545,19 @@ function dropBranch(
   base: string,
 ) {
   if (!merged) {
-    emit("op-event", {
-      id,
-      at: Date.now(),
-      event: { event: "warn", message: `kept branch ${b}: it has unpushed commits not in ${base}` },
-    });
+    opEvent(id, { event: "warn", message: `kept branch ${b}: it has unpushed commits not in ${base}` });
     return;
   }
   r.refs = r.refs.filter((x) => !(x.kind === "local" && x.name === b));
 }
 
+function opEvent(id: string, event: CloveEvent) {
+  emit("op-event", { id, at: Date.now(), event });
+}
+
 async function play(id: string, script: Script) {
+  const ev = (event: CloveEvent) => opEvent(id, event);
   for (const s of script) {
-    const ev = (event: CloveEvent) => emit("op-event", { id, at: Date.now(), event });
     if (s.skip) {
       ev({ event: "skip", step: s.step, reason: s.skip });
       await sleep(60);
@@ -573,6 +579,14 @@ async function play(id: string, script: Script) {
   }
 }
 
+/** What `clove new` and adopting a worktree go through before setup. */
+const CREATE_STEPS: Script = [
+  { step: "fetch", ms: 380 },
+  { step: "clone image", ms: 24 },
+  { step: "mount", ms: 290 },
+  { step: "checkout", ms: 170 },
+];
+
 function warmScript(r: MockRepo): Script {
   return r.status.steps.map((s) => ({
     step: `warm ${s.name}`,
@@ -586,22 +600,19 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
     case "new": {
       const r = get(op.root);
       // `?createFail=1`: new clones and forks fail, to see the copy shrink back.
-      if (new URLSearchParams(globalThis.location?.search).get("createFail")) {
+      if (param("createFail")) {
         await sleep(900);
         throw new Error("clone image: no space left on device");
       }
       const branch = op.detach ? null : op.branch?.trim() || `swift-otter-${Math.floor(Math.random() * 90 + 10)}`;
-      const name = op.name?.trim() || sanitize(branch ?? `detached-${Date.now() % 1000}`);
+      const name = op.name?.trim() || sanitizeName(branch ?? `detached-${Date.now() % 1000}`);
       if (r.clones.some((c) => c.name === name)) {
         await sleep(120);
         throw new Error(`a clone named \`${name}\` already exists; pick another --name`);
       }
       const heavy = /bump|deps|upgrade/.test(branch ?? "");
       await play(id, [
-        { step: "fetch", ms: 380 },
-        { step: "clone image", ms: 24 },
-        { step: "mount", ms: 290 },
-        { step: "checkout", ms: 170 },
+        ...CREATE_STEPS,
         ...r.status.steps.map((s) =>
           s.name === "pnpm" && heavy && !op.no_setup
             ? { step: "setup pnpm", ms: 1800, output: PNPM_OUTPUT }
@@ -629,8 +640,7 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
     }
     case "remove": {
       const r = get(op.root);
-      const c = r.clones.find((x) => x.name === op.name);
-      if (!c) throw new Error(`no clone named \`${op.name}\``);
+      const c = cloneOf(op.root, op.name);
       if (c.dirty && !op.force) {
         await sleep(150);
         throw new Error(
@@ -652,8 +662,7 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
     }
     case "close": {
       const r = get(op.root);
-      const c = r.clones.find((x) => x.name === op.name);
-      if (!c) throw new Error(`no clone named \`${op.name}\``);
+      const c = cloneOf(op.root, op.name);
       if (c.dirty && !op.force) {
         await sleep(150);
         throw new Error(
@@ -715,9 +724,7 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
       return null;
     }
     case "update": {
-      const r = get(op.root);
-      const c = r.clones.find((x) => x.name === op.name);
-      if (!c) throw new Error(`no clone named \`${op.name}\``);
+      const c = cloneOf(op.root, op.name);
       if (op.step === "abort") {
         await play(id, [{ step: "rebase --abort", ms: 200 }]);
         c.operation = undefined;
@@ -760,17 +767,10 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
         await sleep(120);
         throw new Error(why ?? `${w.name} is detached; a clone takes a branch`);
       }
-      const name = op.name?.trim() || sanitize(w.branch);
-      emit("op-event", {
-        id,
-        at: Date.now(),
-        event: { event: "info", message: `detaching ${w.name} so the clone can take ${w.branch}` },
-      });
+      const name = op.name?.trim() || sanitizeName(w.branch);
+      opEvent(id, { event: "info", message: `detaching ${w.name} so the clone can take ${w.branch}` });
       await play(id, [
-        { step: "fetch", ms: 380 },
-        { step: "clone image", ms: 24 },
-        { step: "mount", ms: 290 },
-        { step: "checkout", ms: 170 },
+        ...CREATE_STEPS,
         ...r.status.steps.map((s) => ({ step: `setup ${s.name}`, ms: 0, skip: "unchanged since golden" })),
       ]);
       const info: CloneInfo = {
@@ -811,7 +811,7 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
           { step: "checkout", ms: 900 },
         ]);
         own.check(g.generation);
-        if (new URLSearchParams(globalThis.location?.search).get("refreshFail")) {
+        if (param("refreshFail")) {
           throw new Error("setup pnpm failed: ERR_PNPM_OUTDATED_LOCKFILE");
         }
         await run([{ step: "setup pnpm", ms: 1500 }]);
@@ -824,11 +824,7 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
         own.done();
       }
       clearCancelled(op.root);
-      emit("op-event", {
-        id,
-        at: Date.now(),
-        event: { event: "warn", message: `kept gen-${g.generation} until its last clone is removed` },
-      });
+      opEvent(id, { event: "warn", message: `kept gen-${g.generation} until its last clone is removed` });
       r.status.golden = {
         ...g,
         generation: g.generation + 1,
@@ -898,7 +894,7 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
     }
     case "fork": {
       const r = get(op.root);
-      if (new URLSearchParams(globalThis.location?.search).get("createFail")) {
+      if (param("createFail")) {
         await sleep(900);
         throw new Error("fork: no space left on device");
       }
@@ -1022,7 +1018,7 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
 
 /** A refresh started while another process builds: it waits, then finishes with it. */
 async function followBuild(id: string, r: MockRepo) {
-  const ev = (event: CloveEvent) => emit("op-event", { id, at: Date.now(), event });
+  const ev = (event: CloveEvent) => opEvent(id, event);
   const t0 = Date.now();
   const since = now();
   ev({ event: "start", step: WAIT_STEP });
@@ -1199,8 +1195,7 @@ const commands: CommandHandlers = {
     return actions;
   },
   mount_clone: (a) => {
-    const c = get(a.root).clones.find((x) => x.name === a.name);
-    if (!c) throw new Error(`no clone named \`${a.name}\``);
+    const c = cloneOf(a.root, a.name);
     c.mounted = true;
     c.dirty = false;
     c.ahead = c.ahead ?? 0;
@@ -1208,15 +1203,13 @@ const commands: CommandHandlers = {
     return c.path;
   },
   unmount_clone: (a) => {
-    const c = get(a.root).clones.find((x) => x.name === a.name);
-    if (!c) throw new Error(`no clone named \`${a.name}\``);
+    const c = cloneOf(a.root, a.name);
     c.mounted = false;
     return null;
   },
   rename_clone: (a): Renamed => {
     const r = get(a.root);
-    const c = r.clones.find((x) => x.name === a.name);
-    if (!c) throw new Error(`no clone named \`${a.name}\``);
+    const c = cloneOf(a.root, a.name);
     const raw = a.newName;
     const to = sanitizeName(raw);
     if (!to) throw new Error(`\`${raw}\` can't be a clone name: use letters, digits, \`.\`, \`_\` and \`-\``);
@@ -1461,15 +1454,10 @@ const commands: CommandHandlers = {
     get(a.root)
       .refs.filter((r) => r.kind !== "tag" && !/^(main|master|HEAD)$/.test(r.name.replace(/^origin\//, "")))
       .map((r) => ({ name: r.name.replace(/^origin\//, ""), remote: r.kind === "remote" })),
-  shell_status: () => ({
-    shell: "zsh",
-    installed: shellOn,
-    rc: "/Users/ada/.zshrc",
-    line: 'eval "$(clove shell-init zsh)"',
-  }),
+  shell_status: () => shellStatus(),
   shell_install: () => {
     shellOn = true;
-    return { shell: "zsh", installed: true, rc: "/Users/ada/.zshrc", line: 'eval "$(clove shell-init zsh)"' };
+    return shellStatus();
   },
   cleanup_cached: (a): Cleanup | null => {
     const r = get(a.root);
@@ -1575,18 +1563,17 @@ const commands: CommandHandlers = {
   check_upgrade: () => mockUpgrade(),
   clear_upgrade_error: () => null,
   upgrade_cli: async () => {
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    await wait(600);
+    await sleep(600);
     for (const [step, took] of [
       ["update tap", 780],
       ["upgrade clove", 2400],
       ["restart service", 190],
     ] as const) {
       emit("upgrade-progress", { event: "start", step });
-      await wait(took);
+      await sleep(took);
       emit("upgrade-progress", { event: "done", step, took });
     }
-    await wait(400);
+    await sleep(400);
     return { from: "0.1.22", to: MOCK_LATEST, app: false, app_ready: MOCK_LATEST };
   },
   start_upgrade: () => {
@@ -1610,7 +1597,7 @@ const commands: CommandHandlers = {
   forget_cache: () => null,
   clone_diff: (a) => {
     // `?diff=<url>`: a real clove_core::CloneDiff as JSON, to try the view on a real branch.
-    const src = new URLSearchParams(location.search).get("diff");
+    const src = param("diff");
     if (src) return fetch(src).then((r) => r.json());
     const c = get(a.root).clones.find((x) => x.name === a.name);
     const dirty = !!(c?.dirty || c?.ahead);

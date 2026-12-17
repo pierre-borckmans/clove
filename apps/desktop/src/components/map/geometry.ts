@@ -12,7 +12,7 @@ export const MAX_AGE = 3;
 export const ageOf = (newest: number, generation: number) => Math.min(Math.max(0, newest - generation), MAX_AGE);
 
 /** Space between a label's name line (its descenders) and the state line under it (its caps). */
-export const LABEL_LINE_GAP = 3.5;
+const LABEL_LINE_GAP = 3.5;
 /** Clove label baselines: the 13.5px name, then the 11.5px state line. 11 is the
  * name's descent plus the state font's cap height. */
 export const LABEL_NAME_Y = 12;
@@ -20,7 +20,7 @@ export const LABEL_STATE_Y = LABEL_NAME_Y + 11 + LABEL_LINE_GAP;
 /** The bulb's label: 15px repo name, then the 11px mono gen line. */
 export const BULB_NAME_Y = -3;
 export const BULB_GEN_Y = BULB_NAME_Y + 11 + LABEL_LINE_GAP;
-export const LABEL_H = Math.ceil(LABEL_STATE_Y + 5);
+const LABEL_H = Math.ceil(LABEL_STATE_Y + 5);
 const LABEL_MAX = 200;
 export const SANS = '"Geist Variable", -apple-system, system-ui, sans-serif';
 
@@ -84,11 +84,6 @@ export function cloveLength(c: CloneInfo) {
 
 export const overlaps = (a: Box, b: Box, pad = 4) =>
   a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
-
-/** The first candidate clear of every obstacle, else the last one tried. */
-export function firstFree<T extends Box>(candidates: T[], obstacles: Box[]): T {
-  return candidates.find((c) => !obstacles.some((o) => overlaps(c, o))) ?? candidates[candidates.length - 1];
-}
 
 /** A label box hung off point (x, y) towards direction (ux, uy). */
 export function spotToward(x: number, y: number, ux: number, uy: number, w: number, h: number): LabelSpot {

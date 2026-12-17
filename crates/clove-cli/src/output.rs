@@ -224,7 +224,6 @@ pub struct DiffFile<'a> {
     pub group: String,
 }
 
-/// Each output against the same value built with `json!`, on fixture data.
 /// `prs`: the PR of a clone, open, merged or closed.
 #[derive(Serialize)]
 pub struct PrRow {
@@ -251,6 +250,7 @@ pub struct PrSession {
     pub live: bool,
 }
 
+/// Each output against the same value built with `json!`, on fixture data.
 #[cfg(test)]
 mod tests {
     use super::*;

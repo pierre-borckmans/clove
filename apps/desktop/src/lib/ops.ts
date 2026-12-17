@@ -6,7 +6,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { api } from "./api";
 import { listen } from "./bridge";
-import { bytes, ms } from "./format";
+import { bytes, ms, plural } from "./format";
 import { getPrefs } from "./prefs";
 import { restoreAllFromTrash, type Trashed } from "./restore";
 import { toast } from "./toast";
@@ -348,8 +348,6 @@ export function wireOps(qc: QueryClient, hooks: Hooks) {
   });
 }
 
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-
 /** Removals still under their trash toast, per repo: more of them join it, and one Undo brings them all back. */
 const trashBatches = new Map<string, Trashed[]>();
 
@@ -422,8 +420,7 @@ export function doneTitle(op: Op): string {
     case "deinit": {
       const d = op.result as DeinitAll | null;
       if (!d) return `Deleted the golden image of ${op.subject}`;
-      const n = d.removed.length;
-      return `clove no longer manages ${op.subject}: ${n} clone${n === 1 ? "" : "s"} removed, ${bytes(d.freed_bytes)} freed`;
+      return `clove no longer manages ${op.subject}: ${plural(d.removed.length, "clone")} removed, ${bytes(d.freed_bytes)} freed`;
     }
     case "fork": {
       const c = op.result as CloneInfo | null;
@@ -438,7 +435,7 @@ export function doneTitle(op: Op): string {
       if (!u) return `${op.subject} is back where it was`;
       if (u.result === "up_to_date") return `${op.subject} is up to date with ${u.base}`;
       if (u.result === "updated")
-        return `${op.subject} is on ${u.base}${u.commits ? ` (${u.commits} new commit${u.commits === 1 ? "" : "s"})` : ""}`;
+        return `${op.subject} is on ${u.base}${u.commits ? ` (${plural(u.commits, "new commit")})` : ""}`;
       return `${op.subject} has conflicts`;
     }
   }

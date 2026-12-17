@@ -225,8 +225,6 @@ pub fn unmount_clone(root: PathBuf, name: String, force: bool) -> Result<()> {
     Clove::open(&root)?.unmount(&name, force)
 }
 
-/// Renames a clone (`clove rename`). The branch follows unless `keep_branch`;
-/// refuses while processes use the clone unless `force`.
 /// The repo's groups with their clones, and the groups branch names suggest.
 pub fn clone_groups(root: PathBuf) -> Result<clove_core::groups::Groups> {
     Clove::open(&root)?.clone_groups()
@@ -250,6 +248,8 @@ pub fn ungroup(root: PathBuf, name: String) -> Result<Vec<String>> {
     Clove::open(&root)?.ungroup(&name)
 }
 
+/// Renames a clone (`clove rename`). The branch follows unless `keep_branch`;
+/// refuses while processes use the clone unless `force`.
 pub fn rename_clone(
     root: PathBuf,
     name: String,
@@ -481,12 +481,12 @@ pub fn trash_purge(root: PathBuf, id: String) -> Result<Vec<clove_core::TrashIte
     Clove::open(&root)?.purge_trash(&[id])
 }
 
-/// Empties a repo's trash, or only entries older than `older_than` seconds.
 /// What "Remove from clove" would delete, and which clones hold work.
 pub fn deinit_plan(root: PathBuf) -> Result<clove_core::DeinitPlan> {
     Clove::open(&root)?.deinit_plan()
 }
 
+/// Empties a repo's trash, or only entries older than `older_than` seconds.
 pub fn trash_empty(root: PathBuf, older_than: Option<u64>) -> Result<Vec<clove_core::TrashItem>> {
     Clove::open(&root)?.empty_trash(older_than)
 }
@@ -556,9 +556,6 @@ pub fn branch_candidates(root: PathBuf) -> Result<Vec<clove_core::BranchCandidat
     Ok(Clove::open(&root)?.branch_candidates())
 }
 
-/// The clones' PR checks: the service's (or another UI's) recent ones from
-/// the cache, else (or with `force`) a fresh GitHub check, without mounting
-/// any, that lands in the cache `prs` reads.
 /// Asks the golden build running now (the service's, or the app's own) to
 /// stop. None: nothing was running.
 pub fn cancel_refresh(root: PathBuf) -> Result<Option<clove_core::RefreshProgress>> {
@@ -576,6 +573,9 @@ pub fn refresh_log(root: PathBuf, lines: usize) -> Result<Vec<String>> {
     Ok(Clove::open(&root)?.refresh_log(lines))
 }
 
+/// The clones' PR checks: the service's (or another UI's) recent ones from
+/// the cache, else (or with `force`) a fresh GitHub check, without mounting
+/// any, that lands in the cache `prs` reads.
 pub fn check_prs(root: PathBuf, force: bool) -> Result<Vec<MergeCheck>> {
     Clove::open(&root)?.pr_checks_for_ui(force)
 }
@@ -786,9 +786,6 @@ pub fn apply_suggestion(root: PathBuf, name: String) -> Result<PathBuf> {
     c.apply_suggestion(s)
 }
 
-/// A page of a session's conversation: the `limit` lines before `end`
-/// (the last ones when null), or from `start` on when given (a live tail). The log's line index stays in memory, so
-/// paging back through a 500 MB log reads only the lines asked for.
 #[derive(Serialize)]
 pub struct ConversationPage {
     pub session: clove_core::sessions::Session,
@@ -800,6 +797,10 @@ static TRANSCRIPTS: std::sync::LazyLock<
     std::sync::Mutex<std::collections::HashMap<PathBuf, clove_core::sessions::conv::Transcript>>,
 > = std::sync::LazyLock::new(Default::default);
 
+/// A page of a session's conversation: the `limit` lines before `end`
+/// (the last ones when null), or from `start` on when given (a live tail).
+/// The log's line index stays in memory, so paging back through a 500 MB
+/// log reads only the lines asked for.
 pub fn session_conversation(
     id: String,
     end: Option<usize>,
@@ -883,7 +884,7 @@ pub fn session_watch(sink: Arc<dyn Sink>, id: String) -> Result<()> {
         return Ok(());
     }
     let (_, session, _) = clove_core::sessions::lookup(&id)?;
-    let path = {
+    let file = {
         let mut cache = TRANSCRIPTS
             .lock()
             .map_err(|_| anyhow::anyhow!("transcript cache poisoned"))?;
@@ -891,9 +892,9 @@ pub fn session_watch(sink: Arc<dyn Sink>, id: String) -> Result<()> {
             let t = clove_core::sessions::conv::Transcript::open(&session)?;
             cache.insert(session.log.clone(), t);
         }
-        (session.log.clone(), cache[&session.log].path.clone())
+        cache[&session.log].path.clone()
     };
-    let (key, file) = path;
+    let key = session.log;
     let who = id.clone();
     let watch =
         clove_core::sessions::conv::watch_log(&file, std::time::Duration::from_millis(150), move || {

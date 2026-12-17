@@ -1,7 +1,7 @@
 //! `new`: reserve the name, copy the image, mount, register, check out, set up.
 
 use super::registration::{drop_admin_registration, lock_reason};
-use crate::events::{Event, Reporter, Timing, timed};
+use crate::events::{Event, Reporter, done, timed};
 use crate::git;
 use crate::repo::{
     CloneInfo, CloneMeta, Clove, GoldenMeta, PLACED_FILE, read_json, sanitize_name, write_json,
@@ -169,17 +169,9 @@ impl Clove {
             // The spare's mount point can only be renamed within the clone root.
             let claimed = placed.is_none() && self.claim_spare(&meta, &name, &mount);
             if claimed {
-                let step = "claim spare".to_string();
-                let took = start.elapsed();
-                r.event(Event::Start { step: step.clone() });
-                r.event(Event::Done {
-                    step: step.clone(),
-                    took,
-                });
-                timings.push(Timing {
-                    step,
-                    ms: took.as_secs_f64() * 1000.0,
-                });
+                let step = "claim spare";
+                r.event(Event::Start { step: step.into() });
+                done(r, &mut timings, step, start.elapsed());
             } else {
                 timed(r, &mut timings, "clone image", || {
                     store.clone_create(&self.layout(), generation, &name, &mount)

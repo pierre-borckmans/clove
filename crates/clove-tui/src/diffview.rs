@@ -3,7 +3,7 @@
 //! and syntax highlighting fills in from a background thread.
 
 use crate::app::{App, Effect};
-use crate::fmt::width;
+use crate::fmt::{plural, width};
 use crate::keys::{Binding, Hint, Key::Any, Key::Ctrl, bind, find, hint};
 use crate::model::{Hit, Modal, Msg, ToastKind};
 use crate::panes;
@@ -913,7 +913,7 @@ pub fn draw(
             .fold((0, 0), |(a, r), f| (a + f.added, r + f.removed));
         let n = d.files.len();
         let right = vec![
-            Span::styled(format!("{n} file{} · ", if n == 1 { "" } else { "s" }), muted()),
+            Span::styled(format!("{n} file{} · ", plural(n)), muted()),
             Span::styled(format!("+{a}"), fg(SAGE)),
             Span::styled(format!(" −{r} "), fg(RED)),
         ];

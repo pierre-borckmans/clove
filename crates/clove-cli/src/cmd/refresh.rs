@@ -65,13 +65,7 @@ pub fn refresh(ctx: &Ctx, a: &RefreshArgs) -> Result<()> {
                 c.spawn_spare_fill();
                 if !ctx.json {
                     timing_bars(&meta.timings);
-                    eprintln!(
-                        "{} golden gen {} at {} ({})\n",
-                        paint(GREEN, "●"),
-                        meta.generation,
-                        &meta.commit[..10],
-                        secs(total_ms(&meta.timings))
-                    );
+                    print_built(&meta);
                     warn_failed_warm(&meta);
                 }
                 metas.push(RepoRefresh::Golden {
@@ -267,13 +261,7 @@ fn follow(ctx: &Ctx) -> Result<()> {
             if !ctx.json
                 && let Some(meta) = c.golden_meta()?
             {
-                eprintln!(
-                    "{} golden gen {} at {} ({})\n",
-                    paint(GREEN, "●"),
-                    meta.generation,
-                    &meta.commit[..10],
-                    secs(total_ms(&meta.timings))
-                );
+                print_built(&meta);
             }
             Ok(())
         }
@@ -294,6 +282,16 @@ fn follow(ctx: &Ctx) -> Result<()> {
             Err(Reported.into())
         }
     }
+}
+
+fn print_built(meta: &clove_core::GoldenMeta) {
+    eprintln!(
+        "{} golden gen {} at {} ({})\n",
+        paint(GREEN, "●"),
+        meta.generation,
+        &meta.commit[..10],
+        secs(total_ms(&meta.timings))
+    );
 }
 
 /// Detected nested projects whose warm failed: the image was built without them.

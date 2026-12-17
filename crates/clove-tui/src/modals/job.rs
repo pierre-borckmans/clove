@@ -307,7 +307,6 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, id: u64, laid: Option<&Jo
     if !has_log {
         return;
     }
-    // Output log.
     let block = panel(
         vec![
             Span::styled("output", muted().add_modifier(Modifier::BOLD)),

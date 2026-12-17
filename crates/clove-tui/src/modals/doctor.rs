@@ -2,7 +2,7 @@
 
 use super::log::Scroll;
 use crate::app::{App, Effect};
-use crate::fmt::{self, pad};
+use crate::fmt::{self, pad, plural};
 use crate::keys::{Binding, Hint, Key::Any, bind, find, hint};
 use crate::layout::{inner_width, modal_block, modal_width, open_modal, scrollbar, tall_modal_rect};
 use crate::model::*;
@@ -133,14 +133,8 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, d: &DoctorVie
             lines.push(Line::from(""));
             lines.push(match (fails, warns) {
                 (0, 0) => Line::from(Span::styled("all good", fg(SAGE))),
-                (0, w) => Line::from(Span::styled(
-                    format!("{w} warning{}", if w == 1 { "" } else { "s" }),
-                    fg(AMBER),
-                )),
-                (f, _) => Line::from(Span::styled(
-                    format!("{f} problem{} to fix", if f == 1 { "" } else { "s" }),
-                    fg(RED),
-                )),
+                (0, w) => Line::from(Span::styled(format!("{w} warning{}", plural(w)), fg(AMBER))),
+                (f, _) => Line::from(Span::styled(format!("{f} problem{} to fix", plural(f)), fg(RED))),
             });
         }
     }
