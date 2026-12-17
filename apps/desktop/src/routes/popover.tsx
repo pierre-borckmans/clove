@@ -13,6 +13,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Disclosure } from "@/components/disclosure";
 import { Glyph } from "@/components/glyph";
+import { RepoMark } from "@/components/repo-color";
 import { StatusDot } from "@/components/status-dot";
 import { Toaster } from "@/components/ui/sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -142,9 +143,10 @@ function RepoBlock({
         <button
           type="button"
           onClick={() => void api.openMain(`/repo/${repo.id}`)}
-          className="truncate text-[13px] font-semibold hover:text-bottle"
+          className="flex min-w-0 items-center gap-2 text-[13px] font-semibold hover:text-bottle"
         >
-          {repo.name}
+          <RepoMark root={repo.root} name={repo.name} className="size-4 rounded-[4.5px] text-[9px]" />
+          <span className="truncate">{repo.name}</span>
         </button>
         <span className="text-[12px] text-muted-foreground">{clones?.length}</span>
         {repo.generation !== null && (

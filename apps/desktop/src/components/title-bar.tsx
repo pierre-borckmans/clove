@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { Activity, ArrowUpCircle, ChevronRight, Loader, Monitor, Moon, PanelLeft, Search, Sun } from "lucide-react";
 import type { ReactNode } from "react";
+import { RepoMark } from "@/components/repo-color";
 import { cycleAppearance } from "@/hooks/use-theme";
 import { api } from "@/lib/api";
 import { isTauri } from "@/lib/bridge";
@@ -109,7 +110,8 @@ function Crumbs() {
       {params.clone && repo && (
         <>
           <ChevronRight className="size-3 shrink-0 text-faint" />
-          <Link to="/repo/$repoId" params={{ repoId: repo.id }} className={CRUMB}>
+          <Link to="/repo/$repoId" params={{ repoId: repo.id }} className={cn(CRUMB, "flex items-center gap-1.5")}>
+            <RepoMark root={repo.root} name={repo.name} className="size-4 rounded-[4.5px] text-[9px]" />
             {repo.name}
           </Link>
         </>
