@@ -394,7 +394,7 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
           map.classList.remove("title-card-out");
           play();
         }, 600);
-      }, 4200),
+      }, 2500),
     );
   }
   if (root.contains("cold-start")) {

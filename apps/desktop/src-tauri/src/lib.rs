@@ -283,6 +283,7 @@ pub fn run() {
                 api.prevent_close();
                 let _ = window.hide();
             }
+            WindowEvent::CloseRequested { .. } if window.label() == "welcome" => welcome::closing(window),
             WindowEvent::Destroyed if window.label() == "welcome" => welcome::closed(window.app_handle()),
             _ => {}
         })

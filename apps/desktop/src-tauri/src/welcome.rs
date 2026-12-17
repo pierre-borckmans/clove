@@ -3,7 +3,7 @@
 //! with the main window held back until it closes, and again on request.
 
 use std::path::PathBuf;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, Monitor, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const LABEL: &str = "welcome";
 
@@ -45,6 +45,13 @@ pub fn open(app: &AppHandle, play: bool) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let builder = builder.decorations(false);
     let window = builder.build()?;
+    // On the main window's monitor, shown or not, rather than the primary one.
+    if let Some(monitor) = app
+        .get_webview_window("main")
+        .and_then(|main| main.current_monitor().ok().flatten())
+    {
+        center_on(&window, &monitor)?;
+    }
     #[cfg(target_os = "macos")]
     hide_window_buttons(&window)?;
     #[cfg(not(target_os = "macos"))]
@@ -71,6 +78,36 @@ fn hide_window_buttons(window: &tauri::WebviewWindow) -> tauri::Result<()> {
     Ok(())
 }
 
+fn center_on(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
+    let size = window.outer_size()?;
+    let area = monitor.work_area();
+    let x = area.position.x + (area.size.width as i32 - size.width as i32) / 2;
+    let y = area.position.y + (area.size.height as i32 - size.height as i32) / 2;
+    window.set_position(PhysicalPosition::new(x, y))
+}
+
+/// As the welcome window closes, a hidden main window comes back on the same
+/// monitor: where it was if it's there already, else centered on it.
+pub fn closing(welcome: &tauri::Window) {
+    let Some(main) = welcome.app_handle().get_webview_window("main") else {
+        return;
+    };
+    if main.is_visible().unwrap_or(true) {
+        return;
+    }
+    let Ok(Some(monitor)) = welcome.current_monitor() else {
+        return;
+    };
+    let same = main
+        .current_monitor()
+        .ok()
+        .flatten()
+        .is_some_and(|m| m.position() == monitor.position());
+    if !same {
+        let _ = center_on(&main, &monitor);
+    }
+}
+
 /// Called when the welcome window is gone, however it closed: the app opens.
 pub fn closed(app: &AppHandle) {
     if let Some(m) = seen_marker(app) {
@@ -80,9 +117,15 @@ pub fn closed(app: &AppHandle) {
     crate::show_main(app);
 }
 
+/// "Watch the intro": the main window steps aside, where it is, until the
+/// welcome window closes.
 #[tauri::command]
 pub fn open_welcome(app: AppHandle) -> Result<(), String> {
-    open(&app, true).map_err(|e| e.to_string())
+    open(&app, true).map_err(|e| e.to_string())?;
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.hide();
+    }
+    Ok(())
 }
 
 /// "Open Clove", Escape, or the intro's end or skip, in the welcome window.
