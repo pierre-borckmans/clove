@@ -5,6 +5,8 @@ import {
   ChevronRight,
   FolderInput,
   FolderMinus,
+  GripVertical,
+  ImageIcon,
   PencilLine,
   Plus,
   Ungroup,
@@ -28,6 +30,7 @@ import {
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { activeMachine, useMachine } from "@/lib/machine";
 import { getPrefs, setPrefs, usePrefs } from "@/lib/prefs";
 import { useRepoList, useRepos, useSetRepoLayout } from "@/lib/queries";
 import { fileRepos, type RepoSection, renameGroup, sectionsOf, stepGroup, ungroup } from "@/lib/repo-groups";
@@ -70,6 +73,7 @@ export function RepoGroupHeading({
   style,
   drag,
   onStep,
+  movable = false,
 }: {
   name: string;
   repos: RepoRef[];
@@ -84,6 +88,8 @@ export function RepoGroupHeading({
   drag?: Record<string, unknown>;
   /** Alt-↑ / Alt-↓: the group up or down among the groups. */
   onStep?: (dir: -1 | 1) => void;
+  /** There are other groups to move it among: show the grip. */
+  movable?: boolean;
 }) {
   const folded = usePrefs().foldedRepoGroups.includes(name);
   return (
@@ -112,7 +118,7 @@ export function RepoGroupHeading({
         onMenu({ x: left + 24, y: bottom });
       }}
       className={cn(
-        "group/heading mx-2 flex h-7 w-[calc(100%-16px)] shrink-0 items-center gap-1 rounded-md pr-3 pl-[13px] text-left text-[12px] transition-[background-color,color,box-shadow] duration-150",
+        "group/heading relative mx-2 flex h-8 w-[calc(100%-16px)] shrink-0 items-center rounded-lg pr-2.5 pl-[10px] text-left text-[12.5px] transition-[background-color,color,box-shadow] duration-150",
         first ? "mt-1" : "mt-3",
         over
           ? "bg-bottle-soft text-bottle ring-1 ring-bottle/60 ring-inset"
@@ -121,11 +127,16 @@ export function RepoGroupHeading({
             : "text-muted-foreground hover:bg-foreground/[0.035] hover:text-foreground",
       )}
     >
-      <ChevronRight
-        aria-hidden
-        className={cn("size-3 shrink-0 opacity-70 transition-transform duration-200 ease-out", !folded && "rotate-90")}
-      />
-      <span className="min-w-0 truncate pl-1 font-semibold tracking-[0.01em]">{name}</span>
+      {movable && (
+        // Where the repo rows show theirs: this heading drags its whole group.
+        <GripVertical
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 -left-0.5 size-3 -translate-y-1/2 text-faint opacity-0 transition-opacity group-hover/heading:opacity-100"
+        />
+      )}
+      {/* In the repos' mark column, so the name lines up with theirs. */}
+      <GroupMark name={name} repos={repos} />
+      <span className="min-w-0 truncate pl-[10px] text-[11px] font-semibold tracking-[0.06em] uppercase">{name}</span>
       <span className="ml-auto flex shrink-0 items-center">
         {folded ? (
           <span className="flex items-center gap-[3px] pl-2">
@@ -158,8 +169,118 @@ export function RepoGroupHeading({
             {repos.length}
           </span>
         )}
+        <ChevronRight
+          aria-hidden
+          className={cn(
+            "ml-1.5 size-3.5 shrink-0 opacity-60 transition-transform duration-200 ease-out",
+            !folded && "rotate-90",
+          )}
+        />
       </span>
     </button>
+  );
+}
+
+/** The repo whose mark stands for a group, per machine; none: the grid. */
+export function useGroupIcon(name: string) {
+  const { groupIcons } = usePrefs();
+  const key = JSON.stringify([useMachine(), name]);
+  return {
+    root: groupIcons[key] as string | undefined,
+    choose: (root: string | null) => {
+      const next = { ...groupIcons };
+      if (root) next[key] = root;
+      else delete next[key];
+      setPrefs({ groupIcons: next });
+    },
+    /** Keeps the pick when the group is renamed. */
+    rename: (to: string) => {
+      const v = groupIcons[key];
+      if (!v) return;
+      const next = { ...groupIcons };
+      delete next[key];
+      next[JSON.stringify([activeMachine(), to])] = v;
+      setPrefs({ groupIcons: next });
+    },
+  };
+}
+
+/**
+ * A group's mark, as big as a repo's: the mark of the repo picked for it,
+ * or by default its first four repos' marks in a 2×2 grid, like an app
+ * folder.
+ */
+export function GroupMark({
+  name,
+  repos,
+  active,
+  grid = false,
+  className,
+}: {
+  name: string;
+  repos: RepoRef[];
+  active?: boolean;
+  /** The grid even when a repo's mark is picked: the picker's preview. */
+  grid?: boolean;
+  className?: string;
+}) {
+  const { root } = useGroupIcon(name);
+  const picked = grid ? undefined : repos.find((r) => r.root === root);
+  if (picked) return <RepoMark root={picked.root} name={picked.name} active={active} className={className} />;
+  const shown = repos.slice(0, 4);
+  // One repo: its mark. Two: side by side. Three or four: a 2×2 grid.
+  if (shown.length === 1)
+    return <RepoMark root={shown[0].root} name={shown[0].name} active={active} className={className} />;
+  return (
+    <span
+      className={cn(
+        "grid size-[20px] shrink-0 grid-cols-2 content-center gap-[1.5px] rounded-[6px] p-[2px]",
+        shown.length > 2 && "grid-rows-2",
+        active ? "bg-foreground/[0.14]" : "bg-foreground/[0.08]",
+        className,
+      )}
+    >
+      {shown.map((r) => (
+        <RepoMark
+          key={r.root}
+          root={r.root}
+          name={r.name}
+          // The stronger tint, so a mark this small still reads as its colour.
+          active
+          className="aspect-square size-auto w-full rounded-[2.5px] text-[0px]"
+        />
+      ))}
+    </span>
+  );
+}
+
+/** "Icon" in a group heading's menu: the grid, or one of its repos' marks. */
+function GroupIconSub({ name }: { name: string }) {
+  const { rows } = useRepoSections();
+  const repos = rows.filter((r) => r.group === name);
+  const { root, choose } = useGroupIcon(name);
+  const picked = repos.some((r) => r.root === root) ? root : undefined;
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <ImageIcon className="size-4 text-muted-foreground" /> Icon
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-56">
+        <DropdownMenuItem onSelect={() => choose(null)}>
+          <GroupMark name={name} repos={repos} grid className="size-4 rounded-[4px] p-[1.5px]" />
+          Its repos, as a grid
+          {!picked && <Check className="ml-auto size-3.5" />}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {repos.map((r) => (
+          <DropdownMenuItem key={r.root} onSelect={() => choose(r.root)}>
+            <RepoMark root={r.root} name={r.name} className="size-4 rounded-[4px] text-[9px]" />
+            <span className="truncate">{r.name}</span>
+            {picked === r.root && <Check className="ml-auto size-3.5" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 }
 
@@ -173,6 +294,7 @@ export function RepoGroupMenuItems({ name }: { name: string }) {
       <DropdownMenuItem onSelect={() => setUi({ repoGroupName: { rename: name } })}>
         <PencilLine className="size-4 text-muted-foreground" /> Rename…
       </DropdownMenuItem>
+      <GroupIconSub name={name} />
       <DropdownMenuItem disabled={at <= 1} onSelect={() => save(stepGroup(sections, name, -1))}>
         <ArrowUp className="size-4 text-muted-foreground" /> Move up
       </DropdownMenuItem>
@@ -237,6 +359,7 @@ export function RepoGroupNameDialog() {
   const [name, setName] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const renaming = req && "rename" in req ? req.rename : null;
+  const { rename: renameIcon } = useGroupIcon(renaming ?? "");
   const roots = req && "roots" in req ? req.roots : [];
   useEffect(() => {
     if (!req) return;
@@ -254,6 +377,7 @@ export function RepoGroupNameDialog() {
     if (renaming) {
       if (typed === renaming) return;
       if (folded.includes(renaming)) foldRepoGroup(typed, true);
+      renameIcon(typed);
       save(
         renameGroup(sections, renaming, typed),
         exists ? `Merged ${renaming} into ${typed}` : `Renamed ${renaming} to ${typed}`,

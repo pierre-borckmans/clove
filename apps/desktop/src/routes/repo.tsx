@@ -8,6 +8,7 @@ import { CloneTimings } from "@/components/clone-timings";
 import { DiskUsageView } from "@/components/disk-usage";
 import { GoldenCard, GoldenCardSkeleton } from "@/components/golden-card";
 import { GroupFilter, useGroupFilter } from "@/components/group-filter";
+import { RepoMark } from "@/components/repo-color";
 import { RepoGraph } from "@/components/repo-graph";
 import { repoViews, useOpenRepoView } from "@/components/repo-views";
 import { Segmented } from "@/components/segmented";
@@ -101,22 +102,25 @@ export function RepoPage() {
           data-tauri-drag-region
           className="grid min-h-[82px] w-full grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 px-5 @min-[760px]:gap-4 @min-[760px]:px-9"
         >
-          <div data-tauri-drag-region className="flex min-w-0 flex-1 flex-col items-start">
-            <h1
-              className="max-w-full truncate text-[25px] leading-tight font-semibold tracking-[-0.045em]"
-              title={repo.name}
-            >
-              {repo.name}
-            </h1>
-            <button
-              type="button"
-              onClick={() => void copyPath(repo.root)}
-              className="group mt-1 flex max-w-full items-center gap-1.5 rounded font-mono text-[11.5px] text-muted-foreground hover:text-bottle"
-              title={`Copy path · ${repo.root}`}
-            >
-              <span className="truncate">{tildify(repo.root)}</span>
-              <Copy className="size-3 shrink-0 opacity-0 group-hover:opacity-70" />
-            </button>
+          <div data-tauri-drag-region className="flex min-w-0 flex-1 items-center gap-3.5">
+            <RepoMark root={repo.root} name={repo.name} active className="size-[42px] rounded-[11px] text-[20px]" />
+            <div data-tauri-drag-region className="flex min-w-0 flex-1 flex-col items-start">
+              <h1
+                className="max-w-full truncate text-[25px] leading-tight font-semibold tracking-[-0.045em]"
+                title={repo.name}
+              >
+                {repo.name}
+              </h1>
+              <button
+                type="button"
+                onClick={() => void copyPath(repo.root)}
+                className="group mt-1 flex max-w-full items-center gap-1.5 rounded font-mono text-[11.5px] text-muted-foreground hover:text-bottle"
+                title={`Copy path · ${repo.root}`}
+              >
+                <span className="truncate">{tildify(repo.root)}</span>
+                <Copy className="size-3 shrink-0 opacity-0 group-hover:opacity-70" />
+              </button>
+            </div>
           </div>
           <div className="flex">
             <SuggestionsBadge root={repo.root} />

@@ -13,6 +13,9 @@ export function normStep(s: Partial<Step> & { name: string }): Step {
 export const api = {
   repos: () => invoke("repos"),
   repoList: () => invoke("repo_list"),
+  /** Icons the repo tracks that could be its mark, best first. */
+  repoIcons: (root: string) => invoke("repo_icons", { root }),
+  repoIcon: (root: string, path: string) => invoke("repo_icon", { root, path }),
   /** Saves the repo list's sections and order at once: ungrouped first, then each group. */
   setRepoLayout: (layout: { ungrouped: string[]; groups: { name: string; repos: string[] }[] }) =>
     invoke("set_repo_layout", layout),

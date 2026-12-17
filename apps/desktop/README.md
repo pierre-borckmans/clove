@@ -33,6 +33,7 @@ node scripts/check-workspace.mjs       # navigation, disclosures, view preferenc
 node scripts/check-clone-list.mjs      # filters, selection, grouping and worktrees
 node scripts/check-command-picker.mjs  # palette, new clone and add repository
 node scripts/check-repo-groups.mjs     # repo groups: menus, folding, drags
+node scripts/check-repo-icons.mjs      # repo icons: picker, sidebar, reset
 ```
 
 ## Screenshots

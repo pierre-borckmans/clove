@@ -353,7 +353,10 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
               {c.branch && c.branch !== c.name && (
                 <span className="truncate font-mono text-[12px] text-muted-foreground">{c.branch}</span>
               )}
-              <span className="ml-auto max-w-[25%] truncate text-[12px] text-muted-foreground">{r.name}</span>
+              <span className="ml-auto flex max-w-[25%] min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
+                <RepoMark root={r.root} name={r.name} className="size-3.5 rounded-[4px] text-[8px]" />
+                <span className="truncate">{r.name}</span>
+              </span>
             </CommandItem>
           )),
         )}

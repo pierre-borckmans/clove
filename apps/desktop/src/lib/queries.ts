@@ -5,6 +5,7 @@ import { code, toast } from "@/lib/toast";
 import { api } from "./api";
 import { listen } from "./bridge";
 import { groupHex } from "./groups";
+import { trimIcon } from "./icon-trim";
 import { startOp } from "./ops";
 import { APP_LABELS, getPrefs, noteInstalledApps } from "./prefs";
 import { applyLayout, layoutOf, type RepoSection } from "./repo-groups";
@@ -20,6 +21,8 @@ export const keys = {
   refreshProgress: (root: string) => ["status", root, "refresh"] as const,
   refreshLog: (root: string) => ["status", root, "refresh-log"] as const,
   clones: (root: string) => ["clones", root] as const,
+  repoIcons: (root: string) => ["repo-icons", root] as const,
+  repoIcon: (root: string, path: string) => ["repo-icons", root, path] as const,
   groups: (root: string) => ["groups", root] as const,
   worktrees: (root: string) => ["worktrees", root] as const,
   refs: (root: string) => ["refs", root] as const,
@@ -283,6 +286,22 @@ export function useSetRepoLayout() {
       void qc.invalidateQueries({ queryKey: keys.repos });
       void qc.invalidateQueries({ queryKey: keys.repoList });
     },
+  });
+}
+
+/** Icons the repo could use as its mark; asked for when the picker opens. */
+export function useRepoIcons(root: string) {
+  return useQuery({ queryKey: keys.repoIcons(root), queryFn: () => api.repoIcons(root), staleTime: 60_000 });
+}
+
+/** One icon, trimmed and squared (`trimIcon`); idle when none is picked. */
+export function useRepoIconSrc(root: string, path: string | undefined) {
+  return useQuery({
+    queryKey: keys.repoIcon(root, path ?? ""),
+    queryFn: () => api.repoIcon(root, path as string).then((d) => trimIcon(`data:${d.mime};base64,${d.base64}`)),
+    enabled: !!path,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
   });
 }
 

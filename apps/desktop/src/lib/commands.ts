@@ -22,6 +22,8 @@ import type {
   Discovered,
   Groups,
   Hello,
+  IconCandidate,
+  IconData,
   InitPreview,
   Inside,
   Layer,
@@ -60,6 +62,8 @@ export type Commands = {
   repos: { args: None; result: RepoSummary[] };
   repo_list: { args: None; result: RepoRef[] };
   set_repo_order: { args: { roots: string[] }; result: null };
+  repo_icons: { args: Root; result: IconCandidate[] };
+  repo_icon: { args: Root & { path: string }; result: IconData };
   set_repo_layout: { args: { ungrouped: string[]; groups: { name: string; repos: string[] }[] }; result: null };
   forget_cache: { args: None; result: null };
   repo_status: { args: Root; result: RepoStatus };
