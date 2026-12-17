@@ -5,7 +5,7 @@ use crate::render::*;
 use anstream::eprintln;
 use anyhow::Result;
 use clove_core::history::ago;
-use clove_core::util::{human_age, human_bytes, now_unix};
+use clove_core::util::{human_age, human_bytes, human_bytes_or_pending, now_unix};
 
 pub fn restore(ctx: &Ctx, a: &RestoreArgs) -> Result<()> {
     let c = ctx.repo()?;
@@ -51,7 +51,7 @@ pub fn trash(ctx: &Ctx, a: &TrashArgs) -> Result<()> {
                     eprintln!("nothing to delete");
                     return Ok(());
                 }
-                let bytes: u64 = due.iter().map(|t| t.bytes).sum();
+                let bytes: u64 = due.iter().filter_map(|t| t.bytes).sum();
                 let q = format!(
                     "Delete {} removed clone{} ({}) for good?",
                     due.len(),
@@ -75,12 +75,11 @@ pub fn trash(ctx: &Ctx, a: &TrashArgs) -> Result<()> {
                 eprintln!("nothing to delete");
             }
             for t in &gone {
-                eprintln!(
-                    "{} {} {}",
-                    paint(MAGENTA, "−"),
-                    paint(BOLD, &t.entry.name),
-                    paint(DIM, format!("({} freed)", human_bytes(t.bytes)))
-                );
+                let freed = t
+                    .bytes
+                    .map(|b| format!(" {}", paint(DIM, format!("({} freed)", human_bytes(b)))))
+                    .unwrap_or_default();
+                eprintln!("{} {}{freed}", paint(MAGENTA, "−"), paint(BOLD, &t.entry.name));
             }
             Ok(())
         }
@@ -120,9 +119,9 @@ fn list(ctx: &Ctx, c: &clove_core::Clove) -> Result<()> {
             cell(e.by.label()),
             styled(MAGENTA, e.branch.clone().unwrap_or_else(|| "(detached)".into())),
             cell(match i.checkpoints {
-                0 => human_bytes(i.bytes),
-                1 => format!("{} (1 checkpoint)", human_bytes(i.bytes)),
-                n => format!("{} ({n} checkpoints)", human_bytes(i.bytes)),
+                0 => human_bytes_or_pending(i.bytes),
+                1 => format!("{} (1 checkpoint)", human_bytes_or_pending(i.bytes)),
+                n => format!("{} ({n} checkpoints)", human_bytes_or_pending(i.bytes)),
             }),
             styled(
                 DIM,
@@ -135,8 +134,12 @@ fn list(ctx: &Ctx, c: &clove_core::Clove) -> Result<()> {
         ]);
     }
     t.print();
+    let measuring = match items.iter().filter(|i| i.bytes.is_none()).count() {
+        0 => String::new(),
+        n => format!(", {n} measuring"),
+    };
     eprintln!(
-        "\n{} held. {} brings one back; {} deletes them.",
+        "\n{} held{measuring}. {} brings one back; {} deletes them.",
         human_bytes(sum.bytes),
         paint(BOLD, "clove restore <name>"),
         paint(BOLD, "clove trash empty")

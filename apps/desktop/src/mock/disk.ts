@@ -81,7 +81,7 @@ export function mockDiskUsage(
     });
   }
   for (const t of trash.filter((t) => t.root === r.status.root)) {
-    const own = Math.round(t.bytes * 8);
+    const own = Math.round((t.bytes ?? 8 * MB) * 8);
     const shared = Math.round(golden * 0.74);
     items.push({
       kind: "trash",

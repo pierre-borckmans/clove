@@ -4569,7 +4569,7 @@ fn trashed(name: &str, at: u64, bytes: u64) -> clove_core::TrashItem {
             restoring: None,
             placed: None,
         },
-        bytes,
+        bytes: Some(bytes),
         checkpoints: 0,
         expires_at: at + 7 * 86_400,
     }
@@ -4632,6 +4632,22 @@ fn a_removal_to_the_trash_offers_undo() {
             .iter()
             .any(|t| t.text == "removed feat-login" && t.undo.is_none())
     );
+}
+
+#[test]
+fn an_unmeasured_trash_entry_shows_measuring_not_zero() {
+    let mut app = app_with_trash(vec![
+        trashed("feat-login", NOW - 7200, 48 << 20),
+        clove_core::TrashItem {
+            bytes: None,
+            ..trashed("just-pruned", NOW - 60, 0)
+        },
+    ]);
+    key(&mut app, KeyCode::Char('T'));
+    let (s, _) = render(&mut app, 110, 20);
+    assert!(s.contains("48M held, 1 measuring"), "{s}");
+    let row = s.lines().find(|l| l.contains("just-pruned")).unwrap();
+    assert!(row.contains("measuring") && !row.contains(" 0B"), "{row}");
 }
 
 #[test]

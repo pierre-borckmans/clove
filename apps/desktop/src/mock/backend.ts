@@ -479,7 +479,7 @@ function status(r: MockRepo): RepoStatus {
     mounted: r.clones.filter((c) => c.mounted).length,
     trash: {
       entries: held.length,
-      bytes: held.reduce((n, t) => n + t.bytes, 0),
+      bytes: held.reduce((n, t) => n + (t.bytes ?? 0), 0),
       keep_secs: KEEP,
       disk_low: false,
       min_free_bytes: 50 * 1024 * MB,
@@ -508,11 +508,17 @@ function toTrash(r: MockRepo, c: CloneInfo, by: TrashRow["by"], reason: string |
     at,
     by,
     reason,
-    bytes: c.own_bytes ?? c.image_bytes,
+    // Seeded from its live size; measured a moment later when that leaves checkpoints out.
+    bytes: c.checkpoints ? undefined : c.own_bytes,
     checkpoints: c.checkpoints ?? 0,
     expires_at: at + KEEP,
     clone: c,
   });
+  const own = c.own_bytes ?? c.image_bytes;
+  setTimeout(() => {
+    const t = trash.find((x) => x.id === id);
+    if (t && t.bytes === undefined) t.bytes = own + (t.checkpoints * own) / 4;
+  }, 3000);
   return id;
 }
 

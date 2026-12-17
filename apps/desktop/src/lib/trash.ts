@@ -33,7 +33,11 @@ export function forceText(many: boolean, keepSecs: number): string {
   return "Delete the changes and remove anyway";
 }
 
-export const totalBytes = (rows: TrashItem[]) => rows.reduce((n, r) => n + r.bytes, 0);
+/** What the rows hold, as measured so far: one not yet measured adds nothing. */
+export const totalBytes = (rows: TrashItem[]) => rows.reduce((n, r) => n + (r.bytes ?? 0), 0);
+
+/** Rows whose size is still being measured. */
+export const measuring = (rows: TrashItem[]) => rows.filter((r) => r.bytes === undefined).length;
 
 /** Newest first, as `clove trash` lists them. */
 export const sortTrash = (rows: TrashRow[]) => [...rows].sort((a, b) => b.at - a.at);

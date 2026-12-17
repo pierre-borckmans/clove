@@ -40,6 +40,7 @@ clove rm --purge feat-login      # skip the trash
 - **Restore refuses when the name is taken** by a clone made since, and offers `--as <new-name>`. A restored clone gets its old port slot back when no clone took it.
 - **Entries expire** after `trash.keep` (a day by default): `clove gc` and the background service delete them. `trash.keep = "0"` turns the trash off, so removals delete at once, as before.
 - **The trash never fills the disk.** When the disk holding clones has less free space than `trash.min_free` (by default 10% of the disk, at most 50 GiB; set a size like `"20G"`, a share like `"5%"`, or `"0"` to turn it off), the oldest entries go first, on the next removal, `clove gc` or service tick. `clove status` and `clove doctor` show what the trash holds.
+- **Sizes are measured in the background,** like clones' own sizes (see [disk usage](disk-usage.md)). A removed clone keeps the size it had live; one with checkpoints, or never measured, shows `…` (`measuring` in the terminal UI and the app, no `bytes` in its JSON) until a background `clove measure` gets to it. The trash total counts what is measured so far, and the low-disk cleanup counts an unmeasured entry as freeing nothing.
 - In the terminal UI and the desktop app, a removal's notice has an Undo, and the trash has its own view with restore, delete and empty.
 
 ```toml

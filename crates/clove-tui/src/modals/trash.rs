@@ -143,7 +143,7 @@ pub(crate) fn restored(d: clove_core::Restored, fin: &mut Finish) -> String {
 }
 
 pub(crate) fn purged(items: Vec<TrashItem>, fin: &mut Finish) -> String {
-    let bytes: u64 = items.iter().map(|i| i.bytes).sum();
+    let bytes: u64 = items.iter().filter_map(|i| i.bytes).sum();
     fin.ok(match items.as_slice() {
         [] => "the trash was already empty".into(),
         [one] => format!("deleted {} for good ({})", one.entry.name, human_bytes(bytes)),
@@ -162,11 +162,15 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &TrashView
     let keep = app.current().map_or(0, |d| d.config.trash.keep_secs);
     let mut lines: Vec<Line> = vec![];
     let mut tips = SpanTips::default();
-    let held: u64 = items.iter().map(|i| i.bytes).sum();
+    let held: u64 = items.iter().filter_map(|i| i.bytes).sum();
+    let measuring = match items.iter().filter(|i| i.bytes.is_none()).count() {
+        0 => String::new(),
+        n => format!(", {n} measuring"),
+    };
     let head = match keep {
         0 => "off: removals delete at once (trash.keep = 0)".to_string(),
         s => format!(
-            "{} held · kept {} after removal, or less when the disk runs low (trash.min_free)",
+            "{} held{measuring} · kept {} after removal, or less when the disk runs low (trash.min_free)",
             human_bytes(held),
             clove_core::util::human_age(s)
         ),
@@ -207,7 +211,10 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &TrashView
         lines.push(Line::from(vec![
             Span::styled(mark, key()),
             Span::styled(pad(&name, nw), if on { selected() } else { bold() }),
-            Span::styled(pad(&format!(" {}", human_bytes(it.bytes)), 10), fg(SAGE)),
+            match it.bytes {
+                Some(b) => Span::styled(pad(&format!(" {}", human_bytes(b)), 10), fg(SAGE)),
+                None => Span::styled(pad(" measuring", 10), muted()),
+            },
             Span::styled(pad(&when, 9), muted()),
             Span::styled(pad(e.by.label(), 14), muted()),
             Span::raw("  "),

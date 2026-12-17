@@ -1,5 +1,7 @@
-about: rm moves a clone to the trash and restore brings it back with its uncommitted, staged and ignored files, its branch and its checkpoints; a taken name needs --as; trash empty, --purge and trash.keep = 0 delete for good.
+about: rm moves a clone to the trash and restore brings it back with its uncommitted, staged and ignored files, its branch and its checkpoints; a taken name needs --as; trash empty, --purge and trash.keep = 0 delete for good; sizes of trashed clones are measured by `clove measure`, never by trash or status.
 fixture: basic
+# Measured only where a step asks, so the sizes before it are known.
+env: { CLOVE_NO_BACKGROUND_MEASURE: "1" }
 steps:
   - run: clove init --yes --json
   - run: clove new feat/t --json
@@ -12,12 +14,16 @@ steps:
     expect: { json: { removed: [feat-t], trashed: [feat-t] }, absent: ["${t}", "${clones}/feat-t"] }
   - run: git worktree list && git branch --list feat/t
     expect: { not_stdout: [feat-t, feat/t] }
-  - run: clove trash --json
-    expect: { json: { entries: [{ name: feat-t, by: hand, branch: feat/t, branch_deleted: true, bytes: "*", checkpoints: 1 }], keep_secs: 86400 } }
+  - name: its size is not measured yet, and trash does not measure it
+    run: clove trash --json
+    expect: { json: { entries: [{ name: feat-t, by: hand, branch: feat/t, branch_deleted: true, bytes: null, checkpoints: 1 }], bytes: 0, keep_secs: 86400 } }
+  - run: clove status --json
+    expect: { json: { trash: { entries: 1, bytes: 0 } } }
+  - name: measure fills it in
+    run: clove measure && clove trash --json
+    expect: { json: { entries: [{ name: feat-t, bytes: "*" }] } }
   - run: clove log --json
     expect: { json: [{ name: feat-t, restore_clone: "clove restore feat-t" }] }
-  - run: clove status --json
-    expect: { json: { trash: { entries: 1 } } }
 
   - name: restore puts it back as it was, on a recreated branch
     run: clove restore feat-t --json

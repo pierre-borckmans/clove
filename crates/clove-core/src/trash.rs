@@ -53,8 +53,10 @@ pub struct TrashEntry {
 pub struct TrashItem {
     #[serde(flatten)]
     pub entry: TrashEntry,
-    /// What deleting it frees, its checkpoints included.
-    pub bytes: u64,
+    /// What deleting it frees, its checkpoints included, as last measured;
+    /// None until it is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
     /// Checkpoints that come back with it.
     pub checkpoints: u32,
     /// When `clove gc` and the service delete it.
@@ -135,10 +137,6 @@ fn live_checkpoint_refs(name: &str) -> String {
     format!("refs/clove/checkpoints/{name}/")
 }
 
-pub(crate) fn trash_bytes_key(root: &std::path::Path, id: &str) -> String {
-    format!("trash-bytes:{}:{id}", root.display())
-}
-
 fn valid_id(id: &str) -> bool {
     !id.is_empty() && !id.starts_with('.') && sanitize_name(id) == id
 }
@@ -154,7 +152,7 @@ pub(crate) fn space_wanted(total: u64, min_free: Option<MinFree>) -> u64 {
 }
 
 /// Oldest first, the entries to delete so `deficit` bytes come back. An
-/// entry whose size is unknown (0) counts as freeing nothing.
+/// entry whose size is unknown counts as freeing nothing.
 pub(crate) fn pressure_victims(oldest_first: &[TrashItem], deficit: u64) -> Vec<String> {
     let mut freed = 0;
     let mut out = vec![];
@@ -162,7 +160,7 @@ pub(crate) fn pressure_victims(oldest_first: &[TrashItem], deficit: u64) -> Vec<
         if freed >= deficit {
             break;
         }
-        freed += it.bytes;
+        freed += it.bytes.unwrap_or(0);
         out.push(it.entry.id.clone());
     }
     out
@@ -199,19 +197,11 @@ impl Clove {
         v
     }
 
+    /// The entry with its last measured size: measures nothing.
     fn item(&self, entry: TrashEntry) -> TrashItem {
-        let bytes = self.store().map_or(0, |s| {
-            let (layout, id) = (self.layout(), entry.id.clone());
-            crate::memo::get_aged_saved(
-                &trash_bytes_key(&self.root, &entry.id),
-                &self.trash_dir_of(&entry.id),
-                crate::memo::TRASH_SIZE_TTL,
-                move || s.trash_bytes(&layout, &id),
-            )
-        });
         TrashItem {
             expires_at: entry.at + self.config.trash.keep_secs,
-            bytes,
+            bytes: self.last_trash_bytes(&entry.id).0,
             checkpoints: crate::checkpoint::count_in(
                 &self.trash_dir_of(&entry.id).join(CLONE).join("checkpoints"),
             ),
@@ -219,22 +209,27 @@ impl Clove {
         }
     }
 
-    /// The entries of [`Self::trash`] without their sizes, which can take
-    /// seconds to measure.
+    /// The entries of [`Self::trash`] without their sizes.
     pub fn trash_entries(&self) -> Vec<TrashEntry> {
         self.entries()
     }
 
-    /// Removed clones that can come back, newest first.
+    /// Removed clones that can come back, newest first, with their last
+    /// measured sizes. Those missing or out of date are measured in the
+    /// background.
     pub fn trash(&self) -> Vec<TrashItem> {
-        self.entries().into_iter().map(|e| self.item(e)).collect()
+        let entries = self.entries();
+        if entries.iter().any(|e| self.last_trash_bytes(&e.id).1) {
+            self.measure_due_in_background();
+        }
+        entries.into_iter().map(|e| self.item(e)).collect()
     }
 
     pub fn trash_summary(&self) -> TrashSummary {
         let items = self.trash();
         TrashSummary {
             entries: items.len(),
-            bytes: items.iter().map(|i| i.bytes).sum(),
+            bytes: items.iter().filter_map(|i| i.bytes).sum(),
             keep_secs: self.config.trash.keep_secs,
             disk_low: self.space_deficit() > 0,
             min_free_bytes: self
@@ -312,6 +307,7 @@ impl Clove {
             };
         }
         let _ = std::fs::remove_dir(&meta.mount);
+        self.seed_trash_size(&id);
         Ok(id)
     }
 
@@ -669,8 +665,8 @@ impl Clove {
 
     /// What [`Self::expire_trash`] would delete now: entries past `trash.keep`,
     /// then the oldest ones while the disk is low.
-    /// Sizes are measured only where they matter: expired entries, and the
-    /// rest only while the disk is low.
+    /// It goes by last measured sizes and measures none: an entry not yet
+    /// measured counts as freeing nothing.
     pub fn trash_due(&self) -> Vec<Purged> {
         let now = now_unix();
         let keep = self.config.trash.keep_secs;
@@ -685,7 +681,7 @@ impl Clove {
                 why: PurgeWhy::Expired,
             })
             .collect();
-        let freed: u64 = out.iter().map(|p| p.item.bytes).sum();
+        let freed: u64 = out.iter().filter_map(|p| p.item.bytes).sum();
         let deficit = self.space_deficit().saturating_sub(freed);
         if deficit > 0 {
             let young: Vec<TrashItem> = young.into_iter().map(|e| self.item(e)).collect();
@@ -821,7 +817,7 @@ mod tests {
                 restoring: None,
                 placed: None,
             },
-            bytes,
+            bytes: Some(bytes),
             checkpoints: 0,
             expires_at: 0,
         }
@@ -853,6 +849,14 @@ mod tests {
         assert_eq!(pressure_victims(&v, 0), Vec::<String>::new());
         assert_eq!(pressure_victims(&v, 6), ["a", "b"]);
         assert_eq!(pressure_victims(&v, 100), ["a", "b", "c"]);
+        let unknown = [
+            TrashItem {
+                bytes: None,
+                ..item("a", 0)
+            },
+            item("b", 5),
+        ];
+        assert_eq!(pressure_victims(&unknown, 5), ["a", "b"]);
     }
 
     #[test]

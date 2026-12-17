@@ -25,7 +25,7 @@ import { activeMachine, useMachine } from "@/lib/machine";
 import { keys, useTrash } from "@/lib/queries";
 import { restoreFromTrash } from "@/lib/restore";
 import { toast } from "@/lib/toast";
-import { byRepo, expiresIn, isNameClash, REMOVED_BY, restoreAsName, totalBytes } from "@/lib/trash";
+import { byRepo, expiresIn, isNameClash, measuring, REMOVED_BY, restoreAsName, totalBytes } from "@/lib/trash";
 import type { TrashRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +66,7 @@ function usePurge() {
         const subject = c.kind === "one" ? c.row.name : `${deleted.length} clone${deleted.length === 1 ? "" : "s"}`;
         toast.success(deleted.length ? `Deleted ${subject} for good` : "Trash was already empty", {
           id,
-          description: deleted.length ? `Freed ${bytes(totalBytes(deleted))}` : undefined,
+          description: deleted.length && !measuring(deleted) ? `Freed ${bytes(totalBytes(deleted))}` : undefined,
         });
       } catch (e) {
         toast.error("Could not delete from the trash", { id, description: String(e) });
@@ -206,9 +206,9 @@ export function TrashPage() {
             </AlertDialogTitle>
             <AlertDialogDescription className="text-[13px] leading-relaxed">
               {confirm?.kind === "one"
-                ? `Its files, uncommitted ones included, can't come back after. Frees ${bytes(confirm.row.bytes)}.`
+                ? `Its files, uncommitted ones included, can't come back after.${confirm.row.bytes === undefined ? "" : ` Frees ${bytes(confirm.row.bytes)}.`}`
                 : confirm
-                  ? `${confirm.rows.length} removed clone${confirm.rows.length === 1 ? "" : "s"} can't come back after. Frees ${bytes(totalBytes(confirm.rows))}.`
+                  ? `${confirm.rows.length} removed clone${confirm.rows.length === 1 ? "" : "s"} can't come back after.${measuring(confirm.rows) ? "" : ` Frees ${bytes(totalBytes(confirm.rows))}.`}`
                   : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -284,7 +284,11 @@ function TrashEntryRow({
           <span className="text-faint">· {expiresIn(r.expires_at, now)}</span>
         </span>
       </span>
-      <span className="shrink-0 font-mono text-[12px] text-muted-foreground tabular-nums">{bytes(r.bytes)}</span>
+      {r.bytes === undefined ? (
+        <span className="calm-in shrink-0 text-[11px] text-faint">measuring</span>
+      ) : (
+        <span className="shrink-0 font-mono text-[12px] text-muted-foreground tabular-nums">{bytes(r.bytes)}</span>
+      )}
       {purging ? (
         <TrashProgress>Deleting…</TrashProgress>
       ) : asName !== null ? (
