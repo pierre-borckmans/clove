@@ -12,6 +12,7 @@
     "demos": "uv run scripts/leaf-demos/terminal.py --app",
     "screenshots": "node scripts/screenshots.mjs",
     "releases:data": "node scripts/releases.mjs",
+    "app-welcome": "node scripts/app-welcome.mjs",
     "bench:data": "python3 ../scripts/bench/run site"
   },
   "dependencies": {
@@ -21,6 +22,9 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/ibm-plex-sans": "5.3.1",
+    "@fontsource-variable/martian-mono": "5.3.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "^26.6.7",
     "@types/react": "19.3.1",

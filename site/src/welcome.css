@@ -29,6 +29,43 @@
   color: var(--ink);
   font-weight: 520;
 }
+/* The desktop app's welcome window is transparent until the first page fades it in. */
+html.app-window {
+  background: transparent;
+}
+.app-window body {
+  height: 100vh;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-window:is(:not(.embed), .title-card) body {
+    animation: window-in 720ms cubic-bezier(0.2, 0.7, 0.2, 1) 60ms both;
+  }
+}
+@keyframes window-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+/* No nav: the page is all one row. */
+.app-window .welcome {
+  grid-template-rows: 1fr;
+}
+.app-window .welcome main {
+  padding-top: clamp(28px, 5svh, 56px);
+}
+.welcome-app h1 {
+  font-weight: 620;
+  letter-spacing: -0.035em;
+}
+.welcome .welcome-app p {
+  font-size: clamp(18px, min(2.1vw, 3.3svh), 28px);
+}
+.welcome-app strong {
+  color: var(--accent);
+  font-weight: 600;
+}
 .welcome-art {
   container-type: size;
   width: 100%;
@@ -125,8 +162,10 @@ html:not(.js) .watch-intro {
   }
   .watch-intro::before {
     animation: play-pulse var(--pulse) ease-in-out;
+    will-change: scale;
     transition:
-      transform 240ms ease-out,
+      scale 240ms ease-out,
+      translate 240ms ease-out,
       background-color 200ms ease;
   }
   .watch-intro::after {
@@ -135,11 +174,18 @@ html:not(.js) .watch-intro {
     opacity: 0;
     animation: play-ripple var(--pulse) ease-out;
   }
+  /* Hover stills the pulse: the two scaling the button at once made it jump. */
   .watch-intro:is(:hover, :focus-visible)::before {
-    transform: translateY(-2px) scale(1.08);
+    animation: none;
+    translate: 0 -2px;
+    scale: 1.08;
+  }
+  .watch-intro:is(:hover, :focus-visible)::after {
+    animation: none;
   }
   .watch-intro:active::before {
-    transform: scale(0.96);
+    translate: none;
+    scale: 0.96;
     transition-duration: 80ms;
   }
   .welcome .explore svg {

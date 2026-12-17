@@ -143,6 +143,8 @@ export const api = {
   openRelease: (url: string) => invoke("open_release", { url }),
   openUrl: (url: string) => invoke("open_url", { url }),
   openMain: (route?: string, action?: string) => invoke("open_main", { route, action }),
+  /** The welcome window: the landing page and the intro, from public/welcome/. */
+  openWelcome: () => invoke("open_welcome"),
   hidePopover: () => invoke("hide_popover"),
   quit: () => invoke("quit"),
 };

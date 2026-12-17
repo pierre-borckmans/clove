@@ -1,6 +1,7 @@
 // Progressive enhancement for the prerendered page: copy buttons and the
 // reveal-on-enter animations. Without it, the page shows everything, still.
 
+import { appWelcome, openApp, openLink } from "./appWindow";
 import { benchTooltips } from "./bench/tooltip";
 import { introDebug } from "./introDebug";
 import { introTimeline } from "./introTimeline";
@@ -286,6 +287,34 @@ function guideSearch() {
   filter();
 }
 
+/**
+ * Runs `start` once the page is on screen. Arriving through a view transition
+ * (the landing page's "Watch intro"), the new page runs before it is shown and
+ * while the old one fades out, so the intro would open part way through.
+ */
+function startWhenShown(start: () => void) {
+  let transition = false;
+  let started = false;
+  const go = () => {
+    if (!started) start();
+    started = true;
+  };
+  addEventListener(
+    "pagereveal",
+    (event) => {
+      const shown = (event as Event & { viewTransition?: ViewTransition | null }).viewTransition;
+      if (!shown) return;
+      transition = true;
+      shown.finished.finally(go);
+    },
+    { once: true },
+  );
+  // pagereveal fires before animation frames: no transition by then, start.
+  requestAnimationFrame(() => {
+    if (!transition) go();
+  });
+}
+
 function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
   const opening = map.querySelector<HTMLElement>(".opening");
   const pause = map.querySelector<HTMLButtonElement>(".play-intro");
@@ -296,6 +325,8 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
   const jumps = [...opening.querySelectorAll<HTMLButtonElement>("[data-jump]")];
   let index = 0;
   let handoff: Animation | undefined;
+  /** In the desktop app's welcome window, the intro ends in the app, not the feature map. */
+  const embedded = root.contains("embed");
   function reveal() {
     const graph = map.querySelector<SVGSVGElement>(".git-graph");
     const start = graph?.getBoundingClientRect();
@@ -350,11 +381,28 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
   }
   const player = introTimeline(map, jumps, showStep, setPaused);
   map.classList.add("intro-ready");
+  /** "Watch the intro" in the app: the intro's "Meet clove" scene, bloomed and
+   * still, then the intro from the start. */
+  function titleCard() {
+    const meet = steps.findIndex((s) => s.dataset.beat === "meet");
+    player.seek(player.starts[meet + 1] - 1);
+    startWhenShown(() =>
+      setTimeout(() => {
+        map.classList.add("title-card-out");
+        setTimeout(() => {
+          root.remove("title-card");
+          map.classList.remove("title-card-out");
+          play();
+        }, 600);
+      }, 2500),
+    );
+  }
   if (root.contains("cold-start")) {
     const url = new URL(location.href);
     url.searchParams.delete("intro");
     history.replaceState(history.state, "", url);
-    play();
+    if (root.contains("title-card")) titleCard();
+    else startWhenShown(play);
   }
   opening.addEventListener("animationend", (event) => {
     if (
@@ -362,11 +410,29 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
       root.contains("cold-start") &&
       jumps[index].contains(event.target as Node)
     ) {
-      if (index + 1 === steps.length) showClove();
-      else player.enter(index + 1);
+      if (index + 1 < steps.length) player.enter(index + 1);
+      else if (embedded) openApp();
+      else showClove();
     }
   });
   pause.addEventListener("click", player.toggle);
+  if (embedded) {
+    const skip = opening.querySelector(".skip-intro");
+    skip?.addEventListener("click", openApp);
+    // The app is already Clove: there's nothing to skip to but the intro's end.
+    const skipLabel = skip?.querySelector(".skip-label");
+    if (skipLabel) skipLabel.textContent = "Skip intro";
+    addEventListener("keydown", (event) => {
+      if (event.key === "Escape") openApp();
+    });
+    opening.addEventListener("click", (event) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+      if (!link) return;
+      event.preventDefault();
+      openLink(link.getAttribute("href") ?? "");
+    });
+    return;
+  }
   opening.querySelector(".skip-intro")?.addEventListener("click", showClove);
   map.querySelector(".replay-intro")?.addEventListener("click", () => {
     play();
@@ -513,4 +579,5 @@ export function enhance() {
   reveals();
   navState();
   benchTooltips();
+  appWelcome();
 }

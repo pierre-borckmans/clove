@@ -908,7 +908,7 @@ function GitGraph() {
               <circle cy="-194" r="39" fill="url(#glass-face)" opacity=".55" />
               <g filter={i ? "url(#agent-white)" : undefined}>
                 <image
-                  href={`/agents/${agent}.svg`}
+                  href={`${import.meta.env.BASE_URL}agents/${agent}.svg`}
                   x={i ? -38 : -24}
                   y={-194 - (i ? 38 : 24)}
                   width={i ? 76 : 48}
@@ -956,7 +956,13 @@ function GitGraph() {
           <circle className="branch-switch" r="52" stroke="currentColor" strokeWidth="1.5" />
           <ellipse rx="168" ry="118" fill="url(#halo)" />
           <use href="#glass-layer" y="16" />
-          <image href="/git.png" x="-39" y="-52" width="78" height="78" />
+          <image
+            href={`${import.meta.env.BASE_URL}git.png`}
+            x="-39"
+            y="-52"
+            width="78"
+            height="78"
+          />
         </g>
         <g className="golden-source">
           <circle r="100" fill="url(#halo)" />

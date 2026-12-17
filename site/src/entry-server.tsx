@@ -19,6 +19,9 @@ export const routes: { path: string; title: string }[] = [
   })),
 ];
 
+/** The desktop app's welcome window (scripts/app-welcome.mjs). */
+export const renderAppWelcome = () => renderToStaticMarkup(<Welcome app />);
+
 export function render(path: string): string {
   if (path === "/") return renderToStaticMarkup(<Welcome />);
   if (path === "/workflows/") return renderToStaticMarkup(<Workflows />);

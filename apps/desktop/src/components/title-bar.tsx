@@ -1,6 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { Activity, ArrowUpCircle, ChevronRight, Loader, Monitor, Moon, PanelLeft, Search, Sun } from "lucide-react";
+import {
+  Activity,
+  ArrowUpCircle,
+  ChevronRight,
+  Clapperboard,
+  Loader,
+  Monitor,
+  Moon,
+  PanelLeft,
+  Search,
+  Sun,
+  X,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { RepoMark } from "@/components/repo-color";
 import { cycleAppearance } from "@/hooks/use-theme";
@@ -18,6 +30,7 @@ import { AppPicker } from "./app-picker";
 import { Glyph } from "./glyph";
 import { machineColor, machineIcon } from "./machine-switcher";
 import { Shortcut } from "./shortcut";
+import { labelHidden, Tip } from "./tip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { skew } from "./upgrade-dialog";
 
@@ -53,6 +66,7 @@ export function TitleBar() {
         >
           <PanelLeft />
         </BarButton>
+        <WatchIntro />
       </div>
       <div data-tauri-drag-region className="flex min-w-0 items-center gap-1.5">
         <button
@@ -218,6 +232,37 @@ function Upgrade() {
       </TooltipTrigger>
       <TooltipContent side="bottom">{tip}</TooltipContent>
     </Tooltip>
+  );
+}
+
+/** "Watch intro", shaped like Update, until it's closed: then only the palette offers it. */
+function WatchIntro() {
+  if (usePrefs().watchIntroHidden) return null;
+  return (
+    // The × slides in on hover or keyboard focus, so the pill stays as quiet as Update.
+    <span className="group ml-1 flex shrink-0 items-center rounded-md bg-bottle-soft font-medium text-[12px] text-bottle">
+      <Tip content="Watch intro" when={labelHidden}>
+        <button
+          type="button"
+          aria-label="Watch intro"
+          onClick={() => void api.openWelcome()}
+          className="flex items-center gap-1.5 rounded-md py-1 pr-2.5 pl-2.5 transition-[padding,opacity] group-focus-within:pr-1.5 group-hover:pr-1.5 hover:opacity-80"
+        >
+          <Clapperboard className="size-3.5" />
+          <span className="hidden @min-[790px]:inline">Watch intro</span>
+        </button>
+      </Tip>
+      <Tip content="Hide. Watch the intro stays in the command palette.">
+        <button
+          type="button"
+          aria-label="Hide Watch intro"
+          onClick={() => setPrefs({ watchIntroHidden: true })}
+          className="flex max-w-0 self-stretch items-center overflow-hidden rounded-r-md border-bottle/20 opacity-0 transition-[max-width,opacity,padding] group-focus-within:max-w-6 group-focus-within:border-l group-focus-within:px-1.5 group-focus-within:opacity-70 group-hover:max-w-6 group-hover:border-l group-hover:px-1.5 group-hover:opacity-70 hover:opacity-100!"
+        >
+          <X className="size-3" />
+        </button>
+      </Tip>
+    </span>
   );
 }
 
