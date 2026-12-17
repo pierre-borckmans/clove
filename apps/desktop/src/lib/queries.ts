@@ -5,6 +5,7 @@ import { code, toast } from "@/lib/toast";
 import { api } from "./api";
 import { listen } from "./bridge";
 import { groupHex } from "./groups";
+import { trimIcon } from "./icon-trim";
 import { startOp } from "./ops";
 import { APP_LABELS, getPrefs, noteInstalledApps } from "./prefs";
 import { applyLayout, layoutOf, type RepoSection } from "./repo-groups";
@@ -293,11 +294,11 @@ export function useRepoIcons(root: string) {
   return useQuery({ queryKey: keys.repoIcons(root), queryFn: () => api.repoIcons(root), staleTime: 60_000 });
 }
 
-/** One icon as a data URL; null when none is picked. */
+/** One icon, trimmed and squared (`trimIcon`); idle when none is picked. */
 export function useRepoIconSrc(root: string, path: string | undefined) {
   return useQuery({
     queryKey: keys.repoIcon(root, path ?? ""),
-    queryFn: () => api.repoIcon(root, path as string).then((d) => `data:${d.mime};base64,${d.base64}`),
+    queryFn: () => api.repoIcon(root, path as string).then((d) => trimIcon(`data:${d.mime};base64,${d.base64}`)),
     enabled: !!path,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,

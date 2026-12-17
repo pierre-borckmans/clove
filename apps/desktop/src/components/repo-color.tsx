@@ -1,6 +1,6 @@
 import { Check, ImageIcon, LoaderCircle, Pipette } from "lucide-react";
 import { DropdownMenu as Menu } from "radix-ui";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -142,7 +142,8 @@ export function RepoIconSub({ repo }: { repo: RepoRef }) {
 
 const fileName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
 
-function RepoIconChoices({ repo }: { repo: RepoRef }) {
+/** The icon choices, in the Icon submenu or the menu a click on the mark opens. */
+export function RepoIconChoices({ repo }: { repo: RepoRef }) {
   const { icon, choose } = useRepoIcon(repo.root);
   const { data: found, isLoading, error } = useRepoIcons(repo.root);
   // A picked icon the repo no longer has still shows, so it can be unpicked.
@@ -194,10 +195,38 @@ function RepoIconChoices({ repo }: { repo: RepoRef }) {
 }
 
 function IconImage({ root, path, className }: { root: string; path: string; className?: string }) {
-  const { data: src, isError } = useRepoIconSrc(root, path);
+  const { data: icon, isError } = useRepoIconSrc(root, path);
   if (isError) return <span className={cn("rounded bg-foreground/5", className)} title="Couldn't read it" />;
-  if (!src) return <span className={cn("animate-pulse rounded bg-foreground/5", className)} />;
-  return <img src={src} alt="" draggable={false} className={cn("object-contain", className)} />;
+  if (!icon) return <span className={cn("animate-pulse rounded bg-foreground/5", className)} />;
+  return <IconTile icon={icon} className={cn("rounded-[22%]", className)} />;
+}
+
+/**
+ * A trimmed icon in a mark's square: edge to edge when it fills its square
+ * (an app icon), else centered on a soft tile with room around it (a logo).
+ */
+function IconTile({
+  icon,
+  tile,
+  className,
+}: {
+  icon: { src: string; fill: boolean };
+  tile?: CSSProperties;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn("flex shrink-0 items-center justify-center overflow-hidden", className)}
+      style={icon.fill ? undefined : (tile ?? { background: "color-mix(in oklab, var(--foreground) 7%, transparent)" })}
+    >
+      <img
+        src={icon.src}
+        alt=""
+        draggable={false}
+        className={cn("object-contain", icon.fill ? "size-full" : "size-[72%]")}
+      />
+    </span>
+  );
 }
 
 export function RepoColorMenu({ repo, onCustom }: { repo: RepoRef; onCustom: () => void }) {
@@ -245,19 +274,34 @@ export function RepoColorMenu({ repo, onCustom }: { repo: RepoRef; onCustom: () 
 
 export function RepoMark(props: { root: string; name: string; active?: boolean; className?: string }) {
   const { icon } = useRepoIcon(props.root);
-  const { data: src } = useRepoIconSrc(props.root, icon);
-  if (icon && src)
+  const { data } = useRepoIconSrc(props.root, icon);
+  const { color } = useRepoColor(props.root);
+  if (icon && data)
     return (
-      <span
-        className={cn(
-          "flex size-[20px] shrink-0 items-center justify-center overflow-hidden rounded-[6px]",
-          props.className,
-        )}
-      >
-        <img src={src} alt="" draggable={false} className="size-full object-contain" />
-      </span>
+      <IconTile
+        icon={data}
+        tile={letterStyle(color, props.name, props.active)}
+        className={cn("size-[20px] rounded-[6px]", props.className)}
+      />
     );
   return <RepoLetter {...props} />;
+}
+
+/** The letter tile's colours: the picked colour, a custom hex, or a hue from the name. */
+function letterStyle(color: string | undefined, name: string, active?: boolean): CSSProperties {
+  const tint = color ? PALETTE[color] : undefined;
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
+  const hues = [36, 132, 178, 232, 300, 75, 265, 150, 195, 72, 326];
+  const hue = hues[h % hues.length];
+  return color && isHex(color)
+    ? { background: color, color: ink(color), boxShadow: "inset 0 0 0 1px var(--border)" }
+    : {
+        background: tint
+          ? `color-mix(in oklab, ${tint} ${active ? 48 : 26}%, transparent)`
+          : `oklch(0.69 0.11 ${hue} / ${active ? 0.34 : 0.2})`,
+        color: `color-mix(in oklab, ${tint ?? `oklch(0.64 0.16 ${hue})`} 55%, var(--foreground))`,
+      };
 }
 
 /** The repo's first letter on its colour: the mark unless an icon is picked. */
@@ -273,27 +317,13 @@ function RepoLetter({
   className?: string;
 }) {
   const { color } = useRepoColor(root);
-  const tint = PALETTE[color];
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
-  const hues = [36, 132, 178, 232, 300, 75, 265, 150, 195, 72, 326];
-  const hue = hues[h % hues.length];
   return (
     <span
       className={cn(
         "flex size-[20px] shrink-0 items-center justify-center rounded-[6px] text-[11px] font-semibold uppercase leading-none",
         className,
       )}
-      style={
-        isHex(color)
-          ? { background: color, color: ink(color), boxShadow: "inset 0 0 0 1px var(--border)" }
-          : {
-              background: tint
-                ? `color-mix(in oklab, ${tint} ${active ? 48 : 26}%, transparent)`
-                : `oklch(0.69 0.11 ${hue} / ${active ? 0.34 : 0.2})`,
-              color: `color-mix(in oklab, ${tint ?? `oklch(0.64 0.16 ${hue})`} 55%, var(--foreground))`,
-            }
-      }
+      style={letterStyle(color, name, active)}
     >
       {name.slice(0, 1)}
     </span>

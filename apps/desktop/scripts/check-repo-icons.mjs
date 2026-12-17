@@ -29,7 +29,7 @@ try {
   if (shots) await page.screenshot({ path: `${shots}/icons-picker.png` });
   await page.getByRole("menuitem", { name: "brand/icon.svg" }).click();
   await mark("clove").waitFor();
-  assert.match(await mark("clove").getAttribute("src"), /^data:image\/svg\+xml;base64,/);
+  assert.match(await mark("clove").getAttribute("src"), /^data:image\/png;base64,/, "trimmed to a PNG");
   if (shots) await page.locator("aside nav").screenshot({ path: `${shots}/icons-sidebar.png` });
 
   await page.reload();
@@ -39,6 +39,14 @@ try {
   await page.getByText("No favicon, logo or app icon tracked in this repo.").waitFor();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
+
+  // A click on the mark opens the icon and colour menu, without opening the repo.
+  const before = page.url();
+  await repo("mono").locator("[title='Icon and color']").click();
+  await page.getByRole("menuitem", { name: "packages/frontend/public/favicon.ico" }).click();
+  await mark("mono").waitFor();
+  assert.equal(page.url(), before);
+  if (shots) await page.locator("aside nav").screenshot({ path: `${shots}/icons-two.png` });
 
   await openIcons("clove");
   await page.getByRole("menuitem", { name: "Letter" }).click();

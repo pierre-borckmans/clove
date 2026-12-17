@@ -44,7 +44,7 @@ import { setUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { MachinesSection } from "./machine-switcher";
 import { PointerMenu } from "./pointer-menu";
-import { CustomRepoColor, RepoColorMenu, RepoIconSub, RepoMark } from "./repo-color";
+import { CustomRepoColor, RepoColorMenu, RepoIconChoices, RepoIconSub, RepoMark } from "./repo-color";
 import { MoveRepoToGroupSub, RepoGroupHeading, RepoGroupMenuItems, useRepoSections } from "./repo-groups";
 import { Shortcut } from "./shortcut";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
@@ -75,7 +75,8 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
   const autoPruned = history?.filter((e) => e.by === "auto-prune" && Date.now() / 1000 - e.at < 86_400).length ?? 0;
   const { data: serviceOn } = useService();
   const [custom, setCustom] = useState<RepoRef | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; repo: RepoRef } | null>(null);
+  // `look`: opened from the repo's mark, with only its icon and colour.
+  const [menu, setMenu] = useState<{ x: number; y: number; repo: RepoRef; look?: boolean } | null>(null);
 
   return (
     <aside className="flex h-full shrink-0 flex-col" style={{ width: SIDEBAR }}>
@@ -124,17 +125,29 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
       {custom && <CustomRepoColor repo={custom} close={() => setCustom(null)} />}
       {menu && (
         <PointerMenu at={menu} onClose={() => setMenu(null)}>
-          <MoveRepoToGroupSub repo={menu.repo} />
-          <DropdownMenuSeparator />
-          <RepoIconSub repo={menu.repo} />
-          <RepoColorMenu repo={menu.repo} onCustom={() => setCustom(menu.repo)} />
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() => setUi({ removeRepo: { root: menu.repo.root, name: menu.repo.name } })}
-          >
-            <Unplug /> Remove from clove…
-          </DropdownMenuItem>
+          {menu.look ? (
+            <>
+              <div className="p-0.5">
+                <RepoIconChoices repo={menu.repo} />
+              </div>
+              <DropdownMenuSeparator />
+              <RepoColorMenu repo={menu.repo} onCustom={() => setCustom(menu.repo)} />
+            </>
+          ) : (
+            <>
+              <RepoIconSub repo={menu.repo} />
+              <RepoColorMenu repo={menu.repo} onCustom={() => setCustom(menu.repo)} />
+              <DropdownMenuSeparator />
+              <MoveRepoToGroupSub repo={menu.repo} />
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => setUi({ removeRepo: { root: menu.repo.root, name: menu.repo.name } })}
+              >
+                <Unplug /> Remove from clove…
+              </DropdownMenuItem>
+            </>
+          )}
         </PointerMenu>
       )}
 
@@ -274,7 +287,7 @@ function RepoList({
 }: {
   compact: boolean;
   running: string[];
-  onMenu: (m: { x: number; y: number; repo: RepoRef }) => void;
+  onMenu: (m: { x: number; y: number; repo: RepoRef; look?: boolean }) => void;
   menuFor?: string;
 }) {
   const { rows: refs, sections, save } = useRepoSections();
@@ -311,7 +324,25 @@ function RepoList({
           compact={compact}
           active={active}
           link={{ to: "/repo/$repoId", params: { repoId: r.id } }}
-          icon={<RepoMark root={r.root} name={r.name} active={active} />}
+          icon={
+            compact ? (
+              <RepoMark root={r.root} name={r.name} active={active} />
+            ) : (
+              // A click on the mark picks its icon and colour; on the rest of the row it opens the repo.
+              <span
+                title="Icon and color"
+                className="rounded-[6px] transition-shadow hover:ring-2 hover:ring-foreground/15"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const { left, bottom } = e.currentTarget.getBoundingClientRect();
+                  onMenu({ x: left, y: bottom + 4, repo: r, look: true });
+                }}
+              >
+                <RepoMark root={r.root} name={r.name} active={active} />
+              </span>
+            )
+          }
           dot={
             busy || r.generation === undefined
               ? null
