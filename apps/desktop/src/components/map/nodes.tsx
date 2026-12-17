@@ -183,7 +183,7 @@ export function WorktreeShelf({ worktrees, ctx, open }: { worktrees: OtherWorktr
     <fieldset
       inert={!open}
       aria-label="Not clones yet: plain git worktrees"
-      className="map-shelf absolute bottom-3 left-3 flex max-w-[calc(100%-24px)] items-center gap-0.5 overflow-x-auto rounded-xl p-1"
+      className="map-shelf absolute bottom-3 left-3 flex min-w-0 max-w-[calc(100%-24px)] items-center gap-0.5 overflow-x-auto rounded-xl p-1"
       onPointerDown={(event) => event.stopPropagation()}
     >
       <span className="shrink-0 px-2 text-[11px] font-medium text-muted-foreground">Not clones yet</span>
