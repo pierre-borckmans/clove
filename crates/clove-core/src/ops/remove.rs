@@ -103,6 +103,14 @@ impl Clove {
             Some(lock) => lock,
             None => self.lock_reporting(r)?,
         };
+        // A removal that ran while this one waited for the lock already took
+        // the clone (or a new one took its name): this one has nothing to do.
+        if self
+            .clone_meta(name)?
+            .is_none_or(|m| m.created_at != meta.created_at)
+        {
+            return Ok(());
+        }
         let trash = !opts.purge && self.trash_enabled();
         let label = if trash { "move to trash" } else { "delete image" };
         let trashed = timed(r, &mut timings, label, || {

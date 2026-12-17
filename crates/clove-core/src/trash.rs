@@ -755,7 +755,16 @@ impl Clove {
                 (restoring, false) => {
                     let live = restoring.clone().unwrap_or_else(|| e.name.clone());
                     if self.clone_meta(&live).ok().flatten().is_none() {
-                        actions.push(format!("trash entry {id} lost its clone folder; left alone"));
+                        if self.trash_admin(&id).exists()
+                            || self.store().is_ok_and(|s| s.trash_holds(&self.layout(), &id))
+                        {
+                            actions.push(format!("trash entry {id} lost its clone folder; left alone"));
+                        } else {
+                            actions.push(format!("remove empty trash entry {id}"));
+                            if apply {
+                                let _ = self.drop_entry(&e);
+                            }
+                        }
                         continue;
                     }
                     actions.push(match restoring {
