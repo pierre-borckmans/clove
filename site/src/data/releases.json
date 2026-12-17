@@ -1,5 +1,31 @@
 [
   {
+    "tag": "v0.1.56",
+    "published": "2026-12-17T13:48:05Z",
+    "title": "A welcome window with the intro",
+    "summary": "The desktop app now opens on a welcome window the first time, with the website's animated intro. Watch it again from Watch intro in the title bar, or close that button for good. Repo group texts no longer say \"repositorys\".",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "0ccf0601dce6e7f01e6fd0fbb15506c4ff56c53b",
+        "number": 152,
+        "title": "feat(desktop): open on a welcome window with the website's intro"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "7f5e44d09b1fca791447988c8431a8d7f4929e2b",
+        "number": 151,
+        "title": "refactor: a hygiene pass over every area, and a skill to repeat it"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "f7f0a1b356cda6c0547bffb79ba0a54ec1eabb2f",
+        "number": 150,
+        "title": "docs(site): add v0.1.55 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.55",
     "published": "2026-12-17T12:53:42Z",
     "title": "Repo groups and repo icons",
