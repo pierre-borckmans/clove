@@ -44,7 +44,7 @@ import { setUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { MachinesSection } from "./machine-switcher";
 import { PointerMenu } from "./pointer-menu";
-import { CustomRepoColor, RepoColorMenu, RepoMark } from "./repo-color";
+import { CustomRepoColor, RepoColorMenu, RepoIconSub, RepoMark } from "./repo-color";
 import { MoveRepoToGroupSub, RepoGroupHeading, RepoGroupMenuItems, useRepoSections } from "./repo-groups";
 import { Shortcut } from "./shortcut";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
@@ -126,6 +126,7 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
         <PointerMenu at={menu} onClose={() => setMenu(null)}>
           <MoveRepoToGroupSub repo={menu.repo} />
           <DropdownMenuSeparator />
+          <RepoIconSub repo={menu.repo} />
           <RepoColorMenu repo={menu.repo} onCustom={() => setCustom(menu.repo)} />
           <DropdownMenuSeparator />
           <DropdownMenuItem

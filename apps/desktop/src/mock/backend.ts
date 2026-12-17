@@ -1077,6 +1077,31 @@ function deinitPlan(r: MockRepo): DeinitPlan {
   };
 }
 
+/** Icons the mock repos "track", by repo name: a few made-up marks, none for site. */
+const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${body}</svg>`;
+const MOCK_ICONS: Record<string, Record<string, string>> = {
+  clove: {
+    "brand/icon.svg": svg(
+      '<rect width="32" height="32" rx="8" fill="#2f6b4f"/><circle cx="16" cy="16" r="8" fill="none" stroke="#e9f3ea" stroke-width="3.5" stroke-dasharray="38 12"/>',
+    ),
+    "brand/favicon.svg": svg(
+      '<circle cx="16" cy="16" r="13" fill="#7a9a6a"/><path d="M16 7v18M7 16h18" stroke="#fff" stroke-width="3"/>',
+    ),
+    "apps/desktop/src-tauri/icons/128x128.png": svg(
+      '<rect width="32" height="32" rx="7" fill="#11221a"/><path d="M9 21c3-9 11-12 14-10-2 6-8 11-14 10z" fill="#9fd4a8"/>',
+    ),
+  },
+  mono: {
+    "packages/frontend/public/apple-touch-icon.png": svg(
+      '<rect width="32" height="32" rx="7" fill="#13111c"/><path d="M8 20h16l-3 4H11z M10 9h12v8H10z" fill="#c4b5fd"/>',
+    ),
+    "packages/frontend/public/favicon.ico": svg(
+      '<rect width="32" height="32" rx="16" fill="#853bce"/><path d="M10 16h12" stroke="#fff" stroke-width="4"/>',
+    ),
+  },
+};
+const iconsOf = (root: string) => MOCK_ICONS[get(root).status.name] ?? {};
+
 const commands: CommandHandlers = {
   ...mockGroupCommands((root) => get(root).clones),
   repos: (): RepoSummary[] =>
@@ -1109,6 +1134,12 @@ const commands: CommandHandlers = {
   set_repo_order: (a) => {
     repoOrder = [...a.roots.filter((r) => repos.has(r)), ...repoOrder.filter((r) => !a.roots.includes(r))];
     return null;
+  },
+  repo_icons: (a) => Object.entries(iconsOf(a.root)).map(([path, body]) => ({ path, bytes: body.length })),
+  repo_icon: (a) => {
+    const body = iconsOf(a.root)[a.path];
+    if (!body) throw new Error(`git doesn't track ${a.path}`);
+    return { mime: "image/svg+xml", base64: btoa(body) };
   },
   set_repo_layout: (a) => {
     const named = [...a.ungrouped, ...a.groups.flatMap((g) => g.repos)].filter((r) => repos.has(r));

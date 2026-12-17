@@ -47,6 +47,7 @@ pub(crate) mod refs;
 pub(crate) mod rename;
 pub mod repo;
 pub mod repo_groups;
+pub mod repo_icons;
 pub mod repo_order;
 pub mod service;
 pub mod sessions;

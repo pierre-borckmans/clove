@@ -2,6 +2,10 @@
 
 export type Timing = { step: string; ms: number };
 
+/** An image the repo tracks that could be its mark: see `repo_icons`. */
+export type IconCandidate = { path: string; bytes: number };
+export type IconData = { mime: string; base64: string };
+
 /** A known repo before git is asked anything: see `repo_list`. */
 export type RepoRef = Pick<RepoSummary, "id" | "name" | "root" | "group">;
 

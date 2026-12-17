@@ -85,6 +85,17 @@ pub fn set_repo_layout(
     clove_core::repo_groups::set_layout(&ungrouped, &groups).map(|_| ())
 }
 
+/// Icons the repo already has (favicons, logos, app icons), best first, to
+/// offer as its mark. Never applied on their own.
+pub fn repo_icons(root: PathBuf) -> Result<Vec<clove_core::repo_icons::IconCandidate>> {
+    Ok(clove_core::repo_icons::candidates(&root))
+}
+
+/// One of those icons, base64, for an `<img>`.
+pub fn repo_icon(root: PathBuf, path: String) -> Result<clove_core::repo_icons::IconData> {
+    clove_core::repo_icons::read(&root, &path)
+}
+
 /// One thread per repo: each costs a few git calls, and a cold disk made
 /// them add up to seconds at startup.
 pub fn repos() -> Result<Vec<RepoSummary>> {

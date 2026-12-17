@@ -1,14 +1,21 @@
-import { Check, Pipette } from "lucide-react";
+import { Check, ImageIcon, LoaderCircle, Pipette } from "lucide-react";
 import { DropdownMenu as Menu } from "radix-ui";
 import { useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { PALETTE } from "@/lib/groups";
 import { useMachine } from "@/lib/machine";
 import { setPrefs, usePrefs } from "@/lib/prefs";
+import { useRepoIconSrc, useRepoIcons } from "@/lib/queries";
 import type { RepoRef } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -98,6 +105,101 @@ function useRepoColor(root: string) {
   };
 }
 
+/** The tracked image picked as a repo's mark, per machine; none by default. */
+function useRepoIcon(root: string) {
+  const { repoIcons } = usePrefs();
+  const key = JSON.stringify([useMachine(), root]);
+  return {
+    icon: repoIcons[key] as string | undefined,
+    choose: (path: string | null) => {
+      const next = { ...repoIcons };
+      if (path) next[key] = path;
+      else delete next[key];
+      setPrefs({ repoIcons: next });
+    },
+  };
+}
+
+/**
+ * "Icon" in a repo's menu: the images the repo tracks that look like its
+ * icon (favicons, logos, app icons), found when the menu opens, and Letter,
+ * the default.
+ */
+export function RepoIconSub({ repo }: { repo: RepoRef }) {
+  const { icon } = useRepoIcon(repo.root);
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <ImageIcon className="size-4 text-muted-foreground" /> Icon
+        <span className="ml-auto pl-3 text-[11.5px] text-muted-foreground">{icon ? fileName(icon) : "Letter"}</span>
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-[232px] p-1.5">
+        <RepoIconChoices repo={repo} />
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+const fileName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+
+function RepoIconChoices({ repo }: { repo: RepoRef }) {
+  const { icon, choose } = useRepoIcon(repo.root);
+  const { data: found, isLoading, error } = useRepoIcons(repo.root);
+  // A picked icon the repo no longer has still shows, so it can be unpicked.
+  const paths = [...new Set([...(found ?? []).map((c) => c.path), ...(icon && found ? [icon] : [])])];
+  return (
+    <>
+      <p className="px-1.5 pt-0.5 pb-1.5 text-[12px] font-medium text-muted-foreground">Found in {repo.name}</p>
+      {isLoading ? (
+        <p className="flex items-center gap-2 px-1.5 pb-2 text-[12px] text-muted-foreground">
+          <LoaderCircle className="size-3.5 animate-spin" /> Looking for icons…
+        </p>
+      ) : error ? (
+        <p className="px-1.5 pb-2 text-[12px] text-muted-foreground">Couldn't look: {String(error)}</p>
+      ) : paths.length === 0 ? (
+        <p className="px-1.5 pb-2 text-[12px] leading-snug text-muted-foreground">
+          No favicon, logo or app icon tracked in this repo.
+        </p>
+      ) : (
+        <div className="grid grid-cols-5 gap-1 pb-1">
+          {paths.map((p) => (
+            <DropdownMenuItem
+              key={p}
+              title={p}
+              aria-label={p}
+              onSelect={() => choose(p)}
+              className={cn(
+                "relative flex aspect-square items-center justify-center rounded-md p-1.5",
+                icon === p && "bg-bottle-soft ring-1 ring-bottle/60 ring-inset",
+              )}
+            >
+              <IconImage root={repo.root} path={p} className="size-full" />
+              {icon === p && (
+                <span className="absolute -top-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full bg-bottle text-white">
+                  <Check className="!size-2.5" strokeWidth={3} />
+                </span>
+              )}
+            </DropdownMenuItem>
+          ))}
+        </div>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onSelect={() => choose(null)}>
+        <RepoLetter root={repo.root} name={repo.name} />
+        Letter
+        {!icon && <Check className="ml-auto size-3.5" />}
+      </DropdownMenuItem>
+    </>
+  );
+}
+
+function IconImage({ root, path, className }: { root: string; path: string; className?: string }) {
+  const { data: src, isError } = useRepoIconSrc(root, path);
+  if (isError) return <span className={cn("rounded bg-foreground/5", className)} title="Couldn't read it" />;
+  if (!src) return <span className={cn("animate-pulse rounded bg-foreground/5", className)} />;
+  return <img src={src} alt="" draggable={false} className={cn("object-contain", className)} />;
+}
+
 export function RepoColorMenu({ repo, onCustom }: { repo: RepoRef; onCustom: () => void }) {
   const { color, choose } = useRepoColor(repo.root);
   return (
@@ -141,7 +243,25 @@ export function RepoColorMenu({ repo, onCustom }: { repo: RepoRef; onCustom: () 
   );
 }
 
-export function RepoMark({
+export function RepoMark(props: { root: string; name: string; active?: boolean; className?: string }) {
+  const { icon } = useRepoIcon(props.root);
+  const { data: src } = useRepoIconSrc(props.root, icon);
+  if (icon && src)
+    return (
+      <span
+        className={cn(
+          "flex size-[20px] shrink-0 items-center justify-center overflow-hidden rounded-[6px]",
+          props.className,
+        )}
+      >
+        <img src={src} alt="" draggable={false} className="size-full object-contain" />
+      </span>
+    );
+  return <RepoLetter {...props} />;
+}
+
+/** The repo's first letter on its colour: the mark unless an icon is picked. */
+function RepoLetter({
   root,
   name,
   active,

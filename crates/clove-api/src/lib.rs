@@ -109,6 +109,8 @@ table! {
     repo_list(),
     set_repo_order(roots: Vec<PathBuf>),
     set_repo_layout(ungrouped: Vec<PathBuf>, groups: Vec<clove_core::repo_groups::RepoGroup>),
+    repo_icons(root: PathBuf),
+    repo_icon(root: PathBuf, path: String),
     repos(),
     forget_cache(),
     repo_status(root: PathBuf),

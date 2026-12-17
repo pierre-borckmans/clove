@@ -13,6 +13,8 @@ export type Prefs = {
   /** Diff view file tree width, px. */
   diffTree: number;
   repoColors: Record<string, string>;
+  /** Per machine and repo root, the tracked image used as its mark (`repo_icons`). */
+  repoIcons: Record<string, string>;
   /** Repo groups folded in the sidebar. */
   foldedRepoGroups: string[];
   sidebarCollapsed: boolean;
@@ -37,6 +39,7 @@ const DEFAULTS: Prefs = {
   diffGroup: false,
   diffTree: 256,
   repoColors: {},
+  repoIcons: {},
   foldedRepoGroups: [],
   sidebarCollapsed: false,
   toolsOpen: false,
