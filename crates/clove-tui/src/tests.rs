@@ -151,6 +151,7 @@ fn repos() -> Vec<RepoTab> {
         name: n.to_string(),
         root: PathBuf::from(format!("/work/{n}")),
         summary: Some(s),
+        group: None,
     })
     .collect()
 }
@@ -429,6 +430,23 @@ fn sidebar_switches_repo_and_opens_tools() {
     let (x, y) = find(&s, "s settings");
     click(&mut app, x, y);
     assert!(app.modal.is_none(), "settings wait until the repo has loaded");
+}
+
+#[test]
+fn sidebar_heads_each_repo_group_and_clicks_still_pick_repos() {
+    let mut app = app();
+    app.repos[1].group = Some("Work".into());
+    app.repos[2].group = Some("Work".into());
+    let (s, _) = render(&mut app, 140, 26);
+    let lines: Vec<&str> = s.lines().collect();
+    let at = |w: &str| lines.iter().position(|l| l.contains(w)).unwrap();
+    assert!(
+        at("app") < at("Work 2") && at("Work 2") < at("mono") && at("mono") < at("web"),
+        "{s}"
+    );
+    let (x, y) = find(&s, "web");
+    click(&mut app, x, y);
+    assert_eq!(app.repo().unwrap().name, "web");
 }
 
 #[test]

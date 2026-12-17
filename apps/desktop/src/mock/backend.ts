@@ -85,6 +85,17 @@ seedBuilds([...repos.keys()][0]);
 if (repos.has(BG_INIT_ROOT)) seedInit(BG_INIT_ROOT);
 /** Roots in the order `set_repo_order` saved; others follow by name. */
 let repoOrder: string[] = [];
+/** Repo groups as `set_repo_layout` saved them, in order. */
+let repoGroups: { name: string; repos: string[] }[] = [];
+const groupOf = (root: string) => repoGroups.find((g) => g.repos.includes(root))?.name ?? null;
+/** The repo list as clove-core lays it out: by order, ungrouped first, then each group. */
+function laidOut<T extends { root: string }>(items: T[]): (T & { group: string | null })[] {
+  const rank = (root: string) => repoGroups.findIndex((g) => g.repos.includes(root)) + 1;
+  return arrange(items, repoOrder)
+    .map((t, i) => [t, i] as const)
+    .sort(([a, i], [b, j]) => rank(a.root) - rank(b.root) || i - j)
+    .map(([t]) => ({ ...t, group: groupOf(t.root) }));
+}
 const checkpoints = seedCheckpoints();
 const cpKey = (root: string, name: string) => `${root}\0${name}`;
 function cpsOf(root: string, name: string): Checkpoint[] {
@@ -1069,7 +1080,7 @@ function deinitPlan(r: MockRepo): DeinitPlan {
 const commands: CommandHandlers = {
   ...mockGroupCommands((root) => get(root).clones),
   repos: (): RepoSummary[] =>
-    arrange(
+    laidOut(
       [...repos.values()]
         .map((r) => {
           const s = status(r);
@@ -1088,17 +1099,33 @@ const commands: CommandHandlers = {
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name)),
-      repoOrder,
     ),
   repo_list: (): RepoRef[] =>
-    arrange(
+    laidOut(
       [...repos.values()]
         .map((r) => ({ id: r.status.id, name: r.status.name, root: r.status.root }))
         .sort((a, b) => a.name.localeCompare(b.name)),
-      repoOrder,
     ),
   set_repo_order: (a) => {
     repoOrder = [...a.roots.filter((r) => repos.has(r)), ...repoOrder.filter((r) => !a.roots.includes(r))];
+    return null;
+  },
+  set_repo_layout: (a) => {
+    const named = [...a.ungrouped, ...a.groups.flatMap((g) => g.repos)].filter((r) => repos.has(r));
+    const kept = repoGroups.map((g) => ({ ...g, repos: g.repos.filter((r) => !named.includes(r)) }));
+    repoGroups = [];
+    for (const g of [...a.groups, ...kept]) {
+      const name = g.name.trim();
+      if (!name || name.length > 40 || name.includes("/"))
+        throw new Error("a group needs a name of 1 to 40 characters, without `/`");
+      const roots = g.repos.filter(
+        (r) => repos.has(r) && !repoGroups.some((x) => x.repos.includes(r)) && !a.ungrouped.includes(r),
+      );
+      const into = repoGroups.find((x) => x.name === name);
+      if (into) into.repos.push(...roots);
+      else if (roots.length) repoGroups.push({ name, repos: roots });
+    }
+    repoOrder = [...named, ...repoOrder.filter((r) => !named.includes(r))];
     return null;
   },
   repo_status: (a) => status(get(a.root)),

@@ -65,6 +65,7 @@ clove doctor                     # check the setup, with a fix for each problem
 clove repos                      # every repo clove manages, golden state, merged clones
 clove repos --candidates         # git repos in your code folders clove could manage
 clove repos move web 1           # put web first; the TUI and the app list repos in the same order
+clove repos group mono infra Work  # file repos under a group: a section of the repo list
 clove upgrade                    # Homebrew upgrade of clove and the app, then restart the service (--check: just look)
 
 # configure
@@ -236,6 +237,23 @@ clove ls --group billing            # only that group's clones; plain `clove ls`
 - **Colours** come from the same palette as machines, so the list, the map and the terminal agree. A new group takes the next colour no other group in the repo has; `--color` picks one. Colours sit in `groups.json` next to the clones' records.
 
 In the terminal UI, `G` moves the selected clone (or the marked ones) to a group: pick one, the suggestion, "group these N", or type a new name. The list shows a heading per group. In the desktop app, "Move to group" is in a clone's menu, `g` opens the same choices for the selected or picked clones, and you can drag rows onto a group's heading. The list folds each group's section; its heading's menu renames, recolours or ungroups it. On the map, a group's clones sit together in a light band of its colour, its name written along the band's outer edge: the dot picks the colour, the name or a click on the band opens the same menu. The filter beside the view switch in List and Map shows only some groups (and the ungrouped) in both views; the app remembers it per repo. Shift-drag on empty map space picks several clones (Shift- or Cmd-click adds or drops one), and `g` or the bar that appears moves them all; the list's checkboxes share that pick.
+
+## Repo groups
+
+Repo groups sort a long repo list into sections: `Work`, `Personal`, a client. Every surface shows the same sections, because clove keeps them in `~/.clove/repo-groups.json`. With no groups, the list stays flat, as it always was.
+
+```
+clove repos group mono infra Work     # file repos (names, or paths in them) under Work, new or existing
+clove repos group --clear infra       # take it out of its group
+clove repos group --rename Work Railway   # rename; renaming onto an existing group merges them
+clove repos group --move Railway 1    # put Railway first among the groups
+clove repos group --ungroup Railway   # dissolve it; the repos stay, ungrouped
+```
+
+- **One group per repo, at most.** A group lives while it has a repo; removing its last one, or `--ungroup`, ends it.
+- **Ungrouped repos come first**, without a heading, then each group in its order. Within a section, repos keep the order `clove repos move`, the app and the terminal UI give them. `clove repos` prints a heading per group, and `--json` gives each repo's `group`.
+- In the desktop app, right-click a repo for **Move to group**, which lists the groups, **New group…** and **Remove from group**. Drag a repo into another group's section, or onto a folded group's heading. Alt-↑ / Alt-↓ moves the focused repo across a group's edge too. Drop a repo on the middle of another repo to group the two: into that repo's group, or into a new one you name. Click a heading to fold it; a folded group still shows the repo you're in. Drag a heading to move its whole group, or focus it and press Alt-↑ / Alt-↓. Right-click a heading to rename it, move it up or down, or ungroup it. Folded groups are remembered per machine. In the collapsed sidebar, a thin line separates the groups.
+- The terminal UI's sidebar shows a heading where each group starts.
 
 ## Closing a PR
 

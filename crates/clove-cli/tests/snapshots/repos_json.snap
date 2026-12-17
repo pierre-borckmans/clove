@@ -1,5 +1,6 @@
 ---
 source: crates/clove-cli/tests/cli.rs
+assertion_line: 248
 ---
 $ clove repos --json
 exit: 0
@@ -8,6 +9,7 @@ exit: 0
   {
     "name": "app",
     "root": "[TMP]/app",
+    "group": null,
     "summary": {
       "clones": 2,
       "mounted": 2,

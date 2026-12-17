@@ -22,6 +22,7 @@ pub fn discover(start: &Path) -> (Vec<RepoTab>, usize, Option<String>) {
                             name: c.name.clone(),
                             root: c.root.clone(),
                             summary: None,
+                            group: None,
                         },
                     );
                     0
@@ -39,10 +40,15 @@ fn same(a: &Path, b: &Path) -> bool {
 }
 
 pub fn repo_tabs() -> Vec<RepoTab> {
+    let groups = clove_core::repo_groups::list();
     known_repos()
         .into_iter()
         .map(|r| RepoTab {
             summary: Clove::open(&r.root).ok().map(|c| c.summary()),
+            group: groups
+                .iter()
+                .find(|g| g.repos.contains(&r.root))
+                .map(|g| g.name.clone()),
             name: r.name,
             root: r.root,
         })

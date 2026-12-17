@@ -13,13 +13,31 @@ import {
   Unplug,
   Wrench,
 } from "lucide-react";
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { bytes } from "@/lib/format";
 import { useOpStates } from "@/lib/ops";
 import { MOD } from "@/lib/platform";
 import { setPrefs, usePrefs } from "@/lib/prefs";
-import { useHistory, useRepoList, useRepos, useService, useSetRepoOrder, useTrash } from "@/lib/queries";
-import { dropIndex, moveItem, shiftFor } from "@/lib/repo-order";
+import { useHistory, useRepos, useService, useTrash } from "@/lib/queries";
+import {
+  type Drop,
+  type DropMark,
+  dropOnto,
+  dropTarget,
+  moveGroup,
+  moveRepo,
+  type RepoSection,
+  stepGroup,
+  stepRepo,
+} from "@/lib/repo-groups";
 import { totalBytes } from "@/lib/trash";
 import type { RepoRef, RepoSummary } from "@/lib/types";
 import { setUi } from "@/lib/ui";
@@ -27,6 +45,7 @@ import { cn } from "@/lib/utils";
 import { MachinesSection } from "./machine-switcher";
 import { PointerMenu } from "./pointer-menu";
 import { CustomRepoColor, RepoColorMenu, RepoMark } from "./repo-color";
+import { MoveRepoToGroupSub, RepoGroupHeading, RepoGroupMenuItems, useRepoSections } from "./repo-groups";
 import { Shortcut } from "./shortcut";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
 import { Skeleton } from "./ui/skeleton";
@@ -43,9 +62,6 @@ export const RAIL = 56;
  */
 export function Sidebar({ compact = false }: { compact?: boolean }) {
   const { data: repos } = useRepos();
-  // Names from the quick list until `repos` has each one's state.
-  const { data: list } = useRepoList();
-  const rows: (RepoRef & Partial<RepoSummary>)[] = repos ?? list ?? [];
   const ops = useOpStates();
   const params = useParams({ strict: false }) as { repoId?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -58,10 +74,6 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
   const { data: trash = [] } = useTrash();
   const autoPruned = history?.filter((e) => e.by === "auto-prune" && Date.now() / 1000 - e.at < 86_400).length ?? 0;
   const { data: serviceOn } = useService();
-  const drag = useRepoDrag(
-    rows.map((r) => r.root),
-    compact,
-  );
   const [custom, setCustom] = useState<RepoRef | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; repo: RepoRef } | null>(null);
 
@@ -90,80 +102,9 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
             <Plus className="size-4" />
           </button>
         </div>
-        <div className="flex flex-col transition-[gap] duration-200 ease-out" style={{ gap: compact ? 4 : 1 }}>
-          {rows.map((r, i) => {
-            const busy = running.some((o) => o.req.root === r.root) || r.refreshing;
-            const active = params.repoId === r.id;
-            return (
-              <div
-                key={r.id}
-                {...drag.props(i)}
-                onKeyDownCapture={(e) => {
-                  if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
-                  e.preventDefault();
-                  const { left, bottom } = e.currentTarget.getBoundingClientRect();
-                  setMenu({ x: left + 32, y: bottom, repo: r });
-                }}
-                data-menu-open={menu?.repo.id === r.id ? "" : undefined}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setMenu({ x: e.clientX, y: e.clientY, repo: r });
-                }}
-              >
-                <Item
-                  compact={compact}
-                  active={active}
-                  link={{ to: "/repo/$repoId", params: { repoId: r.id } }}
-                  icon={<RepoMark root={r.root} name={r.name} active={active} />}
-                  dot={
-                    busy || r.generation === undefined
-                      ? null
-                      : r.generation === null
-                        ? undefined
-                        : r.error
-                          ? "bg-destructive"
-                          : r.stale
-                            ? "bg-amber"
-                            : "bg-sage"
-                  }
-                  spinning={busy}
-                  big
-                  label={r.name}
-                  tip={
-                    <>
-                      {r.name}
-                      {!!r.clones && <span className="ml-1.5 text-faint">{r.clones} clones</span>}
-                      {i < 9 && <Shortcut keys={`mod+${i + 1}`} className="ml-1.5" />}
-                    </>
-                  }
-                  right={
-                    <>
-                      {busy ? (
-                        <Loader className="size-3 animate-spin text-bottle [animation-duration:1.4s]" />
-                      ) : r.generation === undefined ? (
-                        <Skeleton className="h-2 w-5 group-hover:hidden" />
-                      ) : (
-                        <RepoState repo={r as RepoSummary} />
-                      )}
-                      {!busy && i < 9 && (
-                        <span className="hidden font-mono text-[11px] text-faint group-hover:inline">
-                          {MOD}
-                          {i + 1}
-                        </span>
-                      )}
-                    </>
-                  }
-                />
-                {!compact && rows.length > 1 && (
-                  <GripVertical
-                    aria-hidden
-                    className="pointer-events-none absolute top-1/2 left-1.5 size-3 -translate-y-1/2 text-faint opacity-0 transition-opacity group-hover/repo:opacity-100 group-data-[dragging]/repo:opacity-100"
-                  />
-                )}
-              </div>
-            );
-          })}
-          {compact && (
+        <RepoList compact={compact} running={running.map((o) => o.req.root)} onMenu={setMenu} menuFor={menu?.repo.id} />
+        {compact && (
+          <div className="mt-1 flex flex-col">
             <Item
               compact={compact}
               onClick={() => setUi({ addRepo: true })}
@@ -176,13 +117,15 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
                 </>
               }
             />
-          )}
-        </div>
+          </div>
+        )}
       </nav>
 
       {custom && <CustomRepoColor repo={custom} close={() => setCustom(null)} />}
       {menu && (
         <PointerMenu at={menu} onClose={() => setMenu(null)}>
+          <MoveRepoToGroupSub repo={menu.repo} />
+          <DropdownMenuSeparator />
           <RepoColorMenu repo={menu.repo} onCustom={() => setCustom(menu.repo)} />
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -318,42 +261,302 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
 }
 
 /**
- * Drag a repo row to reorder the repos, or ⌥↑ / ⌥↓ on a focused one. The
- * order is clove-core's, so the CLI and the TUI list them the same way.
+ * The repos, in sections when there are repo groups: ungrouped first, bare,
+ * then each group under a heading that folds it. Collapsed to the rail,
+ * headings turn into thin rules and nothing is folded.
  */
-function useRepoDrag(roots: string[], compact: boolean) {
-  const setOrder = useSetRepoOrder();
-  const [drag, setDrag] = useState<{ from: number; y: number; dy: number; id: number } | null>(null);
-  // A drag ends with a click on the row it started from; that click must not navigate.
-  const dragged = useRef(false);
-  const pitch = compact ? RAIL_ITEM + 4 : ITEM_HEIGHT + 1;
-  const over = drag ? dropIndex(drag.from, drag.dy, pitch, roots.length) : null;
-  const move = (from: number, to: number) => {
-    if (to !== from && to >= 0 && to < roots.length) setOrder.mutate(moveItem(roots, from, to));
+function RepoList({
+  compact,
+  running,
+  onMenu,
+  menuFor,
+}: {
+  compact: boolean;
+  running: string[];
+  onMenu: (m: { x: number; y: number; repo: RepoRef }) => void;
+  menuFor?: string;
+}) {
+  const { rows: refs, sections, save } = useRepoSections();
+  const rows = refs as (RepoRef & Partial<RepoSummary>)[];
+  const { foldedRepoGroups: folded } = usePrefs();
+  const params = useParams({ strict: false }) as { repoId?: string };
+  const drag = useRepoDrag(sections, compact, folded, save);
+  const groupDrag = useGroupDrag(sections, compact, save);
+  const [headMenu, setHeadMenu] = useState<{ x: number; y: number; group: string } | null>(null);
+  const byRoot = new Map(rows.map((r) => [r.root, r]));
+  const index = new Map(rows.map((r, i) => [r.root, i]));
+
+  const repoRow = (r: RepoRef & Partial<RepoSummary>) => {
+    const i = index.get(r.root) ?? 0;
+    const busy = running.includes(r.root) || !!r.refreshing;
+    const active = params.repoId === r.id;
+    return (
+      <div
+        key={r.id}
+        {...drag.props(r.root)}
+        onKeyDownCapture={(e) => {
+          if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
+          e.preventDefault();
+          const { left, bottom } = e.currentTarget.getBoundingClientRect();
+          onMenu({ x: left + 32, y: bottom, repo: r });
+        }}
+        data-menu-open={menuFor === r.id ? "" : undefined}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onMenu({ x: e.clientX, y: e.clientY, repo: r });
+        }}
+      >
+        <Item
+          compact={compact}
+          active={active}
+          link={{ to: "/repo/$repoId", params: { repoId: r.id } }}
+          icon={<RepoMark root={r.root} name={r.name} active={active} />}
+          dot={
+            busy || r.generation === undefined
+              ? null
+              : r.generation === null
+                ? undefined
+                : r.error
+                  ? "bg-destructive"
+                  : r.stale
+                    ? "bg-amber"
+                    : "bg-sage"
+          }
+          spinning={busy}
+          big
+          label={r.name}
+          tip={
+            <>
+              {r.group && <span className="mr-1.5 text-faint">{r.group} /</span>}
+              {r.name}
+              {!!r.clones && <span className="ml-1.5 text-faint">{r.clones} clones</span>}
+              {i < 9 && <Shortcut keys={`mod+${i + 1}`} className="ml-1.5" />}
+            </>
+          }
+          right={
+            <>
+              {busy ? (
+                <Loader className="size-3 animate-spin text-bottle [animation-duration:1.4s]" />
+              ) : r.generation === undefined ? (
+                <Skeleton className="h-2 w-5 group-hover:hidden" />
+              ) : (
+                <RepoState repo={r as RepoSummary} />
+              )}
+              {!busy && i < 9 && (
+                <span className="hidden font-mono text-[11px] text-faint group-hover:inline">
+                  {MOD}
+                  {i + 1}
+                </span>
+              )}
+            </>
+          }
+        />
+        {!compact && rows.length > 1 && (
+          <GripVertical
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-1.5 size-3 -translate-y-1/2 text-faint opacity-0 transition-opacity group-hover/repo:opacity-100 group-data-[dragging]/repo:opacity-100"
+          />
+        )}
+      </div>
+    );
   };
 
-  const props = (i: number) => ({
+  return (
+    <div className="relative flex flex-col transition-[gap] duration-200 ease-out" style={{ gap: compact ? 4 : 1 }}>
+      {sections.map((s, si) => {
+        const members = s.roots.flatMap((root) => byRoot.get(root) ?? []);
+        if (s.group === null) return members.map(repoRow);
+        const isFolded = !compact && folded.includes(s.group);
+        // Folded, a group still shows the repo you are in.
+
+        return (
+          <div
+            key={`g:${s.group}`}
+            ref={groupDrag.blockRef(s.group)}
+            className="flex flex-col data-[dragging]:z-10"
+            data-dragging={groupDrag.dragging === s.group ? "" : undefined}
+            style={groupDrag.slide(s.group)}
+          >
+            {compact ? (
+              <div
+                ref={drag.headRef(s.group)}
+                aria-hidden
+                className="mx-auto my-1 h-px w-5 shrink-0 bg-sidebar-line"
+                title={s.group}
+                style={drag.slide(`h:${s.group}`)}
+              />
+            ) : (
+              <RepoGroupHeading
+                style={drag.slide(`h:${s.group}`)}
+                drag={groupDrag.props(s.group)}
+                onStep={(dir) => save(stepGroup(sections, s.group as string, dir))}
+                name={s.group}
+                repos={members}
+                first={si === 1 && sections[0].roots.length === 0}
+                over={drag.over === s.group}
+                menuOpen={headMenu?.group === s.group}
+                onMenu={(at) => setHeadMenu({ ...at, group: s.group as string })}
+                innerRef={drag.headRef(s.group)}
+              />
+            )}
+            {members.map((r) => (
+              <Collapse key={r.id} open={!isFolded || params.repoId === r.id} gap={compact ? 4 : 1}>
+                {repoRow(r)}
+              </Collapse>
+            ))}
+          </div>
+        );
+      })}
+      {headMenu && (
+        <PointerMenu at={headMenu} onClose={() => setHeadMenu(null)}>
+          <RepoGroupMenuItems name={headMenu.group} />
+        </PointerMenu>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Drag a repo row to reorder the repos, into another group too, or ⌥↑ / ⌥↓
+ * on a focused one, which crosses a group's edge. The rows and headings
+ * slide apart where it will land; a folded group's heading lights up to take
+ * it. Held over the middle of another repo, the slide holds still and that
+ * repo lights up: dropped there, the two end up in one group (its group, or
+ * a new one you name). The layout is clove-core's, so the CLI and the TUI
+ * list repos the same way.
+ */
+function useRepoDrag(
+  sections: RepoSection[],
+  compact: boolean,
+  folded: string[],
+  save: (s: RepoSection[], done?: string) => void,
+) {
+  type Drag = {
+    root: string;
+    y: number;
+    dy: number;
+    id: number;
+    marks: DropMark[];
+    rest: RepoSection[];
+    target: Drop | null;
+    /** Rows (`r:`) and headings (`h:`) on screen, top to bottom, the dragged one included. */
+    items: string[];
+    /** Where the gap opens, as an index into `items` without the dragged row. */
+    gap: number;
+    /** How far the others slide: the dragged row and the space after it. */
+    pitch: number;
+  };
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const els = useRef(new Map<string, HTMLElement>());
+  // A drag ends with a click on the row it started from; that click must not navigate.
+  const dragged = useRef(false);
+  const moving = drag !== null && !Number.isNaN(drag.dy);
+  const isFolded = (g: string | null) => g !== null && !compact && folded.includes(g);
+
+  const measure = (root: string): Pick<Drag, "marks" | "rest" | "items" | "gap" | "pitch"> => {
+    const rest = sections.map((s) => ({ group: s.group, roots: s.roots.filter((r) => r !== root) }));
+    const items: string[] = [];
+    for (const s of sections) {
+      if (s.group !== null && els.current.has(`h:${s.group}`)) items.push(`h:${s.group}`);
+      for (const r of s.roots) if ((els.current.get(`r:${r}`)?.offsetHeight ?? 0) > 0) items.push(`r:${r}`);
+    }
+    const marks: DropMark[] = [];
+    for (const s of rest) {
+      if (s.group !== null) {
+        const b = els.current.get(`h:${s.group}`)?.getBoundingClientRect();
+        if (b) marks.push({ kind: "head", group: s.group, folded: isFolded(s.group), top: b.top, bottom: b.bottom });
+      }
+      s.roots.forEach((r, index) => {
+        const b = els.current.get(`r:${r}`)?.getBoundingClientRect();
+        if (b && b.height > 0)
+          marks.push({ kind: "repo", root: r, group: s.group, index, top: b.top, bottom: b.bottom });
+      });
+    }
+    const from = items.indexOf(`r:${root}`);
+    const h = els.current.get(`r:${root}`)?.getBoundingClientRect().height ?? ITEM_HEIGHT;
+    return { marks, rest, items, gap: from, pitch: h + (compact ? 4 : 1) };
+  };
+
+  // The gap for a drop between rows: before the row it lands in front of,
+  // or after its section's last item. Onto a repo or a folded heading: unchanged.
+  const gapFor = (d: Drag, t: Drop): number => {
+    if (t.onto !== undefined || isFolded(t.group)) return d.gap;
+    const others = d.items.filter((k) => k !== `r:${d.root}`);
+    const s = d.rest.find((x) => x.group === t.group);
+    const roots = s?.roots ?? [];
+    if (t.index < roots.length) {
+      const at = others.indexOf(`r:${roots[t.index]}`);
+      if (at >= 0) return at;
+    }
+    const tail = [...roots].reverse().find((r) => others.includes(`r:${r}`));
+    const last = tail ? `r:${tail}` : t.group !== null ? `h:${t.group}` : null;
+    return last ? others.indexOf(last) + 1 : 0;
+  };
+
+  const slide = (key: string): CSSProperties | undefined => {
+    if (!moving) return undefined;
+    const from = drag.items.indexOf(`r:${drag.root}`);
+    const at = drag.items.indexOf(key);
+    if (at < 0 || at === from) return undefined;
+    const k = at > from ? at - 1 : at;
+    const dy = (at > from ? -drag.pitch : 0) + (k >= drag.gap ? drag.pitch : 0);
+    return { transform: dy ? `translateY(${dy}px)` : undefined, transition: "transform 150ms ease-out" };
+  };
+
+  const finish = () => {
+    const t = moving ? drag.target : null;
+    if (drag && t) {
+      dragged.current = true;
+      const from = sections.find((s) => s.roots.includes(drag.root))?.group ?? null;
+      if (t.onto !== undefined) {
+        // Onto a grouped repo: next to it in its group. Onto an ungrouped one: a new group of the two, named first.
+        const next = dropOnto(sections, drag.root, t.onto);
+        if (!next) setUi({ repoGroupName: { roots: [t.onto, drag.root] } });
+        else if (JSON.stringify(next) !== JSON.stringify(sections))
+          save(next, from !== t.group ? movedNote(drag.root, t.group) : undefined);
+      } else {
+        const next = moveRepo(sections, drag.root, t.group, t.index);
+        if (JSON.stringify(next) !== JSON.stringify(sections))
+          save(next, from !== t.group ? movedNote(drag.root, t.group) : undefined);
+      }
+    }
+    setDrag(null);
+  };
+
+  const props = (root: string) => ({
+    ref: (el: HTMLDivElement | null) => {
+      if (el) els.current.set(`r:${root}`, el);
+      else els.current.delete(`r:${root}`);
+    },
     onPointerDown: (e: PointerEvent) => {
       dragged.current = false;
-      if (e.button === 0) setDrag({ from: i, y: e.clientY, dy: Number.NaN, id: e.pointerId });
+      if (e.button === 0)
+        setDrag({
+          root,
+          y: e.clientY,
+          dy: Number.NaN,
+          id: e.pointerId,
+          marks: [],
+          rest: sections,
+          target: null,
+          items: [],
+          gap: 0,
+          pitch: 0,
+        });
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
       if (!drag || drag.id !== e.pointerId) return;
       const dy = e.clientY - drag.y;
+      let d = drag;
       if (Number.isNaN(drag.dy)) {
         if (Math.abs(dy) < 4) return;
         e.currentTarget.setPointerCapture(e.pointerId);
+        d = { ...drag, ...measure(root) };
       }
-      const max = (roots.length - 1 - drag.from) * pitch;
-      setDrag({ ...drag, dy: Math.max(-drag.from * pitch, Math.min(max, dy)) });
+      const target = dropTarget(d.marks, e.clientY, d.rest);
+      setDrag({ ...d, dy, target, gap: gapFor(d, target) });
     },
-    onPointerUp: () => {
-      if (drag && !Number.isNaN(drag.dy) && over !== null) {
-        dragged.current = true;
-        move(drag.from, over);
-      }
-      setDrag(null);
-    },
+    onPointerUp: finish,
     onPointerCancel: () => setDrag(null),
     onClickCapture: (e: { preventDefault(): void; stopPropagation(): void }) => {
       if (!dragged.current) return;
@@ -367,23 +570,147 @@ function useRepoDrag(roots: string[], compact: boolean) {
       if (e.key === "Escape" && drag) setDrag(null);
       if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
       e.preventDefault();
-      move(i, i + (e.key === "ArrowUp" ? -1 : 1));
+      const next = stepRepo(sections, root, e.key === "ArrowUp" ? -1 : 1);
+      const was = sections.find((s) => s.roots.includes(root))?.group ?? null;
+      const now = next.find((s) => s.roots.includes(root))?.group ?? null;
+      if (JSON.stringify(next) !== JSON.stringify(sections)) save(next, was !== now ? movedNote(root, now) : undefined);
     },
     "aria-keyshortcuts": "Alt+ArrowUp Alt+ArrowDown",
-    "data-dragging": drag && !Number.isNaN(drag.dy) && drag.from === i ? "" : undefined,
+    "data-dragging": moving && drag.root === root ? "" : undefined,
+    "data-drop-onto": moving && drag.target?.onto === root ? "" : undefined,
     className:
       // A right-clicked row keeps a hover tint plus a ring while its menu is open,
       // so it reads as the menu's row without looking like the active repo.
-      "group/repo relative data-[dragging]:z-10 data-[dragging]:cursor-grabbing data-[dragging]:[&>:first-child]:bg-foreground/[0.07] data-[dragging]:[&>:first-child]:shadow-md data-[menu-open]:[&>:first-child]:bg-foreground/[0.045] data-[menu-open]:[&>:first-child]:text-foreground data-[menu-open]:[&>:first-child]:ring-1 data-[menu-open]:[&>:first-child]:ring-foreground/25 data-[menu-open]:[&>:first-child]:ring-inset",
+      "group/repo relative data-[dragging]:z-10 data-[dragging]:cursor-grabbing data-[dragging]:[&>:first-child]:bg-foreground/[0.07] data-[dragging]:[&>:first-child]:shadow-md data-[drop-onto]:[&>:first-child]:bg-bottle-soft data-[drop-onto]:[&>:first-child]:ring-1 data-[drop-onto]:[&>:first-child]:ring-bottle/60 data-[drop-onto]:[&>:first-child]:ring-inset data-[menu-open]:[&>:first-child]:bg-foreground/[0.045] data-[menu-open]:[&>:first-child]:text-foreground data-[menu-open]:[&>:first-child]:ring-1 data-[menu-open]:[&>:first-child]:ring-foreground/25 data-[menu-open]:[&>:first-child]:ring-inset",
     style:
-      drag && !Number.isNaN(drag.dy) && over !== null
-        ? {
-            transform: `translateY(${i === drag.from ? drag.dy : shiftFor(i, drag.from, over, pitch)}px)`,
-            transition: i === drag.from ? "none" : "transform 150ms ease-out",
-          }
-        : undefined,
+      moving && drag.root === root ? { transform: `translateY(${drag.dy}px)`, transition: "none" } : slide(`r:${root}`),
   });
-  return { props };
+
+  const headRef = (group: string) => (el: HTMLElement | null) => {
+    if (el) els.current.set(`h:${group}`, el);
+    else els.current.delete(`h:${group}`);
+  };
+
+  // Names for the toast, from the rows on screen.
+  const movedNote = (root: string, group: string | null) => {
+    const name = els.current.get(`r:${root}`)?.querySelector("a")?.getAttribute("aria-label") ?? "Repository";
+    return group ? `Moved ${name} to ${group}` : `${name} is ungrouped`;
+  };
+
+  const over =
+    moving && drag.target && drag.target.onto === undefined && isFolded(drag.target.group) ? drag.target.group : null;
+  return { props, headRef, slide, over };
+}
+
+/**
+ * Drag a group's heading to move the whole group among the groups; the
+ * others slide out of its way. Ungrouped repos stay first.
+ */
+function useGroupDrag(sections: RepoSection[], compact: boolean, save: (s: RepoSection[], done?: string) => void) {
+  type Block = { group: string; top: number; bottom: number };
+  type Drag = { group: string; y: number; dy: number; id: number; blocks: Block[] };
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const els = useRef(new Map<string, HTMLElement>());
+  const dragged = useRef(false);
+  const moving = drag !== null && !Number.isNaN(drag.dy);
+  const groups = sections.filter((s) => s.group !== null).map((s) => s.group as string);
+
+  // The place among the groups the dragged one would take. A group above
+  // stays above until the dragged one's top passes its middle; a group below
+  // moves above once the dragged one's bottom does.
+  const target = (d: Drag) => {
+    const me = d.blocks.find((b) => b.group === d.group);
+    if (!me) return groups.indexOf(d.group);
+    const from = d.blocks.indexOf(me);
+    return d.blocks.filter((b, i) => {
+      if (i === from) return false;
+      const mid = (b.top + b.bottom) / 2;
+      return i < from ? mid < me.top + d.dy : mid < me.bottom + d.dy;
+    }).length;
+  };
+
+  const slide = (group: string): CSSProperties | undefined => {
+    if (!moving) return undefined;
+    if (group === drag.group) return { transform: `translateY(${drag.dy}px)`, transition: "none" };
+    const from = groups.indexOf(drag.group);
+    const to = target(drag);
+    const at = groups.indexOf(group);
+    const me = drag.blocks.find((b) => b.group === drag.group);
+    const pitch = me ? me.bottom - me.top + (compact ? 4 : 1) : 0;
+    const dy = from < to && at > from && at <= to ? -pitch : from > to && at >= to && at < from ? pitch : 0;
+    return { transform: dy ? `translateY(${dy}px)` : undefined, transition: "transform 150ms ease-out" };
+  };
+
+  const props = (group: string) => ({
+    onPointerDown: (e: PointerEvent) => {
+      dragged.current = false;
+      if (e.button === 0) setDrag({ group, y: e.clientY, dy: Number.NaN, id: e.pointerId, blocks: [] });
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const dy = e.clientY - drag.y;
+      let d = drag;
+      if (Number.isNaN(drag.dy)) {
+        if (Math.abs(dy) < 4) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const blocks = groups.flatMap((g) => {
+          const b = els.current.get(g)?.getBoundingClientRect();
+          return b ? [{ group: g, top: b.top, bottom: b.bottom }] : [];
+        });
+        d = { ...drag, blocks };
+      }
+      setDrag({ ...d, dy });
+    },
+    onPointerUp: () => {
+      if (moving) {
+        dragged.current = true;
+        const to = target(drag);
+        if (to !== groups.indexOf(drag.group)) save(moveGroup(sections, drag.group, to));
+      }
+      setDrag(null);
+    },
+    onPointerCancel: () => setDrag(null),
+    // The click that ends a drag must not fold the group.
+    onClickCapture: (e: { preventDefault(): void; stopPropagation(): void }) => {
+      if (!dragged.current) return;
+      dragged.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+  });
+
+  const blockRef = (group: string) => (el: HTMLElement | null) => {
+    if (el) els.current.set(group, el);
+    else els.current.delete(group);
+  };
+
+  return { props, slide, blockRef, dragging: moving ? drag.group : null };
+}
+
+/**
+ * A row that folds away with its group: its height eases to nothing. It
+ * clips only while it folds or opens, so a dragged row's shadow shows.
+ */
+function Collapse({ open, gap, children }: { open: boolean; gap: number; children: ReactNode }) {
+  const [clip, setClip] = useState(!open);
+  useLayoutEffect(() => {
+    if (!open) setClip(true);
+  }, [open]);
+  return (
+    <div
+      inert={!open}
+      aria-hidden={!open || undefined}
+      className="grid transition-[grid-template-rows,opacity] duration-200 ease-out"
+      style={{ gridTemplateRows: open ? "1fr" : "0fr", opacity: open ? 1 : 0 }}
+      onTransitionEnd={(e) => {
+        if (e.target === e.currentTarget && e.propertyName === "grid-template-rows" && open) setClip(false);
+      }}
+    >
+      <div className="min-h-0" style={{ overflow: clip ? "hidden" : "visible", paddingTop: gap }}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 /** Text that fades out as the sidebar collapses; its space stays so nothing shifts. */

@@ -723,8 +723,41 @@ fn draw_sidebar(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect) {
     let list_h = inner.height.saturating_sub(tools_h + 1);
     let w = inner.width as usize;
     let repos = &app.repos;
-    for (i, r) in repos.iter().enumerate().take(list_h as usize) {
-        let rr = row(inner, i as u16);
+    // A heading where each repo group starts; ungrouped repos come first, bare.
+    let mut lines: Vec<Result<usize, &str>> = vec![];
+    for (i, r) in repos.iter().enumerate() {
+        if let Some(g) = &r.group
+            && (i == 0 || repos[i - 1].group.as_ref() != Some(g))
+        {
+            lines.push(Err(g));
+        }
+        lines.push(Ok(i));
+    }
+    for (y, line) in lines.iter().enumerate().take(list_h as usize) {
+        let rr = row(inner, y as u16);
+        let i = match line {
+            Ok(i) => *i,
+            Err(g) => {
+                let n = repos.iter().filter(|r| r.group.as_deref() == Some(*g)).count();
+                let (name, name_tip) = cut(g, w.saturating_sub(n.to_string().len() + 2));
+                tip(
+                    out,
+                    Rect::new(rr.x, rr.y, width(&name) as u16, 1).intersection(rr),
+                    name_tip,
+                );
+                put(
+                    f,
+                    rr,
+                    Line::from(vec![
+                        Span::styled(name, title()),
+                        Span::raw(" "),
+                        Span::styled(n.to_string(), muted()),
+                    ]),
+                );
+                continue;
+            }
+        };
+        let r = &repos[i];
         let current = i == app.repo_idx;
         let busy = app.running().any(|j| j.repo == r.root);
         let (state, state_style) = match &r.summary {
@@ -791,17 +824,18 @@ fn draw_sidebar(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect) {
         }
         out.hits.push((rr, Hit::Repo(i)));
     }
-    if repos.len() > list_h as usize {
+    if lines.len() > list_h as usize {
+        let hidden = lines[list_h.saturating_sub(1) as usize..]
+            .iter()
+            .filter(|l| l.is_ok())
+            .count();
         put(
             f,
             row(inner, list_h.saturating_sub(1)),
-            Line::from(Span::styled(
-                format!("  +{} more · tab", repos.len() - list_h as usize + 1),
-                muted(),
-            )),
+            Line::from(Span::styled(format!("  +{hidden} more · tab"), muted())),
         );
     }
-    let add = row(inner, (repos.len() as u16).min(list_h));
+    let add = row(inner, (lines.len() as u16).min(list_h));
     put(
         f,
         add,

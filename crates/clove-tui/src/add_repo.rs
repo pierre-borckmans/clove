@@ -292,6 +292,7 @@ impl App {
                     name,
                     root,
                     summary: None,
+                    group: None,
                 });
                 self.repos.len() - 1
             }
@@ -885,6 +886,7 @@ mod tests {
             name: name.into(),
             root: PathBuf::from(format!("/work/{name}")),
             summary: None,
+            group: None,
         }
     }
 

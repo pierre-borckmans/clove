@@ -13,6 +13,8 @@ export type Prefs = {
   /** Diff view file tree width, px. */
   diffTree: number;
   repoColors: Record<string, string>;
+  /** Repo groups folded in the sidebar. */
+  foldedRepoGroups: string[];
   sidebarCollapsed: boolean;
   toolsOpen: boolean;
   mapDetails: boolean;
@@ -35,6 +37,7 @@ const DEFAULTS: Prefs = {
   diffGroup: false,
   diffTree: 256,
   repoColors: {},
+  foldedRepoGroups: [],
   sidebarCollapsed: false,
   toolsOpen: false,
   mapDetails: false,

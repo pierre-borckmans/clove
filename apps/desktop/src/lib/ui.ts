@@ -23,6 +23,8 @@ export type UiState = {
   adopt: { root: string; worktree: OtherWorktree } | null;
   /** Stop using clove on a repo (`clove deinit --all`). */
   removeRepo: { root: string; name: string } | null;
+  /** Name a new repo group for these repos, or rename one. */
+  repoGroupName: { roots: string[] } | { rename: string } | null;
   /**
    * Per repo root, lineages opened or closed by hand, in the map (bulbs) and
    * the list (tree rows) alike. Not saved. Unset, a big lineage starts folded
@@ -96,6 +98,7 @@ let state: UiState = {
   removeWorktree: null,
   adopt: null,
   removeRepo: null,
+  repoGroupName: null,
   openBulbs: {},
   closedBulbs: {},
   rewind: null,

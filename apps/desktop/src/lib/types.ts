@@ -3,7 +3,7 @@
 export type Timing = { step: string; ms: number };
 
 /** A known repo before git is asked anything: see `repo_list`. */
-export type RepoRef = Pick<RepoSummary, "id" | "name" | "root">;
+export type RepoRef = Pick<RepoSummary, "id" | "name" | "root" | "group">;
 
 export type RepoSummary = {
   id: string;
@@ -19,6 +19,8 @@ export type RepoSummary = {
   /** Clones the last PR check found merged and clean. */
   prunable: number;
   error: string | null;
+  /** Its repo group (`set_repo_layout`); absent from a clove older than repo groups. */
+  group?: string | null;
 };
 
 export type Step = {

@@ -207,6 +207,7 @@ More in [internals](docs/internals.md).
 - **CLI, terminal UI and desktop app** with the same features, `--json` on every command, and a shell integration that loads each clone's environment. → [Interfaces](docs/commands.md#interfaces), [shell integration](docs/commands.md#shell-integration)
 - **Clones on another computer:** the app, `clove on lab ls` and the terminal UI drive clove on a Linux box or another Mac over ssh; `clove machines install` sets clove up there. → [Other machines](docs/machines.md)
 - **Repos in your order:** drag them in the app's sidebar, press `(` `)` in the terminal UI, or run `clove repos move web 1`. All three list them the same way. → [Interfaces](docs/commands.md#interfaces)
+- **Repo groups:** sort a long repo list into sections (`clove repos group mono infra Work`, or drag a repo onto a group in the app's sidebar). Ungrouped repos stay first, and with no groups the list stays flat. → [Repo groups](docs/commands.md#repo-groups)
 
 Also: [limits](docs/limits.md), [internals](docs/internals.md), and every command, flag and setting generated from the code: [commands reference](docs/reference/commands.md), [configuration reference](docs/reference/configuration.md).
 

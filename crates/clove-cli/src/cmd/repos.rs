@@ -1,4 +1,4 @@
-use crate::args::{ReposAction, ReposArgs};
+use crate::args::{RepoGroupArgs, ReposAction, ReposArgs};
 use crate::ctx::Ctx;
 use crate::output;
 use crate::render::*;
@@ -7,10 +7,17 @@ use anyhow::{Result, bail};
 use clove_core::Clove;
 
 pub fn repos(ctx: &Ctx, a: &ReposArgs) -> Result<()> {
-    if let Some(ReposAction::Move { repo, position }) = &a.action {
-        let root = find_repo(repo)?;
-        clove_core::repo_order::move_to(&root, *position as usize - 1)?;
-        return managed(ctx);
+    match &a.action {
+        Some(ReposAction::Move { repo, position }) => {
+            let root = find_repo(repo)?;
+            clove_core::repo_order::move_to(&root, *position as usize - 1)?;
+            return managed(ctx);
+        }
+        Some(ReposAction::Group(g)) => {
+            group(g)?;
+            return managed(ctx);
+        }
+        None => {}
     }
     if a.candidates {
         candidates(ctx)
@@ -27,12 +34,17 @@ fn managed(ctx: &Ctx) -> Result<()> {
             (r, s)
         })
         .collect();
+    let groups = clove_core::repo_groups::list();
     if ctx.json {
         let out: Vec<_> = repos
             .iter()
             .map(|(r, s)| output::Repo {
                 name: &r.name,
                 root: &r.root,
+                group: groups
+                    .iter()
+                    .find(|g| g.repos.contains(&r.root))
+                    .map(|g| g.name.as_str()),
                 summary: s.as_ref(),
             })
             .collect();
@@ -46,7 +58,18 @@ fn managed(ctx: &Ctx) -> Result<()> {
         .ok()
         .map(|c| c.root);
     let mut t = Table::new(&["", "REPO", "CLONES", "GOLDEN", "MERGED", "PATH"]);
+    let mut last: Option<&str> = None;
     for (r, s) in &repos {
+        if let Some(g) = groups.iter().find(|g| g.repos.contains(&r.root))
+            && last != Some(g.name.as_str())
+        {
+            t.section(format!(
+                "\n{} {}",
+                paint(BOLD, &g.name),
+                paint(DIM, g.repos.len().to_string())
+            ));
+            last = Some(g.name.as_str());
+        }
         let dot = if here.as_ref() == Some(&r.root) {
             styled(CYAN, "@")
         } else {
@@ -79,6 +102,33 @@ fn managed(ctx: &Ctx) -> Result<()> {
         ]);
     }
     t.print();
+    Ok(())
+}
+
+fn group(a: &RepoGroupArgs) -> Result<()> {
+    use clove_core::repo_groups;
+    if let Some(v) = &a.rename {
+        repo_groups::rename(&v[0], &v[1])?;
+    } else if let Some(g) = &a.ungroup {
+        repo_groups::ungroup(g)?;
+    } else if let Some(v) = &a.move_to {
+        let Ok(position @ 1..) = v[1].parse::<usize>() else {
+            bail!("a position is a number from 1: {}", v[1]);
+        };
+        repo_groups::move_group(&v[0], position - 1)?;
+    } else if a.clear {
+        let roots = a.names.iter().map(|n| find_repo(n)).collect::<Result<Vec<_>>>()?;
+        repo_groups::assign(&roots, None)?;
+    } else {
+        let [repos @ .., g] = a.names.as_slice() else {
+            unreachable!("clap requires names");
+        };
+        if repos.is_empty() {
+            bail!("name the repos, then the group: clove repos group <REPO>... {g}");
+        }
+        let roots = repos.iter().map(|n| find_repo(n)).collect::<Result<Vec<_>>>()?;
+        repo_groups::assign(&roots, Some(g))?;
+    }
     Ok(())
 }
 

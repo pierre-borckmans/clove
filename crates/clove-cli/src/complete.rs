@@ -64,6 +64,27 @@ pub fn repos(current: &OsStr) -> Vec<CompletionCandidate> {
         .collect()
 }
 
+/// Repo groups, in order.
+pub fn repo_groups(current: &OsStr) -> Vec<CompletionCandidate> {
+    let prefix = current.to_string_lossy();
+    clove_core::repo_groups::list()
+        .into_iter()
+        .filter(|g| g.name.starts_with(prefix.as_ref()))
+        .map(|g| {
+            let n = g.repos.len();
+            CompletionCandidate::new(g.name)
+                .help(Some(format!("{n} repo{}", if n == 1 { "" } else { "s" }).into()))
+        })
+        .collect()
+}
+
+/// `clove repos group` takes repos, then a group.
+pub fn repos_and_groups(current: &OsStr) -> Vec<CompletionCandidate> {
+    let mut v = repos(current);
+    v.extend(repo_groups(current));
+    v
+}
+
 /// Removed clones in the trash, newest first.
 pub fn trashed(current: &OsStr) -> Vec<CompletionCandidate> {
     let prefix = current.to_string_lossy();

@@ -7,7 +7,7 @@ import { listen } from "./bridge";
 import { groupHex } from "./groups";
 import { startOp } from "./ops";
 import { APP_LABELS, getPrefs, noteInstalledApps } from "./prefs";
-import { arrange } from "./repo-order";
+import { applyLayout, layoutOf, type RepoSection } from "./repo-groups";
 import type { AppId, CloneProcess, Layer, Removed, RepoRef } from "./types";
 import { setUi } from "./ui";
 
@@ -254,25 +254,35 @@ export function useRepoList() {
   return useQuery({ queryKey: keys.repoList, queryFn: api.repoList, refetchInterval: POLL_MS });
 }
 
-/** Reorders the repos; the cached lists move at once, then reload. */
-export function useSetRepoOrder() {
+/**
+ * Saves the repo list's sections (groups and order). The cached lists take
+ * the new layout at once, then reload; `done` says what changed, for a toast.
+ */
+export function useSetRepoLayout() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (roots: string[]) => api.setRepoOrder(roots),
-    onMutate: async (roots) => {
+    mutationFn: ({ sections }: { sections: RepoSection[]; done?: string }) => api.setRepoLayout(layoutOf(sections)),
+    onMutate: async ({ sections }) => {
       await qc.cancelQueries({ queryKey: keys.repos });
+      await qc.cancelQueries({ queryKey: keys.repoList });
       const lists = [keys.repos, keys.repoList] as const;
-      const before = lists.map((k) => qc.getQueryData<{ root: string }[]>(k));
-      for (const k of lists) qc.setQueryData<{ root: string }[]>(k, (v) => v && arrange(v, roots));
+      const before = lists.map((k) => qc.getQueryData<RepoRef[]>(k));
+      for (const k of lists) qc.setQueryData<RepoRef[]>(k, (v) => v && applyLayout(v, sections));
       return { before };
     },
-    onError: (e, _roots, ctx) => {
+    onSuccess: (_r, { done }) => {
+      if (done) toast.success(done);
+    },
+    onError: (e, _v, ctx) => {
       [keys.repos, keys.repoList].forEach((k, i) => {
         qc.setQueryData(k, ctx?.before[i]);
       });
-      toast.error("Could not save the repo order", { description: String(e) });
+      toast.error("Could not save the repo groups", { description: String(e) });
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.repos }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: keys.repos });
+      void qc.invalidateQueries({ queryKey: keys.repoList });
+    },
   });
 }
 
