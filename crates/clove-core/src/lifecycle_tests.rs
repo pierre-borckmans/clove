@@ -243,6 +243,42 @@ fn refresh_makes_a_new_generation_and_leaves_clones_alone() {
 }
 
 #[test]
+fn clones_get_their_own_submodules_not_the_golden_images() {
+    let (t, mut c) = repo();
+    let lib = t.path().canonicalize().unwrap().join("lib");
+    std::fs::create_dir_all(&lib).unwrap();
+    git(&lib, &["init", "-q", "-b", "main"]);
+    commit(&lib, "LIB", "lib\n");
+    git(
+        &c.root,
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "-q",
+            lib.to_str().unwrap(),
+            "vendor/lib",
+        ],
+    );
+    git(&c.root, &["commit", "-qm", "lib"]);
+    c.config.steps = vec![step("submodules", |s| {
+        s.warm = Some("git -c protocol.file.allow=always submodule update -q --init".into())
+    })];
+    c.refresh(&Silent).unwrap();
+
+    let a = new(&c, "a");
+    let sub = a.path.join("vendor/lib");
+    assert!(sub.join(".git").is_dir());
+    assert_eq!(Path::new(&git(&sub, &["rev-parse", "--show-toplevel"])), sub);
+    assert!(!dirty(&c, "a"));
+    assert_eq!(
+        Path::new(&git(&sub, &["rev-parse", "--absolute-git-dir"])),
+        sub.join(".git")
+    );
+}
+
+#[test]
 fn rewind_restores_files_and_keeps_what_it_replaced() {
     let (_t, c) = repo();
     let info = new(&c, "cp");

@@ -428,6 +428,16 @@ impl Clove {
             }
         }
         cancel.check()?;
+        if wt.join(".gitmodules").is_file() {
+            let res = timed(r, timings, "submodules", || {
+                crate::submodules::embed_gitdirs(wt).map(|_| ())
+            });
+            if let Err(e) = res {
+                r.event(Event::Warn {
+                    message: format!("{e:#}\nsubmodules in clones may point at the golden image"),
+                });
+            }
+        }
         // Stat data in the index must match the image so clones skip the rehash.
         timed(r, timings, "index", || {
             let _ = git::out(wt, &["update-index", "-q", "--refresh"]);
