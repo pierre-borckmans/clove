@@ -33,7 +33,7 @@ function files(dir: string): string[] {
 const uncomment = (src: string) => src.replace(/\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]*/g, (c) => c.replace(/[^\n]/g, " "));
 
 /** Each JSX opening tag's name and its attributes, with `{…}` values blanked. */
-export function tags(raw: string): { name: string; attrs: string; line: number }[] {
+function tags(raw: string): { name: string; attrs: string; line: number }[] {
   const src = uncomment(raw);
   const out: { name: string; attrs: string; line: number }[] = [];
   const open = /<([A-Za-z][\w.]*)(?=[\s/>])/g;
