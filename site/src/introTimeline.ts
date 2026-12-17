@@ -152,5 +152,5 @@ export function introTimeline(
     window.clearTimeout(hidePreview);
     hidePreview = window.setTimeout(() => timeline.classList.remove("key-seek"), 900);
   });
-  return { start, enter, toggle };
+  return { start, enter, toggle, seek, starts };
 }

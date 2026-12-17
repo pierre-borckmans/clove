@@ -33,6 +33,7 @@ const APP_COMMANDS = new Set<string>([
   "open_release",
   "render_info",
   "open_main",
+  "open_welcome",
   "hide_popover",
   "quit",
 ]);

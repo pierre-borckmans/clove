@@ -38,7 +38,7 @@ function QuietAgents() {
                 <circle r="33" fill="#0b3025" fillOpacity=".87" stroke="#dcffc2" />
                 <g filter={agent === "codex" ? "url(#agent-white)" : undefined}>
                   <image
-                    href={`/agents/${agent}.svg`}
+                    href={`${import.meta.env.BASE_URL}agents/${agent}.svg`}
                     x={-size / 2}
                     y={-size / 2}
                     width={size}

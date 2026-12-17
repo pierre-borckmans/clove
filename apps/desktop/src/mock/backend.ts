@@ -1553,6 +1553,10 @@ const commands: CommandHandlers = {
     window.open(a.url, "_blank");
     return null;
   },
+  open_welcome: () => {
+    window.open("/welcome/index.html", "_blank");
+    return null;
+  },
   copy_text: async (a) => {
     await navigator.clipboard?.writeText(a.text).catch(() => undefined);
     return null;

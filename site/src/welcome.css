@@ -29,6 +29,43 @@
   color: var(--ink);
   font-weight: 520;
 }
+/* The desktop app's welcome window is transparent until the first page fades it in. */
+html.app-window {
+  background: transparent;
+}
+.app-window body {
+  height: 100vh;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-window:is(:not(.embed), .title-card) body {
+    animation: window-in 720ms cubic-bezier(0.2, 0.7, 0.2, 1) 60ms both;
+  }
+}
+@keyframes window-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+/* No nav: the page is all one row. */
+.app-window .welcome {
+  grid-template-rows: 1fr;
+}
+.app-window .welcome main {
+  padding-top: clamp(28px, 5svh, 56px);
+}
+.welcome-app h1 {
+  font-weight: 620;
+  letter-spacing: -0.035em;
+}
+.welcome .welcome-app p {
+  font-size: clamp(18px, min(2.1vw, 3.3svh), 28px);
+}
+.welcome-app strong {
+  color: var(--accent);
+  font-weight: 600;
+}
 .welcome-art {
   container-type: size;
   width: 100%;

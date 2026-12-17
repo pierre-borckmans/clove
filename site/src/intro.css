@@ -1855,3 +1855,29 @@
     width: min(var(--stage-width), max(230px, (var(--space) - 32px) / 0.9));
   }
 }
+
+/* The desktop app's welcome window (?embed): the intro alone, filling it.
+   .title-card: its "Meet clove" scene as an opening card, without controls. */
+.title-card .story-controls {
+  visibility: hidden;
+}
+.embed {
+  overflow: hidden;
+  .home > :not(.sky),
+  .topline,
+  .botanical .replay-intro {
+    display: none;
+  }
+  .sky {
+    grid-template-rows: 1fr;
+    height: 100svh;
+  }
+  .botanical {
+    --space: calc(100svh - 360px);
+    padding-top: 32px;
+    transition: opacity 600ms ease;
+  }
+  .botanical.title-card-out {
+    opacity: 0;
+  }
+}

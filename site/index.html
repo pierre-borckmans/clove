@@ -44,7 +44,10 @@
         openSection();
         window.addEventListener("hashchange", openSection);
       }
-      if (/^\/explore\/?$/.test(location.pathname) && new URLSearchParams(location.search).has("intro")) {
+      const query = new URLSearchParams(location.search);
+      // ?embed: the intro alone, as the desktop app's welcome window shows it.
+      if (query.has("embed")) document.documentElement.classList.add("cold-start", "embed");
+      else if (/^\/explore\/?$/.test(location.pathname) && query.has("intro")) {
         document.documentElement.classList.add("cold-start");
       }
     </script>

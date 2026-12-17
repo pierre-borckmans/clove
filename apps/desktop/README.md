@@ -53,6 +53,9 @@ the terminal UI ones from demo data.
   when each is enabled). The list's menu and keys, the map's ring and
   inspector, the palette and the popover all render from it.
 - `lib/ops.ts`: long operations, from backend events, in a store every window keeps.
+- `public/welcome/`: the welcome window's pages (`src-tauri/src/welcome.rs`),
+  built from the site. After changing the site's landing page or intro, run
+  `pnpm app-welcome` in `site/` and commit the result.
 
 ## The map's words
 

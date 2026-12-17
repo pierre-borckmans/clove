@@ -3,6 +3,7 @@ import { Laptop } from "./Laptop";
 import { LeafDefinitions, Leaves } from "./Leaves";
 import { Footer, Nav, Product } from "./Product";
 import { VideoDialog } from "./video";
+import { Mark } from "./visuals";
 
 function Install() {
   return (
@@ -70,37 +71,54 @@ export function App() {
   );
 }
 
-export function Welcome() {
+/** The landing page. `app`: the desktop app's welcome window (scripts/app-welcome.mjs),
+ * with no site links and a way into the app instead. */
+export function Welcome({ app = false }: { app?: boolean }) {
   return (
     <div className="home sky welcome">
-      <Nav />
+      {!app && <Nav />}
       <main>
-        <header>
-          <h1>
-            More agents. <em>Same laptop.</em>
-          </h1>
-          <p>
-            Every agent wants its own worktree.
-            <br />
-            Your laptop wants a break.
-          </p>
-          <p className="welcome-payoff">
-            clove makes worktrees <strong>fast to create and cheap to keep.</strong>
-          </p>
-        </header>
+        {app ? (
+          <header className="welcome-app">
+            <h1 className="meet-name">
+              Welcome to{" "}
+              <span className="wordmark">
+                <Mark size={39} />
+                <span>clove</span>
+              </span>
+            </h1>
+            <p>
+              Your agents’ <strong>new best friend.</strong>
+            </p>
+          </header>
+        ) : (
+          <header>
+            <h1>
+              More agents. <em>Same laptop.</em>
+            </h1>
+            <p>
+              Every agent wants its own worktree.
+              <br />
+              Your laptop wants a break.
+            </p>
+            <p className="welcome-payoff">
+              clove makes worktrees <strong>fast to create and cheap to keep.</strong>
+            </p>
+          </header>
+        )}
         <div className="welcome-art">
           <LeafDefinitions />
           <div className="welcome-laptop">
             <svg viewBox="-300 -265 600 470" fill="none" aria-hidden="true">
               <Laptop quiet />
             </svg>
-            <a className="watch-intro" href="/explore/?intro">
+            <a className="watch-intro" href={app ? "intro.html" : "/explore/?intro"}>
               Watch intro
             </a>
           </div>
         </div>
-        <a className="explore" href="/explore/">
-          Explore Clove
+        <a className="explore" href={app ? "#open" : "/explore/"} data-open-app={app || undefined}>
+          {app ? "Open Clove" : "Explore Clove"}
           <svg width="29" height="22" viewBox="0 0 32 24" color="#20633d" aria-hidden="true">
             <path
               d="M3 15C11 15 11 12 19 12H29M23 6L29 12 23 18"

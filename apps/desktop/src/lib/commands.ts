@@ -160,6 +160,7 @@ export type Commands = {
   machine_install: { args: { name: string }; result: Machine[] };
   set_active_machine: { args: { machine: string | null }; result: null };
   open_main: { args: { route?: string; action?: string }; result: null };
+  open_welcome: { args: None; result: null };
   hide_popover: { args: None; result: null };
   quit: { args: None; result: null };
 };

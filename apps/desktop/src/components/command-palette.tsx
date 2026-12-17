@@ -6,6 +6,7 @@ import {
   ArrowUpCircle,
   BrushCleaning,
   Check,
+  Clapperboard,
   Code,
   Cpu,
   FolderPlus,
@@ -261,6 +262,9 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
         </CommandItem>
         <CommandItem value="cycle appearance theme dark light system mode" onSelect={run(cycleAppearance)}>
           <SunMoon /> Cycle appearance <CommandShortcut>{MOD}⇧L</CommandShortcut>
+        </CommandItem>
+        <CommandItem value="intro watch tour welcome replay" onSelect={run(() => void api.openWelcome())}>
+          <Clapperboard /> Watch the intro
         </CommandItem>
         <CommandItem
           value="cleanup prune merged clones leftovers gc"

@@ -3,6 +3,7 @@ pub mod commands;
 pub mod remote;
 pub mod render;
 pub mod upgrade;
+pub mod welcome;
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -48,7 +49,7 @@ fn toggle_popover(app: &AppHandle) {
     let _ = w.emit("popover-shown", ());
 }
 
-fn show_main(app: &AppHandle) {
+pub(crate) fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
@@ -202,6 +203,8 @@ pub fn run() {
             upgrade::open_release,
             render::render_info,
             open_main,
+            welcome::open_welcome,
+            welcome::welcome_done,
             hide_popover,
             quit,
         ])
@@ -256,6 +259,13 @@ pub fn run() {
                     }
                 })
                 .build(app)?;
+            // The main window starts hidden (tauri.conf.json) so a first
+            // launch can open on the welcome window alone.
+            if welcome::due(app.handle()) {
+                welcome::open(app.handle(), false)?;
+            } else {
+                show_main(app.handle());
+            }
             Ok(())
         })
         .on_window_event(|window, event| match event {
@@ -273,6 +283,7 @@ pub fn run() {
                 api.prevent_close();
                 let _ = window.hide();
             }
+            WindowEvent::Destroyed if window.label() == "welcome" => welcome::closed(window.app_handle()),
             _ => {}
         })
         .build(tauri::generate_context!())
@@ -281,7 +292,11 @@ pub fn run() {
     app.run(|_app, _event| {
         #[cfg(target_os = "macos")]
         if let RunEvent::Reopen { .. } = _event {
-            show_main(_app);
+            // A Dock click during the first launch's welcome goes back to it.
+            match _app.get_webview_window("welcome") {
+                Some(w) => drop(w.set_focus()),
+                None => show_main(_app),
+            }
         }
     });
 }

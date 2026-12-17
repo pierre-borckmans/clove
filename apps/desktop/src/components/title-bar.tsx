@@ -1,6 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { Activity, ArrowUpCircle, ChevronRight, Loader, Monitor, Moon, PanelLeft, Search, Sun } from "lucide-react";
+import {
+  Activity,
+  ArrowUpCircle,
+  ChevronRight,
+  Clapperboard,
+  Loader,
+  Monitor,
+  Moon,
+  PanelLeft,
+  Search,
+  Sun,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { RepoMark } from "@/components/repo-color";
 import { cycleAppearance } from "@/hooks/use-theme";
@@ -52,6 +63,9 @@ export function TitleBar() {
           onClick={() => setPrefs({ sidebarCollapsed: !collapsed })}
         >
           <PanelLeft />
+        </BarButton>
+        <BarButton label="Watch the intro" onClick={() => void api.openWelcome()}>
+          <Clapperboard />
         </BarButton>
       </div>
       <div data-tauri-drag-region className="flex min-w-0 items-center gap-1.5">

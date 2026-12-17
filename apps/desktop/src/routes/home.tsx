@@ -1,8 +1,9 @@
 import { Navigate } from "@tanstack/react-router";
-import { FolderPlus } from "lucide-react";
+import { Clapperboard, FolderPlus } from "lucide-react";
 import { Rosette } from "@/components/rosette";
 import { Shortcut } from "@/components/shortcut";
 import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
 import { useRepoList } from "@/lib/queries";
 import { setUi } from "@/lib/ui";
 
@@ -29,6 +30,12 @@ export function HomePage() {
         Add repository
         <Shortcut keys="mod+o" className="ml-1 [&_kbd]:border-current/15 [&_kbd]:bg-transparent [&_kbd]:text-current" />
       </Button>
+      {!error && (
+        <Button variant="ghost" onClick={() => void api.openWelcome()} className="gap-2 text-muted-foreground">
+          <Clapperboard className="size-4" />
+          Watch the intro
+        </Button>
+      )}
     </div>
   );
 }
