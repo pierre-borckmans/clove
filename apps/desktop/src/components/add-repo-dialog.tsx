@@ -17,6 +17,7 @@ import { NestedNotes } from "./nested-notes";
 import { OpCard, StatusIcon } from "./ops-panel";
 import { Rosette } from "./rosette";
 import { Shortcut } from "./shortcut";
+import { Tip, truncated } from "./tip";
 
 type Repo = { root: string; name: string };
 
@@ -122,14 +123,16 @@ function ChooseStage({ choose }: { choose: (dir: string) => void }) {
                 <FolderGit2 />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{c.name}</div>
-                  <div className="truncate text-[12px] text-muted-foreground" title={c.root}>
-                    {tildify(c.root)}
-                  </div>
+                  <Tip content={c.root} when={truncated}>
+                    <div className="truncate text-[12px] text-muted-foreground">{tildify(c.root)}</div>
+                  </Tip>
                 </div>
                 {c.branch && (
-                  <span className="max-w-[35%] truncate font-mono text-[11.5px] text-muted-foreground" title={c.branch}>
-                    {c.branch}
-                  </span>
+                  <Tip content={c.branch} when={truncated}>
+                    <span className="max-w-[35%] truncate font-mono text-[11.5px] text-muted-foreground">
+                      {c.branch}
+                    </span>
+                  </Tip>
                 )}
                 <span className="w-16 shrink-0 text-right text-[12px] text-muted-foreground tabular-nums">
                   {since(c.active)}
@@ -264,10 +267,7 @@ export function PreviewDetails({ p }: { p: InitPreview }) {
                   >
                     {s.name}
                   </span>
-                  <span
-                    className="min-w-0 selectable font-mono text-[12px] [overflow-wrap:anywhere] text-muted-foreground"
-                    title={s.warm ?? ""}
-                  >
+                  <span className="min-w-0 selectable font-mono text-[12px] [overflow-wrap:anywhere] text-muted-foreground">
                     {s.warm ?? "in clones only"}
                   </span>
                 </li>

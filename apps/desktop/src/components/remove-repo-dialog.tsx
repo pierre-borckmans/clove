@@ -2,6 +2,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CircleCheck, GitBranch, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PathCode } from "@/components/path-code";
+import { Tip, truncated } from "@/components/tip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -89,25 +90,23 @@ export function RemoveRepoDialog() {
                     const why = risks(c);
                     return (
                       <li key={c.name} className="flex h-5 min-w-0 items-center gap-2">
-                        <span className="min-w-0 max-w-[40%] shrink-0 truncate font-mono" title={c.name}>
-                          {c.name}
-                        </span>
+                        <Tip content={c.name} when={truncated}>
+                          <span className="min-w-0 max-w-[40%] shrink-0 truncate font-mono">{c.name}</span>
+                        </Tip>
                         {c.branch && (
-                          <span
-                            className="flex min-w-0 flex-1 basis-0 items-center gap-1 font-mono text-[11.5px] text-muted-foreground"
-                            title={c.branch}
-                          >
-                            <GitBranch className="size-3 shrink-0 text-faint" />
-                            <span className="truncate">{c.branch}</span>
-                          </span>
+                          <Tip content={c.branch} when={truncated}>
+                            <span className="flex min-w-0 flex-1 basis-0 items-center gap-1 font-mono text-[11.5px] text-muted-foreground">
+                              <GitBranch className="size-3 shrink-0 text-faint" />
+                              <span className="truncate">{c.branch}</span>
+                            </span>
+                          </Tip>
                         )}
                         {why.length > 0 && (
-                          <span
-                            className="ml-auto min-w-0 max-w-[45%] truncate text-[11.5px] text-amber"
-                            title={why.join(" · ")}
-                          >
-                            {why.join(" · ")}
-                          </span>
+                          <Tip content={why.join(" · ")} when={truncated}>
+                            <span className="ml-auto min-w-0 max-w-[45%] truncate text-[11.5px] text-amber">
+                              {why.join(" · ")}
+                            </span>
+                          </Tip>
                         )}
                       </li>
                     );

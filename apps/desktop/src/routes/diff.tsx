@@ -30,9 +30,9 @@ import { Disclosure } from "@/components/disclosure";
 import { Empty } from "@/components/empty";
 import { Segmented } from "@/components/segmented";
 import { Shortcut } from "@/components/shortcut";
+import { Tip, truncated } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { useTheme } from "@/hooks/use-theme";
 import { api } from "@/lib/api";
@@ -151,45 +151,46 @@ export function DiffPage() {
   return (
     <>
       <PaneHeader>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon-sm" className="-ml-1.5 size-7 text-muted-foreground" asChild>
-              <Link to="/repo/$repoId" params={{ repoId }} aria-label="Back to clones">
-                <ArrowLeft className="size-4" />
-              </Link>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            Back <Shortcut keys="escape" className="ml-1" />
-          </TooltipContent>
-        </Tooltip>
-        {ready && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground"
-            aria-label="Changed files"
-            title={filesOpen ? "Hide changed files" : "Show changed files"}
-            aria-expanded={filesOpen}
-            onClick={() => setFilesOpen(!filesOpen)}
-          >
-            <PanelLeft />
+        <Tip
+          content={
+            <>
+              Back <Shortcut keys="escape" className="ml-1" />
+            </>
+          }
+        >
+          <Button variant="ghost" size="icon-sm" className="-ml-1.5 size-7 text-muted-foreground" asChild>
+            <Link to="/repo/$repoId" params={{ repoId }} aria-label="Back to clones">
+              <ArrowLeft className="size-4" />
+            </Link>
           </Button>
+        </Tip>
+        {ready && (
+          <Tip content={filesOpen ? "Hide changed files" : "Show changed files"}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground"
+              aria-label="Changed files"
+              aria-expanded={filesOpen}
+              onClick={() => setFilesOpen(!filesOpen)}
+            >
+              <PanelLeft />
+            </Button>
+          </Tip>
         )}
         <div data-tauri-drag-region className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="truncate text-[16px] font-semibold tracking-tight" title={name}>
-            {name}
-          </h1>
+          <Tip content={name} when={truncated}>
+            <h1 className="truncate text-[16px] font-semibold tracking-tight">{name}</h1>
+          </Tip>
           {diff.data && (
-            <span
-              className="flex min-w-0 items-center gap-1.5 font-mono text-[11.5px] text-muted-foreground"
-              title={`${clone?.branch ?? name} vs ${diff.data.base}`}
-            >
-              <GitBranch className="size-3 shrink-0 text-faint" />
-              <span className="truncate">{clone?.branch ?? name}</span>
-              <span className="text-faint">vs</span>
-              <span className="truncate">{diff.data.base}</span>
-            </span>
+            <Tip content={`${clone?.branch ?? name} vs ${diff.data.base}`} when={truncated}>
+              <span className="flex min-w-0 items-center gap-1.5 font-mono text-[11.5px] text-muted-foreground">
+                <GitBranch className="size-3 shrink-0 text-faint" />
+                <span className="truncate">{clone?.branch ?? name}</span>
+                <span className="text-faint">vs</span>
+                <span className="truncate">{diff.data.base}</span>
+              </span>
+            </Tip>
           )}
         </div>
         {(diff.isFetching || parsed.parsing) && !loading && (
@@ -214,23 +215,24 @@ export function DiffPage() {
             { value: "unified", label: "Unified", icon: <Rows2 /> },
           ]}
         />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-pressed={prefs.diffWrap}
-              onClick={() => setPrefs({ diffWrap: !prefs.diffWrap })}
-              className={cn("size-7 text-muted-foreground", prefs.diffWrap && "bg-accent text-foreground")}
-              aria-label="Wrap long lines"
-            >
-              <WrapText className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            Wrap long lines <Shortcut keys="w" className="ml-1" />
-          </TooltipContent>
-        </Tooltip>
+        <Tip
+          content={
+            <>
+              Wrap long lines <Shortcut keys="w" className="ml-1" />
+            </>
+          }
+        >
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-pressed={prefs.diffWrap}
+            onClick={() => setPrefs({ diffWrap: !prefs.diffWrap })}
+            className={cn("size-7 text-muted-foreground", prefs.diffWrap && "bg-accent text-foreground")}
+            aria-label="Wrap long lines"
+          >
+            <WrapText className="size-4" />
+          </Button>
+        </Tip>
       </PaneHeader>
 
       {diff.error || parsed.error ? (
@@ -356,22 +358,25 @@ const Diffs = memo(function Diffs({
       if (e.hidden === "binary") return <Badge>binary · not shown</Badge>;
       const folded = !opened.has(e.id);
       return (
-        <button
-          type="button"
-          onClick={() => toggle(e.id)}
-          className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground hover:text-foreground"
-          title={
+        <Tip
+          content={
             e.hidden === "generated"
               ? "Marked linguist-generated or linguist-vendored in .gitattributes"
               : e.hidden === "large"
                 ? `Over ${LARGE} changed lines`
-                : undefined
+                : null
           }
         >
-          <Badge>{HIDDEN_LABEL[e.hidden]}</Badge>
-          {folded ? "Show" : "Hide"}
-          <ChevronRight className={cn("size-3 transition-transform", !folded && "rotate-90")} />
-        </button>
+          <button
+            type="button"
+            onClick={() => toggle(e.id)}
+            className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground hover:text-foreground"
+          >
+            <Badge>{HIDDEN_LABEL[e.hidden]}</Badge>
+            {folded ? "Show" : "Hide"}
+            <ChevronRight className={cn("size-3 transition-transform", !folded && "rotate-90")} />
+          </button>
+        </Tip>
       );
     },
     [byId, opened, toggle],
@@ -665,18 +670,19 @@ function ResizeHandle({ target }: { target: React.RefObject<HTMLElement | null> 
     window.addEventListener("pointerup", up);
   };
   return (
-    <div
-      onPointerDown={onPointerDown}
-      onDoubleClick={() => {
-        if (target.current) target.current.style.width = "256px";
-        setPrefs({ diffTree: 256 });
-      }}
-      title="Drag to resize, double-click to reset"
-      className={cn(
-        "absolute inset-y-0 -right-[3px] z-10 w-[6px] cursor-col-resize transition-colors",
-        dragging ? "bg-bottle/40" : "hover:bg-bottle/25",
-      )}
-    />
+    <Tip content="Drag to resize, double-click to reset">
+      <div
+        onPointerDown={onPointerDown}
+        onDoubleClick={() => {
+          if (target.current) target.current.style.width = "256px";
+          setPrefs({ diffTree: 256 });
+        }}
+        className={cn(
+          "absolute inset-y-0 -right-[3px] z-10 w-[6px] cursor-col-resize transition-colors",
+          dragging ? "bg-bottle/40" : "hover:bg-bottle/25",
+        )}
+      />
+    </Tip>
   );
 }
 
@@ -697,30 +703,34 @@ function GroupRow({
 }) {
   const Icon = g.pkg ? PackageIcon : Folder;
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      title={g.pkg ? `${g.pkg.dir || "repository root"} · ${g.pkg.manifest}` : `${g.key}: no package manifest`}
-      className={cn(
-        "mx-1.5 flex w-[calc(100%-12px)] items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-foreground/[0.04]",
-        current && "bg-foreground/[0.07]",
-      )}
+    <Tip
+      side="right"
+      content={g.pkg ? `${g.pkg.dir || "repository root"} · ${g.pkg.manifest}` : `${g.key}: no package manifest`}
     >
-      <ChevronRight className={cn("size-3 shrink-0 text-faint transition-transform", open && "rotate-90")} />
-      <Icon className={cn("size-3.5 shrink-0", g.pkg ? "text-bottle" : "text-faint")} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-mono text-[12px] text-foreground/90">{g.key || "repository root"}</span>
-        <span className="block truncate text-[10.5px] text-faint">
-          {plural(g.entries.length, "file")}
-          {g.name && ` · ${g.name}`}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className={cn(
+          "mx-1.5 flex w-[calc(100%-12px)] items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-foreground/[0.04]",
+          current && "bg-foreground/[0.07]",
+        )}
+      >
+        <ChevronRight className={cn("size-3 shrink-0 text-faint transition-transform", open && "rotate-90")} />
+        <Icon className={cn("size-3.5 shrink-0", g.pkg ? "text-bottle" : "text-faint")} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-mono text-[12px] text-foreground/90">{g.key || "repository root"}</span>
+          <span className="block truncate text-[10.5px] text-faint">
+            {plural(g.entries.length, "file")}
+            {g.name && ` · ${g.name}`}
+          </span>
         </span>
-      </span>
-      <span className="flex shrink-0 flex-col items-end font-mono text-[10.5px] leading-tight tabular-nums">
-        {g.added > 0 && <span className="text-sage">+{g.added}</span>}
-        {g.removed > 0 && <span className="text-rose">−{g.removed}</span>}
-      </span>
-    </button>
+        <span className="flex shrink-0 flex-col items-end font-mono text-[10.5px] leading-tight tabular-nums">
+          {g.added > 0 && <span className="text-sage">+{g.added}</span>}
+          {g.removed > 0 && <span className="text-rose">−{g.removed}</span>}
+        </span>
+      </button>
+    </Tip>
   );
 }
 
@@ -743,36 +753,38 @@ const FileRow = memo(function FileRow({
   const dir = prefix && full.startsWith(prefix) ? full.slice(prefix.length + 1) : full;
   const note = e.hidden ? `${HIDDEN_LABEL[e.hidden]} · ` : "";
   return (
-    <button
-      type="button"
-      data-id={e.id}
-      onClick={() => onPick(e.id)}
-      title={e.file.prevName ? `${e.file.prevName} → ${e.file.name}` : e.file.name}
-      className={cn(
-        "mx-1.5 flex w-[calc(100%-12px)] items-center gap-2 rounded-md px-2 py-1 text-left transition-colors",
-        prefix !== "" && "pl-6",
-        active ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.04]",
-      )}
+    <Tip
+      side="right"
+      content={`${e.file.prevName ? `${e.file.prevName} → ${e.file.name}` : e.file.name} · ${kind.label}`}
     >
-      <span className={cn("w-3 shrink-0 font-mono text-[11px] font-semibold", kind.className)} title={kind.label}>
-        {kind.letter}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className={cn("block truncate text-[12.5px]", active ? "text-foreground" : "text-foreground/85")}>
-          {base}
-        </span>
-        {(dir || note) && (
-          <span className="block truncate font-mono text-[10.5px] text-faint">
-            {note}
-            {dir}
-          </span>
+      <button
+        type="button"
+        data-id={e.id}
+        onClick={() => onPick(e.id)}
+        className={cn(
+          "mx-1.5 flex w-[calc(100%-12px)] items-center gap-2 rounded-md px-2 py-1 text-left transition-colors",
+          prefix !== "" && "pl-6",
+          active ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.04]",
         )}
-      </span>
-      <span className="flex shrink-0 flex-col items-end font-mono text-[10.5px] leading-tight tabular-nums">
-        {e.added > 0 && <span className="text-sage">+{e.added}</span>}
-        {e.removed > 0 && <span className="text-rose">−{e.removed}</span>}
-      </span>
-    </button>
+      >
+        <span className={cn("w-3 shrink-0 font-mono text-[11px] font-semibold", kind.className)}>{kind.letter}</span>
+        <span className="min-w-0 flex-1">
+          <span className={cn("block truncate text-[12.5px]", active ? "text-foreground" : "text-foreground/85")}>
+            {base}
+          </span>
+          {(dir || note) && (
+            <span className="block truncate font-mono text-[10.5px] text-faint">
+              {note}
+              {dir}
+            </span>
+          )}
+        </span>
+        <span className="flex shrink-0 flex-col items-end font-mono text-[10.5px] leading-tight tabular-nums">
+          {e.added > 0 && <span className="text-sage">+{e.added}</span>}
+          {e.removed > 0 && <span className="text-rose">−{e.removed}</span>}
+        </span>
+      </button>
+    </Tip>
   );
 });
 
@@ -790,26 +802,27 @@ function ListToggle({
   children: ReactNode;
 }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-pressed={on}
-          aria-label={label}
-          onClick={onClick}
-          className={cn(
-            "size-6 text-muted-foreground [&_svg]:size-3.5",
-            on && "bg-bottle-soft text-bottle hover:bg-bottle-soft hover:text-bottle",
-          )}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        {label} {keys && <Shortcut keys={keys} className="ml-1" />}
-      </TooltipContent>
-    </Tooltip>
+    <Tip
+      content={
+        <>
+          {label} {keys && <Shortcut keys={keys} className="ml-1" />}
+        </>
+      }
+    >
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-pressed={on}
+        aria-label={label}
+        onClick={onClick}
+        className={cn(
+          "size-6 text-muted-foreground [&_svg]:size-3.5",
+          on && "bg-bottle-soft text-bottle hover:bg-bottle-soft hover:text-bottle",
+        )}
+      >
+        {children}
+      </Button>
+    </Tip>
   );
 }
 

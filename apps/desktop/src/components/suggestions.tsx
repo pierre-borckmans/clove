@@ -1,6 +1,7 @@
 import { Boxes, ChevronDown, Copy, Folder, Package, Terminal } from "lucide-react";
 import { useState } from "react";
 import { Disclosure } from "@/components/disclosure";
+import { Tip, truncated } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
@@ -30,19 +31,20 @@ export function SuggestionsBadge({ root }: { root: string }) {
   const n = data?.suggestions.length ?? 0;
   if (!n) return null;
   return (
-    <button
-      type="button"
-      onClick={() => setUi({ suggestions: root })}
-      aria-label={`${n} setup suggestion${n === 1 ? "" : "s"}`}
-      className="group inline-flex h-[34px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-amber/20 bg-gradient-to-r from-amber/12 to-amber/5 px-2.5 text-[12.5px] font-medium text-amber transition-colors hover:border-amber/40 hover:bg-amber/10 dark:text-[#e9cf87] motion-safe:[&_svg]:transition-transform motion-safe:hover:[&_svg]:-rotate-12"
-      title="Setup suggestions from commands agents ran in multiple clones"
-    >
-      <SuggestionWand />
-      <span className="hidden @min-[960px]:inline">Review setup</span>
-      <span className="tabular-nums @min-[960px]:rounded-full @min-[960px]:bg-amber/15 @min-[960px]:px-1.5 @min-[960px]:text-[11px]">
-        {n}
-      </span>
-    </button>
+    <Tip content="Setup suggestions from commands agents ran in multiple clones">
+      <button
+        type="button"
+        onClick={() => setUi({ suggestions: root })}
+        aria-label={`${n} setup suggestion${n === 1 ? "" : "s"}`}
+        className="group inline-flex h-[34px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-amber/20 bg-gradient-to-r from-amber/12 to-amber/5 px-2.5 text-[12.5px] font-medium text-amber transition-colors hover:border-amber/40 hover:bg-amber/10 dark:text-[#e9cf87] motion-safe:[&_svg]:transition-transform motion-safe:hover:[&_svg]:-rotate-12"
+      >
+        <SuggestionWand />
+        <span className="hidden @min-[960px]:inline">Review setup</span>
+        <span className="tabular-nums @min-[960px]:rounded-full @min-[960px]:bg-amber/15 @min-[960px]:px-1.5 @min-[960px]:text-[11px]">
+          {n}
+        </span>
+      </button>
+    </Tip>
   );
 }
 
@@ -131,6 +133,7 @@ function SuggestionRow({
   const Icon = kinds[s.kind];
   const command = s.step.warm || s.step.setup || s.name;
   const prefix = `cd ${s.dir} && `;
+  const shown = command.startsWith(prefix) ? command.slice(prefix.length) : command;
   return (
     <li>
       <button
@@ -143,14 +146,14 @@ function SuggestionRow({
           <Icon className="size-5" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="truncate font-mono text-[13px] font-medium" title={command}>
-            {command.startsWith(prefix) ? command.slice(prefix.length) : command}
-          </span>
+          <Tip content={shown} when={truncated}>
+            <span className="truncate font-mono text-[13px] font-medium">{shown}</span>
+          </Tip>
           <span className="flex items-center gap-2 text-[12px] text-muted-foreground">
             <Folder className="size-3.5 shrink-0" />
-            <span className="truncate" title={s.dir}>
-              {s.dir || "Repository root"}
-            </span>
+            <Tip content={s.dir} when={truncated}>
+              <span className="truncate">{s.dir || "Repository root"}</span>
+            </Tip>
             <span className="shrink-0">
               · {e.clones.length} clone{e.clones.length === 1 ? "" : "s"}
             </span>

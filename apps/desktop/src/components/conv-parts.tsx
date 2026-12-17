@@ -20,8 +20,8 @@ import {
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTheme } from "@/hooks/use-theme";
 import { api } from "@/lib/api";
 import { since } from "@/lib/format";
@@ -65,9 +65,11 @@ function PathCode({ text }: { text: string }) {
   const full = paths.get(text);
   if (!full) return <code>{text}</code>;
   return (
-    <button type="button" className="conv-path" title={`Open ${full}`} onClick={() => openPath(full)}>
-      <code>{text}</code>
-    </button>
+    <Tip content={`Open ${full}`}>
+      <button type="button" className="conv-path" onClick={() => openPath(full)}>
+        <code>{text}</code>
+      </button>
+    </Tip>
   );
 }
 
@@ -119,9 +121,11 @@ function MdLocalLink({ href, children }: { href: string; children: ReactNode }) 
   const full = paths.get(href);
   if (!full) return <span>{children}</span>;
   return (
-    <button type="button" className="conv-link" title={`Open ${full}`} onClick={() => openPath(full)}>
-      {children}
-    </button>
+    <Tip content={`Open ${full}`}>
+      <button type="button" className="conv-link" onClick={() => openPath(full)}>
+        {children}
+      </button>
+    </Tip>
   );
 }
 
@@ -140,22 +144,23 @@ export function Md({ text }: { text: string }) {
 export function CopyButton({ text, label, className }: { text: string; label: string; className?: string }) {
   const [done, setDone] = useState(false);
   return (
-    <Button
-      variant="ghost"
-      size="icon-xs"
-      aria-label={label}
-      title={label}
-      className={cn("bg-background/80 text-muted-foreground backdrop-blur-sm reduced:bg-background", className)}
-      onClick={(e) => {
-        e.stopPropagation();
-        void api.copy(text).then(() => {
-          setDone(true);
-          setTimeout(() => setDone(false), 1200);
-        });
-      }}
-    >
-      {done ? <Check className="text-bottle" /> : <Copy />}
-    </Button>
+    <Tip content={label}>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={label}
+        className={cn("bg-background/80 text-muted-foreground backdrop-blur-sm reduced:bg-background", className)}
+        onClick={(e) => {
+          e.stopPropagation();
+          void api.copy(text).then(() => {
+            setDone(true);
+            setTimeout(() => setDone(false), 1200);
+          });
+        }}
+      >
+        {done ? <Check className="text-bottle" /> : <Copy />}
+      </Button>
+    </Tip>
   );
 }
 
@@ -421,26 +426,24 @@ export function ToolCall({ item: t, onAgent, force }: { item: Tool; onAgent: (id
     <div className="conv-tool">
       <div className="group/tool flex min-w-0 items-center gap-1">
         {t.agent || t.name === "Agent" || t.name === "Task" ? (
-          <Tooltip>
-            <TooltipTrigger asChild>{row}</TooltipTrigger>
-            <TooltipContent side="top" align="start">
-              <SubagentTip t={t} />
-            </TooltipContent>
-          </Tooltip>
+          <Tip content={<SubagentTip t={t} />} side="top" align="start">
+            {row}
+          </Tip>
         ) : (
           row
         )}
         {file && (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Open in the editor"
-            title={`Open ${file}`}
-            className="shrink-0 text-muted-foreground opacity-0 group-hover/tool:opacity-100 focus-visible:opacity-100"
-            onClick={() => openPath(file)}
-          >
-            <SquareArrowOutUpRight />
-          </Button>
+          <Tip content={`Open ${file}`}>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Open in the editor"
+              className="shrink-0 text-muted-foreground opacity-0 group-hover/tool:opacity-100 focus-visible:opacity-100"
+              onClick={() => openPath(file)}
+            >
+              <SquareArrowOutUpRight />
+            </Button>
+          </Tip>
         )}
       </div>
       <Disclosure open={shown}>

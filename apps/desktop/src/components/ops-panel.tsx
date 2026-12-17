@@ -13,6 +13,7 @@ import { toast } from "@/lib/toast";
 import type { CloneInfo } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { Tip } from "./tip";
 import { barsFromSteps, Waterfall } from "./waterfall";
 
 /** How long a finished card stays, from when its op ended. */
@@ -160,26 +161,28 @@ export function OpCard({ op, embedded }: { op: Op; embedded?: boolean }) {
             </div>
           </div>
           {running && (op.req.kind === "refresh" || op.req.kind === "init") && (
-            <button
-              type="button"
-              title="Stop the build; the current golden image stays"
-              onClick={() => void cancelRefresh(qc, op.req.root, op.subject)}
-              className="rounded px-1.5 py-0.5 text-[11.5px] text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              Cancel
-            </button>
+            <Tip content="Stop the build; the current golden image stays">
+              <button
+                type="button"
+                onClick={() => void cancelRefresh(qc, op.req.root, op.subject)}
+                className="rounded px-1.5 py-0.5 text-[11.5px] text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                Cancel
+              </button>
+            </Tip>
           )}
           <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground">{ms(total)}</span>
           {clone?.path && (
-            <button
-              type="button"
-              aria-label="Copy path"
-              title="Copy path"
-              onClick={() => void api.copy(clone.path)}
-              className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              <Copy className="size-3.5" />
-            </button>
+            <Tip content="Copy path">
+              <button
+                type="button"
+                aria-label="Copy path"
+                onClick={() => void api.copy(clone.path)}
+                className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <Copy className="size-3.5" />
+              </button>
+            </Tip>
           )}
           <button
             type="button"

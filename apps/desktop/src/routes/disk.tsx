@@ -5,6 +5,7 @@ import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { BigBytes } from "@/components/big-bytes";
 import { RepoMark } from "@/components/repo-color";
 import { type Arc, Sunburst } from "@/components/sunburst";
+import { Tip } from "@/components/tip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { elapsedLabel, useDelayed, useElapsed } from "@/hooks/use-elapsed";
 import { fill, type RepoSplit, SPLIT_COLOR, splitRepo } from "@/lib/disk";
@@ -182,18 +183,16 @@ function DiskCard({
         <>
           <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-foreground/[0.06]">
             {repos.map((r) => (
-              <span
-                key={r.root}
-                title={`${r.name}: ${bytes(r.bytes)}`}
-                className="border-r border-card last:border-r-0"
-                style={{ width: `${pct(r.bytes, disk.size)}%`, background: colors.get(r.root) }}
-              />
+              <Tip key={r.root} content={`${r.name}: ${bytes(r.bytes)}`}>
+                <span
+                  className="border-r border-card last:border-r-0"
+                  style={{ width: `${pct(r.bytes, disk.size)}%`, background: colors.get(r.root) }}
+                />
+              </Tip>
             ))}
-            <span
-              title={`Other files: ${bytes(other)}`}
-              className="bg-foreground/[0.16]"
-              style={{ width: `${pct(other, disk.size)}%` }}
-            />
+            <Tip content={`Other files: ${bytes(other)}`}>
+              <span className="bg-foreground/[0.16]" style={{ width: `${pct(other, disk.size)}%` }} />
+            </Tip>
           </div>
           <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[11.5px] text-muted-foreground">
             <Key color={`linear-gradient(90deg, ${[...colors.values()].join(", ")})`}>
@@ -398,13 +397,12 @@ function RepoRow({
           {color && <span className="size-2 shrink-0 self-center rounded-full" style={{ background: color }} />}
           <span className="truncate text-[13px] font-medium">{row.ref.name}</span>
           {u && u.split !== "exact" && (
-            <span
-              className="flex items-center gap-1 text-[11px] text-amber"
-              title={`The split is ${u.split}: ${u.method}`}
-            >
-              <TriangleAlert className="size-3" />
-              {u.split === "unknown" ? "total only" : "approximate"}
-            </span>
+            <Tip content={`The split is ${u.split}: ${u.method}`}>
+              <span className="flex items-center gap-1 text-[11px] text-amber">
+                <TriangleAlert className="size-3" />
+                {u.split === "unknown" ? "total only" : "approximate"}
+              </span>
+            </Tip>
           )}
           {!u && !row.error && <span className="calm-in text-[11px] text-faint">measuring{elapsedLabel(secs)}</span>}
           {!u && !!row.error && (
@@ -421,11 +419,9 @@ function RepoRow({
             {PARTS.map(([k]) => {
               const s = splitRepo(u);
               return s[k] > 0 ? (
-                <span
-                  key={k}
-                  title={`${k}: ${bytes(s[k])}`}
-                  style={{ width: `${pct(s[k], u.total_bytes)}%`, background: SPLIT_COLOR[k] }}
-                />
+                <Tip key={k} content={`${k}: ${bytes(s[k])}`}>
+                  <span style={{ width: `${pct(s[k], u.total_bytes)}%`, background: SPLIT_COLOR[k] }} />
+                </Tip>
               ) : null;
             })}
           </span>
@@ -437,12 +433,11 @@ function RepoRow({
         {u ? (
           <>
             <span className="block font-mono text-[12.5px] tabular-nums">{bytes(u.total_bytes)}</span>
-            <span
-              className="block font-mono text-[11px] whitespace-nowrap text-faint tabular-nums"
-              title="Its files added up"
-            >
-              {bytes(u.naive_bytes)} in files
-            </span>
+            <Tip content="Its files added up">
+              <span className="block font-mono text-[11px] whitespace-nowrap text-faint tabular-nums">
+                {bytes(u.naive_bytes)} in files
+              </span>
+            </Tip>
           </>
         ) : (
           <Skeleton className="ml-auto h-3 w-14" />

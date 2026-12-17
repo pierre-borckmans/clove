@@ -18,6 +18,7 @@ import { setPrefs, usePrefs } from "@/lib/prefs";
 import { useRepoIconSrc, useRepoIcons } from "@/lib/queries";
 import type { RepoRef } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Tip } from "./tip";
 
 const isHex = (s: string) => /^#[0-9a-f]{6}$/i.test(s);
 function ink(hex: string) {
@@ -182,23 +183,23 @@ export function RepoIconChoices({ repo }: { repo: RepoRef }) {
       ) : (
         <div className="grid grid-cols-5 gap-1 pb-1">
           {paths.map((p) => (
-            <DropdownMenuItem
-              key={p}
-              title={p}
-              aria-label={p}
-              onSelect={() => choose(p)}
-              className={cn(
-                "relative flex aspect-square items-center justify-center rounded-md p-1.5",
-                icon === p && "bg-bottle-soft ring-1 ring-bottle/60 ring-inset",
-              )}
-            >
-              <IconImage root={repo.root} path={p} tile={letterStyle(color, repo.name)} className="size-full" />
-              {icon === p && (
-                <span className="absolute -top-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full bg-bottle text-white">
-                  <Check className="!size-2.5" strokeWidth={3} />
-                </span>
-              )}
-            </DropdownMenuItem>
+            <Tip key={p} content={<IconPath root={repo.root} path={p} />}>
+              <DropdownMenuItem
+                aria-label={p}
+                onSelect={() => choose(p)}
+                className={cn(
+                  "relative flex aspect-square items-center justify-center rounded-md p-1.5",
+                  icon === p && "bg-bottle-soft ring-1 ring-bottle/60 ring-inset",
+                )}
+              >
+                <IconImage root={repo.root} path={p} tile={letterStyle(color, repo.name)} className="size-full" />
+                {icon === p && (
+                  <span className="absolute -top-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full bg-bottle text-white">
+                    <Check className="!size-2.5" strokeWidth={3} />
+                  </span>
+                )}
+              </DropdownMenuItem>
+            </Tip>
           ))}
         </div>
       )}
@@ -210,6 +211,11 @@ export function RepoIconChoices({ repo }: { repo: RepoRef }) {
       </DropdownMenuItem>
     </>
   );
+}
+
+function IconPath({ root, path }: { root: string; path: string }) {
+  const { isError } = useRepoIconSrc(root, path);
+  return isError ? `${path} · couldn't read it` : path;
 }
 
 function IconImage({
@@ -224,7 +230,7 @@ function IconImage({
   className?: string;
 }) {
   const { data: icon, isError } = useRepoIconSrc(root, path);
-  if (isError) return <span className={cn("rounded bg-foreground/5", className)} title="Couldn't read it" />;
+  if (isError) return <span className={cn("rounded bg-foreground/5", className)} />;
   if (!icon) return <span className={cn("animate-pulse rounded bg-foreground/5", className)} />;
   return <IconTile icon={icon} tile={tile} className={cn("rounded-[22%]", className)} />;
 }
@@ -276,34 +282,35 @@ export function RepoColorMenu({ repo, onCustom }: { repo: RepoRef; onCustom: () 
         </div>
         <div className="flex justify-between">
           {Object.entries(PALETTE).map(([id, hex]) => (
-            <Menu.RadioItem
-              key={id}
-              value={id}
-              aria-label={id}
-              textValue={id}
-              title={id}
-              className="flex size-[21px] items-center justify-center rounded-full text-white outline-none ring-offset-2 ring-offset-popover data-[highlighted]:ring-1 data-[highlighted]:ring-foreground/60"
-              style={{ backgroundColor: hex }}
-            >
-              <Menu.ItemIndicator>
-                <Check className="size-3.5" strokeWidth={3} />
-              </Menu.ItemIndicator>
-            </Menu.RadioItem>
+            <Tip key={id} content={id}>
+              <Menu.RadioItem
+                value={id}
+                aria-label={id}
+                textValue={id}
+                className="flex size-[21px] items-center justify-center rounded-full text-white outline-none ring-offset-2 ring-offset-popover data-[highlighted]:ring-1 data-[highlighted]:ring-foreground/60"
+                style={{ backgroundColor: hex }}
+              >
+                <Menu.ItemIndicator>
+                  <Check className="size-3.5" strokeWidth={3} />
+                </Menu.ItemIndicator>
+              </Menu.RadioItem>
+            </Tip>
           ))}
           {isHex(color) && (
             // The custom colour in use, next to the presets.
-            <Menu.RadioItem
-              value={color}
-              aria-label={`Custom ${color}`}
-              textValue={color}
-              title={color}
-              className="flex size-[21px] items-center justify-center rounded-full outline-none ring-1 ring-border ring-offset-2 ring-offset-popover data-[highlighted]:ring-foreground/60"
-              style={{ backgroundColor: color, color: ink(color) }}
-            >
-              <Menu.ItemIndicator>
-                <Check className="size-3.5" strokeWidth={3} />
-              </Menu.ItemIndicator>
-            </Menu.RadioItem>
+            <Tip content={`Custom ${color}`}>
+              <Menu.RadioItem
+                value={color}
+                aria-label={`Custom ${color}`}
+                textValue={color}
+                className="flex size-[21px] items-center justify-center rounded-full outline-none ring-1 ring-border ring-offset-2 ring-offset-popover data-[highlighted]:ring-foreground/60"
+                style={{ backgroundColor: color, color: ink(color) }}
+              >
+                <Menu.ItemIndicator>
+                  <Check className="size-3.5" strokeWidth={3} />
+                </Menu.ItemIndicator>
+              </Menu.RadioItem>
+            </Tip>
           )}
         </div>
       </Menu.RadioGroup>

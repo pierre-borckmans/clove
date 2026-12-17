@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, FolderInput, FolderMinus, PencilLine, Plus, Sparkles, Ungroup } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { forksOf } from "@/components/map/lineage";
+import { Tip } from "@/components/tip";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -184,19 +185,22 @@ export function ColorDotPicker({
   const g = useGroups(root).data?.groups.find((x) => x.name === name);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        {children ?? (
-          <button
-            type="button"
-            aria-label={`${name}'s colour`}
-            title="Change colour"
-            className="flex size-5 items-center justify-center rounded hover:bg-foreground/[0.08]"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <GroupDot color={color} className="ring-foreground/20 hover:ring-2" />
-          </button>
-        )}
-      </DropdownMenuTrigger>
+      {children ? (
+        <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
+      ) : (
+        <Tip content="Change colour">
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={`${name}'s colour`}
+              className="flex size-5 items-center justify-center rounded hover:bg-foreground/[0.08]"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <GroupDot color={color} className="ring-foreground/20 hover:ring-2" />
+            </button>
+          </DropdownMenuTrigger>
+        </Tip>
+      )}
       <DropdownMenuContent align="start" className="w-auto">
         <DropdownMenuLabel className="text-[11.5px] text-muted-foreground">{name}'s colour</DropdownMenuLabel>
         <ColorItems root={root} name={name} current={g?.color} />

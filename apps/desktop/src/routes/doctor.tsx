@@ -16,6 +16,7 @@ import { DoctorCleanup } from "@/components/doctor-cleanup";
 import { PathCode } from "@/components/path-code";
 import { RepoMark } from "@/components/repo-color";
 import { TerminalCommands } from "@/components/terminal-commands";
+import { Tip, truncated } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
@@ -106,9 +107,9 @@ function Section({
       <details className="group">
         <summary className="flex list-none items-center gap-3 px-5 py-4 hover:bg-accent/40">
           {icon}
-          <span className="max-w-[40%] shrink-0 truncate text-[15px] font-semibold tracking-tight" title={title}>
-            {title}
-          </span>
+          <Tip content={title} when={truncated}>
+            <span className="max-w-[40%] shrink-0 truncate text-[15px] font-semibold tracking-tight">{title}</span>
+          </Tip>
           {repo && <PathCode compact path={repo.root} className="text-[11.5px] text-muted-foreground" />}
           <span className="flex-1" />
           {problems.length > 0 && (

@@ -29,8 +29,10 @@ import { RemoveRepoDialog } from "./remove-repo-dialog";
 import { RenameCloneDialog } from "./rename-clone-dialog";
 import { RepoGroupNameDialog } from "./repo-groups";
 import { RewindDialog } from "./rewind-dialog";
+import { Shortcut } from "./shortcut";
 import { RAIL, SIDEBAR, Sidebar } from "./sidebar";
 import { SuggestionsDialog } from "./suggestions";
+import { Tip } from "./tip";
 import { TitleBar } from "./title-bar";
 import { UpgradeDialog } from "./upgrade-dialog";
 import { AdoptDialog, RemoveWorktreeDialog } from "./worktree-dialogs";
@@ -101,15 +103,23 @@ export function AppShell() {
         >
           <Sidebar compact={collapsed} />
         </div>
-        <button
-          type="button"
-          aria-label="Toggle sidebar"
-          aria-expanded={!collapsed}
-          tabIndex={-1}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          onClick={toggleSidebar}
-          className="relative z-10 my-4 -ml-2 -mr-1 w-3 shrink-0 cursor-w-resize after:absolute after:inset-y-0 after:right-1 after:w-0.5 after:rounded-full after:transition-colors hover:after:bg-bottle/40 aria-[expanded=false]:cursor-e-resize"
-        />
+        <Tip
+          side="right"
+          content={
+            <>
+              {collapsed ? "Expand sidebar" : "Collapse sidebar"} <Shortcut keys="mod+b" className="ml-1" />
+            </>
+          }
+        >
+          <button
+            type="button"
+            aria-label="Toggle sidebar"
+            aria-expanded={!collapsed}
+            tabIndex={-1}
+            onClick={toggleSidebar}
+            className="relative z-10 my-4 -ml-2 -mr-1 w-3 shrink-0 cursor-w-resize after:absolute after:inset-y-0 after:right-1 after:w-0.5 after:rounded-full after:transition-colors hover:after:bg-bottle/40 aria-[expanded=false]:cursor-e-resize"
+          />
+        </Tip>
         <main className="relative mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-background shadow-[var(--pane-shadow)]">
           <div key={machine ?? ""} className="route-view flex min-h-0 flex-1 flex-col">
             <Outlet />

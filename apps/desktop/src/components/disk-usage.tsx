@@ -6,6 +6,7 @@ import { RepoRadial } from "@/components/disk-radial";
 import { Empty } from "@/components/empty";
 import { Segmented } from "@/components/segmented";
 import { TerminalCommands } from "@/components/terminal-commands";
+import { Tip, truncated } from "@/components/tip";
 import { type Tile, Treemap } from "@/components/treemap";
 import { Skeleton } from "@/components/ui/skeleton";
 import { elapsedLabel, useDelayed, useElapsed } from "@/hooks/use-elapsed";
@@ -118,9 +119,9 @@ export function DiskUsageView({ root }: { root: string }) {
           <div className={cn(COLS, "border-b px-4 py-2 text-[11.5px] font-medium text-muted-foreground")}>
             <span>Where it goes</span>
             <span className="text-right">On disk</span>
-            <span className="text-right" title="Blocks it shares with the golden image, counted there">
-              Shared with golden
-            </span>
+            <Tip content="Blocks it shares with the golden image, counted there">
+              <span className="text-right">Shared with golden</span>
+            </Tip>
             <span className="text-right">Freed if removed</span>
             <span />
           </div>
@@ -306,9 +307,9 @@ function ItemRow({
           />
           <span className="flex min-w-0 flex-col gap-1">
             <span className="flex min-w-0 items-baseline gap-2">
-              <span title={itemTitle(i)} className="truncate text-[13px] font-medium">
-                {itemTitle(i)}
-              </span>
+              <Tip content={itemTitle(i)} when={truncated}>
+                <span className="truncate text-[13px] font-medium">{itemTitle(i)}</span>
+              </Tip>
               {i.kind !== "golden" && i.kind !== "state" && i.kind !== "logs" && (
                 <span className="hidden @min-[760px]:inline shrink-0 text-[11px] text-faint">
                   {named ? KIND_LABEL[i.kind] : null}
@@ -332,12 +333,11 @@ function ItemRow({
         <span className="text-right font-mono text-muted-foreground tabular-nums">
           {i.shared_with_golden > 0 && known ? num(i.shared_with_golden) : <span className="text-faint">–</span>}
         </span>
-        <span
-          className="text-right font-mono text-muted-foreground tabular-nums"
-          title={i.freed_bytes === null ? "Can't be removed on its own" : undefined}
-        >
-          {freed ?? <span className="text-faint">–</span>}
-        </span>
+        <Tip content={i.freed_bytes === null ? "Can't be removed on its own" : null}>
+          <span className="text-right font-mono text-muted-foreground tabular-nums">
+            {freed ?? <span className="text-faint">–</span>}
+          </span>
+        </Tip>
         <span className="flex justify-end text-faint">
           {onClick && <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />}
         </span>
@@ -345,21 +345,22 @@ function ItemRow({
       {!!i.checkpoints?.length && known && (
         <ul className="pb-1.5">
           {i.checkpoints.map((c) => (
-            <li
+            <Tip
               key={c.id}
-              className={cn(COLS, "px-4 py-0.5 text-[11.5px] text-muted-foreground")}
-              title="Blocks only this checkpoint holds: counted in the clone's number, freed by dropping it"
+              content="Blocks only this checkpoint holds: counted in the clone's number, freed by dropping it"
             >
-              <span className="flex min-w-0 items-center gap-2 pl-[22px]">
-                <span className="text-faint">↳</span>
-                <span className="text-faint">checkpoint</span>
-                <span className="truncate font-mono">{c.id}</span>
-              </span>
-              <span className="text-right font-mono tabular-nums">{num(c.own_bytes)}</span>
-              <span />
-              <span className="text-right font-mono tabular-nums">{num(c.own_bytes)}</span>
-              <span />
-            </li>
+              <li className={cn(COLS, "px-4 py-0.5 text-[11.5px] text-muted-foreground")}>
+                <span className="flex min-w-0 items-center gap-2 pl-[22px]">
+                  <span className="text-faint">↳</span>
+                  <span className="text-faint">checkpoint</span>
+                  <span className="truncate font-mono">{c.id}</span>
+                </span>
+                <span className="text-right font-mono tabular-nums">{num(c.own_bytes)}</span>
+                <span />
+                <span className="text-right font-mono tabular-nums">{num(c.own_bytes)}</span>
+                <span />
+              </li>
+            </Tip>
           ))}
         </ul>
       )}
@@ -484,11 +485,7 @@ function StackedBar({ entries, total }: { entries: InsideEntry[]; total: number 
       {entries
         .filter((e) => e.bytes > 0)
         .map((e) => (
-          <span
-            key={e.name}
-            title={`${e.name}: ${bytes(e.bytes)}`}
-            style={{ width: `${pct(e.bytes, total)}%`, background: insideKindColor(e.name) }}
-          />
+          <span key={e.name} style={{ width: `${pct(e.bytes, total)}%`, background: insideKindColor(e.name) }} />
         ))}
     </div>
   );

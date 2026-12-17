@@ -1,6 +1,7 @@
 import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { copyText } from "@/lib/queries";
+import { Tip } from "./tip";
 
 type Command = { command: string; hint?: string };
 
@@ -18,17 +19,18 @@ export function TerminalCommands({ commands }: { commands: Command[] }) {
             </pre>
             {hint && <span className="text-muted-foreground">{hint}</span>}
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className="text-muted-foreground hover:text-bottle"
-            aria-label={`Copy ${command}`}
-            title="Copy command"
-            onClick={() => void copyText(command, "Command copied")}
-          >
-            <Copy className="size-3.5" />
-          </Button>
+          <Tip content="Copy command">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              className="text-muted-foreground hover:text-bottle"
+              aria-label={`Copy ${command}`}
+              onClick={() => void copyText(command, "Command copied")}
+            >
+              <Copy className="size-3.5" />
+            </Button>
+          </Tip>
         </div>
       ))}
     </div>

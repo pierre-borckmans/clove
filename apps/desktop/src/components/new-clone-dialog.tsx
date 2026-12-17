@@ -13,6 +13,7 @@ import { setUi, useUi } from "@/lib/ui";
 import { CommandPicker } from "./command-picker";
 import { RepoMark } from "./repo-color";
 import { Shortcut } from "./shortcut";
+import { Tip, truncated } from "./tip";
 
 export function sanitize(branch: string) {
   return branch.replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+|[-.]+$/g, "");
@@ -141,12 +142,11 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
                 <span className="text-muted-foreground"> from </span>
                 <span className="font-mono text-muted-foreground">{effectiveBase}</span>
               </span>
-              <span
-                title={sanitize(q)}
-                className="ml-auto max-w-[42%] truncate font-mono text-[11.5px] text-muted-foreground"
-              >
-                → {sanitize(q)}
-              </span>
+              <Tip content={sanitize(q)} when={truncated}>
+                <span className="ml-auto max-w-[42%] truncate font-mono text-[11.5px] text-muted-foreground">
+                  → {sanitize(q)}
+                </span>
+              </Tip>
             </CommandItem>
           </CommandGroup>
         )}
@@ -181,9 +181,11 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
           <CommandGroup>
             <CommandItem value="detach" onSelect={() => create({ detach: true })}>
               <GitCommitHorizontal />
-              <span className="truncate" title={effectiveBase}>
-                Detached HEAD at <span className="font-mono">{effectiveBase}</span>
-              </span>
+              <Tip content={effectiveBase} when={truncated}>
+                <span className="truncate">
+                  Detached HEAD at <span className="font-mono">{effectiveBase}</span>
+                </span>
+              </Tip>
               <span className="ml-auto shrink-0 text-[12px] text-muted-foreground">For reviews and experiments</span>
             </CommandItem>
             <CommandItem value="generated" onSelect={() => create({ fresh: true })}>
@@ -224,9 +226,9 @@ function RefItem({
   return (
     <CommandItem value={`${r.kind}:${r.name}`} onSelect={onSelect} disabled={!!taken}>
       {remote ? <Cloud /> : <GitBranch />}
-      <span className="max-w-[55%] truncate font-mono text-[12.5px]" title={label}>
-        {label}
-      </span>
+      <Tip content={label} when={truncated}>
+        <span className="max-w-[55%] truncate font-mono text-[12.5px]">{label}</span>
+      </Tip>
       <span className="min-w-0 truncate text-[12px] text-muted-foreground">{r.subject}</span>
       <span className="ml-auto max-w-[40%] truncate pl-3 text-[11.5px] text-muted-foreground tabular-nums">
         {taken ? `cloned as ${taken}` : since(r.date)}
@@ -239,18 +241,19 @@ function BasePicker({ refs, value, onChange }: { refs: GitRef[]; value: string; 
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          tabIndex={0}
-          aria-label={`Base ref: ${value}`}
-          title={value}
-          className="flex h-8 max-w-[52%] items-center gap-1.5 rounded-md border px-2 text-[12px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30"
-        >
-          From <span className="truncate font-mono text-foreground">{value}</span>
-          <ChevronsUpDown className="size-3 shrink-0 opacity-60" />
-        </button>
-      </PopoverTrigger>
+      <Tip content={value} when={truncated}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            tabIndex={0}
+            aria-label={`Base ref: ${value}`}
+            className="flex h-8 max-w-[52%] items-center gap-1.5 rounded-md border px-2 text-[12px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30"
+          >
+            From <span className="truncate font-mono text-foreground">{value}</span>
+            <ChevronsUpDown className="size-3 shrink-0 opacity-60" />
+          </button>
+        </PopoverTrigger>
+      </Tip>
       <PopoverContent align="start" className="w-72 p-0">
         <Command>
           <CommandInput placeholder="Base ref" className="h-9 text-[13px]" />
@@ -268,9 +271,9 @@ function BasePicker({ refs, value, onChange }: { refs: GitRef[]; value: string; 
                   className="text-[12.5px]"
                 >
                   {r.kind === "tag" ? <Tag /> : r.kind === "remote" ? <Cloud /> : <GitBranch />}
-                  <span className="truncate font-mono" title={r.name}>
-                    {r.name}
-                  </span>
+                  <Tip content={r.name} when={truncated}>
+                    <span className="truncate font-mono">{r.name}</span>
+                  </Tip>
                   {r.name === value && <Check className="ml-auto" />}
                 </CommandItem>
               ))}

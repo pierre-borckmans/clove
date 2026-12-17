@@ -21,7 +21,7 @@ try {
       await menu.waitFor({ state: "hidden" });
       await page.waitForFunction(
         (el) => {
-          const size = el.querySelector('[title="Disk space owned by this clone"]');
+          const size = el.querySelector('[data-col="size"]');
           const action = el.querySelector(".clone-action");
           return (
             size &&
@@ -85,7 +85,7 @@ try {
     assert.ok(
       await modified.evaluate((el) => {
         const rect = el.getBoundingClientRect();
-        const status = el.querySelector('[title="View changes (D)"]').getBoundingClientRect();
+        const status = el.querySelector('[data-col="changes"]').getBoundingClientRect();
         return status.top >= rect.top && status.bottom <= rect.bottom && el.scrollWidth <= el.clientWidth;
       }),
     );

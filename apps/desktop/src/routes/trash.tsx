@@ -5,6 +5,7 @@ import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { Empty } from "@/components/empty";
 import { RepoMark } from "@/components/repo-color";
 import { TerminalCommands } from "@/components/terminal-commands";
+import { Tip } from "@/components/tip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -295,9 +296,9 @@ function TrashEntryRow({
             void restore();
           }}
         >
-          <span className="text-[12px] text-amber" title={`a clone named ${r.name} exists now`}>
-            name taken, as
-          </span>
+          <Tip content={`A clone named ${r.name} exists now`}>
+            <span className="text-[12px] text-amber">name taken, as</span>
+          </Tip>
           <Input
             autoFocus
             value={asName}
@@ -307,26 +308,29 @@ function TrashEntryRow({
           <Button type="submit" size="xs" disabled={busy || !asName.trim()}>
             Restore
           </Button>
-          <Button type="button" variant="ghost" size="icon-xs" onClick={() => setAsName(null)} title="Cancel">
-            <X />
-          </Button>
+          <Tip content="Cancel">
+            <Button type="button" variant="ghost" size="icon-xs" aria-label="Cancel" onClick={() => setAsName(null)}>
+              <X />
+            </Button>
+          </Tip>
         </form>
       ) : (
         <>
           <Button size="xs" variant="outline" disabled={busy || emptying} onClick={() => void restore()}>
             <RotateCcw /> Restore
           </Button>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            className="text-muted-foreground"
-            disabled={busy || emptying}
-            aria-label={`Delete ${r.name} for good`}
-            title="Delete for good"
-            onClick={onDelete}
-          >
-            <Trash2 />
-          </Button>
+          <Tip content="Delete for good">
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              className="text-muted-foreground"
+              disabled={busy || emptying}
+              aria-label={`Delete ${r.name} for good`}
+              onClick={onDelete}
+            >
+              <Trash2 />
+            </Button>
+          </Tip>
         </>
       )}
     </li>
@@ -338,15 +342,16 @@ export function RestoreButton({ root, id, name }: { root: string; id: string; na
   const qc = useQueryClient();
   const pending = usePendingPurges();
   return (
-    <Button
-      disabled={pending.some((c) => deleting(c, root, id))}
-      size="xs"
-      variant="outline"
-      className="shrink-0"
-      title="Bring the clone back with its files, from the trash"
-      onClick={() => void restoreFromTrash(qc, root, id, name)}
-    >
-      <RotateCcw /> Restore
-    </Button>
+    <Tip content="Bring the clone back with its files, from the trash">
+      <Button
+        disabled={pending.some((c) => deleting(c, root, id))}
+        size="xs"
+        variant="outline"
+        className="shrink-0"
+        onClick={() => void restoreFromTrash(qc, root, id, name)}
+      >
+        <RotateCcw /> Restore
+      </Button>
+    </Tip>
   );
 }

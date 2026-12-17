@@ -1,6 +1,7 @@
 import { Check, ChevronRight, Loader, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Disclosure } from "@/components/disclosure";
+import { Tip } from "@/components/tip";
 import { useNow } from "@/hooks/use-now";
 import { ms } from "@/lib/format";
 import { useRefreshLog } from "@/lib/queries";
@@ -94,17 +95,18 @@ function StepRow({ step: s, now }: { step: RefreshStep; now: number }) {
       )}
     >
       <StepIcon state={s.state} />
-      <span
-        className={cn(
-          "min-w-0 flex-1 truncate font-mono text-[11.5px]",
-          s.state === "running" && "font-medium text-foreground",
-          s.state === "done" && "text-muted-foreground",
-          s.state === "failed" && "text-destructive",
-        )}
-        title={s.detail ?? undefined}
-      >
-        {s.name}
-      </span>
+      <Tip content={s.state === "skipped" ? null : s.detail}>
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate font-mono text-[11.5px]",
+            s.state === "running" && "font-medium text-foreground",
+            s.state === "done" && "text-muted-foreground",
+            s.state === "failed" && "text-destructive",
+          )}
+        >
+          {s.name}
+        </span>
+      </Tip>
       <span
         className={cn(
           "shrink-0 font-mono text-[11px] tabular-nums",

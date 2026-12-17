@@ -6,6 +6,7 @@ import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { Disclosure } from "@/components/disclosure";
 import { Empty } from "@/components/empty";
 import { RepoMark } from "@/components/repo-color";
+import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { useElapsed } from "@/hooks/use-elapsed";
 import { api } from "@/lib/api";
@@ -458,17 +459,12 @@ function WorktreeRow({ check: m, removed }: { check: WorktreeCheck; removed: boo
 
 function ForceButton({ forcing, onForce, name }: { forcing: boolean; onForce: () => void; name: string }) {
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      className="h-6 gap-1 px-2 text-[12px]"
-      disabled={forcing}
-      title={`Unmount ${name} anyway and remove it: a shell inside is left in a deleted folder`}
-      onClick={onForce}
-    >
-      {forcing && <Loader className="size-3 animate-spin" />}
-      Force remove
-    </Button>
+    <Tip content={`Unmount ${name} anyway and remove it: a shell inside is left in a deleted folder`}>
+      <Button variant="outline" size="sm" className="h-6 gap-1 px-2 text-[12px]" disabled={forcing} onClick={onForce}>
+        {forcing && <Loader className="size-3 animate-spin" />}
+        Force remove
+      </Button>
+    </Tip>
   );
 }
 
@@ -492,10 +488,12 @@ function MergedRow({
       <span className={cn("truncate text-[13px] font-medium", removed && "text-muted-foreground line-through")}>
         {m.clone}
       </span>
-      <span className={cn("truncate text-[12.5px]", ok ? "text-sage" : "text-amber")} title={busy?.reason}>
-        {removed ? "removed with its branch" : busy ? `${m.reason} · ${busyNote(busy)}` : m.reason}
-        {m.verdict === "review" && !removed && <span className="text-faint"> · kept, review by hand</span>}
-      </span>
+      <Tip content={busy?.reason}>
+        <span className={cn("truncate text-[12.5px]", ok ? "text-sage" : "text-amber")}>
+          {removed ? "removed with its branch" : busy ? `${m.reason} · ${busyNote(busy)}` : m.reason}
+          {m.verdict === "review" && !removed && <span className="text-faint"> · kept, review by hand</span>}
+        </span>
+      </Tip>
       {busy && !removed ? <ForceButton forcing={forcing} onForce={onForce} name={m.clone} /> : <span />}
       <span className="text-right font-mono text-[12px] tabular-nums text-muted-foreground">
         {m.own_bytes === undefined ? "…" : bytes(m.own_bytes)}
@@ -510,10 +508,12 @@ function BusyRow({ busy, forcing, onForce }: { busy: BusyClone; forcing: boolean
     <li className="grid grid-cols-[16px_minmax(0,180px)_minmax(0,1fr)_auto] items-center gap-3 border-b px-4 py-2.5 last:border-b-0">
       <TriangleAlert className="size-3.5 text-amber" />
       <span className="truncate text-[13px] font-medium">{busy.clone}</span>
-      <span className="truncate text-[12.5px] text-amber" title={busy.reason}>
-        {busyNote(busy)}
-        <span className="text-faint"> · goes once closed</span>
-      </span>
+      <Tip content={busy.reason}>
+        <span className="truncate text-[12.5px] text-amber">
+          {busyNote(busy)}
+          <span className="text-faint"> · goes once closed</span>
+        </span>
+      </Tip>
       <ForceButton forcing={forcing} onForce={onForce} name={busy.clone} />
     </li>
   );

@@ -594,19 +594,18 @@ html:active-view-transition-type(fade)::view-transition-new(page) {
   html:active-view-transition-type(pop)::view-transition-new(page) {
     animation-name: page-in-left;
   }
-  /* Other screens: the old one fades, the new one rises into place. */
+  /* Other screens crossfade in place: nothing moves. */
   html:active-view-transition-type(fade)::view-transition-old(page) {
     animation-name: page-fade-out;
     animation-duration: 160ms;
   }
   html:active-view-transition-type(fade)::view-transition-new(page) {
-    animation-name: page-rise-in;
+    animation-name: page-fade-in;
   }
 }
-@keyframes page-rise-in {
+@keyframes page-fade-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
   }
 }
 @keyframes page-fade-out {

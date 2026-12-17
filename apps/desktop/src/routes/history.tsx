@@ -8,6 +8,7 @@ import { Empty } from "@/components/empty";
 import { RepoMark } from "@/components/repo-color";
 import { Segmented } from "@/components/segmented";
 import { TerminalCommands } from "@/components/terminal-commands";
+import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { since } from "@/lib/format";
@@ -143,15 +144,16 @@ export function RemovalList({ entries }: { entries: Removed[] }) {
           {e.in_trash && e.trash ? (
             <RestoreButton root={e.root} id={e.trash} name={e.name} />
           ) : e.restore ? (
-            <button
-              type="button"
-              title={`Copy command · ${e.restore}`}
-              onClick={() => void copyText(e.restore as string, "Command copied")}
-              className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-foreground/[0.045] hover:text-foreground"
-            >
-              Copy restore command
-              <Copy className="size-3" />
-            </button>
+            <Tip content={<span className="font-mono">{e.restore}</span>}>
+              <button
+                type="button"
+                onClick={() => void copyText(e.restore as string, "Command copied")}
+                className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-foreground/[0.045] hover:text-foreground"
+              >
+                Copy restore command
+                <Copy className="size-3" />
+              </button>
+            </Tip>
           ) : e.branch && !e.branch_deleted ? (
             <span className="shrink-0 text-[12px] text-faint">branch kept</span>
           ) : null}

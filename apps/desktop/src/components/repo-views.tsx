@@ -21,6 +21,7 @@ export function useOpenRepoView() {
       // The map fades itself in. A crossfade would freeze it on a blank frame.
       viewTransition: view === "map" ? false : { types: ["fade"] },
     });
-    if (view === "list" || view === "map") setPrefs({ repoView: view });
+    // Every repo opens in the last view picked, Disk and Timings included.
+    setPrefs({ repoView: view });
   };
 }

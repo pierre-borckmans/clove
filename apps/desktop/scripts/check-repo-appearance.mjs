@@ -42,10 +42,7 @@ try {
   const custom = await tint("mono");
   assert.notEqual(initial, custom);
   assert.equal(other, await tint("site"));
-  await page
-    .getByTitle("Collapse sidebar", { exact: true })
-    .and(page.getByRole("button", { name: "Toggle sidebar" }))
-    .click();
+  await page.getByRole("button", { name: "Toggle sidebar" }).click();
   await page.reload();
   await page.locator(".map-world").waitFor();
   assert.equal(await tint("mono"), custom);
@@ -73,7 +70,7 @@ try {
   await page.keyboard.press("Shift+F10");
   await page.getByRole("menuitem", { name: /Remove from clove/ }).click();
   const dialog = page.getByRole("alertdialog");
-  await dialog.locator('code[title="/Users/ada/src/mono"]').waitFor();
+  await dialog.locator("code", { hasText: "~/src/mono" }).waitFor();
   assert.ok(
     await dialog
       .locator("code")

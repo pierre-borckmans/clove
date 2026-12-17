@@ -17,6 +17,7 @@ import { PickBox } from "@/components/clone-row";
 import { Disclosure } from "@/components/disclosure";
 import { PathCode } from "@/components/path-code";
 import { PointerMenu } from "@/components/pointer-menu";
+import { Tip, truncated } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,7 +26,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useOpStates } from "@/lib/ops";
 import { FILE_MANAGER } from "@/lib/platform";
 import { APP_LABELS, usePrefs } from "@/lib/prefs";
@@ -161,9 +161,9 @@ function WorktreeRow({
       <span className="size-2 rotate-45 border-[1.5px] border-faint" aria-hidden="true" />
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <span className="truncate text-[13.5px] font-medium" title={w.name}>
-            {w.name}
-          </span>
+          <Tip content={w.name} when={truncated}>
+            <span className="truncate text-[13.5px] font-medium">{w.name}</span>
+          </Tip>
           <span className="flex min-w-0 items-center gap-1 font-mono text-[11.5px] text-muted-foreground">
             {w.branch ? (
               <>
@@ -214,14 +214,11 @@ function State({ worktree: w, busy }: { worktree: OtherWorktree; busy: boolean }
     );
   if (w.locked)
     parts.push(
-      <Tooltip key="l">
-        <TooltipTrigger asChild>
-          <span className="flex items-center gap-1">
-            <Lock className="size-3" /> locked
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>{w.lock_reason ?? "Locked with git worktree lock"}</TooltipContent>
-      </Tooltip>,
+      <Tip key="l" content={w.lock_reason ?? "Locked with git worktree lock"}>
+        <span className="flex items-center gap-1">
+          <Lock className="size-3" /> locked
+        </span>
+      </Tip>,
     );
   if (w.dirty)
     parts.push(
@@ -232,15 +229,15 @@ function State({ worktree: w, busy }: { worktree: OtherWorktree; busy: boolean }
     );
   if (w.detached_commits)
     parts.push(
-      <span key="o" className="text-amber" title="Commits on no branch: removing it would orphan them">
-        {w.detached_commits} on no branch
-      </span>,
+      <Tip key="o" content="Commits on no branch: removing it would orphan them">
+        <span className="text-amber">{w.detached_commits} on no branch</span>
+      </Tip>,
     );
   if (w.pr?.state === "open")
     parts.push(
-      <span key="p" className="font-mono" title={`PR #${w.pr.number} open`}>
-        #{w.pr.number}
-      </span>,
+      <Tip key="p" content={`PR #${w.pr.number} open`}>
+        <span className="font-mono">#{w.pr.number}</span>
+      </Tip>,
     );
   if (parts.length === 0) parts.push(<span key="c">clean</span>);
   return (

@@ -2,6 +2,7 @@ import { ms } from "@/lib/format";
 import type { StepState } from "@/lib/ops";
 import type { Timing } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Tip } from "./tip";
 
 export type Bar = {
   name: string;
@@ -84,15 +85,16 @@ export function Waterfall({
                 />
               )}
             </div>
-            <span
-              className={cn(
-                "text-right font-mono text-[11.5px] tabular-nums",
-                b.state === "skipped" ? "text-faint" : "text-muted-foreground",
-              )}
-              title={b.note}
-            >
-              {b.state === "skipped" ? "skip" : ms(b.duration)}
-            </span>
+            <Tip content={b.note}>
+              <span
+                className={cn(
+                  "text-right font-mono text-[11.5px] tabular-nums",
+                  b.state === "skipped" ? "text-faint" : "text-muted-foreground",
+                )}
+              >
+                {b.state === "skipped" ? "skip" : ms(b.duration)}
+              </span>
+            </Tip>
           </div>
         );
       })}

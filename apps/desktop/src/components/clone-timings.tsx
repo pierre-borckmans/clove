@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Disclosure } from "@/components/disclosure";
 import { Empty } from "@/components/empty";
 import { RepoMark } from "@/components/repo-color";
+import { Tip } from "@/components/tip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { since } from "@/lib/format";
@@ -183,18 +184,11 @@ function Share({
         <div className="flex items-center gap-1">
           {label}
           {amber && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="What counts as a setup rerun?"
-                  className="p-0.5 hover:text-foreground"
-                >
-                  <Info className="size-3.5" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>Clove counts a rerun when setup takes more than one second in a clone.</TooltipContent>
-            </Tooltip>
+            <Tip content="Clove counts a rerun when setup takes more than one second in a clone.">
+              <button type="button" aria-label="What counts as a setup rerun?" className="p-0.5 hover:text-foreground">
+                <Info className="size-3.5" />
+              </button>
+            </Tip>
           )}
         </div>
         <div className="my-1 text-[25px] font-semibold tracking-tight text-foreground">{Math.round(percent)}%</div>
@@ -402,7 +396,9 @@ function RunList({ series }: { series: Series }) {
                 <ChevronRight className="size-3.5 shrink-0 transition-transform group-open/run:rotate-90" />
               )}
               <span className="min-w-0 flex-1 text-foreground [overflow-wrap:anywhere]">{title}</span>
-              <span title={new Date(run.at * 1000).toLocaleString()}>{since(run.at)}</span>
+              <Tip content={new Date(run.at * 1000).toLocaleString()}>
+                <span>{since(run.at)}</span>
+              </Tip>
               <span className="w-16 text-right font-medium text-foreground">{secs(run.total_ms)}</span>
             </span>
           );
@@ -455,12 +451,9 @@ function StepDetails({ stats: s }: { stats: Stats }) {
               className="grid grid-cols-[minmax(0,1.3fr)_60px_minmax(0,1fr)_112px] items-center gap-3 py-2.5"
             >
               <span className="text-foreground [overflow-wrap:anywhere]">{step.step}</span>
-              <span
-                className="text-right font-medium text-foreground"
-                title={`90th percentile ${secs(step.p90_ms)} · slowest ${secs(step.max_ms)}`}
-              >
-                {secs(step.median_ms)}
-              </span>
+              <Tip content={`90th percentile ${secs(step.p90_ms)} · slowest ${secs(step.max_ms)}`}>
+                <span className="text-right font-medium text-foreground">{secs(step.median_ms)}</span>
+              </Tip>
               <DurationBar step={step.step} ms={step.median_ms} max={max} />
               <span className="text-right">
                 {step.runs} of {s.clones} clone{s.clones === 1 ? "" : "s"}
