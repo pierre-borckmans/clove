@@ -417,7 +417,11 @@ function heroIntro(map: HTMLElement, overview: HTMLInputElement) {
   });
   pause.addEventListener("click", player.toggle);
   if (embedded) {
-    opening.querySelector(".skip-intro")?.addEventListener("click", openApp);
+    const skip = opening.querySelector(".skip-intro");
+    skip?.addEventListener("click", openApp);
+    // The app is already Clove: there's nothing to skip to but the intro's end.
+    const skipLabel = skip?.querySelector(".skip-label");
+    if (skipLabel) skipLabel.textContent = "Skip intro";
     addEventListener("keydown", (event) => {
       if (event.key === "Escape") openApp();
     });
