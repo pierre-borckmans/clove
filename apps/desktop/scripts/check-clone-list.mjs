@@ -46,6 +46,17 @@ try {
     await page.keyboard.press("Escape");
     await checkIdle();
     assert.ok(await more.evaluate((el) => el === document.activeElement));
+    const bounds = await first.boundingBox();
+    await first.click({ button: "right", position: { x: bounds.width - 24, y: bounds.height / 2 } });
+    await menu.waitFor();
+    await page.waitForFunction(
+      (el) => {
+        const { top, right, bottom, left } = el.getBoundingClientRect();
+        return top >= 0 && left >= 0 && right <= innerWidth && bottom <= innerHeight;
+      },
+      await menu.elementHandle(),
+    );
+    await page.keyboard.press("Escape");
     await page.getByText("hotfix-cache-headers", { exact: true }).click();
     const clicked = await row.getAttribute("id");
     await page.keyboard.press("ArrowDown");
