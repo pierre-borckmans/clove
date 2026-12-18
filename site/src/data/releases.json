@@ -1,5 +1,31 @@
 [
   {
+    "tag": "v0.1.60",
+    "published": "2026-12-18T16:19:28Z",
+    "title": "See what clove does on its own, and when",
+    "summary": "`clove schedule`, the terminal UI's `w` view and the app's Tools → Schedule page show every background timer: how fetches, golden image refreshes, auto-prune and the trash chain together, which values are settings you can change and which are built into clove, and when each last ran and runs next. The desktop app also opens again on the page you left.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "a7f6496b9b27cbed45f4f76b958e5355ebaac5b1",
+        "number": 170,
+        "title": "feat(desktop): open the app on the page you left"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "b971631ec8bc422a8cdc872cfd9847cd1a1e0a16",
+        "number": 169,
+        "title": "feat: show what clove does on its own, and when"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "1d0d420df79a40b81ee4d52a22265c9db6fc3c65",
+        "number": 165,
+        "title": "docs(site): add v0.1.59 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.59",
     "published": "2026-12-17T22:42:17Z",
     "title": "Clean up branches already in the base",
