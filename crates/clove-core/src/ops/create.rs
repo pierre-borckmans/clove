@@ -62,6 +62,11 @@ impl Clove {
                     bail!("expected pr:<number>, got {b}");
                 };
                 let local = format!("pr/{n}");
+                let name = sanitize_name(opts.name.as_deref().unwrap_or(&local));
+                if opts.path.is_none() && self.clone_meta(&name)?.is_some() {
+                    bail!("clone `{name}` already exists (`clove rm {name}` to replace it)");
+                }
+                let pr = crate::forge::pr_ref(&self.root, &self.config.base, number);
                 let mut t = vec![];
                 timed(r, &mut t, "fetch pr", || {
                     git::run_ok(
@@ -71,14 +76,18 @@ impl Clove {
                             "--quiet",
                             "--force",
                             "origin",
-                            &format!(
-                                "{}:refs/heads/{local}",
-                                crate::forge::pr_ref(&self.root, &self.config.base, number)
-                            ),
+                            &format!("{pr}:refs/heads/{local}"),
                         ],
                     )
                 })
                 .with_context(|| format!("fetch pull request {n} from origin"))?;
+                // The branch tracks the PR on origin, so `git pull` in the clone
+                // picks up the contributor's new commits.
+                git::run_ok(
+                    &self.root,
+                    &["config", &format!("branch.{local}.remote"), "origin"],
+                )?;
+                git::run_ok(&self.root, &["config", &format!("branch.{local}.merge"), &pr])?;
                 Some(local)
             }
             (Some(b), _) => Some(b.clone()),

@@ -10,7 +10,7 @@ Every command and flag with its help text: [commands reference](reference/comman
 # create
 clove new feat/login             # branch from origin/main, or check out an existing branch
 clove new feat/login -x claude   # ...and start an agent in it
-clove new pr:123                 # check out pull request #123 as branch pr/123
+clove new pr:123                 # pull request #123 as branch pr/123; `git pull` there gets its new commits
 clove adopt ../old-worktree      # turn a plain git worktree into a clone on its branch
 clove new feat/x --path ~/w/x    # make it at a folder you (or a tool) chose; macOS
 
