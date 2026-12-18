@@ -1,0 +1,22 @@
+about: clove new pr:N checks out a pull request's head as pr/N, and git pull there picks up the contributor's new commits
+fixture: basic
+steps:
+  - run: clove init --json
+  - name: a contributor's PR, published by GitHub as refs/pull/7/head
+    sh: git checkout -q -b contrib && echo one > contrib.txt && git add contrib.txt && git commit -qm one && git push -q origin HEAD:refs/pull/7/head
+    in: ${seed}
+  - run: clove new pr:7 --json
+    capture: { pr: path }
+    expect: { json: { branch: pr/7 } }
+  - run: git config branch.pr/7.merge
+    in: ${pr}
+    expect: { stdout: [refs/pull/7/head] }
+  - name: the contributor pushes again
+    sh: echo two > contrib.txt && git commit -qam two && git push -q --force origin HEAD:refs/pull/7/head
+    in: ${seed}
+  - run: git pull -q && cat contrib.txt
+    in: ${pr}
+    expect: { stdout: [two] }
+  - name: a second clone of the same PR is refused
+    run: clove new pr:7 --json
+    expect: { exit: 1, json: { error: "~already exists" } }
