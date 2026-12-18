@@ -171,6 +171,11 @@ pub enum Cmd {
     /// Timings for clone creation, golden image builds, removals and other
     /// operations. Show median and p90, setup reruns and recent clones.
     Stats(StatsArgs),
+    /// What clove does on its own, and when: the background service's
+    /// agents, fetches, golden image staleness, auto-prune and trash expiry,
+    /// each with its rule, the setting that changes it, and when it last
+    /// happened and happens next, on a timeline around now.
+    Schedule(ScheduleArgs),
     /// Disk this repo's clove state takes, blocks clones share counted once.
     ///
     /// One row each for the golden image, each clone (its own bytes, what it
@@ -868,6 +873,13 @@ pub struct DuArgs {
     /// .git...). `golden` reads the golden image, `main` the main checkout.
     #[arg(long, value_name = "CLONE", add = ArgValueCompleter::new(complete::clones))]
     pub inside: Option<String>,
+}
+
+#[derive(Args)]
+pub struct ScheduleArgs {
+    /// Every repo clove manages, not just this one.
+    #[arg(long)]
+    pub all_repos: bool,
 }
 
 #[derive(Args)]

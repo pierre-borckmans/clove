@@ -46,6 +46,7 @@ are named after the branch, with `/` turned into `-`.
     clove setup                    # after a pull/rebase changed lockfiles: reinstall what changed
     clove ls --json                # clones with branch, changes, PR state
     clove stats --json             # how long clones take, and which step took it
+    clove schedule --json          # what clove does on its own and when: fetches, refreshes, auto-prune, trash
     clove diff <clone> --stat      # what it changed against the base (--json: per file and package)
     clove rename <clone> <name>    # rename it; the branch follows if named after it and unpushed
 

@@ -1035,3 +1035,46 @@ export type Inside = {
   note?: string;
   took_ms: number;
 };
+
+/** `clove_core::schedule::Timer`: one thing clove does on its own, on a clock or an event. */
+export type Timer = {
+  /** Stable: "fetch", "golden-age", "auto-prune", "trash-expiry"; repeats for one row per clone or trash entry. */
+  id: string;
+  scope: "machine" | "repo" | "clone" | "trash";
+  /** `every`: a loop; `after`: a deadline `period_secs` after `last`; `on_event`: no clock. */
+  kind: "every" | "after" | "on_event";
+  name: string;
+  does: string;
+  rule: string;
+  period_secs?: number;
+  /** What decides its timing: settings, a command, or constants. */
+  controls?: Control[];
+  /** Unix seconds. */
+  last?: number;
+  /** Unix seconds; at or before `now`: due, waiting on whatever runs it. */
+  next?: number;
+  /** The clone or trash entry it is about. */
+  subject?: string;
+  /** Why it doesn't run now. */
+  off?: string;
+  note?: string;
+};
+
+/**
+ * `clove_core::schedule::Control`: what decides a value. A `setting` is a
+ * config key (`clove config set`), a `command` a flag of a command, `fixed`
+ * a constant built into clove. An empty `value`: no single value to show.
+ */
+export type Control = { kind: "setting" | "command" | "fixed"; name: string; value: string };
+
+export type FlowStep = { text: string; wait?: string; controls?: Control[] };
+
+/** `clove_core::schedule::Flow`: how a background behaviour works, step by step. */
+export type Flow = { id: string; title: string; summary: string; steps: FlowStep[]; off?: string };
+
+/** `clove schedule --json`: what runs on its own, machine-wide and per repo. */
+export type Schedule = {
+  now: number;
+  machine: Timer[];
+  repos: { repo: string; root: string; flows: Flow[]; timers: Timer[] }[];
+};

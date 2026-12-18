@@ -146,6 +146,7 @@ table! {
     trash_empty(root: PathBuf, older_than: Option<u64>),
     deinit_plan(root: PathBuf),
     stats(limit: usize),
+    schedule(),
     disk_usage(root: PathBuf),
     disk_usage_all(),
     disk_usage_inside(root: PathBuf, what: String),

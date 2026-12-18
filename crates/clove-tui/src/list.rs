@@ -162,6 +162,7 @@ impl App {
             Main::Undo => return self.undo(),
             Main::Timings => self.open_stats(),
             Main::Usage => return self.open_usage(),
+            Main::Schedule => return self.open_schedule(),
             Main::Doctor => return self.open_doctor(),
             Main::Machines => self.open_machines(),
             Main::Suggest => self.open_suggest(),
@@ -547,6 +548,7 @@ pub enum Main {
     /// Brings back what the newest undo toast removed.
     Undo,
     Timings,
+    Schedule,
     /// Where the repo's disk goes.
     Usage,
     Doctor,
@@ -705,6 +707,9 @@ pub const MAIN: &[Binding<Main>] = &[
     bind(&[Any(Char('z'))], "z", "undo", Main::Undo)
         .tip("bring back what was just removed")
         .help("anywhere", "z", "undo a removal while its toast shows"),
+    bind(&[Any(Char('w'))], "w", "schedule", Main::Schedule)
+        .tip("what clove does on its own, and when it runs next")
+        .help("anywhere", "w", "schedule: what runs on its own, and when"),
     bind(&[Any(Char('B'))], "B", "disk usage", Main::Usage)
         .tip("where the repo's disk goes, shared blocks counted once")
         .help("anywhere", "B", "disk usage: where the bytes go"),
@@ -854,11 +859,12 @@ pub fn hints(app: &App) -> Vec<Hint> {
         h(Main::Cleanup),
         h(Main::Log),
         h(Main::Timings),
+        h(Main::Schedule),
         h(Main::Doctor),
         h(Main::AddRepo),
     ]);
     if app.current().is_some_and(|d| !d.trash.is_empty()) {
-        let at = v.len() - 4;
+        let at = v.len() - 5;
         v.insert(at, h(Main::Trash));
     }
     if app.setup_report().is_some_and(|r| !r.suggestions.is_empty()) {

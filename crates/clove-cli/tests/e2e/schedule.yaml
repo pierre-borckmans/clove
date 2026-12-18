@@ -1,0 +1,42 @@
+about: >
+  schedule lays out what clove does on its own: the flows with this repo's
+  settings, and each timer's rule, setting, and last and next times, read from
+  the state files (FETCH_HEAD, the golden image, the trash).
+fixture: basic
+steps:
+  - run: clove init --yes --json
+  - sh: clove config set fetch_interval 10m && git fetch -q origin
+
+  - run: clove schedule --json
+    expect:
+      json:
+        machine:
+          - { id: service-refresh, off: "~isn't installed" }
+          - { id: service-prs }
+        repos:
+          - repo: app
+            flows:
+              - { id: new-clone, steps: [{ text: "~more recent than 10m", controls: [{ kind: setting, name: fetch_interval, value: 10m }, { kind: setting, name: fetch }] }] }
+              - id: merged-clone
+                off: "*"
+                steps:
+                  - { controls: [{ kind: fixed, name: PR watcher interval, value: 1m }] }
+                  - {}
+                  - { controls: [{ kind: setting, name: prune.auto, value: "off" }, { kind: fixed, value: 1h }] }
+            timers:
+              - { id: fetch, period_secs: 600, controls: [{ name: fetch_interval, value: 10m }, { name: fetch, value: "on" }], last: "*", next: "*" }
+              - { id: golden-age, period_secs: 86400, last: "*" }
+
+  - name: a removed clone shows its trash deadline
+    run: clove new feat/x --json
+  - run: clove rm feat-x --json
+  - run: clove schedule --json
+    expect:
+      json:
+        repos: [{ timers: [{ id: trash-expiry, subject: feat-x, period_secs: 86400, next: "*" }] }]
+
+  - run: clove schedule
+    expect:
+      stdout: ["How it works", "After a PR merges", "⏱ 1h quiet", "When", "Fetch the base", "fetch_interval=10m", "What you can change", "Built into clove", "auto-prune quiet time", "Trash"]
+  - run: clove schedule --all-repos --json
+    expect: { json: { repos: [{ repo: app }] } }

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowUpCircle,
   BrushCleaning,
+  CalendarClock,
   Check,
   Clapperboard,
   Code,
@@ -303,6 +304,13 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
           onSelect={run(() => void navigate({ to: "/history", search: { view: "timings" } }))}
         >
           <Gauge /> Clone timings <CommandShortcut className="tracking-normal">All repositories</CommandShortcut>
+        </CommandItem>
+        <CommandItem
+          value="schedule timers background when next run how it works"
+          keywords={["service", "refresh", "fetch", "auto-prune", "trash expiry", "golden image", "countdown"]}
+          onSelect={run(() => void navigate({ to: "/schedule" }))}
+        >
+          <CalendarClock /> Schedule <CommandShortcut className="tracking-normal">What runs on its own</CommandShortcut>
         </CommandItem>
         <CommandItem
           value="trash restore undo removed clone deleted files empty"

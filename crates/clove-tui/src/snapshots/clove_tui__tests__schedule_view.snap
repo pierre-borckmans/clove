@@ -1,0 +1,76 @@
+---
+source: crates/clove-tui/src/tests.rs
+expression: s
+---
+╭ clove ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ╭ schedule · app · clove schedule ─────────────────────────────────────────────────────────────────────────────────╮ │
+│ │                                                                                                                  │ │
+╰─│  What clove does on its own: how the pieces chain into an outcome, then when each one last ran and runs next.    ┃─╯
+╭ │                                                                                                                  ┃─╮
+│ │  HOW IT WORKS                                                                                                    ┃ │
+│ │                                                                                                                  ┃ │
+│ │  Making a clone                                                                                                  ┃ │
+│ │    `clove new` starts from the golden image, on an up-to-date origin/main                                        ┃ │
+│ │    1  fetch origin/main, unless the last fetch is more recent than 5m                         fetch_interval=5m  ┃ │
+│ │    2  copy the golden image: about a second, whatever the repo's size                                            ┃ │
+│ │                                                                                                                  ┃ │
+│ │  After a PR merges                                                                                               ┃ │
+│ │    a merged, clean clone goes to the trash on its own, then for good                                             ┃ │
+│ │    off: prune.auto is off: `clove prune` removes merged clones when you run it                                   ┃ │
+│ │    1  the PR watcher asks GitHub about every clone's PR                                          ⏱ every 1m      ┃ │
+│ │                                                                                                  1m fixed        ┃ │
+│ │    2  it waits until git has been quiet in the clone: creating it, a commit, a checkout or       ⏱ 1h quiet      ┃ │
+│ │       staging restart the clock                                                                  prune.auto=off  ┃ │
+│ │                                                                                                  1h fixed        ┃ │
+│ │                                                                                                                  ┃ │
+│ │  WHEN                  1d      1h    5m   now  5m    1h      1d                                                  ┃ │
+│ │                        ● last  ◆ next  ! due now  · log scale, 1d each way                                       ┃ │
+│ │                                                                                                                  ┃ │
+│ │  machine                                                                                                         ┃ │
+│ │                                                                                                                  ┃ │
+│ │    Mount at login      ····················┼···················  at login                                        ┃ │
+│ │                        mounts every clone again after a restart                                                  ┃ │
+│ │                        logs to ~/.clove/logs/dev.clove.mount.log                                                 ┃ │
+│ │                                                                                                                  ┃ │
+│ │    Refresh agent       ················●───┼──◆················  ran 2m ago · next in 2m10s                      ┃ │
+│ │                        fetches each repo's base when due, rebuilds a stale golden image                          ┃ │
+│ │                        every 5m · clove service install --every 5m                                               ┃ │
+│ │                                                                                                                  ┃ │
+│ │    PR watcher          ···················●┼◆··················  ran just now · next in 25s                      ┃ │
+│ │                        asks GitHub about every clone's PR                                                        ┃ │
+│ │                        every 1m                                                                                  ┃ │
+│ │                                                                                                                  ┃ │
+│ │  app                                                                                                             ┃ │
+│ │                                                                                                                  ┃ │
+│ │    Fetch the base      ················●───┼──◆················  fetched 3m ago · next in 1m35s                  ┃ │
+│ │                        `git fetch` of origin/main                                                                ┃ │
+│ │                        at most every 5m · fetch_interval=5m                                                      ┃ │
+│ │                        off: fetch is off                                                                         ┃ │
+│ │                                                                                                                  ┃ │
+│ │    Golden image        ·······●────────────!···················  built 2h ago · stale: next agent run rebuilds   ┃ │
+│ │                        goes stale, and the refresh agent rebuilds it                                             ┃ │
+│ │                        stale 1d after it was built · refresh.max_age=1d · refresh.max_behind=100                 ┃ │
+│ │                        gen 4 · 5 commits behind origin/main (stale past 3)                                       ┃ │
+│ │                                                                                                                  ┃ │
+│ │    Trash               ·········●──────────┼──────────────────◆  removed 1h ago · next in 22h59m                 ┃ │
+│ │                        feat-login deletes the entry for good                                                     ┃ │
+│ │                        1d after it was removed · trash.keep=1d                                                   ┃ │
+│ │                                                                                                                  ┃ │
+│ │    Trash               ·······●────────────┼──────────────────◆  removed 2h ago · next in 21h59m                 ┃ │
+│ │                        fix-race deletes the entry for good                                                       ┃ │
+│ │                        1d after it was removed · trash.keep=1d                                                   ┃ │
+│ │                                                                                                                  ┃ │
+│ │                        +1 more in the trash, deleted in 21h29m (T opens the trash)                               ┃─╯
+│ │                                                                                                                  ┃─╮
+│ │  WHAT YOU CAN CHANGE                                                                                             ┃ │
+│ │    fetch_interval                 5m            clove config set fetch_interval <value>                          ┃ │
+│ │    prune.auto                     off           clove config set prune.auto <value>                              ┃ │
+│ │    refresh.max_age                1d            clove config set refresh.max_age <value>                         ┃ │
+│ │    refresh.max_behind             100           clove config set refresh.max_behind <value>                      ┃ │
+│ │    trash.keep                     1d            clove config set trash.keep <value>                              ┃ │
+│ │    clove service install --every  5m            rerun `clove service install --every <every>`                    ┃ │
+│ │                                                                                                                  │ │
+│ │  BUILT INTO CLOVE                                                                                                │ │
+│ │                                                                                                                  │ │
+╰─╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯─╯
+ ↑↓ scroll  esc close

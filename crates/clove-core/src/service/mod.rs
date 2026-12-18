@@ -49,6 +49,12 @@ pub fn install(every: u64) -> Result<Vec<PathBuf>> {
     platform::install(every)
 }
 
+/// The installed refresh agent's fallback interval in seconds; None when
+/// the service isn't installed.
+pub fn refresh_every() -> Option<u64> {
+    platform::refresh_every()
+}
+
 /// Rewrites an installed service for the known repos. A no-op under `CLOVE_NO_SERVICE`.
 pub fn sync() -> Result<bool> {
     if disabled() {

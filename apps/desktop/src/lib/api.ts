@@ -75,6 +75,7 @@ export const api = {
   /** Refreshes an outdated agent setup after an upgrade; what changed, once. */
   agentsUpdate: () => invoke("agents_update"),
   history: (limit: number) => invoke("history", { limit }),
+  schedule: () => invoke("schedule"),
   trash: () => invoke("trash"),
   /** `query` is a trash entry id or a clone name; `asName` restores under another name. */
   restoreTrash: (root: string, query: string, asName: string | null = null) =>

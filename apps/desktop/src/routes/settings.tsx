@@ -18,7 +18,7 @@ import {
   TriangleAlert,
   Unplug,
 } from "lucide-react";
-import { type ComponentType, type ReactNode, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
 import { PageTitle, PaneHeader } from "@/components/app-shell";
 import { CloveMark } from "@/components/glyph";
 import { NestedNotes } from "@/components/nested-notes";
@@ -57,12 +57,13 @@ import { cn } from "@/lib/utils";
 
 /** The resolved config for one repo, where each layer lives, and the machine-wide pieces. */
 export function SettingsPage() {
-  const { repo: repoId, scope = "general" } = useSearch({ from: "/shell/settings" });
+  const { repo: repoId, scope = "general", key } = useSearch({ from: "/shell/settings" });
   const navigate = useNavigate();
   const { data: repos = [] } = useRepos();
   const repo = repos.find((r) => r.id === repoId) ?? repos[0];
   const cfg = useRepoConfig(repo?.root);
   const scroller = useRef<HTMLDivElement>(null);
+  useRevealSetting(key, !!cfg.data);
 
   return (
     <>
@@ -136,6 +137,30 @@ export function SettingsPage() {
   );
 }
 
+/**
+ * Scrolls to the setting `key` names (as the schedule page links to it),
+ * opens its section and flashes it. `key` may also name a section: "steps".
+ */
+function useRevealSetting(key: string | undefined, ready: boolean) {
+  useEffect(() => {
+    if (!key || !ready) return;
+    const frame = requestAnimationFrame(() => {
+      const el =
+        document.querySelector<HTMLElement>(`[data-setting="${CSS.escape(key)}"]`) ??
+        document.getElementById(`section-repo-${key}`) ??
+        document.getElementById(key);
+      if (!el) return;
+      const section = el.closest("details");
+      if (section) section.open = true;
+      if (el instanceof HTMLDetailsElement) el.open = true;
+      el.scrollIntoView({ block: "center" });
+      el.dataset.flash = "";
+      setTimeout(() => delete el.dataset.flash, 1800);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [key, ready]);
+}
+
 function MachineSection({ stateHome }: { stateHome?: string }) {
   const service = useService();
   const toggle = useServiceToggle();
@@ -143,7 +168,7 @@ function MachineSection({ stateHome }: { stateHome?: string }) {
   return (
     <Section icon="machine" title={THIS_MACHINE}>
       <EffectsRow />
-      <Row label="Background service">
+      <Row label="Background service" setting="service">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-3">
             <Switch
@@ -514,7 +539,10 @@ function FieldRow({
     save.mutate({ layer: target, key: field.key, value, layerLabel: labelOf(target) });
   const overridden = mine !== null && field.source !== target;
   return (
-    <div className="grid grid-cols-[132px_minmax(0,1fr)_auto] items-start gap-3 border-b px-5 py-4 last:border-b-0">
+    <div
+      data-setting={field.key}
+      className="grid scroll-mt-20 grid-cols-[132px_minmax(0,1fr)_auto] items-start gap-3 border-b px-5 py-4 transition-colors duration-700 last:border-b-0 data-[flash]:bg-bottle-soft data-[flash]:duration-150"
+    >
       <span className="pt-1 text-[13px] text-muted-foreground">{field.label}</span>
       <div className="flex min-w-0 flex-col gap-1">
         <FieldControl field={field} mine={mine} disabled={save.isPending} onSave={write} />
@@ -723,9 +751,13 @@ function Card({ children }: { children: ReactNode }) {
   return <div className="overflow-hidden rounded-xl border bg-card">{children}</div>;
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+/** `setting`: what the schedule page links to it by. */
+function Row({ label, setting, children }: { label: string; setting?: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[132px_minmax(0,1fr)] items-start gap-3 border-b px-5 py-4 last:border-b-0">
+    <div
+      data-setting={setting}
+      className="grid grid-cols-[132px_minmax(0,1fr)] items-start gap-3 border-b px-5 py-4 transition-colors duration-700 last:border-b-0 data-[flash]:bg-bottle-soft data-[flash]:duration-150"
+    >
       <span className="pt-px text-[13px] font-medium">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>

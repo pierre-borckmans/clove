@@ -128,6 +128,11 @@ const shots = {
     await p.waitForSelector("text=Clone timings");
     await wait(400);
   },
+  schedule: async (p) => {
+    await p.goto(`${base}/?theme=${p.theme}#/schedule`);
+    await p.waitForSelector("text=How it works");
+    await wait(400);
+  },
   sessions: async (p) => {
     await p.goto(`${base}/?theme=${p.theme}${MONO}/sessions/feat-onboarding-checklist`);
     await p.waitForSelector("text=Agent sessions in");

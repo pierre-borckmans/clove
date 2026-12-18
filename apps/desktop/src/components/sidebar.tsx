@@ -1,6 +1,7 @@
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import {
   BrushCleaning,
+  CalendarClock,
   ChevronDown,
   GripVertical,
   HardDrive,
@@ -69,7 +70,7 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
   const params = useParams({ strict: false }) as { repoId?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { toolsOpen } = usePrefs();
-  const toolsActive = ["/history", "/doctor", "/disk"].includes(path);
+  const toolsActive = ["/history", "/schedule", "/doctor", "/disk"].includes(path);
   const showTools = compact || toolsOpen;
   const running = ops.filter((o) => o.status === "running");
   const prunable = repos?.reduce((a, r) => a + r.prunable, 0) ?? 0;
@@ -179,7 +180,7 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
           }
         />
         <div>
-          <Tip content={showTools ? null : "History, Doctor and Disk usage"}>
+          <Tip content={showTools ? null : "History, Schedule, Doctor and Disk usage"}>
             <button
               type="button"
               inert={compact}
@@ -233,6 +234,13 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
                     </Tip>
                   ) : null
                 }
+              />
+              <Item
+                compact={compact}
+                active={path === "/schedule"}
+                link={{ to: "/schedule" }}
+                icon={<CalendarClock />}
+                label="Schedule"
               />
               <Item
                 compact={compact}
@@ -1065,7 +1073,7 @@ const ITEM =
 
 type LinkTarget =
   | { to: "/repo/$repoId"; params: { repoId: string } }
-  | { to: "/doctor" | "/cleanup" | "/history" | "/trash" | "/disk" }
+  | { to: "/doctor" | "/cleanup" | "/history" | "/schedule" | "/trash" | "/disk" }
   | { to: "/settings"; search: { repo?: string } };
 
 /**

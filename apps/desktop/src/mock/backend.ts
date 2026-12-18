@@ -68,6 +68,7 @@ import {
   worktreeCheck,
 } from "./fixtures";
 import { mockGroupCommands } from "./groups";
+import { mockSchedule } from "./schedule";
 import { mockConversation, mockPaths, mockSessions, mockSources, mockUnwatch, mockWatch } from "./sessions";
 import { mockStats } from "./stats";
 import { mockSuggestions } from "./suggestions";
@@ -1360,6 +1361,11 @@ const commands: CommandHandlers = {
     } satisfies AgentsSetResult;
   },
   stats: (a) => [...repos.values()].map((r) => mockStats(r.status, r.clones, a.limit)),
+  schedule: () =>
+    mockSchedule(
+      [...repos.values()].map((r) => ({ name: r.status.name, root: r.status.root, base: r.status.base })),
+      trash,
+    ),
   disk_usage: async (a) => {
     // Bigger repos take longer, so the disk page fills in row by row.
     await sleep(DU_SLOW_MS ? DU_SLOW_MS * (0.4 + get(a.root).clones.length / 12) : 350);

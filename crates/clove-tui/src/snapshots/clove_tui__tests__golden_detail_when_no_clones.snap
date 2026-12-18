@@ -23,4 +23,4 @@ expression: s
 │ D doctor           ││                                                                                      │
 │ S service          ││                                                                                      │
 ╰────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────╯
- n new  r refresh  tab repo  s settings  g cleanup  L log  t timings  D doctor  A add repo  ? help  q quit
+ n new  r refresh  tab repo  s settings  g cleanup  L log  t timings  w schedule  D doctor  ? help  q quit

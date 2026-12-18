@@ -107,6 +107,11 @@ pub fn run(start_dir: &Path) -> Result<()> {
         {
             effects.push(Effect::LoadUsage { root });
         }
+        if app.needs_schedule()
+            && let Some(root) = app.root()
+        {
+            effects.push(Effect::LoadSchedule { root });
+        }
         if app.needs_sessions()
             && let Some(root) = app.root()
         {
@@ -282,6 +287,11 @@ fn perform(e: Effect, app: &mut App, tx: &mpsc::Sender<Msg>, term: &mut Term) {
         Effect::LoadUsage { root } => {
             if app.usage_asked() {
                 modals::usage::load_usage(tx.clone(), root);
+            }
+        }
+        Effect::LoadSchedule { root } => {
+            if app.schedule_asked() {
+                modals::schedule::load(tx.clone(), root);
             }
         }
         Effect::LoadUsageInside { root, what } => modals::usage::load_inside(tx.clone(), root, what),

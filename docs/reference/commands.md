@@ -49,6 +49,7 @@ Global options, accepted by every command:
 | [`prune`](#clove-prune) | Remove clones whose pull request is merged (asks GitHub through `gh`), and plain git worktrees that are clean and unlocked and whose PR is merged or whose content the base already has. --branches does the same for local branches no worktree has checked out. Lists them unless --apply, or you confirm the prompt |
 | [`log`](#clove-log) | Clones, worktrees and branches clove removed: when, by what (rm, prune, auto-prune, Claude Code, OpenCode), why, and how to get the branch back. Codex and Pi use the regular clove commands |
 | [`stats`](#clove-stats) | Timings for clone creation, golden image builds, removals and other operations. Show median and p90, setup reruns and recent clones |
+| [`schedule`](#clove-schedule) | What clove does on its own, and when: the background service's agents, fetches, golden image staleness, auto-prune and trash expiry, each with its rule, the setting that changes it, and when it last happened and happens next, on a timeline around now |
 | [`du`](#clove-du) | Disk this repo's clove state takes, blocks clones share counted once |
 | [`suggest`](#clove-suggest) | Setup steps to add, learned from the agent sessions that ran in this repo's clones: installs, builds and codegen agents ran by hand in 2 clones or more, each with its evidence and an `[[add_step]]` to paste. Reads the agents' logs on this machine; writes nothing unless --apply |
 | [`gc`](#clove-gc) | Find leftovers from interrupted operations |
@@ -580,6 +581,18 @@ clove stats [OPTIONS]
 | Argument | Description |
 |---|---|
 | `-n, --limit <LIMIT>` | Recent creations listed, newest first. Default: `10` |
+| `--all-repos` | Every repo clove manages, not just this one |
+
+## clove schedule
+
+What clove does on its own, and when: the background service's agents, fetches, golden image staleness, auto-prune and trash expiry, each with its rule, the setting that changes it, and when it last happened and happens next, on a timeline around now
+
+```
+clove schedule [OPTIONS]
+```
+
+| Argument | Description |
+|---|---|
 | `--all-repos` | Every repo clove manages, not just this one |
 
 ## clove du

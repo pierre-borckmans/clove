@@ -71,7 +71,7 @@ const WORKERS: usize = 4;
 /// In the background, a partial branch is judged again at most this often
 /// as the base moves: a big one reads megabytes of patches each time, and
 /// its work lands rarely.
-const BACKGROUND_PARTIAL_SECS: u64 = 3600;
+pub(crate) const BACKGROUND_PARTIAL_SECS: u64 = 3600;
 
 /// One `for-each-ref` row.
 struct Local {

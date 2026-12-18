@@ -119,17 +119,23 @@ pub fn install(every: u64) -> Result<Vec<PathBuf>> {
 /// (after `init` or `deinit`). Keeps the installed interval. No-op when the
 /// service is not installed.
 pub fn sync() -> Result<bool> {
-    let Ok(body) = std::fs::read_to_string(plist_path(REFRESH)) else {
+    if !plist_path(REFRESH).exists() {
         return Ok(false);
-    };
-    let every = body
-        .split("<key>StartInterval</key><integer>")
-        .nth(1)
-        .and_then(|s| s.split('<').next())
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(DEFAULT_EVERY);
-    install(every)?;
+    }
+    install(refresh_every().unwrap_or(DEFAULT_EVERY))?;
     Ok(true)
+}
+
+/// The installed refresh agent's fallback interval, in seconds.
+pub fn refresh_every() -> Option<u64> {
+    std::fs::read_to_string(plist_path(REFRESH))
+        .ok()?
+        .split("<key>StartInterval</key><integer>")
+        .nth(1)?
+        .split('<')
+        .next()?
+        .parse()
+        .ok()
 }
 
 pub fn uninstall() -> Result<Vec<PathBuf>> {

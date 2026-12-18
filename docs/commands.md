@@ -43,6 +43,7 @@ clove close feat-login           # give up on it: close its PR, trash the clone,
                                  # --keep-remote keeps origin's branch, --comment "superseded by #12" posts on the PR
 clove prune                      # remove clones whose PR is merged, and their branches
 clove prune --branches           # local branches outside clones whose change the base already has
+clove schedule                   # what clove does on its own and when: rules, settings, last and next run
 clove restore feat-login         # bring it back from the trash, files and checkpoints as they were (--as <name> when the name is taken)
 clove trash                      # removed clones that can come back: age, disk held (checkpoints included), how they went
 clove trash empty                # delete them for good (--older-than 2d, or name entries)

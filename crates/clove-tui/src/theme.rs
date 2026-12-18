@@ -20,6 +20,8 @@ pub const AMBER: Color = Color::Rgb(0xc9, 0x93, 0x2b);
 pub const RED: Color = Color::Rgb(0xd0, 0x45, 0x4c);
 /// Branch names.
 pub const PLUM: Color = Color::Rgb(0x9d, 0x72, 0x96);
+/// Settings and commands that change something.
+pub const SKY: Color = Color::Rgb(0x5b, 0x8e, 0xc2);
 
 pub fn fg(c: Color) -> Style {
     Style::new().fg(c)
@@ -103,7 +105,7 @@ pub fn wordmark() -> Vec<ratatui::text::Span<'static>> {
 pub const SYN_KEYWORD: Color = PLUM;
 pub const SYN_STRING: Color = SAGE;
 pub const SYN_NUMBER: Color = AMBER;
-pub const SYN_FUNCTION: Color = Color::Rgb(0x5b, 0x8e, 0xc2);
+pub const SYN_FUNCTION: Color = SKY;
 pub const SYN_TYPE: Color = Color::Rgb(0x3d, 0x9b, 0x9b);
 pub const SYN_COMMENT: Color = MUTED;
 
