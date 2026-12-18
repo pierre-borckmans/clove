@@ -1,5 +1,25 @@
 [
   {
+    "tag": "v0.1.61",
+    "published": "2026-12-18T17:00:34Z",
+    "title": "Pull new commits into a PR clone",
+    "summary": "A clone made with `clove new pr:123` now tracks the pull request, so a plain `git pull` in it picks up what the contributor pushed since. Running `clove new pr:123` again says the clone already exists instead of failing inside git.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "aaa6a37fa285155e96fb74b3006ead6e8ffaf473",
+        "number": 172,
+        "title": "feat(core): git pull in a pr:N clone gets the PR's new commits"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "530fcf0776e5e2cf4037a66a51b257d608354318",
+        "number": 171,
+        "title": "docs(site): add v0.1.60 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.60",
     "published": "2026-12-18T16:19:28Z",
     "title": "See what clove does on its own, and when",
