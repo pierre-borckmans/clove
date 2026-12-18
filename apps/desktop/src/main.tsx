@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { setupTheme } from "@/hooks/use-theme";
 import { isTauri } from "@/lib/bridge";
 import { setupEffects } from "@/lib/effects";
+import { restoreLastPage } from "@/lib/last-page";
 import { activeMachine } from "@/lib/machine";
 import { wireOps } from "@/lib/ops";
 import { isMac } from "@/lib/platform";
@@ -32,6 +33,7 @@ const queryClient = new QueryClient({
 const isPopover = window.location.hash.startsWith("#/popover");
 wireOps(queryClient, { toasts: true, opCards: !isPopover });
 if (isPopover) document.documentElement.dataset.window = "popover";
+else restoreLastPage(router);
 // Before the router: on Linux it takes view transitions away until WebKit
 // reports its GPU path working (#124).
 setupEffects();
