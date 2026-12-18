@@ -51,6 +51,7 @@ pub mod repo;
 pub mod repo_groups;
 pub mod repo_icons;
 pub mod repo_order;
+pub mod schedule;
 pub mod service;
 pub mod sessions;
 pub mod settings;

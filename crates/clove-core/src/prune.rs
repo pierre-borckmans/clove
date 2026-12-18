@@ -317,7 +317,7 @@ impl Clove {
 
     /// Newest of: clone creation, and git's own files for it (index, HEAD,
     /// reflog), which change on every commit, checkout or staged edit.
-    fn last_activity(&self, name: &str) -> u64 {
+    pub(crate) fn last_activity(&self, name: &str) -> u64 {
         let admin = self.clone_admin(name);
         let mtime = |p: std::path::PathBuf| {
             std::fs::metadata(p)

@@ -343,6 +343,11 @@ pub enum Msg {
         root: PathBuf,
         result: Result<clove_core::sessions::Links, String>,
     },
+    /// The machine's and repo `root`'s timers (`clove schedule`).
+    Schedule {
+        root: PathBuf,
+        result: Result<Box<clove_core::schedule::Schedule>, String>,
+    },
     /// The repo's disk usage (`clove du`).
     Usage {
         root: PathBuf,
@@ -819,6 +824,8 @@ pub enum Modal {
     Stats(RemovalsView),
     /// Where the repo's disk goes (`clove du`).
     Usage(Box<crate::modals::usage::UsageView>),
+    /// What clove does on its own, and when (`clove schedule`).
+    Schedule(Box<crate::modals::schedule::ScheduleView>),
     New(NewForm),
     Remove(RemoveForm),
     Rename(RenameForm),

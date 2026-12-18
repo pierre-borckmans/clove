@@ -85,6 +85,9 @@ Commands:
                regular clove commands
   stats        Timings for clone creation, golden image builds, removals and other operations. Show
                median and p90, setup reruns and recent clones
+  schedule     What clove does on its own, and when: the background service's agents, fetches,
+               golden image staleness, auto-prune and trash expiry, each with its rule, the setting
+               that changes it, and when it last happened and happens next, on a timeline around now
   du           Disk this repo's clove state takes, blocks clones share counted once
   suggest      Setup steps to add, learned from the agent sessions that ran in this repo's clones:
                installs, builds and codegen agents ran by hand in 2 clones or more, each with its
@@ -843,6 +846,22 @@ Options:
       --json           Machine-readable output on stdout
   -v, --verbose        Show every line of step output
   -h, --help           Print help
+--- stderr
+$ clove schedule --help
+exit: 0
+--- stdout
+What clove does on its own, and when: the background service's agents, fetches, golden image
+staleness, auto-prune and trash expiry, each with its rule, the setting that changes it, and when it
+last happened and happens next, on a timeline around now
+
+Usage: clove schedule [OPTIONS]
+
+Options:
+      --all-repos  Every repo clove manages, not just this one
+  -C <DIR>         Run as if started in <DIR>
+      --json       Machine-readable output on stdout
+  -v, --verbose    Show every line of step output
+  -h, --help       Print help
 --- stderr
 $ clove du --help
 exit: 0

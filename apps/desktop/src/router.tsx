@@ -16,6 +16,7 @@ import { HistoryPage } from "@/routes/history";
 import { HomePage } from "@/routes/home";
 import { PopoverPage } from "@/routes/popover";
 import { RepoPage } from "@/routes/repo";
+import { SchedulePage } from "@/routes/schedule";
 import { SettingsPage } from "@/routes/settings";
 import { TrashPage } from "@/routes/trash";
 
@@ -58,15 +59,17 @@ const routeTree = rootRoute.addChildren([
       validateSearch: (s: Record<string, unknown>): { view?: "timings" } =>
         s.view === "timings" ? { view: "timings" } : {},
     }),
+    createRoute({ getParentRoute: () => shellRoute, path: "/schedule", component: SchedulePage }),
     createRoute({ getParentRoute: () => shellRoute, path: "/trash", component: TrashPage }),
     createRoute({ getParentRoute: () => shellRoute, path: "/disk", component: DiskPage }),
     createRoute({
       getParentRoute: () => shellRoute,
       path: "/settings",
       component: SettingsPage,
-      validateSearch: (s: Record<string, unknown>): { repo?: string; scope?: "repository" } => ({
+      validateSearch: (s: Record<string, unknown>): { repo?: string; scope?: "repository"; key?: string } => ({
         scope: s.scope === "repository" ? "repository" : undefined,
         repo: typeof s.repo === "string" ? s.repo : undefined,
+        key: typeof s.key === "string" ? s.key : undefined,
       }),
     }),
   ]),

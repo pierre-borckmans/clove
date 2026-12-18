@@ -20,6 +20,7 @@ mod refresh;
 mod remove;
 mod rename;
 mod repos;
+mod schedule;
 mod service;
 mod sessions;
 mod shell_init;
@@ -78,6 +79,7 @@ pub fn run(ctx: &Ctx, cmd: Option<&Cmd>) -> Result<()> {
         Cmd::Prune(a) => prune::prune(ctx, a),
         Cmd::Log(a) => prune::log(ctx, a),
         Cmd::Stats(a) => stats::stats(ctx, a),
+        Cmd::Schedule(a) => schedule::schedule(ctx, a),
         Cmd::Du(a) => du::du(ctx, a),
         Cmd::Suggest(a) => suggest::suggest(ctx, a),
         Cmd::Gc(a) => prune::gc(ctx, a),

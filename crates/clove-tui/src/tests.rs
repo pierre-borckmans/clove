@@ -2046,7 +2046,7 @@ fn a_key_or_click_hides_the_tooltip() {
     moved(&mut app, x + 3, y);
     app.now_ms += crate::tooltip::DELAY_MS;
     assert!(render(&mut app, 120, 24).0.contains(LONG));
-    key(&mut app, KeyCode::Char('w'));
+    key(&mut app, KeyCode::Char('y'));
     assert!(!render(&mut app, 120, 24).0.contains(LONG), "a key hides it");
     // Coming back shows it again after the delay.
     moved(&mut app, x + 4, y);
@@ -4497,6 +4497,7 @@ fn bound(app: &App, k: KeyEvent) -> bool {
         Some(Modal::Stats(_)) => find(stats::KEYS, k).is_some(),
         Some(Modal::Usage(v)) if v.inside.is_some() => find(crate::modals::usage::INSIDE, k).is_some(),
         Some(Modal::Usage(_)) => find(crate::modals::usage::KEYS, k).is_some(),
+        Some(Modal::Schedule(_)) => find(crate::modals::schedule::KEYS, k).is_some(),
         Some(Modal::ResolveOffer(_)) => find(resolve::KEYS, k).is_some(),
         Some(Modal::Settings(v)) if v.editing.is_some() => find(settings::EDIT, k).is_some(),
         Some(Modal::Settings(_)) => find(settings::KEYS, k).is_some(),
@@ -5156,4 +5157,255 @@ fn a_clone_made_with_a_path_stays_there_on_rename() {
         panic!()
     };
     assert_eq!(app.rename_preview(f).0[0], "stays at /work/threads/t-1");
+}
+
+fn schedule_fixture(now: u64) -> clove_core::schedule::Schedule {
+    use clove_core::schedule::{
+        Control, ControlKind, Flow, Kind, RepoSchedule, Schedule, Scope, Step, Timer,
+    };
+    let set = |name: &str, value: &str| Control {
+        kind: ControlKind::Setting,
+        name: name.into(),
+        value: value.into(),
+    };
+    let fixed = |name: &str, value: &str| Control {
+        kind: ControlKind::Fixed,
+        name: name.into(),
+        value: value.into(),
+    };
+    let t = |id: &str, scope, kind, name: &str, does: &str, rule: &str| Timer {
+        id: id.into(),
+        scope,
+        kind,
+        name: name.into(),
+        does: does.into(),
+        rule: rule.into(),
+        period_secs: None,
+        controls: vec![],
+        last: None,
+        next: None,
+        subject: None,
+        off: None,
+        note: None,
+    };
+    let at = |last: u64, period: u64| (Some(now - last), Some(now - last + period));
+    let trash = |name: &str, ago: u64| {
+        let (last, next) = at(ago, 86_400);
+        Timer {
+            period_secs: Some(86_400),
+            controls: vec![set("trash.keep", "1d")],
+            last,
+            next,
+            subject: Some(name.into()),
+            ..t(
+                "trash-expiry",
+                Scope::Trash,
+                Kind::After,
+                "Trash",
+                "deletes the entry for good",
+                "1d after it was removed",
+            )
+        }
+    };
+    let step = |text: &str, wait: Option<&str>, controls: Vec<Control>| Step {
+        text: text.into(),
+        wait: wait.map(Into::into),
+        controls,
+    };
+    Schedule {
+        now,
+        machine: vec![
+            Timer {
+                note: Some("logs to ~/.clove/logs/dev.clove.mount.log".into()),
+                ..t(
+                    "service-mount",
+                    Scope::Machine,
+                    Kind::OnEvent,
+                    "Mount at login",
+                    "mounts every clone again after a restart",
+                    "at login",
+                )
+            },
+            {
+                let (last, next) = at(165, 300);
+                Timer {
+                    period_secs: Some(300),
+                    controls: vec![Control {
+                        kind: ControlKind::Command,
+                        name: "clove service install --every".into(),
+                        value: "5m".into(),
+                    }],
+                    last,
+                    next,
+                    ..t(
+                        "service-refresh",
+                        Scope::Machine,
+                        Kind::Every,
+                        "Refresh agent",
+                        "fetches each repo's base when due, rebuilds a stale golden image",
+                        "every 5m",
+                    )
+                }
+            },
+            {
+                let (last, next) = at(30, 60);
+                Timer {
+                    period_secs: Some(60),
+                    last,
+                    next,
+                    ..t(
+                        "service-prs",
+                        Scope::Machine,
+                        Kind::Every,
+                        "PR watcher",
+                        "asks GitHub about every clone's PR",
+                        "every 1m",
+                    )
+                }
+            },
+        ],
+        repos: vec![RepoSchedule {
+            repo: "app".into(),
+            root: "/work/app".into(),
+            flows: vec![
+                Flow {
+                    id: "new-clone".into(),
+                    title: "Making a clone".into(),
+                    summary: "`clove new` starts from the golden image, on an up-to-date origin/main".into(),
+                    steps: vec![
+                        step(
+                            "fetch origin/main, unless the last fetch is more recent than 5m",
+                            None,
+                            vec![set("fetch_interval", "5m")],
+                        ),
+                        step(
+                            "copy the golden image: about a second, whatever the repo's size",
+                            None,
+                            vec![],
+                        ),
+                    ],
+                    off: None,
+                },
+                Flow {
+                    id: "merged-clone".into(),
+                    title: "After a PR merges".into(),
+                    summary: "a merged, clean clone goes to the trash on its own, then for good".into(),
+                    steps: vec![
+                        step(
+                            "the PR watcher asks GitHub about every clone's PR",
+                            Some("every 1m"),
+                            vec![fixed("PR watcher interval", "1m")],
+                        ),
+                        step(
+                            "it waits until git has been quiet in the clone: creating it, a commit, a checkout or staging restart the clock",
+                            Some("1h quiet"),
+                            vec![set("prune.auto", "off"), fixed("auto-prune quiet time", "1h")],
+                        ),
+                    ],
+                    off: Some(
+                        "prune.auto is off: `clove prune` removes merged clones when you run it".into(),
+                    ),
+                },
+            ],
+            timers: vec![
+                {
+                    let (last, next) = at(200, 300);
+                    Timer {
+                        period_secs: Some(300),
+                        controls: vec![set("fetch_interval", "5m")],
+                        last,
+                        next,
+                        off: Some("fetch is off".into()),
+                        ..t(
+                            "fetch",
+                            Scope::Repo,
+                            Kind::After,
+                            "Fetch the base",
+                            "`git fetch` of origin/main",
+                            "at most every 5m",
+                        )
+                    }
+                },
+                Timer {
+                    period_secs: Some(86_400),
+                    controls: vec![set("refresh.max_age", "1d"), set("refresh.max_behind", "100")],
+                    last: Some(now - 2 * 3600),
+                    next: Some(now - 60),
+                    note: Some("gen 4 · 5 commits behind origin/main (stale past 3)".into()),
+                    ..t(
+                        "golden-age",
+                        Scope::Repo,
+                        Kind::After,
+                        "Golden image",
+                        "goes stale, and the refresh agent rebuilds it",
+                        "stale 1d after it was built",
+                    )
+                },
+                trash("feat-login", 3600),
+                trash("fix-race", 7200),
+                trash("spike-cache", 9000),
+            ],
+        }],
+    }
+}
+
+#[test]
+fn schedule_view() {
+    use crate::modals::schedule::ScheduleView;
+    let mut app = app();
+    let fx = key(&mut app, KeyCode::Char('w'));
+    assert!(matches!(fx.as_slice(), [Effect::LoadSchedule { .. }]), "{fx:?}");
+    assert!(app.schedule_asked());
+    assert!(!app.needs_schedule(), "asked already");
+    app.on_schedule("/work/app".into(), Ok(Box::new(schedule_fixture(NOW - 5))));
+    let Some(Modal::Schedule(v)) = &app.modal else {
+        panic!("not open")
+    };
+    assert!(v.schedule.is_some());
+    let (s, _) = render(&mut app, 120, 72);
+    assert!(
+        s.contains("next in 2m10s"),
+        "counts down from the TUI's clock:\n{s}"
+    );
+    assert!(s.contains("off: fetch is off"), "{s}");
+    assert!(s.contains("+1 more in the trash"), "{s}");
+    insta::assert_snapshot!(s);
+
+    app.now_unix += 10;
+    let (s, _) = render(&mut app, 120, 72);
+    assert!(s.contains("next in 2m00s"), "{s}");
+    let (x, y) = find(&s, "Refresh agent");
+    moved(&mut app, x + 30, y);
+    app.now_ms += crate::tooltip::DELAY_MS;
+    let (tip, _) = render(&mut app, 120, 72);
+    assert!(
+        tip.contains("last: 3m00s ago, next: in 2m00s"),
+        "the timeline's tooltip:\n{tip}"
+    );
+    let (x, y) = find(&s, "fetch_interval=5m  ");
+    moved(&mut app, x + 1, y);
+    app.now_ms += crate::tooltip::DELAY_MS;
+    let (tip, _) = render(&mut app, 120, 72);
+    assert!(tip.contains("a setting: s opens settings"), "{tip}");
+
+    let (small, _) = render(&mut app, 120, 30);
+    assert!(
+        small.contains('┃'),
+        "scrolls when taller than the screen:\n{small}"
+    );
+    key(&mut app, KeyCode::PageDown);
+    key(&mut app, KeyCode::PageDown);
+    let (down, _) = render(&mut app, 120, 30);
+    assert!(down.contains("Refresh agent"), "{down}");
+    assert_hints_bound(&app, "schedule");
+    app.now_ms += crate::modals::schedule::SCHEDULE_OPEN_MS;
+    app.on_schedule("/work/app".into(), Err("gone".into()));
+    assert!(
+        matches!(&app.modal, Some(Modal::Schedule(v)) if matches!(v.schedule, Some(Ok(_)))),
+        "a failed reload keeps the last answer"
+    );
+    assert!(app.needs_schedule());
+    key(&mut app, KeyCode::Char('w'));
+    assert!(app.modal.is_none());
+    let _ = ScheduleView::default();
 }

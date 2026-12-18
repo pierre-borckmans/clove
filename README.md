@@ -191,6 +191,7 @@ More in [internals](docs/internals.md).
 #### Cleanup
 
 - **Cleans up after merged PRs,** squash merges included, by hand or on its own, with a history to get any branch back. → [Cleaning up](docs/cleanup.md)
+- **Shows what it does on its own, and when:** `clove schedule`, the terminal UI and the app lay out every background timer (fetches, golden image refreshes, the PR watcher, auto-prune, trash expiry) with its rule, its setting, and when it last ran and runs next. → [Background timings](docs/schedule.md)
 - **Finds old branches and worktrees whose work is already in the base,** judged on content, so squash merges count with no PR lookup. Each gets a grade (exact, likely, empty), work the base lacks never shows, and you pick what goes. → [Branches outside clones](docs/cleanup.md#branches-and-worktrees-outside-clones)
 - **Closes PRs you give up on:** `clove close` closes the PR on GitHub, trashes the clone, and deletes its branch here and on the remote, unless someone pushed to it since. → [Closing a PR](docs/commands.md#closing-a-pr)
 - **Removed clones go to a trash** for a day (`trash.keep`), and the oldest go first when the disk runs low; `clove restore` brings one back with its uncommitted files and checkpoints. → [The trash](docs/cleanup.md#the-trash)

@@ -149,6 +149,11 @@ fn path_unit(watch: &[PathBuf]) -> String {
 }
 
 /// The timer's interval, from an installed timer unit.
+/// The installed refresh timer's fallback interval, in seconds.
+pub fn refresh_every() -> Option<u64> {
+    parse_every(&std::fs::read_to_string(unit_path(TIMER)).ok()?)
+}
+
 fn parse_every(timer: &str) -> Option<u64> {
     timer
         .lines()

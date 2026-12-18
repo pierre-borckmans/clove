@@ -43,6 +43,7 @@ export const keys = {
   agents: ["agents"] as const,
   agentsUpdate: ["agents-update"] as const,
   history: ["history"] as const,
+  schedule: ["schedule"] as const,
   trash: ["trash"] as const,
   stats: ["stats"] as const,
   diskUsage: (root: string) => ["disk-usage", root] as const,
@@ -582,6 +583,11 @@ export function useTrash() {
 
 export function useHistory() {
   return useQuery({ queryKey: keys.history, queryFn: () => api.history(50), refetchInterval: POLL_MS });
+}
+
+/** The schedule page's timers and flows; countdowns tick between polls on the client. */
+export function useSchedule() {
+  return useQuery({ queryKey: keys.schedule, queryFn: () => api.schedule(), refetchInterval: 20_000 });
 }
 
 /**

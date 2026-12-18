@@ -99,7 +99,7 @@ pub struct Status {
     pub cli_path: Option<PathBuf>,
 }
 
-fn cache_path() -> PathBuf {
+pub(crate) fn cache_path() -> PathBuf {
     crate::state_home().join("upgrade-check.json")
 }
 

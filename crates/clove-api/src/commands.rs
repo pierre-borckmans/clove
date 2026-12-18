@@ -542,6 +542,16 @@ pub fn stats(limit: usize) -> Result<Vec<RepoStats>> {
         .collect())
 }
 
+/// What clove does on its own and when, for every repo it manages: the
+/// machine's timers, then each repo's flows and timers.
+pub fn schedule() -> Result<clove_core::schedule::Schedule> {
+    let repos: Vec<Clove> = known_repos()
+        .into_iter()
+        .filter_map(|r| Clove::open(&r.root).ok())
+        .collect();
+    Ok(clove_core::schedule::schedule(&repos))
+}
+
 /// The last PR check per clone (from `clove prune`, the service, or cleanup).
 pub fn prs(root: PathBuf) -> Result<Vec<MergeCheck>> {
     Ok(Clove::open(&root)?

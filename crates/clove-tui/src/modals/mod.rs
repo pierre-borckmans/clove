@@ -19,6 +19,7 @@ pub mod remove;
 pub mod rename;
 pub mod resolve;
 pub mod rewind;
+pub mod schedule;
 pub mod sessions;
 pub mod settings;
 pub mod stats;

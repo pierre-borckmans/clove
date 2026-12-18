@@ -45,6 +45,7 @@ import type {
   RepoSummary,
   RepoUsage,
   Restored,
+  Schedule,
   SessionSourceInfo,
   SetupSuggestions,
   ShellStatus,
@@ -100,6 +101,8 @@ export type Commands = {
   agents_set: { args: { install: boolean }; result: AgentsSetResult };
   agents_update: { args: None; result: AgentsUpdated | null };
   history: { args: { limit: number }; result: Removed[] };
+  /** Every timer and flow clove runs on its own; reads state files only, cheap to poll. */
+  schedule: { args: None; result: Schedule };
   trash: { args: None; result: TrashRow[] };
   trash_restore: { args: Root & { query: string; asName: string | null }; result: Restored };
   trash_purge: { args: Root & { id: string }; result: TrashItem[] };

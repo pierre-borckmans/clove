@@ -14,7 +14,7 @@ export const groups = [
     "Working with clones",
     ["design/checkpoints", "cleanup", "design/branch-cleanup", "disk-usage", "machines"],
   ],
-  ["Repository setup", ["configuration", "freshness", "suggestions"]],
+  ["Repository setup", ["configuration", "freshness", "schedule", "suggestions"]],
   [
     "Reference",
     ["reference/commands", "reference/configuration", "internals", "limits", "benchmarks"],
@@ -26,6 +26,7 @@ const LABELS: Record<string, string> = {
   commands: "Everyday commands",
   "design/checkpoints": "Checkpoints and forks",
   cleanup: "Cleanup and restore",
+  schedule: "Background timings",
   "design/branch-cleanup": "Branch cleanup",
   machines: "Remote machines",
   freshness: "Background refresh",
