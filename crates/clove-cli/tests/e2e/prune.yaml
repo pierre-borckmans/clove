@@ -77,6 +77,22 @@ steps:
           - { clone: feat-open, verdict: keep, reason: "~open" }
           - { clone: feat-late, verdict: review, reason: "~1 commit after" }
           - { clone: feat-none, verdict: keep, reason: no PR }
+  - name: prune.min_age keeps a merged clone younger than it, --min-age overrides it
+    run: clove config set prune.min_age 24h --json
+  - run: clove prune --json
+    expect:
+      json:
+        removed: []
+        checks:
+          - { clone: feat-m, verdict: keep, reason: "~younger than prune.min_age (1d)" }
+          - { clone: feat-s, verdict: keep, reason: "~younger than prune.min_age" }
+  - run: clove prune --min-age 0 --json
+    expect:
+      json:
+        checks:
+          - { clone: feat-m, verdict: prune }
+          - { clone: feat-s, verdict: prune }
+  - run: clove config unset prune.min_age --json
   - run: clove prune --apply --json
     expect:
       json: { removed: [feat-m, feat-s] }

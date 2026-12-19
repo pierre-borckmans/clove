@@ -312,6 +312,14 @@ const FIELDS: [string, string, string, FieldKind, string | null, string][] = [
   ["refresh.max_behind", "max behind", "freshness", { type: "int" }, "100", "stale this many commits behind"],
   ["prune.auto", "auto prune", "cleanup", { type: "bool" }, "false", "the service removes merged, clean, idle clones"],
   [
+    "prune.min_age",
+    "prune after",
+    "cleanup",
+    { type: "duration" },
+    "0",
+    "keep a merged clone until it is this old, e.g. 24h; 0 prunes at any age",
+  ],
+  [
     "trash.keep",
     "keep in trash",
     "cleanup",

@@ -82,6 +82,8 @@ pub struct RefreshFile {
 pub struct PruneFile {
     /// The service removes clones whose PR merged, once they are clean and idle.
     pub auto: Option<bool>,
+    /// Keep clones younger than this, e.g. "24h"; "0" prunes at any age.
+    pub min_age: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -302,6 +304,14 @@ pub const FIELDS: &[Field] = &[
         "the service removes clones whose PR merged, once clean and idle for an hour; clove log lists them",
     ),
     field(
+        "prune.min_age",
+        "prune after",
+        "cleanup",
+        Kind::Duration,
+        Is("0"),
+        "keep a merged clone until it is this old, measured from when it was created, e.g. 24h; 0 prunes at any age",
+    ),
+    field(
         "trash.keep",
         "keep in trash",
         "cleanup",
@@ -421,6 +431,8 @@ pub struct RefreshPolicy {
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct PrunePolicy {
     pub auto: bool,
+    /// A merged clone younger than this (from creation) is kept; 0: no wait.
+    pub min_age_secs: u64,
 }
 
 /// Resolved trash policy.
@@ -764,6 +776,7 @@ pub const TEMPLATE: &str = "\
 
 # [prune]
 # auto = true   # the service removes merged, clean, idle clones; `clove log` lists them
+# min_age = \"24h\"   # keep a merged clone until it is this old; \"0\" prunes at any age
 
 # [trash]
 # keep = \"1d\"   # removed clones stay restorable (`clove restore`) this long; \"0\" deletes at once
@@ -896,6 +909,10 @@ impl Config {
             },
             prune: PrunePolicy {
                 auto: pick(&layers, |l| l.prune.as_ref().and_then(|p| p.auto)).unwrap_or(false),
+                min_age_secs: match pick(&layers, |l| l.prune.as_ref().and_then(|p| p.min_age.clone())) {
+                    Some(d) => parse_duration(&d)?,
+                    None => 0,
+                },
             },
             trash: TrashPolicy {
                 keep_secs: match pick(&layers, |l| l.trash.as_ref().and_then(|t| t.keep.clone())) {
@@ -1225,7 +1242,10 @@ mod schema_tests {
                 max_behind: Some(1),
             }),
             nested_installs: Some(4),
-            prune: Some(PruneFile { auto: Some(true) }),
+            prune: Some(PruneFile {
+                auto: Some(true),
+                min_age: Some("24h".into()),
+            }),
             trash: Some(TrashFile {
                 keep: Some("7d".into()),
                 min_free: Some("20G".into()),
