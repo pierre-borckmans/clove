@@ -552,6 +552,7 @@ clove prune [OPTIONS] [BRANCH]...
 | Argument | Description |
 |---|---|
 | `--apply` | Remove them and their branches without asking |
+| `--min-age <AGE>` | Keep clones younger than this, e.g. 24h or 2d, measured from when each was created. Overrides `prune.min_age` for this run; 0 prunes at any age |
 | `--branches` | Local branches no worktree has checked out, judged on content: is their change already in the base? Squash merges count. Deletes the exact ones after asking, or the BRANCH names given |
 | `--likely` | With --branches: also delete the likely ones (every changed line is in the base's history, but not whole files) |
 | `--empty` | With --branches: also delete branches with no commits of their own |
@@ -660,7 +661,7 @@ clove config get [OPTIONS] [KEY]
 
 | Argument | Description |
 |---|---|
-| `<KEY>` | One of `base`, `clone_root`, `image_size`, `fetch`, `fetch_interval`, `spare`, `exec`, `env`, `copy`, `detect`, `nested_installs`, `refresh.auto`, `refresh.max_age`, `refresh.max_behind`, `prune.auto`, `trash.keep`, `trash.min_free`, `update.strategy`, `update.resolver`, `agents.auto_update` |
+| `<KEY>` | One of `base`, `clone_root`, `image_size`, `fetch`, `fetch_interval`, `spare`, `exec`, `env`, `copy`, `detect`, `nested_installs`, `refresh.auto`, `refresh.max_age`, `refresh.max_behind`, `prune.auto`, `prune.min_age`, `trash.keep`, `trash.min_free`, `update.strategy`, `update.resolver`, `agents.auto_update` |
 
 ## clove config set
 
@@ -672,7 +673,7 @@ clove config set [OPTIONS] <KEY> <VALUE>
 
 | Argument | Description |
 |---|---|
-| `<KEY>` | One of `base`, `clone_root`, `image_size`, `fetch`, `fetch_interval`, `spare`, `exec`, `env`, `copy`, `detect`, `nested_installs`, `refresh.auto`, `refresh.max_age`, `refresh.max_behind`, `prune.auto`, `trash.keep`, `trash.min_free`, `update.strategy`, `update.resolver`, `agents.auto_update` |
+| `<KEY>` | One of `base`, `clone_root`, `image_size`, `fetch`, `fetch_interval`, `spare`, `exec`, `env`, `copy`, `detect`, `nested_installs`, `refresh.auto`, `refresh.max_age`, `refresh.max_behind`, `prune.auto`, `prune.min_age`, `trash.keep`, `trash.min_free`, `update.strategy`, `update.resolver`, `agents.auto_update` |
 | `<VALUE>` |  |
 | `--layer <LAYER>` | Which file: you (this repo, only you), team (.clove.toml) or all (every repo, only you). Default: `you`. One of `all`, `team`, `you` |
 
@@ -686,7 +687,7 @@ clove config unset [OPTIONS] <KEY>
 
 | Argument | Description |
 |---|---|
-| `<KEY>` | One of `base`, `clone_root`, `image_size`, `fetch`, `fetch_interval`, `spare`, `exec`, `env`, `copy`, `detect`, `nested_installs`, `refresh.auto`, `refresh.max_age`, `refresh.max_behind`, `prune.auto`, `trash.keep`, `trash.min_free`, `update.strategy`, `update.resolver`, `agents.auto_update` |
+| `<KEY>` | One of `base`, `clone_root`, `image_size`, `fetch`, `fetch_interval`, `spare`, `exec`, `env`, `copy`, `detect`, `nested_installs`, `refresh.auto`, `refresh.max_age`, `refresh.max_behind`, `prune.auto`, `prune.min_age`, `trash.keep`, `trash.min_free`, `update.strategy`, `update.resolver`, `agents.auto_update` |
 | `--layer <LAYER>` | Default: `you`. One of `all`, `team`, `you` |
 
 ## clove repos

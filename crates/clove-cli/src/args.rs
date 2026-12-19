@@ -837,6 +837,11 @@ pub struct PruneArgs {
     /// Remove them and their branches without asking.
     #[arg(long)]
     pub apply: bool,
+    /// Keep clones younger than this, e.g. 24h or 2d, measured from when
+    /// each was created. Overrides `prune.min_age` for this run; 0 prunes
+    /// at any age.
+    #[arg(long, value_name = "AGE", conflicts_with = "branches")]
+    pub min_age: Option<String>,
     /// Local branches no worktree has checked out, judged on content: is
     /// their change already in the base? Squash merges count. Deletes the
     /// exact ones after asking, or the BRANCH names given.
