@@ -138,10 +138,11 @@ impl Clove {
     }
 
     /// Linux: the /etc/fstab line that lets this repo's image mount at its
-    /// clone root without sudo, when /etc/fstab doesn't have it yet.
+    /// clone root without sudo, when /etc/fstab doesn't have it yet. None
+    /// when the clone root has files the mount would hide.
     pub fn missing_fstab_line(&self) -> Option<String> {
         #[cfg(target_os = "linux")]
-        if self.shared_volume() {
+        if self.shared_volume() && self.live_in_problem(&self.config.clone_root).is_none() {
             let image = btrfs::image_path(&self.layout());
             if btrfs::fstab_target(&image).is_none() {
                 return Some(btrfs::fstab_line(&image, &self.config.clone_root));

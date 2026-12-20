@@ -552,6 +552,7 @@ function FieldRow({
             {labelOf(target)} sets {mine || "an empty value"}, but {labelOf(field.source)} wins
           </span>
         )}
+        {field.note && <span className="text-[11.5px] text-amber">{field.note}</span>}
       </div>
       <div className="flex items-center gap-1.5 pt-1">
         <span className="text-[11.5px] text-faint">{field.source ? labelOf(field.source) : "default"}</span>

@@ -19,6 +19,7 @@ exit: 0
     null
   ],
   "effective": "origin/main",
-  "source": null
+  "source": null,
+  "note": null
 }
 --- stderr

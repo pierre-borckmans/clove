@@ -173,6 +173,8 @@ pub struct ConfigSet<'a> {
     pub key: &'a str,
     pub value: String,
     pub path: PathBuf,
+    /// Linux: where clones live when `clone_root` now names another folder.
+    pub note: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -413,8 +415,9 @@ mod tests {
                 key: "base",
                 value: "origin/dev".into(),
                 path: p.clone(),
+                note: None,
             },
-            json!({ "key": "base", "value": "origin/dev", "path": p }),
+            json!({ "key": "base", "value": "origin/dev", "path": p, "note": null }),
         );
         same(
             &ConfigUnset {

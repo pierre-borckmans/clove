@@ -70,6 +70,8 @@ pub struct RepoStatus {
     pub id: String,
     pub state: PathBuf,
     pub clone_root: PathBuf,
+    /// Linux: set when `clone_root` in the config names another folder.
+    pub live_in_drift: Option<crate::live_in::LiveInDrift>,
     pub base: String,
     pub backend: Option<Backend>,
     pub golden: Option<GoldenStatus>,
@@ -523,6 +525,7 @@ impl Clove {
             id: self.id.clone(),
             state: self.state.clone(),
             clone_root: self.clone_root(),
+            live_in_drift: self.live_in_drift(),
             base: self.config.base.clone(),
             backend: record.map(|r| r.backend),
             golden,

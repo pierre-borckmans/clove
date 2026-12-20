@@ -58,6 +58,8 @@ pub enum SettingsAction {
 /// One setting to write to (or, with no value, remove from) a config file.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConfigWrite {
+    /// The repo's main checkout.
+    pub root: PathBuf,
     pub path: PathBuf,
     pub layer: Layer,
     pub key: &'static str,
@@ -108,6 +110,7 @@ impl App {
             return vec![];
         };
         let f = &FIELDS[i];
+        let root = d.root.clone();
         let path = v.target.path(&d.root, &d.status.name);
         if value.is_some()
             && let Some(src) = self.field_state(i).and_then(|s| s.source)
@@ -125,6 +128,7 @@ impl App {
         }
         vec![
             Effect::SetConfig(ConfigWrite {
+                root,
                 path,
                 layer: v.target,
                 key: f.key,
@@ -386,15 +390,17 @@ pub fn shell_installed(path: std::path::PathBuf, changed: bool, fin: &mut Finish
 
 // ---- background work ---------------------------------------------------
 
-/// Writes one setting (see [`ConfigWrite`]). Returns what to tell the user.
-pub fn write_config(w: &ConfigWrite) -> anyhow::Result<String> {
-    use clove_core::settings;
+/// Writes one setting (see [`ConfigWrite`]). Returns what to tell the user,
+/// and a warning when the value won't do what one would expect.
+pub fn write_config(w: &ConfigWrite) -> anyhow::Result<(String, Option<String>)> {
+    let c = clove_core::Clove::open(&w.root)?;
     let label = w.layer.label();
-    Ok(match &w.value {
-        Some(v) => format!("{} = {} · {label}", w.key, settings::set(&w.path, w.key, v)?),
-        None if settings::unset(&w.path, w.key)? => format!("{} reset · {label}", w.key),
+    let done = match &w.value {
+        Some(v) => format!("{} = {} · {label}", w.key, c.set_setting(w.layer, w.key, v)?),
+        None if c.unset_setting(w.layer, w.key)? => format!("{} reset · {label}", w.key),
         None => format!("{} isn't set in {label}", w.key),
-    })
+    };
+    Ok((done, clove_core::live_in::note_after_write(&w.root, w.key)))
 }
 
 // ---- drawing -----------------------------------------------------------
@@ -719,6 +725,14 @@ fn settings_lines(app: &App, iw: usize) -> SettingsLayout {
                 l.push(Line::from(vec![
                     Span::raw(format!("  {}", " ".repeat(kw))),
                     Span::styled(help, muted().add_modifier(Modifier::ITALIC)),
+                ]));
+            }
+            if let Some(note) = &fs.note {
+                let (n, t) = cut(note, iw.saturating_sub(kw + 2));
+                tips.add(l.len(), 1, t);
+                l.push(Line::from(vec![
+                    Span::raw(format!("  {}", " ".repeat(kw))),
+                    Span::styled(n, fg(AMBER)),
                 ]));
             }
         }

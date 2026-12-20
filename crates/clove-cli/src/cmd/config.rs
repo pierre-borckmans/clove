@@ -106,7 +106,7 @@ fn config_action(ctx: &Ctx, action: &ConfigAction) -> Result<()> {
     let c = ctx.repo()?;
     match action {
         ConfigAction::Get { key } => {
-            let states = settings::fields(&c.root, &c.name, &c.config)?;
+            let states = c.setting_fields()?;
             if let Some(k) = key {
                 let s = states
                     .into_iter()
@@ -116,6 +116,9 @@ fn config_action(ctx: &Ctx, action: &ConfigAction) -> Result<()> {
                     return output::emit(&s);
                 }
                 println!("{}", s.effective);
+                if let Some(n) = &s.note {
+                    eprintln!("{} {n}", paint(YELLOW, "!"));
+                }
                 return Ok(());
             }
             if ctx.json {
@@ -141,16 +144,25 @@ fn config_action(ctx: &Ctx, action: &ConfigAction) -> Result<()> {
                 let from = s.source.map(|l| l.label()).unwrap_or("default");
                 println!("{:<kw$}  {:<vw$}  {}", s.field.key, shown(s), paint(DIM, from));
             }
+            for s in states.iter().filter(|s| s.note.is_some()) {
+                eprintln!(
+                    "{} {}: {}",
+                    paint(YELLOW, "!"),
+                    s.field.key,
+                    s.note.as_deref().unwrap_or_default()
+                );
+            }
         }
         ConfigAction::Set { key, value, layer } => {
             let l = settings::Layer::ALL[*layer as usize];
             let path = l.path(&c.root, &c.name);
-            let shown = settings::set(&path, key, value)?;
+            let shown = c.set_setting(l, key, value)?;
             if ctx.json {
                 return output::emit(&output::ConfigSet {
                     key,
                     value: shown,
                     path,
+                    note: clove_core::live_in::note_after_write(&c.root, key),
                 });
             }
             eprintln!(
@@ -159,6 +171,7 @@ fn config_action(ctx: &Ctx, action: &ConfigAction) -> Result<()> {
                 paint(DIM, tilde(&path))
             );
             shadowed_note(&c, key, l)?;
+            live_in_note(&c, key);
             if layer_is_team(*layer) {
                 eprintln!("{}", paint(DIM, "commit .clove.toml to share it with the team"));
             }
@@ -166,7 +179,7 @@ fn config_action(ctx: &Ctx, action: &ConfigAction) -> Result<()> {
         ConfigAction::Unset { key, layer } => {
             let l = settings::Layer::ALL[*layer as usize];
             let path = l.path(&c.root, &c.name);
-            let removed = settings::unset(&path, key)?;
+            let removed = c.unset_setting(l, key)?;
             if ctx.json {
                 return output::emit(&output::ConfigUnset { key, removed, path });
             }
@@ -178,6 +191,13 @@ fn config_action(ctx: &Ctx, action: &ConfigAction) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Linux: says where clones are when `clone_root` now names another folder.
+fn live_in_note(c: &Clove, key: &str) {
+    if let Some(n) = clove_core::live_in::note_after_write(&c.root, key) {
+        eprintln!("{} {n}", paint(YELLOW, "!"));
+    }
 }
 
 /// Warns when a later layer still overrides what was just written.

@@ -16,6 +16,8 @@ On macOS:
 On Linux:
 
 - **Clones share one volume per repo.** `clove unmount` without names unmounts it if nothing uses it; a single clone can't be unmounted. `clone_root` must be a folder of its own per repo (the default).
+- **Clones live where the volume first mounted.** Without the `/etc/fstab` line, udisks mounts it under `/run/media/$USER/clove-<repo>-<id>` whatever `clone_root` says, and changing `clone_root` later moves nothing. `clove status`, `clove doctor`, `clove config` and the settings in the TUI and the app say where clones are when `clone_root` names another folder. To move them: `clove deinit --all` (it deletes the clones), then `clove init` in a terminal, accepting the `/etc/fstab` line.
+- **`clone_root` can't hold files.** The volume mounts over the folder and would hide them, so clove refuses a `clone_root` that isn't empty or holds the main checkout. For clones next to a checkout in `~/code/app/main`, use an empty folder such as `~/code/app/clones`.
 - **Freed space comes back a few seconds late**, once btrfs cleans up a removed clone.
 - **`clove du` needs btrfs quotas to split the disk** between the golden image and clones (simple quotas from kernel 6.7). Without them it gives the exact total only. See [disk usage](disk-usage.md#linux).
 - **Checkpoints, rewind and fork have one test on btrfs:** the CLI scenario in CI. See [checkpoints](design/checkpoints.md#known-limits).

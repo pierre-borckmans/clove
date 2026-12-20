@@ -394,6 +394,7 @@ pub fn repo(c: &Clove) -> Vec<Check> {
             ));
         }
     }
+    out.extend(live_in(c));
     #[cfg(target_os = "linux")]
     out.extend(fstab(c));
     #[cfg(target_os = "linux")]
@@ -492,6 +493,25 @@ pub fn repo(c: &Clove) -> Vec<Check> {
     out
 }
 
+/// Linux: `clone_root` names a folder the volume would hide, or one other
+/// than where clones live.
+fn live_in(c: &Clove) -> Option<Check> {
+    if let Some(why) = c.live_in_problem(&c.config.clone_root) {
+        return Some(check("live in", Level::Warn, why, None));
+    }
+    let d = c.live_in_drift()?;
+    Some(check(
+        "live in",
+        Level::Warn,
+        format!(
+            "clones live in {}, where the repo's volume first mounted, not in clone_root ({})",
+            d.actual.display(),
+            d.configured.display()
+        ),
+        Some(d.fix),
+    ))
+}
+
 /// Mounting without sudo: an /etc/fstab line, else udisks under /run/media.
 #[cfg(target_os = "linux")]
 fn fstab(c: &Clove) -> Option<Check> {
@@ -499,10 +519,12 @@ fn fstab(c: &Clove) -> Option<Check> {
         return None;
     }
     let image = backend::btrfs::image_path(&c.layout());
-    let fix = Some(format!(
-        "echo '{}' | sudo tee -a /etc/fstab",
-        backend::btrfs::fstab_line(&image, &c.config.clone_root)
-    ));
+    let fix = c.live_in_problem(&c.config.clone_root).is_none().then(|| {
+        format!(
+            "echo '{}' | sudo tee -a /etc/fstab",
+            backend::btrfs::fstab_line(&image, &c.config.clone_root)
+        )
+    });
     let recorded = c.recorded_mount();
     Some(match backend::btrfs::fstab_target(&image) {
         Some(at) if recorded.as_ref().is_none_or(|r| *r == at) => check(
