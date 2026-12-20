@@ -133,7 +133,8 @@ fn filters(t: &Path) -> Vec<(String, String)> {
         ),
         (r"\b\d+(\.\d+)?(ms|s)\b".into(), "[T]".into()),
         (r"\b\d+m\d\ds\b".into(), "[T]".into()),
-        (r"\b\d+[mhd]\b".into(), "[T]".into()),
+        // Short, so an all-digit hex id ending in d stays a [REV].
+        (r"\b\d{1,5}[mhd]\b".into(), "[T]".into()),
         (r"\b\d+(\.\d+)? ?(B|KB|MB|GB|K|M|G)\b".into(), "[SIZE]".into()),
         (r"\b[0-9a-f]{7,12}\b".into(), "[REV]".into()),
         (r"pid \d+".into(), "pid [PID]".into()),
