@@ -14,10 +14,13 @@ jobs:
         clip: [new, checkpoint, trash, ls]
     steps:
       - uses: actions/checkout@v4
-      - name: Install btrfs, vhs and its tools
+      - name: Install btrfs, ffmpeg and vhs's other tools
         timeout-minutes: 15
+        uses: ./.github/actions/apt-install
+        with:
+          packages: btrfs-progs ffmpeg gifsicle asciinema fonts-jetbrains-mono
+      - name: Install vhs
         run: |
-          "$GITHUB_WORKSPACE"/scripts/ci/apt-install.sh btrfs-progs ffmpeg gifsicle asciinema fonts-jetbrains-mono
           sudo modprobe btrfs
           curl -fsSL -o /tmp/vhs.deb https://github.com/charmbracelet/vhs/releases/download/v0.12.1/vhs_0.12.1_amd64.deb
           sudo dpkg -i /tmp/vhs.deb
