@@ -271,6 +271,10 @@ fn clove_new_names_from_command_lines() {
     assert_eq!(clove_new_names("clove new z --name custom"), vec!["custom"]);
     assert_eq!(clove_new_names("clove fork src a b"), vec!["a", "b"]);
     assert_eq!(clove_new_names("clove new pr:12"), Vec::<String>::new());
+    assert_eq!(
+        clove_new_names("clove new https://github.com/o/r/pull/12"),
+        Vec::<String>::new()
+    );
     assert_eq!(clove_new_names("clove ls"), Vec::<String>::new());
     assert_eq!(
         clove_new_names(r#"{"command":"clove new \"q\" --json"}"#),

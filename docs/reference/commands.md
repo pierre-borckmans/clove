@@ -91,7 +91,7 @@ clove new [OPTIONS] [BRANCH]
 
 | Argument | Description |
 |---|---|
-| `<BRANCH>` | Branch to check out. Created from --base if it does not exist. `pr:123` checks out a pull request. Omit for a generated name |
+| `<BRANCH>` | Branch to check out. Created from --base if it does not exist. `pr:123` or a GitHub pull request URL checks out that pull request. Omit for a generated name |
 | `-b, --base <BASE>` | Start point for a new branch. Empty means the configured base |
 | `-n, --name <NAME>` | Clone name (default: branch with / turned into -) |
 | `--detach` | Detached HEAD at --base, no branch |

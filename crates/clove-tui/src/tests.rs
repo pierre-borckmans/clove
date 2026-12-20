@@ -1464,6 +1464,44 @@ fn new_refuses_existing_clone_name() {
 }
 
 #[test]
+fn new_takes_a_pull_request_number_or_url() {
+    let mut app = app();
+    key(&mut app, KeyCode::Char('n'));
+    let (s, _) = render(&mut app, 120, 24);
+    assert!(s.contains("pr:123 or a PR URL"), "{s}");
+    typed(&mut app, "pr:12");
+    let (s, _) = render(&mut app, 120, 24);
+    assert!(s.contains("pr-12 · pull request #12 from origin"), "{s}");
+
+    app.modal = None;
+    key(&mut app, KeyCode::Char('n'));
+    app.new_paste("https://github.com/acme/app/pull/12/files");
+    let (s, _) = render(&mut app, 120, 24);
+    assert!(s.contains("pull request #12 of acme/app"), "{s}");
+    let fx = key(&mut app, KeyCode::Enter);
+    let Some(Effect::Spawn { id, .. }) = fx.first().cloned() else {
+        panic!("{fx:?}")
+    };
+    match &app.job(id).unwrap().task {
+        Task::New(o) => assert_eq!(
+            o.branch.as_deref(),
+            Some("https://github.com/acme/app/pull/12/files")
+        ),
+        t => panic!("{t:?}"),
+    }
+}
+
+#[test]
+fn new_refuses_a_malformed_pull_request() {
+    let mut app = app();
+    key(&mut app, KeyCode::Char('n'));
+    typed(&mut app, "pr:x");
+    let fx = key(&mut app, KeyCode::Enter);
+    assert!(fx.is_empty());
+    assert!(app.toasts.iter().any(|t| t.text.contains("expected pr:<number>")));
+}
+
+#[test]
 fn teardown_shows_in_details_and_can_be_skipped_on_remove() {
     let mut cs = clones();
     cs[0].port_offset = Some(30);

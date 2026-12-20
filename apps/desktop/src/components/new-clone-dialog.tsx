@@ -1,4 +1,14 @@
-import { Check, ChevronsUpDown, Cloud, GitBranch, GitCommitHorizontal, Plus, Shuffle, Tag } from "lucide-react";
+import {
+  Check,
+  ChevronsUpDown,
+  Cloud,
+  GitBranch,
+  GitCommitHorizontal,
+  GitPullRequest,
+  Plus,
+  Shuffle,
+  Tag,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -7,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Switch } from "@/components/ui/switch";
 import { since } from "@/lib/format";
 import { startOp } from "@/lib/ops";
+import { prSpec } from "@/lib/pr-spec";
 import { useBranchCandidates, useClones, useRefs, useRepos } from "@/lib/queries";
 import type { GitRef } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
@@ -54,6 +65,8 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
 
   const effectiveBase = base ?? refs?.base ?? "origin/main";
   const q = query.trim();
+  const pr = prSpec(q);
+  const prLike = !pr && /^(pr:|https?:\/\/)/i.test(q);
   const taken = new Map((clones ?? []).filter((c) => c.branch).map((c) => [c.branch as string, c.name]));
 
   // Existing branches show once you type: an empty field means "new branch",
@@ -126,12 +139,36 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
         value={query}
         onValueChange={setQuery}
         aria-label="Branch name"
-        placeholder="Type a new or existing branch name"
+        placeholder="Type a branch name, pr:123 or a pull request URL"
       >
         <CommandEmpty className="px-5 py-6 text-center text-[13px] text-muted-foreground">
-          {taken.has(q) ? `Already cloned as ${taken.get(q)}.` : "No available branches match."}
+          {prLike
+            ? "Type the pull request's number after pr:, or paste its GitHub URL."
+            : taken.has(q)
+              ? `Already cloned as ${taken.get(q)}.`
+              : "No available branches match."}
         </CommandEmpty>
-        {q && !exists && (
+        {pr && (
+          <CommandGroup>
+            <CommandItem
+              value={`pr:${pr.number}`}
+              disabled={taken.has(`pr/${pr.number}`)}
+              onSelect={() => create({ branch: q })}
+            >
+              <span className="flex size-6 items-center justify-center rounded-md bg-bottle-soft text-bottle">
+                <GitPullRequest className="!size-3.5 !text-bottle" />
+              </span>
+              <span className="min-w-0 truncate">
+                Pull request <span className="font-mono font-medium">#{pr.number}</span>
+                <span className="text-muted-foreground"> {pr.repo ? `of ${pr.repo}` : "from origin"}</span>
+              </span>
+              <span className="ml-auto shrink-0 font-mono text-[11.5px] text-muted-foreground">
+                {taken.has(`pr/${pr.number}`) ? `cloned as ${taken.get(`pr/${pr.number}`)}` : `→ pr-${pr.number}`}
+              </span>
+            </CommandItem>
+          </CommandGroup>
+        )}
+        {q && !exists && !pr && !prLike && (
           <CommandGroup>
             <CommandItem value={`create:${q}`} onSelect={() => create({ branch: q, fresh: true })}>
               <span className="flex size-6 items-center justify-center rounded-md bg-bottle-soft text-bottle">
@@ -191,6 +228,11 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
             <CommandItem value="generated" onSelect={() => create({ fresh: true })}>
               <Shuffle />
               <span>Create a branch with a generated name</span>
+            </CommandItem>
+            <CommandItem value="pull-request" onSelect={() => setQuery("pr:")}>
+              <GitPullRequest />
+              <span>Check out a pull request</span>
+              <span className="ml-auto shrink-0 text-[12px] text-muted-foreground">pr:123 or its GitHub URL</span>
             </CommandItem>
           </CommandGroup>
         )}

@@ -79,7 +79,12 @@ fn github_remote(root: &Path, base: &str) -> Option<(String, String)> {
     let remote = git::split_remote_ref(root, base)
         .map(|(r, _)| r)
         .unwrap_or_else(|| "origin".into());
-    let url = git::out(root, &["remote", "get-url", &remote]).ok()?;
+    remote_repo(root, &remote)
+}
+
+/// (owner, repo) of `remote` when it is on GitHub.
+pub(super) fn remote_repo(root: &Path, remote: &str) -> Option<(String, String)> {
+    let url = git::out(root, &["remote", "get-url", remote]).ok()?;
     let path = url
         .trim()
         .strip_prefix("git@github.com:")

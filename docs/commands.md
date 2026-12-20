@@ -11,6 +11,7 @@ Every command and flag with its help text: [commands reference](reference/comman
 clove new feat/login             # branch from origin/main, or check out an existing branch
 clove new feat/login -x claude   # ...and start an agent in it
 clove new pr:123                 # pull request #123 as branch pr/123; `git pull` there gets its new commits
+clove new https://github.com/o/r/pull/123  # the same, pasted from the browser
 clove adopt ../old-worktree      # turn a plain git worktree into a clone on its branch
 clove new feat/x --path ~/w/x    # make it at a folder you (or a tool) chose; macOS
 
@@ -178,6 +179,15 @@ A running session gets it on its next tool call or prompt. An idle open session 
 "New" is kept per viewer and clone in `attention-seen.json` in the repo's state folder: what you saw in `clove prs`, and what each agent was told (merged and closed notices per session, for 30 days). A reason that appears is new; a failing check is new again after a push that fails again; a reason that goes away and comes back is new.
 
 Cost: nothing extra per call. The fields ride on the PR watcher's one GraphQL request per repo (checks of the PR's last commit, review decision, review threads, mergeability; merged and closed come from the PR's state, which it always asked for). GitHub prices that request at 5 points for 30 clones instead of 1, once a minute while the service watches PRs (of 5,000 an hour). The hook and the UIs only read the cache; the hook ignores a check older than an hour for attention, not for merged or closed. Per call the hook reads each clone's `meta.json`, and only with a session id or outside any clone, the removal log's lines that name a PR.
+
+## Checking out a pull request
+
+`clove new pr:123` makes a clone of pull request #123 on a local branch `pr/123`. You can also paste the PR's GitHub URL (`https://github.com/owner/repo/pull/123`, with or without `/files` and the rest). clove fetches `refs/pull/123/head` from origin with plain git, so PRs from forks work without adding the fork as a remote, and `gh` isn't needed. The branch tracks that ref, so `git pull` in the clone gets what the contributor pushed since.
+
+A URL must point at origin's repository: a PR on another repository has no head on origin to fetch, and clove says so instead of making the clone.
+
+- In the terminal UI, type `pr:123` or paste the URL in the new clone's branch field (`n`); the line below says which PR it will check out.
+- In the desktop app, **Check out a pull request** in the new clone dialog starts the field with `pr:`. Type the number, or paste the URL, and pick **Pull request #123**.
 
 ## Updating a clone
 
