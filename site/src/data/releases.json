@@ -1,5 +1,67 @@
 [
   {
+    "tag": "v0.1.62",
+    "published": "2026-12-20T18:15:04Z",
+    "title": "Rename just the branch, and check out PRs by link",
+    "summary": "Renaming a clone can now change only its branch, with `clove rename <clone> --branch <b>` or the new option in the terminal UI and the app, even while something runs in the clone. `clove new` takes a GitHub pull request link as well as `pr:123`, the app's new clone form has a \"Check out a pull request\" entry, and `prune.min_age` keeps a freshly merged clone around until it reaches that age. On Linux, clove refuses a \"live in\" folder its volume would hide and says where clones really live, and right-click menus and the Unmounted badge's tooltip in the app work again.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "1587006ee2271d31aacdff3d4b638022ea45f815",
+        "number": 186,
+        "title": "test: add the note field to prune.min_age in the config get snapshot"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "c45a93b38653960e4931ebb82b5b84f83e84871a",
+        "number": 185,
+        "title": "fix: say where clones live on Linux when clone_root points elsewhere"
+      },
+      {
+        "author": "kanalia7355",
+        "commit": "0c791abb016811665421f39ab0a6eacf3a275823",
+        "number": 177,
+        "title": "feat(prune): keep merged clones younger than prune.min_age"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "5afd5482cf37318f478d958f0d3dae5970d663b6",
+        "number": 180,
+        "title": "fix(desktop): explain the Unmounted badge instead of showing an empty tooltip"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "9e0e8783a1f2de8fc50d25472b19245766dd8428",
+        "number": 183,
+        "title": "ci: cache apt's downloaded packages between runs"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "929bb996869991d36dbca6b4705f9b8f36355de6",
+        "number": 181,
+        "title": "feat: check out a PR by URL, and from the TUI and desktop new clone forms"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "900d4a39a8e9444fd869feda0483da864fd90a8f",
+        "number": 182,
+        "title": "feat: rename only a clone's branch"
+      },
+      {
+        "author": "shiwng",
+        "commit": "f3a8587aed9e8bb23a95ed0760df934a017c7ec1",
+        "number": 176,
+        "title": "fix(desktop): anchor right-click menus to the window"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "99cd93e2775dc5724b80091583d3a2c01eb0d0f0",
+        "number": 175,
+        "title": "docs(site): add v0.1.61 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.61",
     "published": "2026-12-18T17:00:34Z",
     "title": "Pull new commits into a PR clone",
