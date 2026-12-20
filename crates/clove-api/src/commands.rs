@@ -4,7 +4,7 @@
 use crate::Sink;
 use anyhow::Result;
 use clove_core::doctor::{self, Check};
-use clove_core::settings::{self, FieldState, Layer};
+use clove_core::settings::{FieldState, Layer};
 use clove_core::{CloneInfo, Clove, Config, Freshness, MergeCheck, OtherWorktree, RepoStatus, known_repos};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -344,7 +344,7 @@ pub fn repo_config(root: PathBuf) -> Result<RepoConfig> {
         })
         .collect();
     Ok(RepoConfig {
-        fields: settings::fields(&c.root, &c.name, &c.config)?,
+        fields: c.setting_fields()?,
         config: c.config.clone(),
         layers,
         copy: status.copy,
@@ -357,10 +357,9 @@ pub fn repo_config(root: PathBuf) -> Result<RepoConfig> {
 /// Returns what to tell the user.
 pub fn config_set(root: PathBuf, layer: Layer, key: String, value: Option<String>) -> Result<String> {
     let c = Clove::open(&root)?;
-    let path = layer.path(&c.root, &c.name);
     Ok(match value {
-        Some(v) => format!("{key} = {}", settings::set(&path, &key, &v)?),
-        None if settings::unset(&path, &key)? => format!("{key} reset"),
+        Some(v) => format!("{key} = {}", c.set_setting(layer, &key, &v)?),
+        None if c.unset_setting(layer, &key)? => format!("{key} reset"),
         None => format!("{key} isn't set in {}", layer.label()),
     })
 }

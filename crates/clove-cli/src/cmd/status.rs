@@ -136,6 +136,14 @@ pub fn status(ctx: &Ctx) -> Result<()> {
         s.mounted,
         paint(DIM, tilde(&s.clone_root))
     );
+    if let Some(d) = &s.live_in_drift {
+        println!(
+            "  {} clone_root is {}, but clones stay where the volume mounted. To move them: {}",
+            paint(YELLOW, "!"),
+            tilde(&d.configured),
+            d.fix
+        );
+    }
     let t = &s.trash;
     if t.keep_secs == 0 {
         println!("  trash   {}", paint(DIM, "off (trash.keep = 0)"));

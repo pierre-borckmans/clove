@@ -10,6 +10,7 @@ exit: 0
   "id": "app-[REV]",
   "state": "[TMP]/state/repos/app-[REV]",
   "clone_root": "[TMP]/app/clones",
+  "live_in_drift": null,
   "base": "origin/main",
   "backend": "[BACKEND]",
   "golden": {

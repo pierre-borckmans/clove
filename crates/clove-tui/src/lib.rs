@@ -324,7 +324,12 @@ fn perform(e: Effect, app: &mut App, tx: &mpsc::Sender<Msg>, term: &mut Term) {
         Effect::FindRepos => add_repo::find(tx.clone()),
         Effect::PreviewInit(path) => add_repo::preview(tx.clone(), path),
         Effect::SetConfig(w) => match modals::settings::write_config(&w) {
-            Ok(msg) => app.toast(model::ToastKind::Ok, msg),
+            Ok((msg, note)) => {
+                app.toast(model::ToastKind::Ok, msg);
+                if let Some(n) = note {
+                    app.toast(model::ToastKind::Warn, n);
+                }
+            }
             Err(e) => app.toast(model::ToastKind::Err, format!("{e:#}")),
         },
         Effect::SaveLayout => {

@@ -99,6 +99,7 @@ fn status(golden: bool, n: usize) -> RepoStatus {
         id: "app-1234".into(),
         state: "/state/repos/app-1234".into(),
         clone_root: "/work/app.clove".into(),
+        live_in_drift: None,
         base: "origin/main".into(),
         backend: None,
         golden: golden.then(|| GoldenStatus {
@@ -1091,6 +1092,22 @@ fn settings_show_where_steps_come_from_and_what_was_left_out() {
     ] {
         assert!(s.contains(want), "{want:?} missing:\n{s}");
     }
+}
+
+#[test]
+fn settings_say_where_clones_live_when_clone_root_differs() {
+    let mut app = app();
+    for d in app.data.values_mut() {
+        if let Some(f) = d.fields.iter_mut().find(|f| f.field.key == "clone_root") {
+            f.note = Some("clones live in /run/media/u/clove-app-1, not in /work/clones".into());
+        }
+    }
+    key(&mut app, KeyCode::Char('s'));
+    let (s, _) = render(&mut app, 160, 80);
+    assert!(
+        s.contains("clones live in /run/media/u/clove-app-1"),
+        "note missing:\n{s}"
+    );
 }
 
 #[test]

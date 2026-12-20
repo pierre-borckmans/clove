@@ -103,7 +103,7 @@ fn repo_data(root: &Path, git_status: bool) -> Result<Box<RepoData>, String> {
         status,
         clones,
         worktrees,
-        fields: clove_core::settings::fields(&c.root, &c.name, &c.config).unwrap_or_default(),
+        fields: c.setting_fields().unwrap_or_default(),
         config: c.config.clone(),
         history: c.history().into_iter().take(200).collect(),
         trash: c.trash(),

@@ -1,0 +1,54 @@
+about: on Linux clone_root can't hold files (the repo's one volume mounts over it), and changing it later says where clones stay; macOS mounts each clone inside it, so files there are fine.
+fixture: basic
+steps:
+  - run: clove init --yes --json
+  - run: clove new a --json
+    capture: { a: path }
+  - sh: mkdir -p ${tmp}/full && echo x > ${tmp}/full/notes.txt
+
+  - name: Linux refuses a folder holding the main checkout, and leaves the config as it was
+    os: [linux]
+    run: clove config set clone_root ${tmp}
+    expect: { exit: 1, stderr: [holds the main checkout, "${tmp}/clones"] }
+  - name: and one with files in it
+    os: [linux]
+    run: clove config set clone_root ${tmp}/full
+    expect: { exit: 1, stderr: [is not empty] }
+  - os: [linux]
+    run: clove config get clone_root
+    expect: { stdout: ["${clones}"] }
+
+  - name: macOS takes a folder with files
+    os: [macos]
+    run: clove config set clone_root ${tmp}/full --json
+    expect: { json: { key: clone_root, value: "${tmp}/full", note: null } }
+  - os: [macos]
+    run: clove config unset clone_root --json
+    expect: { json: { removed: true } }
+
+  - name: Linux says clones stay where the volume mounted
+    os: [linux]
+    run: clove config set clone_root ${tmp}/elsewhere --json
+    expect: { json: { value: "${tmp}/elsewhere", note: "~clones live in ${clones}, where the repo's volume first mounted" } }
+  - os: [linux]
+    run: clove config get clone_root
+    expect: { stdout: ["${tmp}/elsewhere"], stderr: ["clones live in ${clones}", clove deinit --all] }
+  - os: [linux]
+    run: clove status --json
+    expect: { json: { clone_root: "${clones}", live_in_drift: { configured: "${tmp}/elsewhere", actual: "${clones}" } } }
+  - os: [linux]
+    run: clove status
+    expect: { stdout: ["clones stay where the volume mounted"] }
+  - os: [linux]
+    run: clove doctor --json
+    expect: { json: [{ name: live in, level: warn, detail: "~clones live in ${clones}", fix: "~clove deinit --all" }] }
+  - name: new clones still go to the volume
+    os: [linux]
+    run: clove new b --json
+    expect: { json: { path: "${clones}/b/app" } }
+  - name: back to where the volume is, nothing to say
+    os: [linux]
+    run: clove config unset clone_root
+  - os: [linux]
+    run: clove status --json
+    expect: { json: { live_in_drift: null } }

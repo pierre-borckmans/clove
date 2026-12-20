@@ -60,6 +60,8 @@ export type RepoStatus = {
   id: string;
   state: string;
   clone_root: string;
+  /** Linux: clone_root names a folder other than where the volume mounted (clove_core::live_in). */
+  live_in_drift?: { configured: string; actual: string; fix: string } | null;
   base: string;
   backend: "asif" | "sparse" | null;
   golden: GoldenStatus | null;
@@ -638,6 +640,8 @@ export type FieldState = {
   effective: string;
   /** null: the default applies. */
   source: Layer | null;
+  /** What the value doesn't do as one would expect, e.g. clones living elsewhere. */
+  note?: string | null;
 };
 
 export type PrState = "open" | "merged" | "closed";

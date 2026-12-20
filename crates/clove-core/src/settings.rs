@@ -67,6 +67,8 @@ pub struct FieldState {
     pub effective: String,
     /// The layer it comes from; None for the default.
     pub source: Option<Layer>,
+    /// What the value doesn't do as one would expect (see `Clove::setting_fields`).
+    pub note: Option<String>,
 }
 
 impl FieldState {
@@ -120,6 +122,7 @@ pub fn resolve(files: &[Option<toml::Table>; 3], cfg: &Config) -> Vec<FieldState
                 layers,
                 effective,
                 source,
+                note: None,
             }
         })
         .collect()
