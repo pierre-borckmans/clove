@@ -1,4 +1,4 @@
-about: clove new pr:N checks out a pull request's head as pr/N, and git pull there picks up the contributor's new commits
+about: clove new pr:N (or a GitHub PR URL) checks out a pull request's head as pr/N, and git pull there picks up the contributor's new commits
 fixture: basic
 steps:
   - run: clove init --json
@@ -20,3 +20,9 @@ steps:
   - name: a second clone of the same PR is refused
     run: clove new pr:7 --json
     expect: { exit: 1, json: { error: "~already exists" } }
+  - name: a pull request URL must be on origin's repository (here origin is not on GitHub)
+    run: clove new https://github.com/someone/else/pull/7 --json
+    expect: { exit: 1, json: { error: "~not on GitHub" } }
+  - name: a URL that is not a pull request is refused, not taken as a branch
+    run: clove new https://github.com/someone/else/issues/7 --json
+    expect: { exit: 1, json: { error: "~not a GitHub pull request URL" } }

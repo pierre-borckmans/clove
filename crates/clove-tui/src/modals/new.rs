@@ -84,11 +84,18 @@ impl App {
         let b = form.branch.text.trim();
         if b.is_empty() {
             return (
-                format!("a generated name, new branch from {base} · or type an existing branch"),
+                format!("a generated name, new branch from {base} · or type a branch, pr:123 or a PR URL"),
                 None,
             );
         }
-        let name = sanitize_name(b);
+        let pr = match clove_core::forge::parse_pr_spec(b) {
+            Ok(pr) => pr,
+            Err(e) => return (String::new(), Some(e.to_string())),
+        };
+        let name = sanitize_name(&match &pr {
+            Some(spec) => format!("pr/{}", spec.number),
+            None => b.to_string(),
+        });
         if name.is_empty() {
             return (
                 String::new(),
@@ -111,7 +118,12 @@ impl App {
             .refs
             .iter()
             .any(|r| r.kind == RefKind::Remote && r.name == format!("origin/{b}"));
-        let what = if local {
+        let what = if let Some(spec) = &pr {
+            match &spec.repo {
+                Some((owner, repo)) => format!("pull request #{} of {owner}/{repo}", spec.number),
+                None => format!("pull request #{} from origin", spec.number),
+            }
+        } else if local {
             format!("existing branch {b}")
         } else if remote {
             format!("tracks origin/{b}")

@@ -173,7 +173,7 @@ More in [internals](docs/internals.md).
 
 #### Clones
 
-- **Any branch or PR, ready in ~1s:** `clove new feat/x`, `clove new pr:123`, or `-x claude` to start an agent in it. → [Commands](docs/commands.md)
+- **Any branch or PR, ready in ~1s:** `clove new feat/x`, `clove new pr:123` or a pasted PR URL (also in the TUI and the app's new clone dialog), or `-x claude` to start an agent in it. → [Commands](docs/commands.md#checking-out-a-pull-request)
 - **Checkpoints, rewind and fork:** freeze a clone in ~0.05s, put it back in ~1.5s, or fork it with its uncommitted state. → [Checkpoints](docs/design/checkpoints.md)
 - **Each clone knows who it is:** `CLOVE_ID`, `CLOVE_BRANCH` and a `CLOVE_PORT_OFFSET` of its own keep dev servers and `docker compose` projects apart; `teardown` cleans up on removal. → [Clone identity](docs/configuration.md#clone-identity-and-teardown)
 - **Updates and renames:** `clove update` rebases and reruns only the changed steps, and when it stops on conflicts a coding agent can resolve them in the clone; `clove rename` moves folder, image and branch, or renames only the branch (`--branch`). → [Updating](docs/commands.md#updating-a-clone), [renaming](docs/commands.md#renaming-a-clone)

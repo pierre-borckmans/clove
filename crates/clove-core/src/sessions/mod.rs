@@ -398,6 +398,7 @@ pub fn clove_new_names(raw: &str) -> Vec<String> {
             out.extend(pos.into_iter().skip(1).map(|n| crate::repo::sanitize_name(&n)));
         } else if let Some(n) = name.or_else(|| pos.first().cloned())
             && !n.starts_with("pr:")
+            && !n.contains("://")
         {
             out.push(crate::repo::sanitize_name(&n));
         }

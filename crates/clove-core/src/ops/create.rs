@@ -50,17 +50,16 @@ impl Clove {
         let started = std::time::Instant::now();
         let record = self.require_record()?;
         let group = opts.group.as_deref().map(crate::groups::check_name).transpose()?;
-        let branch = match (&opts.branch, opts.detach) {
-            // pr:123 checks out the pull request's head as local branch pr/123.
-            (Some(b), _) if b.starts_with("pr:") => {
-                let n = b[3..].trim_start_matches('#');
-                let Some(number) = n
-                    .parse::<u32>()
-                    .ok()
-                    .filter(|_| n.chars().all(|c| c.is_ascii_digit()))
-                else {
-                    bail!("expected pr:<number>, got {b}");
-                };
+        let pr = match &opts.branch {
+            Some(b) => crate::forge::parse_pr_spec(b)?,
+            None => None,
+        };
+        let branch = match (&opts.branch, opts.detach, &pr) {
+            // pr:123 or a PR URL checks out the pull request's head as local branch pr/123.
+            (_, _, Some(spec)) => {
+                crate::forge::check_pr_repo(&self.root, "origin", spec)?;
+                let number = spec.number;
+                let n = number.to_string();
                 let local = format!("pr/{n}");
                 let name = sanitize_name(opts.name.as_deref().unwrap_or(&local));
                 if opts.path.is_none() && self.clone_meta(&name)?.is_some() {
@@ -90,9 +89,9 @@ impl Clove {
                 git::run_ok(&self.root, &["config", &format!("branch.{local}.merge"), &pr])?;
                 Some(local)
             }
-            (Some(b), _) => Some(b.clone()),
-            (None, true) => None,
-            (None, false) => Some(crate::names::generate(|n| {
+            (Some(b), _, None) => Some(b.clone()),
+            (None, true, None) => None,
+            (None, false, None) => Some(crate::names::generate(|n| {
                 self.clone_meta(n).ok().flatten().is_none()
                     && !git::ref_exists(&self.root, &format!("refs/heads/{n}"))
             })),

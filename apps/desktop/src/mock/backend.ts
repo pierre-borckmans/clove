@@ -6,6 +6,7 @@ import type { Command, CommandHandlers } from "@/lib/commands";
 import { needsForce, risks } from "@/lib/deinit";
 import { CloveError, toCmdError } from "@/lib/errors";
 import { repoName } from "@/lib/ops";
+import { prSpec } from "@/lib/pr-spec";
 import { WAIT_STEP } from "@/lib/refresh";
 import { arrange } from "@/lib/repo-order";
 import type {
@@ -612,7 +613,12 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
         await sleep(900);
         throw new Error("clone image: no space left on device");
       }
-      const branch = op.detach ? null : op.branch?.trim() || `swift-otter-${Math.floor(Math.random() * 90 + 10)}`;
+      const pr = prSpec(op.branch ?? "");
+      const branch = op.detach
+        ? null
+        : pr
+          ? `pr/${pr.number}`
+          : op.branch?.trim() || `swift-otter-${Math.floor(Math.random() * 90 + 10)}`;
       const name = op.name?.trim() || sanitizeName(branch ?? `detached-${Date.now() % 1000}`);
       if (r.clones.some((c) => c.name === name)) {
         await sleep(120);

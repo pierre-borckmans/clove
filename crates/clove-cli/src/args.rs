@@ -392,7 +392,8 @@ pub enum SessionsCmd {
 #[derive(Args)]
 pub struct NewArgs {
     /// Branch to check out. Created from --base if it does not exist.
-    /// `pr:123` checks out a pull request. Omit for a generated name.
+    /// `pr:123` or a GitHub pull request URL checks out that pull request.
+    /// Omit for a generated name.
     #[arg(add = ArgValueCompleter::new(complete::branches))]
     pub branch: Option<String>,
     /// Start point for a new branch. Empty means the configured base.
