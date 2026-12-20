@@ -12,8 +12,9 @@ expression: s
 │   web       set up │╭ cleanup ─────────────────────────────────────────────────────────────────╮230M  …/fix-race/app │
 │ + add repo         ││                                                                          │ 14M  …ike-cache/app │
 │                    ││  MERGED CLONES                                                           │ 14M  …ding-flow/app │
-│                    ││  ✓ feat-login  PR #3672 merged                                      14M  │ 14M  …/detached/app │
-│                    ││  ! fix-race    PR #3690 merged, but 2 commits after it              14M  │                     │
+│                    ││  ✓ feat-login    PR #3672 merged                                    14M  │ 14M  …/detached/app │
+│                    ││  ! fix-race      PR #3690 merged, but 2 commits after it            14M  │                     │
+│                    ││  · young-merged  PR #3691 merged, but kept until it is 1d old (prun…14M  │                     │
 │                    ││    1 other clone kept: open PR, no PR, or not merged                     │                     │
 │                    ││                                                                          │                     │
 │                    ││  LEFTOVERS                                                               │                     │
@@ -24,7 +25,6 @@ expression: s
 │                    ││                                                        remove    close   │                     │
 │                    ││                                                                          │                     │
 │                    │╰──────────────────────────────────────────────────────────────────────────╯                     │
-│                    ││                                                                                                │
 │ ────────────────── ││                                                                                                │
 │ s settings         ││                                                                                                │
 │ g cleanup          ││                                                                                                │

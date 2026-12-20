@@ -663,6 +663,8 @@ export type MergeCheck = {
   pr: Pr | null;
   verdict: Verdict;
   reason: string;
+  /** Merged and clean, but younger than prune.min_age: kept until this unix time. */
+  held_until?: number;
   /** Missing until the clone's size is measured. */
   own_bytes?: number;
 };

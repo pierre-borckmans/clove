@@ -305,7 +305,7 @@ pub const FIELDS: &[Field] = &[
     ),
     field(
         "prune.min_age",
-        "prune after",
+        "min age",
         "cleanup",
         Kind::Duration,
         Is("0"),

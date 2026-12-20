@@ -123,6 +123,11 @@ function flows(base: string, refreshOff: string | undefined): Flow[] {
           wait: "1h quiet",
           controls: [set("prune.auto", "on"), fixed("auto-prune quiet time", "1h")],
         },
+        {
+          text: "it keeps a merged clone until it is prune.min_age old, measured from when it was created; 0 prunes at any age",
+          wait: "min age 0s",
+          controls: [set("prune.min_age", "0s")],
+        },
         { text: "it moves the clone to the trash; `clove restore` brings it back" },
         {
           text: "the service deletes it for good, sooner if the disk runs low",

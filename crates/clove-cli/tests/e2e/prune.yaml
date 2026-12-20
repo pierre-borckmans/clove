@@ -84,8 +84,13 @@ steps:
       json:
         removed: []
         checks:
-          - { clone: feat-m, verdict: keep, reason: "~younger than prune.min_age (1d)" }
-          - { clone: feat-s, verdict: keep, reason: "~younger than prune.min_age" }
+          - { clone: feat-m, verdict: keep, reason: "~kept until it is 1d old (prune.min_age)" }
+          - { clone: feat-s, verdict: keep, reason: "~kept until it is 1d old (prune.min_age)" }
+  - run: clove prune --min-age 24h --json
+    expect:
+      json:
+        checks:
+          - { clone: feat-m, verdict: keep, reason: "~kept until it is 1d old (--min-age)" }
   - run: clove prune --min-age 0 --json
     expect:
       json:

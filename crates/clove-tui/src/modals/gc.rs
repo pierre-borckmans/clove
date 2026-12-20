@@ -386,7 +386,11 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, g: &GcView) {
                 }
                 lines.push(Line::from(""));
             }
-            let shown: Vec<_> = c.checks.iter().filter(|m| m.verdict != Verdict::Keep).collect();
+            let shown: Vec<_> = c
+                .checks
+                .iter()
+                .filter(|m| m.verdict != Verdict::Keep || m.held_until.is_some())
+                .collect();
             let kept = c.checks.len() - shown.len();
             lines.push(section("merged clones"));
             if shown.is_empty() {
@@ -398,6 +402,7 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, g: &GcView) {
                 let (icon, st) = match m.verdict {
                     _ if gone => ("✓ ", fg(SAGE)),
                     Verdict::Prune => ("✓ ", fg(SAGE)),
+                    Verdict::Keep => ("· ", muted()),
                     _ => ("! ", fg(AMBER)),
                 };
                 let size = fmt::own_bytes(m.own_bytes);
@@ -503,10 +508,9 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, g: &GcView) {
                 .iter()
                 .filter(|b| {
                     b.pending
-                        && !c
-                            .checks
-                            .iter()
-                            .any(|m| m.clone == b.clone && m.verdict != Verdict::Keep)
+                        && !c.checks.iter().any(|m| {
+                            m.clone == b.clone && (m.verdict != Verdict::Keep || m.held_until.is_some())
+                        })
                 })
                 .collect();
             if c.leftovers.is_empty() && waiting.is_empty() {

@@ -293,6 +293,25 @@ exit: 0
     "source": null
   },
   {
+    "key": "prune.min_age",
+    "label": "min age",
+    "section": "cleanup",
+    "kind": {
+      "type": "duration"
+    },
+    "help": "keep a merged clone until it is this old, measured from when it was created, e.g. [T]; 0 prunes at any age",
+    "default": {
+      "value": "0"
+    },
+    "layers": [
+      null,
+      null,
+      null
+    ],
+    "effective": "0",
+    "source": null
+  },
+  {
     "key": "trash.keep",
     "label": "keep in trash",
     "section": "cleanup",

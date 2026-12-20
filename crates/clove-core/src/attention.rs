@@ -383,6 +383,7 @@ mod tests {
             pr,
             verdict,
             reason: reason.into(),
+            held_until: None,
             own_bytes: None,
         };
         let cache = PruneCache {

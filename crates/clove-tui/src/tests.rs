@@ -381,6 +381,7 @@ fn pr_attention_marks_the_row_and_the_detail() {
         }),
         verdict: Verdict::Keep,
         reason: format!("PR #{n} open"),
+        held_until: None,
         own_bytes: Some(0),
     };
     d.prs.insert(
@@ -504,6 +505,7 @@ fn cleanup_view() {
         }),
         verdict,
         reason: reason.into(),
+        held_until: None,
         own_bytes: Some(14 * 1024 * 1024),
     };
     let mut app = app();
@@ -518,6 +520,15 @@ fn cleanup_view() {
                     "PR #3690 merged, but 2 commits after it",
                     Some(3690),
                 ),
+                MergeCheck {
+                    held_until: Some(NOW + 3600),
+                    ..m(
+                        "young-merged",
+                        Verdict::Keep,
+                        "PR #3691 merged, but kept until it is 1d old (prune.min_age)",
+                        Some(3691),
+                    )
+                },
                 m("spike-cache", Verdict::Keep, "no PR", None),
             ],
             warning: None,
@@ -553,6 +564,7 @@ fn cleanup_says_who_holds_a_busy_clone_and_forces_it() {
                 pr: None,
                 verdict: Verdict::Prune,
                 reason: "PR #12 merged".into(),
+                held_until: None,
                 own_bytes: Some(0),
             }],
             kept: vec![format!("kept my-feature: {}", holder.sentence())],

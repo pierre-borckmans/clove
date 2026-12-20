@@ -552,11 +552,11 @@ clove prune [OPTIONS] [BRANCH]...
 | Argument | Description |
 |---|---|
 | `--apply` | Remove them and their branches without asking |
-| `--min-age <AGE>` | Keep clones younger than this, e.g. 24h or 2d, measured from when each was created. Overrides `prune.min_age` for this run; 0 prunes at any age |
 | `--branches` | Local branches no worktree has checked out, judged on content: is their change already in the base? Squash merges count. Deletes the exact ones after asking, or the BRANCH names given |
 | `--likely` | With --branches: also delete the likely ones (every changed line is in the base's history, but not whole files) |
 | `--empty` | With --branches: also delete branches with no commits of their own |
 | `<BRANCH>...` | With --branches: delete only these (any that isn't partial) |
+| `--min-age <AGE>` | Keep clones younger than this, e.g. 24h or 2d, measured from when each was created. Overrides `prune.min_age` for this run; 0 prunes at any age |
 
 ## clove log
 

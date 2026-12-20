@@ -434,13 +434,7 @@ impl Clove {
             },
         ];
         let keep = span(self.config.trash.keep_secs);
-        let mut prune_controls = vec![
-            setting("prune.auto", on(self.config.prune.auto)),
-            fixed("auto-prune quiet time", span(AUTO_IDLE_SECS)),
-        ];
-        if self.config.prune.min_age_secs > 0 {
-            prune_controls.push(setting("prune.min_age", span(self.config.prune.min_age_secs)));
-        }
+        let min_age = span(self.config.prune.min_age_secs);
         out.push(Flow {
             id: "merged-clone".into(),
             title: "After a PR merges".into(),
@@ -459,7 +453,15 @@ impl Clove {
                 step(
                     "it waits until git has been quiet in the clone: creating it, a commit, a checkout or staging restart the clock",
                     Some(format!("{} quiet", span(AUTO_IDLE_SECS))),
-                    prune_controls,
+                    vec![
+                        setting("prune.auto", on(self.config.prune.auto)),
+                        fixed("auto-prune quiet time", span(AUTO_IDLE_SECS)),
+                    ],
+                ),
+                step(
+                    "it keeps a merged clone until it is prune.min_age old, measured from when it was created; 0 prunes at any age",
+                    Some(format!("min age {min_age}")),
+                    vec![setting("prune.min_age", min_age.clone())],
                 ),
                 step(
                     "it moves the clone to the trash; `clove restore` brings it back",

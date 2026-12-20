@@ -51,6 +51,10 @@ pub struct MergeCheck {
     pub pr: Option<Pr>,
     pub verdict: Verdict,
     pub reason: String,
+    /// Merged and clean, but younger than `prune.min_age`: kept until this
+    /// unix time, and listed by cleanup with the reason.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_until: Option<u64>,
     /// What removing it frees, as last measured.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub own_bytes: Option<u64>,
@@ -195,14 +199,14 @@ impl Clove {
         let (leftovers, checks, branches) = if apply {
             (
                 self.gc(true)?,
-                self.all_merge_checks_with(true, progress)?,
+                self.all_merge_checks_with(true, progress, None)?,
                 vec![],
             )
         } else {
             std::thread::scope(|s| {
                 let gc = s.spawn(|| self.gc(false));
                 let branches = s.spawn(|| self.branch_checks());
-                let checks = self.all_merge_checks_with(true, progress);
+                let checks = self.all_merge_checks_with(true, progress, None);
                 let gc = gc.join().map_err(|_| anyhow::anyhow!("leftover scan panicked"))?;
                 // A failed branch check leaves the section empty, not the cleanup.
                 let branches = branches.join().ok().and_then(Result::ok).unwrap_or_default();
@@ -420,30 +424,25 @@ impl Clove {
     /// [`Clove::merge_checks`] plus the repo's plain git worktrees, in the
     /// same GitHub request. Both land in the prune cache.
     pub fn all_merge_checks(&self, mount: bool) -> Result<Checks> {
-        self.all_merge_checks_with(mount, &no_progress)
+        self.all_merge_checks_with(mount, &no_progress, None)
     }
 
     /// [`Clove::all_merge_checks`], telling `progress` how it goes.
+    /// `min_age_secs` overrides `prune.min_age` for this check only
+    /// (`clove prune --min-age`): a clone younger than it is kept even when
+    /// its PR merged. An override is not saved to the prune cache, so
+    /// `clove ls` and auto-prune keep judging by the config.
     pub fn all_merge_checks_with(
-        &self,
-        mount: bool,
-        progress: &(dyn Fn(CheckProgress) + Sync),
-    ) -> Result<Checks> {
-        self.all_merge_checks_min_age(mount, progress, None)
-    }
-
-    /// [`Clove::all_merge_checks_with`] with `prune.min_age` overridden for
-    /// this check only (`clove prune --min-age`): a clone younger than it is
-    /// kept even when its PR merged. An override is not saved to the prune
-    /// cache, so `clove ls` and auto-prune keep judging by the config.
-    pub fn all_merge_checks_min_age(
         &self,
         mount: bool,
         progress: &(dyn Fn(CheckProgress) + Sync),
         min_age_secs: Option<u64>,
     ) -> Result<Checks> {
-        let min_age = min_age_secs.unwrap_or(self.config.prune.min_age_secs);
-        let checks = self.checks_core(mount, progress, min_age, |asks| self.ask_forge(asks))?;
+        let (min_age, source) = match min_age_secs {
+            Some(secs) => (secs, "--min-age"),
+            None => (self.config.prune.min_age_secs, "prune.min_age"),
+        };
+        let checks = self.checks_core(mount, progress, min_age, source, |asks| self.ask_forge(asks))?;
         if min_age_secs.is_none() {
             self.save_checks(&checks);
         }
@@ -480,7 +479,13 @@ impl Clove {
         mount: bool,
         lookup: impl FnOnce(&[(String, String)]) -> (BTreeMap<String, Pr>, Option<String>),
     ) -> Result<Checks> {
-        let checks = self.checks_core(mount, &no_progress, self.config.prune.min_age_secs, lookup)?;
+        let checks = self.checks_core(
+            mount,
+            &no_progress,
+            self.config.prune.min_age_secs,
+            "prune.min_age",
+            lookup,
+        )?;
         self.save_checks(&checks);
         Ok(checks)
     }
@@ -505,6 +510,7 @@ impl Clove {
         mount: bool,
         progress: &(dyn Fn(CheckProgress) + Sync),
         min_age_secs: u64,
+        min_age_source: &str,
         lookup: impl FnOnce(&[(String, String)]) -> (BTreeMap<String, Pr>, Option<String>),
     ) -> Result<Checks> {
         let infos = self
@@ -549,10 +555,10 @@ impl Clove {
         let checks = crate::util::par_map(&infos, LOCAL_CHECKS, |i| {
             let pr = prs.get(&i.name).cloned();
             if !candidate(&i.name, &i.branch) {
-                return self.classify(i, pr, min_age_secs);
+                return self.classify(i, pr, min_age_secs, min_age_source);
             }
             let i = self.closer_look(i, mount);
-            let m = self.classify(&i, pr, min_age_secs);
+            let m = self.classify(&i, pr, min_age_secs, min_age_source);
             tick();
             m
         });
@@ -682,7 +688,7 @@ impl Clove {
         }
     }
 
-    fn classify(&self, i: &CloneInfo, pr: Option<Pr>, min_age_secs: u64) -> MergeCheck {
+    fn classify(&self, i: &CloneInfo, pr: Option<Pr>, min_age_secs: u64, min_age_source: &str) -> MergeCheck {
         let base = &self.config.base;
         let root = &self.root;
         let mk = |verdict, reason: String, pr: Option<Pr>| MergeCheck {
@@ -692,6 +698,7 @@ impl Clove {
             pr,
             verdict,
             reason,
+            held_until: None,
             own_bytes: i.own_bytes,
         };
         // Mid-rebase or merge, HEAD is a temporary commit: nothing to judge.
@@ -725,14 +732,17 @@ impl Clove {
                 format!("{reason}, but couldn't mount it to check for changes"),
                 pr,
             ),
-            Some(false) if too_young(i.created_at, min_age_secs, now_unix()) => mk(
-                Verdict::Keep,
-                format!(
-                    "{reason}, but the clone is younger than prune.min_age ({})",
-                    crate::schedule::span(min_age_secs)
-                ),
-                pr,
-            ),
+            Some(false) if too_young(i.created_at, min_age_secs, now_unix()) => MergeCheck {
+                held_until: Some(i.created_at + min_age_secs),
+                ..mk(
+                    Verdict::Keep,
+                    format!(
+                        "{reason}, but kept until it is {} old ({min_age_source})",
+                        crate::schedule::span(min_age_secs)
+                    ),
+                    pr,
+                )
+            },
             Some(false) => mk(Verdict::Prune, reason, pr),
         }
     }

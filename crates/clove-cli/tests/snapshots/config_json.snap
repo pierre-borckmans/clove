@@ -47,7 +47,8 @@ exit: 0
     "max_behind": 0
   },
   "prune": {
-    "auto": false
+    "auto": false,
+    "min_age_secs": [N]
   },
   "trash": {
     "keep_secs": [N],

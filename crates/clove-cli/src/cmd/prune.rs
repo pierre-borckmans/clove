@@ -19,7 +19,7 @@ pub fn prune(ctx: &Ctx, a: &PruneArgs) -> Result<()> {
         .map(clove_core::config::parse_duration)
         .transpose()?;
     let line = LiveLine::new("looking at clones");
-    let checks = c.all_merge_checks_min_age(true, &|p| line.set(p.describe()), min_age);
+    let checks = c.all_merge_checks_with(true, &|p| line.set(p.describe()), min_age);
     drop(line);
     let clove_core::Checks {
         clones: checks,

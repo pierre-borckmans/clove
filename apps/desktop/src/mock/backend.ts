@@ -313,7 +313,7 @@ const FIELDS: [string, string, string, FieldKind, string | null, string][] = [
   ["prune.auto", "auto prune", "cleanup", { type: "bool" }, "false", "the service removes merged, clean, idle clones"],
   [
     "prune.min_age",
-    "prune after",
+    "min age",
     "cleanup",
     { type: "duration" },
     "0",
