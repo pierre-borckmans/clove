@@ -1,6 +1,7 @@
 //! Renaming a clone: its state folder, mount point, git registration and
 //! records move to the new name, and the branch follows when it was named
-//! after the clone and never pushed.
+//! after the clone and never pushed. Renaming only the branch leaves the
+//! clone's name and folder as they are.
 //!
 //! The moves happen under the repo lock with a journal in the state folder.
 //! A rename that fails midway puts everything back; one that was killed
@@ -48,6 +49,9 @@ pub struct RenamePlan {
     pub new_branch: Option<String>,
     /// Why the branch keeps its name, when the default would rename it.
     pub branch_note: Option<String>,
+    /// Where the branch was pushed, when it is renamed anyway: that remote
+    /// branch, and any PR from it, keeps the old name.
+    pub pushed: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -58,6 +62,9 @@ pub struct Renamed {
     pub branch_renamed: bool,
     /// Why the branch kept its name, when that wasn't asked for.
     pub branch_note: Option<String>,
+    /// Where the old branch was pushed, when it was renamed anyway.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pushed: Option<String>,
     pub clone: CloneInfo,
 }
 
@@ -114,17 +121,19 @@ impl Clove {
         if self.clone_dir(name).join(crate::ops::PENDING_FILE).exists() {
             bail!("`{name}` is marked for removal once nothing uses it");
         }
+        let mut pushed = None;
         let (new_branch, branch_note) = match (&opts.branch, &branch) {
             (BranchChoice::Keep, _) => (None, None),
             (BranchChoice::To(b), None) => bail!("`{name}` is detached: there is no branch to rename to {b}"),
             (BranchChoice::To(b), Some(cur)) if b == cur => (None, None),
-            (BranchChoice::To(b), Some(_)) => {
+            (BranchChoice::To(b), Some(cur)) => {
                 if !git::ok(&self.root, &["check-ref-format", "--branch", b]) {
                     bail!("`{b}` is not a valid branch name");
                 }
                 if git::ref_exists(&self.root, &format!("refs/heads/{b}")) {
                     bail!("branch `{b}` already exists");
                 }
+                pushed = self.pushed_as(cur);
                 (Some(b.clone()), None)
             }
             (BranchChoice::Auto, None) => (None, None),
@@ -146,7 +155,40 @@ impl Clove {
             branch,
             new_branch,
             branch_note,
+            pushed,
         })
+    }
+
+    /// Renames only the branch checked out in clone `name`; the clone keeps
+    /// its name and folder, so nothing working in it is disturbed.
+    pub fn rename_branch(&self, name: &str, branch: &str, r: &dyn Reporter) -> Result<Renamed> {
+        let opts = RenameOptions {
+            branch: BranchChoice::To(branch.to_string()),
+            ..Default::default()
+        };
+        self.rename(name, name, &opts, r)
+    }
+
+    /// The remote branch `branch` was pushed to: its upstream, else
+    /// `origin/<branch>`.
+    fn pushed_as(&self, branch: &str) -> Option<String> {
+        let upstream = git::out(
+            &self.root,
+            &[
+                "for-each-ref",
+                "--format=%(upstream:short)",
+                &format!("refs/heads/{branch}"),
+            ],
+        )
+        .unwrap_or_default();
+        let upstream = upstream.trim();
+        if !upstream.is_empty() {
+            Some(upstream.to_string())
+        } else if git::ref_exists(&self.root, &format!("refs/remotes/origin/{branch}")) {
+            Some(format!("origin/{branch}"))
+        } else {
+            None
+        }
     }
 
     /// The default: the branch follows a clone named after it, unless it was
@@ -165,24 +207,7 @@ impl Clove {
         if target == cur {
             return (None, None);
         }
-        let upstream = git::out(
-            &self.root,
-            &[
-                "for-each-ref",
-                "--format=%(upstream:short)",
-                &format!("refs/heads/{cur}"),
-            ],
-        )
-        .unwrap_or_default();
-        let upstream = upstream.trim();
-        let pushed = if !upstream.is_empty() {
-            Some(upstream.to_string())
-        } else if git::ref_exists(&self.root, &format!("refs/remotes/origin/{cur}")) {
-            Some(format!("origin/{cur}"))
-        } else {
-            None
-        };
-        if let Some(remote) = pushed {
+        if let Some(remote) = self.pushed_as(cur) {
             let note =
                 format!("kept branch {cur}: it was pushed ({remote}), and a rename would leave that behind");
             return (None, Some(note));
@@ -216,10 +241,13 @@ impl Clove {
     }
 
     /// Renames clone `name` to `new`. Refuses while processes use it (they
-    /// would lose their working directory), unless `force`.
+    /// would lose their working directory), unless `force`. With `new` its
+    /// current name, only the branch is renamed, and nothing is refused.
     pub fn rename(&self, name: &str, new: &str, opts: &RenameOptions, r: &dyn Reporter) -> Result<Renamed> {
-        // The worktree's `.git` file is inside the volume.
-        self.mount_inner(name, false)?;
+        if sanitize_name(new) != name {
+            // The worktree's `.git` file is inside the volume.
+            self.mount_inner(name, false)?;
+        }
         let lock = self.lock()?;
         self.recover_rename_locked()?;
         let plan = self.plan_rename(name, new, opts)?;
@@ -261,10 +289,18 @@ impl Clove {
             match git::run_ok(&self.root, &["branch", "-m", old, new_branch]) {
                 Ok(()) => {
                     branch_renamed = true;
-                    if let Ok(Some(mut m)) = self.clone_meta(&plan.to)
-                        && m.branch.as_deref() == Some(old)
-                    {
-                        m.branch = Some(new_branch.clone());
+                    if let Ok(Some(mut m)) = self.clone_meta(&plan.to) {
+                        if m.branch.as_deref() == Some(old) {
+                            m.branch = Some(new_branch.clone());
+                        }
+                        // Agent sessions on the old branch still link to it.
+                        if plan.from == plan.to {
+                            m.past.push(crate::repo::PastName {
+                                name: plan.from.clone(),
+                                dir: m.mount.clone(),
+                                branch: Some(old.clone()),
+                            });
+                        }
                         let _ = write_json(&self.clone_dir(&plan.to).join("meta.json"), &m);
                     }
                 }
@@ -289,6 +325,7 @@ impl Clove {
             old_branch: plan.branch.clone(),
             branch_renamed,
             branch_note,
+            pushed: plan.pushed.clone().filter(|_| branch_renamed),
             clone: self.info(&plan.to, false)?,
         })
     }
@@ -430,16 +467,6 @@ impl Clove {
     fn after_rename(&self, plan: &RenamePlan, meta: &CloneMeta, branch_renamed: bool) {
         let (from, to) = (&plan.from, &plan.to);
         crate::memo::forget_tree(&plan.old_path);
-        if from == to {
-            return;
-        }
-        let _ = self.write_clone_env(&self.mount_of(to), &plan.path, to);
-        for step in &self.config.steps {
-            let log = |n: &str| self.logs_dir().join(format!("{n}-{}.log", step.name));
-            if log(from).exists() && !log(to).exists() {
-                let _ = std::fs::rename(log(from), log(to));
-            }
-        }
         if let Some(mut p) = self.prune_cache() {
             let mut changed = false;
             for m in p.checks.iter_mut().filter(|m| &m.clone == from) {
@@ -451,6 +478,16 @@ impl Clove {
             }
             if changed {
                 let _ = write_json(&self.state.join("prune.json"), &p);
+            }
+        }
+        if from == to {
+            return;
+        }
+        let _ = self.write_clone_env(&self.mount_of(to), &plan.path, to);
+        for step in &self.config.steps {
+            let log = |n: &str| self.logs_dir().join(format!("{n}-{}.log", step.name));
+            if log(from).exists() && !log(to).exists() {
+                let _ = std::fs::rename(log(from), log(to));
             }
         }
         self.rename_created(from, to, meta.created_at);
@@ -625,6 +662,7 @@ mod tests {
             branch: None,
             new_branch: None,
             branch_note: None,
+            pushed: None,
         };
         c.after_rename(&plan, &meta, false);
 

@@ -380,6 +380,8 @@ export type Renamed = {
   branch_renamed: boolean;
   /** Why the branch kept its name, when that wasn't asked for. */
   branch_note: string | null;
+  /** Where the old branch was pushed, when it was renamed anyway: that remote branch keeps the old name. */
+  pushed?: string;
   clone: CloneInfo;
 };
 

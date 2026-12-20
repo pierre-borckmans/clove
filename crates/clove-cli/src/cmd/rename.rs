@@ -30,7 +30,8 @@ pub fn rename(ctx: &Ctx, a: &RenameArgs) -> Result<()> {
             vec![]
         },
     };
-    let done = c.rename(&name, &a.new_name, &opts, ctx.reporter())?;
+    let new_name = a.new_name.as_deref().unwrap_or(&name);
+    let done = c.rename(&name, new_name, &opts, ctx.reporter())?;
     if !ctx.json
         && done
             .branch_note
@@ -51,18 +52,37 @@ pub fn rename(ctx: &Ctx, a: &RenameArgs) -> Result<()> {
     if ctx.json {
         return output::emit(&done);
     }
-    let mut line = format!(
-        "{} {} → {} {}",
-        paint(GREEN, "●"),
-        done.from,
-        paint(BOLD, &done.clone.name),
-        tilde(&done.clone.path)
-    );
-    if done.branch_renamed
-        && let (Some(old), Some(new)) = (&done.old_branch, &done.clone.branch)
-    {
-        line.push_str(&format!("\n  branch {old} → {}", paint(BOLD, new)));
-    }
+    let branch = match (&done.old_branch, &done.clone.branch) {
+        (Some(old), Some(new)) if done.branch_renamed => Some(format!("branch {old} → {}", paint(BOLD, new))),
+        _ => None,
+    };
+    let line = match branch {
+        Some(b) if done.from == done.clone.name => {
+            format!("{} {} {b}", paint(GREEN, "●"), done.clone.name)
+        }
+        b => {
+            let moved = format!(
+                "{} {} → {} {}",
+                paint(GREEN, "●"),
+                done.from,
+                paint(BOLD, &done.clone.name),
+                tilde(&done.clone.path)
+            );
+            match b {
+                Some(b) => format!("{moved}\n  {b}"),
+                None => moved,
+            }
+        }
+    };
     eprintln!("{line}");
+    if let Some(remote) = &done.pushed {
+        eprintln!(
+            "  {}",
+            paint(
+                DIM,
+                format!("{remote} keeps the old name, and so does any PR from it")
+            )
+        );
+    }
     Ok(())
 }

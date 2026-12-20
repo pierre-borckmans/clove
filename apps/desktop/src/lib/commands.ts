@@ -78,6 +78,7 @@ export type Commands = {
   mount_clone: { args: Clone; result: string };
   unmount_clone: { args: Clone & { force: boolean }; result: null };
   rename_clone: { args: Clone & { newName: string; keepBranch: boolean; force: boolean }; result: Renamed };
+  rename_branch: { args: Clone & { branch: string }; result: Renamed };
   clone_groups: { args: Root; result: Groups };
   /** Null `group` takes the clones out of theirs. */
   set_group: { args: Root & { clones: string[]; group: string | null }; result: string[] };

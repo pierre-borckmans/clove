@@ -3969,6 +3969,7 @@ fn rename_dialog() {
             to,
             keep_branch,
             force,
+            ..
         } => {
             assert_eq!((name.as_str(), to.as_str()), ("feat-login", "sign-in"));
             assert!(*keep_branch && !*force);
@@ -3984,6 +3985,7 @@ fn rename_dialog() {
         old_branch: Some("feat/login".into()),
         branch_renamed: false,
         branch_note: None,
+        pushed: None,
         clone: clone("sign-in", Some("feat/login"), true),
     };
     let fx = app.on_msg(Msg::Done(id, Ok(Outcome::Renamed(Box::new(renamed)))));
@@ -4040,6 +4042,89 @@ fn rename_keeps_a_pushed_or_unrelated_branch() {
     let n = app.jobs.len();
     key(&mut app, KeyCode::Enter);
     assert_eq!(app.jobs.len(), n);
+}
+
+#[test]
+fn rename_only_the_branch() {
+    let mut app = app();
+    app.on_msg(Msg::Refs {
+        root: "/work/app".into(),
+        refs: refs(),
+        candidates: candidates(),
+    });
+    // fix-race is on fix/race, which is on origin.
+    key(&mut app, KeyCode::Down);
+    key(&mut app, KeyCode::Char('N'));
+    let (s, _) = render(&mut app, 120, 30);
+    let (x, y) = find(&s, "only the branch: keep the clone's name and folder");
+    click(&mut app, x, y);
+    let Some(Modal::Rename(f)) = &app.modal else {
+        panic!()
+    };
+    assert!(f.branch_only);
+    assert_eq!(f.field().text, "fix/race", "prefilled with the branch");
+    let (s, _) = render(&mut app, 120, 30);
+    assert!(s.contains("branch ❯ fix/race"), "{s}");
+    assert!(s.contains("✗ that's its branch already"), "{s}");
+    assert!(!s.contains("force: rename even if in use"), "{s}");
+    assert!(!s.contains("keep the branch's name"), "{s}");
+
+    // Back on the field, typing edits the branch, not the name.
+    key(&mut app, KeyCode::BackTab);
+    typed(&mut app, "-2");
+    let Some(Modal::Rename(f)) = &app.modal else {
+        panic!()
+    };
+    assert_eq!(
+        (f.input.text.as_str(), f.field().text.as_str()),
+        ("fix-race", "fix/race-2")
+    );
+    let (s, _) = render(&mut app, 120, 30);
+    assert!(s.contains("branch fix/race → fix/race-2"), "{s}");
+    assert!(s.contains("origin/fix/race keeps the old name"), "{s}");
+
+    let fx = key(&mut app, KeyCode::Enter);
+    assert!(matches!(&fx[..], [Effect::Spawn { .. }]), "{fx:?}");
+    let job = app.jobs.last().unwrap();
+    match &job.task {
+        Task::Rename {
+            name,
+            to,
+            branch,
+            force,
+            ..
+        } => {
+            assert_eq!((name.as_str(), to.as_str()), ("fix-race", "fix-race"));
+            assert_eq!(branch.as_deref(), Some("fix/race-2"));
+            assert!(!*force);
+        }
+        t => panic!("{t:?}"),
+    }
+    assert_eq!(job.title(), "rename the branch of fix-race to fix/race-2");
+
+    let id = job.id;
+    let renamed = clove_core::Renamed {
+        from: "fix-race".into(),
+        old_path: "/work/app.clove/fix-race/app".into(),
+        old_branch: Some("fix/race".into()),
+        branch_renamed: true,
+        branch_note: None,
+        pushed: Some("origin/fix/race".into()),
+        clone: clone("fix-race", Some("fix/race-2"), true),
+    };
+    app.on_msg(Msg::Done(id, Ok(Outcome::Renamed(Box::new(renamed)))));
+    assert!(
+        app.toasts
+            .iter()
+            .any(|t| t.text == "renamed branch fix/race → fix/race-2 in fix-race"),
+        "{:?}",
+        app.toasts.iter().map(|t| &t.text).collect::<Vec<_>>()
+    );
+    assert!(
+        app.toasts
+            .iter()
+            .any(|t| t.text.contains("origin/fix/race keeps the old name"))
+    );
 }
 
 #[test]

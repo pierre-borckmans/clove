@@ -127,10 +127,13 @@ pub enum Task {
         opts: clove_core::CloseOptions,
     },
     /// Give a clone a new name; its branch follows unless `keep_branch`.
+    /// With `branch`, the branch gets that name; `to` the clone's own name
+    /// renames only the branch.
     Rename {
         name: String,
         to: String,
         keep_branch: bool,
+        branch: Option<String>,
         /// Rename even while processes use it.
         force: bool,
     },
@@ -512,6 +515,12 @@ impl Job {
             Task::Checkpoint { name } => format!("checkpoint {name}"),
             Task::Rewind { name, id, .. } => format!("rewind {name} to {id}"),
             Task::Fork { from, name } => format!("fork {from} as {name}"),
+            Task::Rename {
+                name,
+                to,
+                branch: Some(b),
+                ..
+            } if to == name => format!("rename the branch of {name} to {b}"),
             Task::Rename { name, to, .. } => format!("rename {name} to {to}"),
             Task::Close { name, .. } => format!("close the PR of {name} and remove it"),
             Task::StopProcs { name, pids: None, .. } => format!("stop processes in {name}"),

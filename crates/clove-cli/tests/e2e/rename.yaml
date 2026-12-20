@@ -1,4 +1,4 @@
-about: rename moves the folder, image and git registration; the branch follows only when named after the clone and unpushed.
+about: rename moves the folder, image and git registration; the branch follows only when named after the clone and unpushed; --branch alone renames only the branch, even while the clone is in use.
 fixture: basic
 steps:
   - run: clove init --yes --json
@@ -37,6 +37,19 @@ steps:
     expect: { exit: 1, json: { error: "*" } }
   - run: clove rename auth2 auth3 --force --json
     expect: { json: { clone: { name: auth3 } } }
+
+  - name: --branch without a new name renames only the branch, in use or not
+    run: clove rename auth3 --branch fix/auth --json
+    expect:
+      json: { from: auth3, old_branch: feat/auth, branch_renamed: true, pushed: origin/login, clone: { name: auth3, branch: fix/auth } }
+      exist: ["${clones}/auth3/app/.env"]
+  - run: git rev-parse --abbrev-ref HEAD
+    in: ${clones}/auth3/app
+    expect: { stdout: [fix/auth] }
+  - run: clove rename auth3 --branch fix/auth
+    expect: { exit: 1, stderr: ["already has that name and branch"] }
+  - run: clove rename auth3 --keep-branch
+    expect: { exit: 2 }
   - kill: sleeper
 
   - run: clove rename auth3 feat-x --json

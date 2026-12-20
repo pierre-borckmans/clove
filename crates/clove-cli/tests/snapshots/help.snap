@@ -33,7 +33,8 @@ Commands:
                and how it went. `clove trash empty` deletes them
   rename       Rename a clone: its folder, mount point and git registration move to the new name.
                The branch follows when it was named after the clone and never pushed. Refuses while
-               processes use the clone (they would lose their working directory), unless --force
+               processes use the clone (they would lose their working directory), unless --force.
+               With --branch and no new name, only the branch is renamed and the folder stays
                [alias: mv]
   group        File clones under a group (`clove group feat-a feat-b billing`), take them out with
                --clear, or rename, recolour or dissolve a group. Groups are yours: kept under
@@ -341,13 +342,15 @@ exit: 0
 --- stdout
 Rename a clone: its folder, mount point and git registration move to the new name. The branch
 follows when it was named after the clone and never pushed. Refuses while processes use the clone
-(they would lose their working directory), unless --force
+(they would lose their working directory), unless --force. With --branch and no new name, only the
+branch is renamed and the folder stays
 
-Usage: clove rename [OPTIONS] <CLONE> <NEW_NAME>
+Usage: clove rename [OPTIONS] <CLONE> [NEW_NAME]
 
 Arguments:
   <CLONE>     
-  <NEW_NAME>  New name (`/` and other characters become `-`, as with `new --name`)
+  [NEW_NAME]  New name (`/` and other characters become `-`, as with `new --name`). Leave it out to
+              rename only the branch (with --branch)
 
 Options:
       --branch <BRANCH>  Rename the branch to this, even if it was pushed
