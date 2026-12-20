@@ -112,9 +112,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install btrfs
         timeout-minutes: 15
-        run: |
-          "$GITHUB_WORKSPACE"/scripts/ci/apt-install.sh btrfs-progs
-          sudo modprobe btrfs
+        uses: ./.github/actions/apt-install
+        with:
+          packages: btrfs-progs
+      - run: sudo modprobe btrfs
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -151,9 +152,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install the Tauri build dependencies
         timeout-minutes: 15
-        run: |
-          "$GITHUB_WORKSPACE"/scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
-            librsvg2-dev libxdo-dev libssl-dev
+        uses: ./.github/actions/apt-install
+        with:
+          packages: libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
       - uses: pnpm/action-setup@v4
         with:
           version: 10
