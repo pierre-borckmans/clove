@@ -332,13 +332,14 @@ fn execute(
             name,
             to,
             keep_branch,
+            branch,
             force,
         } => {
             let opts = clove_core::RenameOptions {
-                branch: if keep_branch {
-                    clove_core::BranchChoice::Keep
-                } else {
-                    clove_core::BranchChoice::Auto
+                branch: match branch {
+                    Some(b) => clove_core::BranchChoice::To(b),
+                    None if keep_branch => clove_core::BranchChoice::Keep,
+                    None => clove_core::BranchChoice::Auto,
                 },
                 force,
                 ignore_pids: vec![],

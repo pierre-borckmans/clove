@@ -22,6 +22,7 @@ eval "$(clove env)"              # in a clone: CLOVE_CLONE, CLOVE_PORT_OFFSET, .
 clove diff                       # in a clone: its changes against the base, committed or not
 clove diff feat-login --packages # changed lines per package (--stat: per file)
 clove rename swift-basil login   # rename a clone; its branch follows if named after it and unpushed
+clove rename login --branch fix/login  # rename only its branch; the folder stays
 clove group feat-a feat-b billing  # file clones under a group (see Groups below; --clear takes them out)
 clove groups                     # groups with their clones, and the ones branch names suggest
 clove update                     # in a clone: rebase onto the latest base, rerun changed setup steps
@@ -202,7 +203,8 @@ Cost: nothing extra per call. The fields ride on the PR watcher's one GraphQL re
 - **The branch follows** when it was named after the clone (`feat/login` for `feat-login`, or the generated name) and has no upstream. A pushed branch keeps its name, since renaming it would leave the remote branch and any PR behind; `--branch <name>` renames it anyway, `--keep-branch` never touches it.
 - **It refuses while something works in the clone** (a shell, an editor, a dev server, an agent), naming them: they'd lose their working directory. Close them, or pass `--force`. A shell with clove's shell integration that runs the rename from inside the clone follows it to the new path.
 - **If it fails partway, everything goes back.** A rename that was killed is put back by the next rename or `clove gc --apply` (`clove doctor` points at it).
-- In the terminal UI, `N` renames the selected clone; in the desktop app, "Rename…" is in the clone's menu (on the list and on the map) and the command palette, and `r` renames the selected clone on the list.
+- **To rename only the branch**, leave out the new name: `clove rename login --branch fix/login`. The clone keeps its name and folder, so it doesn't refuse while something works in it. A pushed branch is renamed too, but the remote branch and any PR from it keep the old name; clove says so (`pushed` in `--json`). Agent sessions on the old branch stay linked to the clone.
+- In the terminal UI, `N` renames the selected clone, and "only the branch" in that dialog renames just its branch; in the desktop app, "Rename…" is in the clone's menu (on the list and on the map) and the command palette, and `r` renames the selected clone on the list. Its "Branch only" choice renames just the branch.
 
 ## A clone at a path you choose
 

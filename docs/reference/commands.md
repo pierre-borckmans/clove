@@ -24,7 +24,7 @@ Global options, accepted by every command:
 | [`close`](#clove-close) | Give up on a clone's pull request: close the PR on GitHub (via `gh`), move the clone to the trash, delete its branch, and delete the remote branch if it still points at the clone's commit. A merged or closed PR is left as is; with no PR it does the rest. Refuses uncommitted changes unless --force. Asks first, unless -y |
 | [`restore`](#clove-restore) | Bring a removed clone back from the trash at its path, files as they were (uncommitted and ignored ones too) with its checkpoints, registered with git again, its branch recreated if it was deleted. Refuses when the name is taken |
 | [`trash`](#clove-trash) | Removed clones that `clove restore` can bring back: name, age, the disk each holds, and how it went. `clove trash empty` deletes them |
-| [`rename`](#clove-rename) | Rename a clone: its folder, mount point and git registration move to the new name. The branch follows when it was named after the clone and never pushed. Refuses while processes use the clone (they would lose their working directory), unless --force |
+| [`rename`](#clove-rename) | Rename a clone: its folder, mount point and git registration move to the new name. The branch follows when it was named after the clone and never pushed. Refuses while processes use the clone (they would lose their working directory), unless --force. With --branch and no new name, only the branch is renamed and the folder stays |
 | [`group`](#clove-group) | File clones under a group (`clove group feat-a feat-b billing`), take them out with --clear, or rename, recolour or dissolve a group. Groups are yours: kept under ~/.clove, not in the repo. A clone is in one group at most; its forks join it. With one clone, shows its group |
 | [`groups`](#clove-groups) | The repo's groups with their clones, then groups worth making: ungrouped clones whose branches share a word (`feat/billing-retry`, `fix/billing-rounding`), with the command that files them |
 | [`cd`](#clove-cd) | Change directory to a clone (needs shell integration). No argument: the main checkout |
@@ -213,16 +213,16 @@ clove trash empty [OPTIONS] [ENTRIES]...
 
 Alias: `mv`
 
-Rename a clone: its folder, mount point and git registration move to the new name. The branch follows when it was named after the clone and never pushed. Refuses while processes use the clone (they would lose their working directory), unless --force
+Rename a clone: its folder, mount point and git registration move to the new name. The branch follows when it was named after the clone and never pushed. Refuses while processes use the clone (they would lose their working directory), unless --force. With --branch and no new name, only the branch is renamed and the folder stays
 
 ```
-clove rename [OPTIONS] <CLONE> <NEW_NAME>
+clove rename [OPTIONS] <CLONE> [NEW_NAME]
 ```
 
 | Argument | Description |
 |---|---|
 | `<CLONE>` |  |
-| `<NEW_NAME>` | New name (`/` and other characters become `-`, as with `new --name`) |
+| `<NEW_NAME>` | New name (`/` and other characters become `-`, as with `new --name`). Leave it out to rename only the branch (with --branch) |
 | `--branch <BRANCH>` | Rename the branch to this, even if it was pushed |
 | `--keep-branch` | Leave the branch alone |
 | `-f, --force` | Rename even while processes use the clone |

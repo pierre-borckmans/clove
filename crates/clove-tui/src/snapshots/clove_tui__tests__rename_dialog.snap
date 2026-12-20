@@ -22,11 +22,11 @@ expression: s
 │                    ││      │                                                            │                            │
 │                    ││      │    [ ] keep the branch's name                              │                            │
 │                    ││      │    [ ] force: rename even if in use                        │                            │
+│                    ││      │    [ ] only the branch: keep the clone's name and folder   │                            │
 │                    ││      │                                                            │                            │
 │                    ││      │                                         rename    cancel   │                            │
-│                    ││      │                                                            │                            │
-│ ────────────────── ││      ╰────────────────────────────────────────────────────────────╯                            │
-│ s settings         ││                                                                                                │
+│ ────────────────── ││      │                                                            │                            │
+│ s settings         ││      ╰────────────────────────────────────────────────────────────╯                            │
 │ g cleanup          ││                                                                                                │
 │ D doctor           ││                                                                                                │
 │ S service          ││                                                                                                │

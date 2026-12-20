@@ -34,6 +34,8 @@ export const api = {
   unmount: (root: string, name: string, force = false) => invoke("unmount_clone", { root, name, force }),
   rename: (root: string, name: string, newName: string, keepBranch: boolean, force: boolean) =>
     invoke("rename_clone", { root, name, newName, keepBranch, force }),
+  /** Renames only the clone's branch; its name and folder stay. */
+  renameBranch: (root: string, name: string, branch: string) => invoke("rename_branch", { root, name, branch }),
   groups: (root: string) => invoke("clone_groups", { root }),
   /** Files clones under `group`; null takes them out of theirs. */
   setGroup: (root: string, clones: string[], group: string | null) => invoke("set_group", { root, clones, group }),

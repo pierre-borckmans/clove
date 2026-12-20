@@ -1252,6 +1252,19 @@ const commands: CommandHandlers = {
     for (const p of r.prs) if (p.clone === from) p.clone = to;
     return { from, old_path, old_branch, branch_renamed, branch_note, clone: c };
   },
+  rename_branch: (a): Renamed => {
+    const r = get(a.root);
+    const c = cloneOf(a.root, a.name);
+    const old_branch = c.branch;
+    if (!old_branch) throw new Error(`\`${c.name}\` is detached: there is no branch to rename to ${a.branch}`);
+    if (!/^[A-Za-z0-9._/-]+$/.test(a.branch) || a.branch.includes(".."))
+      throw new Error(`\`${a.branch}\` is not a valid branch name`);
+    if (a.branch === old_branch) throw new Error(`\`${c.name}\` already has that name and branch`);
+    if (r.clones.some((x) => x.branch === a.branch)) throw new Error(`branch \`${a.branch}\` already exists`);
+    const pushed = r.prs.some((p) => p.clone === c.name && p.pr) ? `origin/${old_branch}` : undefined;
+    c.branch = a.branch;
+    return { from: c.name, old_path: c.path, old_branch, branch_renamed: true, branch_note: null, pushed, clone: c };
+  },
   discover: (a): Discovered => {
     const root = a.dir.replace(/\/$/, "");
     return { root, name: repoName(root), initialized: repos.has(root), base: "origin/main", steps: ["pnpm"] };

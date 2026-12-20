@@ -123,6 +123,7 @@ table! {
     mount_clone(root: PathBuf, name: String),
     unmount_clone(root: PathBuf, name: String, force: bool),
     rename_clone(root: PathBuf, name: String, new_name: String, keep_branch: bool, force: bool),
+    rename_branch(root: PathBuf, name: String, branch: String),
     clone_groups(root: PathBuf),
     set_group(root: PathBuf, clones: Vec<String>, group: Option<String>),
     rename_group(root: PathBuf, name: String, new_name: String),

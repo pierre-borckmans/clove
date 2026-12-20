@@ -269,6 +269,12 @@ pub fn rename_clone(
     Clove::open(&root)?.rename(&name, &new_name, &opts, &clove_core::Silent)
 }
 
+/// Renames only the branch checked out in a clone (`clove rename <clone>
+/// --branch <b>`); the clone keeps its name and folder.
+pub fn rename_branch(root: PathBuf, name: String, branch: String) -> Result<clove_core::Renamed> {
+    Clove::open(&root)?.rename_branch(&name, &branch, &clove_core::Silent)
+}
+
 #[derive(Serialize)]
 pub struct Discovered {
     pub root: PathBuf,

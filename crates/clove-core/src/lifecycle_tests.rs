@@ -335,6 +335,35 @@ fn rename_moves_the_clone_and_its_branch() {
 }
 
 #[test]
+fn rename_branch_keeps_the_clone_and_its_folder() {
+    let (_t, c) = repo();
+    let info = new(&c, "feat/x");
+    c.unmount("feat-x", false).unwrap();
+    let renamed = c.rename_branch("feat-x", "fix/y", &Silent).unwrap();
+    assert!(renamed.branch_renamed);
+    assert_eq!(renamed.pushed, None);
+    assert_eq!(c.clone_names().unwrap(), ["feat-x"]);
+    assert_eq!(renamed.clone.path, info.path);
+    assert_eq!(renamed.clone.branch.as_deref(), Some("fix/y"));
+    assert!(
+        !renamed.clone.mounted,
+        "renaming a branch doesn't mount the clone"
+    );
+    let meta = c.clone_meta("feat-x").unwrap().unwrap();
+    assert_eq!(meta.past[0].branch.as_deref(), Some("feat/x"));
+
+    c.mount("feat-x").unwrap();
+    let wt = c.clone_worktree("feat-x");
+    assert_eq!(git(&wt, &["rev-parse", "--abbrev-ref", "HEAD"]), "fix/y");
+    assert!(
+        c.rename_branch("feat-x", "fix/y", &Silent).is_err(),
+        "already its name"
+    );
+    assert!(c.rename_branch("feat-x", "main", &Silent).is_err(), "taken");
+    assert!(c.rename_branch("feat-x", "bad..name", &Silent).is_err());
+}
+
+#[test]
 fn fork_copies_uncommitted_work() {
     let (_t, c) = repo();
     let src = new(&c, "src");

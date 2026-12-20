@@ -80,7 +80,8 @@ pub enum Cmd {
     /// Rename a clone: its folder, mount point and git registration move to
     /// the new name. The branch follows when it was named after the clone
     /// and never pushed. Refuses while processes use the clone (they would
-    /// lose their working directory), unless --force.
+    /// lose their working directory), unless --force. With --branch and no
+    /// new name, only the branch is renamed and the folder stays.
     #[command(visible_alias = "mv")]
     Rename(RenameArgs),
     /// File clones under a group (`clove group feat-a feat-b billing`), take
@@ -568,7 +569,9 @@ pub struct RenameArgs {
     #[arg(add = ArgValueCompleter::new(complete::clones))]
     pub clone: String,
     /// New name (`/` and other characters become `-`, as with `new --name`).
-    pub new_name: String,
+    /// Leave it out to rename only the branch (with --branch).
+    #[arg(required_unless_present = "branch")]
+    pub new_name: Option<String>,
     /// Rename the branch to this, even if it was pushed.
     #[arg(long, value_name = "BRANCH", conflicts_with = "keep_branch")]
     pub branch: Option<String>,
