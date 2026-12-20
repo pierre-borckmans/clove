@@ -7,6 +7,7 @@
 - **A clone goes when** its PR is merged, its tip is the commit GitHub merged (or one the PR contains), and it has no uncommitted changes. That catches squash merges, which `git branch --merged` misses.
 - **A clone is kept, and listed for review,** if it has commits after the merge or local edits. So is any branch without a PR.
 - It lists first and asks; `--apply` skips the question.
+- **A merged clone can get a grace period.** With `prune.min_age = "24h"`, a clone younger than that (from when it was created) is kept and listed with the reason, by `clove prune`, cleanup and auto-prune alike — handy when a PR merges right after the clone was made and it is still useful for follow-up work. `clove prune --min-age 24h` overrides the setting for one run (`--min-age 0` prunes at any age). Plain git worktrees have no creation time clove recorded, so the wait covers clones only.
 - **A merged clone something still has open is kept,** and cleanup says who: the process, the app it runs in and its folder, as in "a Ghostty terminal is open in it (zsh, pid 4120, in packages/api)". Close it and clean up again, or force remove it (`clove rm --force <name>`, `f` in the terminal UI's cleanup, **Force remove** in the app): it unmounts anyway, and a shell inside is left in a folder that no longer exists.
 
 With `prune.auto` on (off by default), the service prunes on its own:
@@ -19,6 +20,7 @@ With `prune.auto` on (off by default), the service prunes on its own:
 ```toml
 [prune]
 auto = true
+min_age = "24h"   # optional: keep a merged clone until it is this old
 ```
 
 ## Branches and worktrees outside clones

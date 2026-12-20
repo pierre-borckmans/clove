@@ -33,15 +33,15 @@ const hasWork = (c: Cleanup) =>
 const hasRetry = (c: Cleanup) => c.kept.length > 0 || c.busy.length > 0;
 /** Busy clones not listed as merged ones: marked to go once free. */
 const waiting = (c: Cleanup) =>
-  c.busy.filter((b) => !c.checks.some((m) => m.clone === b.clone && m.verdict !== "keep"));
+  c.busy.filter((b) => !c.checks.some((m) => m.clone === b.clone && (m.verdict !== "keep" || m.held_until)));
 
 /** Removes a clone something holds: it unmounts anyway, as cleanup would have removed it. */
 const forceRemove = (root: string, name: string) =>
   void startOp({ kind: "remove", root, name, force_unmount: true }).catch((e) =>
     toast.error(`Force remove of ${name} failed`, { description: String(e) }),
   );
-/** Clones worth showing: merged ones, ready to go or needing a look. */
-const merged = (c: Cleanup) => c.checks.filter((m) => m.verdict !== "keep");
+/** Clones worth showing: merged ones, ready to go, needing a look, or held by prune.min_age. */
+const merged = (c: Cleanup) => c.checks.filter((m) => m.verdict !== "keep" || m.held_until);
 /** Plain git worktrees worth showing, the same way. */
 const mergedWorktrees = (c: Cleanup) => c.worktrees.filter((m) => m.verdict !== "keep");
 
@@ -490,15 +490,31 @@ function MergedRow({
   onForce: () => void;
 }) {
   const ok = (m.verdict === "prune" && !busy) || removed;
+  const heldUntil = m.verdict === "keep" && !removed ? m.held_until : undefined;
   return (
     <li className="grid grid-cols-[16px_minmax(0,180px)_minmax(0,1fr)_auto_64px] items-center gap-3 border-b px-4 py-2.5 last:border-b-0">
-      {ok ? <GitMerge className="size-3.5 text-sage" /> : <TriangleAlert className="size-3.5 text-amber" />}
+      {ok || heldUntil ? (
+        <GitMerge className={cn("size-3.5", ok ? "text-sage" : "text-muted-foreground")} />
+      ) : (
+        <TriangleAlert className="size-3.5 text-amber" />
+      )}
       <span className={cn("truncate text-[13px] font-medium", removed && "text-muted-foreground line-through")}>
         {m.clone}
       </span>
       <Tip content={busy?.reason}>
-        <span className={cn("truncate text-[12.5px]", ok ? "text-sage" : "text-amber")}>
-          {removed ? "removed with its branch" : busy ? `${m.reason} · ${busyNote(busy)}` : m.reason}
+        <span
+          className={cn(
+            "truncate text-[12.5px]",
+            ok ? "text-sage" : heldUntil ? "text-muted-foreground" : "text-amber",
+          )}
+        >
+          {removed
+            ? "removed with its branch"
+            : busy
+              ? `${m.reason} · ${busyNote(busy)}`
+              : heldUntil
+                ? `${m.reason} · until ${new Date(heldUntil * 1000).toLocaleString()}`
+                : m.reason}
           {m.verdict === "review" && !removed && <span className="text-faint"> · kept, review by hand</span>}
         </span>
       </Tip>

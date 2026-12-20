@@ -13,8 +13,13 @@ pub fn prune(ctx: &Ctx, a: &PruneArgs) -> Result<()> {
         return prune_branches(ctx, a);
     }
     let c = ctx.repo()?;
+    let min_age = a
+        .min_age
+        .as_deref()
+        .map(clove_core::config::parse_duration)
+        .transpose()?;
     let line = LiveLine::new("looking at clones");
-    let checks = c.all_merge_checks_with(true, &|p| line.set(p.describe()));
+    let checks = c.all_merge_checks_with(true, &|p| line.set(p.describe()), min_age);
     drop(line);
     let clove_core::Checks {
         clones: checks,

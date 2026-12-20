@@ -856,6 +856,11 @@ pub struct PruneArgs {
     /// With --branches: delete only these (any that isn't partial).
     #[arg(value_name = "BRANCH", requires = "branches")]
     pub names: Vec<String>,
+    /// Keep clones younger than this, e.g. 24h or 2d, measured from when
+    /// each was created. Overrides `prune.min_age` for this run; 0 prunes
+    /// at any age.
+    #[arg(long, value_name = "AGE", conflicts_with = "branches")]
+    pub min_age: Option<String>,
 }
 
 #[derive(Args)]

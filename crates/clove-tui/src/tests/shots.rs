@@ -70,6 +70,7 @@ fn pr(clone: &str, number: u32, state: PrState, reasons: Vec<Reason>) -> (String
         }),
         verdict: Verdict::Keep,
         reason: format!("PR #{number}"),
+        held_until: None,
         own_bytes: Some(0),
     };
     (clone.into(), check)

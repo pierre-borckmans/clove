@@ -434,6 +434,7 @@ impl Clove {
             },
         ];
         let keep = span(self.config.trash.keep_secs);
+        let min_age = span(self.config.prune.min_age_secs);
         out.push(Flow {
             id: "merged-clone".into(),
             title: "After a PR merges".into(),
@@ -456,6 +457,11 @@ impl Clove {
                         setting("prune.auto", on(self.config.prune.auto)),
                         fixed("auto-prune quiet time", span(AUTO_IDLE_SECS)),
                     ],
+                ),
+                step(
+                    "it keeps a merged clone until it is prune.min_age old, measured from when it was created; 0 prunes at any age",
+                    Some(format!("min age {min_age}")),
+                    vec![setting("prune.min_age", min_age.clone())],
                 ),
                 step(
                     "it moves the clone to the trash; `clove restore` brings it back",

@@ -806,17 +806,19 @@ Arguments:
   [BRANCH]...  With --branches: delete only these (any that isn't partial)
 
 Options:
-      --apply     Remove them and their branches without asking
-  -C <DIR>        Run as if started in <DIR>
-      --branches  Local branches no worktree has checked out, judged on content: is their change
-                  already in the base? Squash merges count. Deletes the exact ones after asking, or
-                  the BRANCH names given
-      --json      Machine-readable output on stdout
-      --likely    With --branches: also delete the likely ones (every changed line is in the base's
-                  history, but not whole files)
-  -v, --verbose   Show every line of step output
-      --empty     With --branches: also delete branches with no commits of their own
-  -h, --help      Print help
+      --apply          Remove them and their branches without asking
+  -C <DIR>             Run as if started in <DIR>
+      --branches       Local branches no worktree has checked out, judged on content: is their
+                       change already in the base? Squash merges count. Deletes the exact ones after
+                       asking, or the BRANCH names given
+      --json           Machine-readable output on stdout
+      --likely         With --branches: also delete the likely ones (every changed line is in the
+                       base's history, but not whole files)
+  -v, --verbose        Show every line of step output
+      --empty          With --branches: also delete branches with no commits of their own
+      --min-age <AGE>  Keep clones younger than this, e.g. 24h or 2d, measured from when each was
+                       created. Overrides `prune.min_age` for this run; 0 prunes at any age
+  -h, --help           Print help
 --- stderr
 $ clove log --help
 exit: 0
@@ -999,6 +1001,8 @@ Arguments:
           - refresh.max_behind: stale when the base is this many commits past the golden commit
           - prune.auto:         the service removes clones whose PR merged, once clean and idle for
             an hour; clove log lists them
+          - prune.min_age:      keep a merged clone until it is this old, measured from when it was
+            created, e.g. 24h; 0 prunes at any age
           - trash.keep:         removed clones stay in the trash this long, restorable with clove
             restore; 0 deletes them at once
           - trash.min_free:     below this much free disk the oldest trash goes early: a size (50G)
@@ -1052,6 +1056,8 @@ Arguments:
           - refresh.max_behind: stale when the base is this many commits past the golden commit
           - prune.auto:         the service removes clones whose PR merged, once clean and idle for
             an hour; clove log lists them
+          - prune.min_age:      keep a merged clone until it is this old, measured from when it was
+            created, e.g. 24h; 0 prunes at any age
           - trash.keep:         removed clones stay in the trash this long, restorable with clove
             restore; 0 deletes them at once
           - trash.min_free:     below this much free disk the oldest trash goes early: a size (50G)
@@ -1118,6 +1124,8 @@ Arguments:
           - refresh.max_behind: stale when the base is this many commits past the golden commit
           - prune.auto:         the service removes clones whose PR merged, once clean and idle for
             an hour; clove log lists them
+          - prune.min_age:      keep a merged clone until it is this old, measured from when it was
+            created, e.g. 24h; 0 prunes at any age
           - trash.keep:         removed clones stay in the trash this long, restorable with clove
             restore; 0 deletes them at once
           - trash.min_free:     below this much free disk the oldest trash goes early: a size (50G)

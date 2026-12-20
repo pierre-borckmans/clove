@@ -51,6 +51,10 @@ pub struct MergeCheck {
     pub pr: Option<Pr>,
     pub verdict: Verdict,
     pub reason: String,
+    /// Merged and clean, but younger than `prune.min_age`: kept until this
+    /// unix time, and listed by cleanup with the reason.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_until: Option<u64>,
     /// What removing it frees, as last measured.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub own_bytes: Option<u64>,
@@ -195,14 +199,14 @@ impl Clove {
         let (leftovers, checks, branches) = if apply {
             (
                 self.gc(true)?,
-                self.all_merge_checks_with(true, progress)?,
+                self.all_merge_checks_with(true, progress, None)?,
                 vec![],
             )
         } else {
             std::thread::scope(|s| {
                 let gc = s.spawn(|| self.gc(false));
                 let branches = s.spawn(|| self.branch_checks());
-                let checks = self.all_merge_checks_with(true, progress);
+                let checks = self.all_merge_checks_with(true, progress, None);
                 let gc = gc.join().map_err(|_| anyhow::anyhow!("leftover scan panicked"))?;
                 // A failed branch check leaves the section empty, not the cleanup.
                 let branches = branches.join().ok().and_then(Result::ok).unwrap_or_default();
@@ -275,8 +279,9 @@ impl Clove {
     }
 
     /// With `prune.auto` on: removes the clones a fresh check proves merged
-    /// and clean, unless something has them open or git saw activity in them
-    /// within [`AUTO_IDLE_SECS`]. Never mounts a clone to look inside, never
+    /// and clean, unless something has them open, git saw activity in them
+    /// within [`AUTO_IDLE_SECS`], or the clone is younger than
+    /// `prune.min_age` (the check itself keeps those). Never mounts a clone to look inside, never
     /// touches plain worktrees, and does nothing when GitHub can't be asked.
     /// Each removal lands in the history.
     pub fn auto_prune(&self, r: &dyn crate::events::Reporter) -> Result<Vec<String>> {
@@ -419,17 +424,28 @@ impl Clove {
     /// [`Clove::merge_checks`] plus the repo's plain git worktrees, in the
     /// same GitHub request. Both land in the prune cache.
     pub fn all_merge_checks(&self, mount: bool) -> Result<Checks> {
-        self.all_merge_checks_with(mount, &no_progress)
+        self.all_merge_checks_with(mount, &no_progress, None)
     }
 
     /// [`Clove::all_merge_checks`], telling `progress` how it goes.
+    /// `min_age_secs` overrides `prune.min_age` for this check only
+    /// (`clove prune --min-age`): a clone younger than it is kept even when
+    /// its PR merged. An override is not saved to the prune cache, so
+    /// `clove ls` and auto-prune keep judging by the config.
     pub fn all_merge_checks_with(
         &self,
         mount: bool,
         progress: &(dyn Fn(CheckProgress) + Sync),
+        min_age_secs: Option<u64>,
     ) -> Result<Checks> {
-        let checks = self.checks_core(mount, progress, |asks| self.ask_forge(asks))?;
-        self.save_checks(&checks);
+        let (min_age, source) = match min_age_secs {
+            Some(secs) => (secs, "--min-age"),
+            None => (self.config.prune.min_age_secs, "prune.min_age"),
+        };
+        let checks = self.checks_core(mount, progress, min_age, source, |asks| self.ask_forge(asks))?;
+        if min_age_secs.is_none() {
+            self.save_checks(&checks);
+        }
         Ok(checks)
     }
 
@@ -463,7 +479,13 @@ impl Clove {
         mount: bool,
         lookup: impl FnOnce(&[(String, String)]) -> (BTreeMap<String, Pr>, Option<String>),
     ) -> Result<Checks> {
-        let checks = self.checks_core(mount, &no_progress, lookup)?;
+        let checks = self.checks_core(
+            mount,
+            &no_progress,
+            self.config.prune.min_age_secs,
+            "prune.min_age",
+            lookup,
+        )?;
         self.save_checks(&checks);
         Ok(checks)
     }
@@ -487,6 +509,8 @@ impl Clove {
         &self,
         mount: bool,
         progress: &(dyn Fn(CheckProgress) + Sync),
+        min_age_secs: u64,
+        min_age_source: &str,
         lookup: impl FnOnce(&[(String, String)]) -> (BTreeMap<String, Pr>, Option<String>),
     ) -> Result<Checks> {
         let infos = self
@@ -531,10 +555,10 @@ impl Clove {
         let checks = crate::util::par_map(&infos, LOCAL_CHECKS, |i| {
             let pr = prs.get(&i.name).cloned();
             if !candidate(&i.name, &i.branch) {
-                return self.classify(i, pr);
+                return self.classify(i, pr, min_age_secs, min_age_source);
             }
             let i = self.closer_look(i, mount);
-            let m = self.classify(&i, pr);
+            let m = self.classify(&i, pr, min_age_secs, min_age_source);
             tick();
             m
         });
@@ -664,7 +688,7 @@ impl Clove {
         }
     }
 
-    fn classify(&self, i: &CloneInfo, pr: Option<Pr>) -> MergeCheck {
+    fn classify(&self, i: &CloneInfo, pr: Option<Pr>, min_age_secs: u64, min_age_source: &str) -> MergeCheck {
         let base = &self.config.base;
         let root = &self.root;
         let mk = |verdict, reason: String, pr: Option<Pr>| MergeCheck {
@@ -674,6 +698,7 @@ impl Clove {
             pr,
             verdict,
             reason,
+            held_until: None,
             own_bytes: i.own_bytes,
         };
         // Mid-rebase or merge, HEAD is a temporary commit: nothing to judge.
@@ -707,9 +732,27 @@ impl Clove {
                 format!("{reason}, but couldn't mount it to check for changes"),
                 pr,
             ),
+            Some(false) if too_young(i.created_at, min_age_secs, now_unix()) => MergeCheck {
+                held_until: Some(i.created_at + min_age_secs),
+                ..mk(
+                    Verdict::Keep,
+                    format!(
+                        "{reason}, but kept until it is {} old ({min_age_source})",
+                        crate::schedule::span(min_age_secs)
+                    ),
+                    pr,
+                )
+            },
             Some(false) => mk(Verdict::Prune, reason, pr),
         }
     }
+}
+
+/// Whether a clone created at `created_at` is younger than `min_age_secs` at
+/// `now`. No minimum, or a creation time clove never recorded (0), never
+/// holds a clone back.
+fn too_young(created_at: u64, min_age_secs: u64, now: u64) -> bool {
+    min_age_secs > 0 && created_at > 0 && now.saturating_sub(created_at) < min_age_secs
 }
 
 /// Clones looked at side by side once GitHub has answered: enough to hide
@@ -789,6 +832,15 @@ fn ensure_object(root: &Path, base: &str, oid: &str, number: u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn min_age_holds_only_young_clones() {
+        let now = 1_000_000;
+        assert!(too_young(now - 3600, 24 * 3600, now));
+        assert!(!too_young(now - 24 * 3600, 24 * 3600, now));
+        assert!(!too_young(now - 3600, 0, now));
+        assert!(!too_young(0, 24 * 3600, now));
+    }
 
     #[test]
     fn progress_reads_as_a_line() {

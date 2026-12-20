@@ -1382,3 +1382,96 @@ fn new_ls_and_status_never_measure_own_bytes() {
     assert_eq!(c.measure_due().unwrap(), 0, "fresh: nothing to measure");
     assert_eq!(measured(), 1);
 }
+
+#[test]
+fn prune_min_age_in_config_holds_a_young_merged_clone() {
+    use crate::Verdict;
+    use crate::prune::{Pr, PrState};
+
+    let (_t, c) = repo();
+    // `prune.min_age` set in the repo's config file, read back through
+    // `Clove::open` as a fresh command would.
+    std::fs::write(c.root.join(".clove.toml"), "[prune]\nmin_age = \"24h\"\n").unwrap();
+    let mut c = Clove::open(&c.root).unwrap();
+    c.state = _t.path().canonicalize().unwrap().join("state");
+    c.config.clone_root = _t.path().canonicalize().unwrap().join("app.clove");
+    c.config.base = "main".into();
+    c.config.steps = vec![];
+    c.config.env.clear();
+    c.config.fetch = false;
+    c.config.spare = false;
+    c.config.copy = Some(vec![]);
+    c.config.trash.keep_secs = 7 * 86_400;
+    assert_eq!(c.config.prune.min_age_secs, 24 * 3600);
+
+    let young = new(&c, "young");
+    let old = new(&c, "old");
+    // The old clone was created two days ago; the young one just now. Both
+    // are clean, mounted, and quiet for over an hour, so only the age
+    // separates them.
+    let mut meta = c.clone_meta("old").unwrap().unwrap();
+    meta.created_at = crate::util::now_unix() - 2 * 86_400;
+    crate::repo::write_json(&c.clone_dir("old").join("meta.json"), &meta).unwrap();
+    let checks = c
+        .merge_checks_with(false, |asks| {
+            let prs = asks
+                .iter()
+                .map(|(k, b)| {
+                    let pr = Pr {
+                        number: 7,
+                        state: PrState::Merged,
+                        head_oid: git(&c.root, &["rev-parse", b]),
+                        title: String::new(),
+                        url: String::new(),
+                        attention: None,
+                    };
+                    (k.clone(), pr)
+                })
+                .collect();
+            (prs, None)
+        })
+        .unwrap()
+        .clones;
+    let check = |n: &str| checks.iter().find(|m| m.clone == n).unwrap();
+    let y = check("young");
+    assert_eq!(y.verdict, Verdict::Keep, "{}", y.reason);
+    assert!(
+        y.reason.contains("kept until it is 1d old (prune.min_age)"),
+        "{}",
+        y.reason
+    );
+    assert_eq!(y.held_until, Some(young.created_at + 24 * 3600));
+    let o = check("old");
+    assert_eq!(o.verdict, Verdict::Prune, "{}", o.reason);
+    assert_eq!(o.held_until, None);
+    assert!(old.mounted);
+
+    // Quiet for over an hour (after the check, whose git status touches
+    // the index), so auto-prune's idle rule holds neither back.
+    for name in ["young", "old"] {
+        let admin = c.clone_admin(name);
+        for p in [
+            c.clone_dir(name),
+            admin.join("index"),
+            admin.join("HEAD"),
+            admin.join("logs").join("HEAD"),
+        ] {
+            let out = Command::new("touch")
+                .args(["-t", "202001010000"])
+                .arg(&p)
+                .output()
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "touch {}: {}",
+                p.display(),
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+    }
+
+    // Auto-prune takes the old one and leaves the held one.
+    let gone = c.auto_prune_checks(&checks, &Silent);
+    assert_eq!(gone, ["old"], "{checks:?}");
+    assert_eq!(c.clone_names().unwrap(), ["young"]);
+}
