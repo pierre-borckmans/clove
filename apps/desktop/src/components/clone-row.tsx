@@ -488,8 +488,8 @@ function Changes({ clone: c, check }: { clone: CloneInfo; check?: MergeCheck }) 
   );
 }
 
-/** What the Changes cell's badges mean, in one tooltip for the whole button. */
-function ChangesTip({ clone: c, check }: { clone: CloneInfo; check?: MergeCheck }) {
+/** What the Changes cell's badges mean, in one tooltip for the whole button. Never empty: `Tip` would show a blank bubble. */
+export function ChangesTip({ clone: c, check }: { clone: CloneInfo; check?: MergeCheck }) {
   const pr = check?.pr;
   const counts = c.mounted
     ? [
@@ -505,7 +505,7 @@ function ChangesTip({ clone: c, check }: { clone: CloneInfo; check?: MergeCheck 
         </div>
       )}
       {counts.length > 0 && <div>{counts.join(", ")}</div>}
-      {c.mounted && <div className="opacity-80">View changes (D)</div>}
+      <div className="opacity-80">{c.mounted ? "View changes (D)" : "Mount it to see its changes (M)"}</div>
     </>
   );
 }
