@@ -1,5 +1,25 @@
 [
   {
+    "tag": "v0.1.64",
+    "published": "2026-12-21T22:39:48Z",
+    "title": "No more hangs on stuck disk images",
+    "summary": "On macOS, `clove new` and other commands now give up on a `diskutil` or `hdiutil` call that never returns (90 seconds for an attach) and fail with a clear error instead of hanging. The new `mount.idle_after` setting, off by default, has the service unmount clones nothing has used for that long, and `clove doctor` and `clove status` warn once 150 or more images are attached.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "ea99e43019e18bd957821b3aac75eac84f5562f2",
+        "number": 196,
+        "title": "fix: stop waiting forever on stuck disk image attaches, and unmount idle clones"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "3f395b37fbd0ab47c2058e0039c85f2dc4d6ccad",
+        "number": 194,
+        "title": "docs(site): add v0.1.63 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.63",
     "published": "2026-12-21T17:11:19Z",
     "title": "Push fixups to a contributor's PR",
