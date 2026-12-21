@@ -1,8 +1,9 @@
 //! macOS mount queries (statfs), detaching with diskutil, volume users via lsof.
 
 use super::VolumeUser;
+use super::disk_tools::{self, DiskOp};
 use crate::error::Refusal;
-use crate::util::{output, run};
+use crate::util::timed_out;
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -34,11 +35,23 @@ struct Attached {
 }
 
 fn attached() -> Vec<Attached> {
-    Command::new("hdiutil")
-        .arg("info")
-        .output()
+    disk_tools::output(DiskOp::Query, Command::new("hdiutil").arg("info"))
         .map(|o| parse_hdiutil_info(&String::from_utf8_lossy(&o.stdout)))
         .unwrap_or_default()
+}
+
+/// How many disk images under clove's state folder are attached, machine
+/// wide; None when `hdiutil info` doesn't answer.
+pub fn attached_clove_images() -> Option<usize> {
+    let out = disk_tools::output(DiskOp::Query, Command::new("hdiutil").arg("info")).ok()?;
+    let home = crate::repo::state_home();
+    let home = home.canonicalize().unwrap_or(home);
+    Some(
+        parse_hdiutil_info(&String::from_utf8_lossy(&out.stdout))
+            .iter()
+            .filter(|a| a.image.starts_with(&home))
+            .count(),
+    )
 }
 
 fn parse_hdiutil_info(text: &str) -> Vec<Attached> {
@@ -73,8 +86,12 @@ fn eject_image(a: &Attached) -> Result<()> {
         if !attached().iter().any(|b| b.dev == a.dev && b.image == a.image) {
             return Ok(());
         }
-        match output(Command::new("diskutil").arg("eject").arg(&a.dev)) {
+        match disk_tools::output(DiskOp::Detach, Command::new("diskutil").arg("eject").arg(&a.dev)) {
             Ok(_) => return Ok(()),
+            Err(e) if timed_out(&e) => {
+                last = Some(e);
+                break;
+            }
             Err(e) => last = Some(e),
         }
     }
@@ -102,15 +119,29 @@ pub(super) fn attached_dev(image: &Path) -> Option<String> {
 }
 
 fn unmount(mount_point: &Path, force: bool) -> Result<()> {
-    let mut plain = output(Command::new("diskutil").arg("eject").arg(mount_point));
+    let eject = || {
+        disk_tools::output(
+            DiskOp::Detach,
+            Command::new("diskutil").arg("eject").arg(mount_point),
+        )
+    };
+    let mut plain = eject();
     // Nobody we can see holds it: a system service (Spotlight on a fresh
     // volume) does, briefly. Wait it out before calling the volume busy.
     for wait_ms in [300, 700, 1500] {
         if plain.is_ok() || !is_mounted(mount_point) || !users(mount_point).is_empty() {
             break;
         }
+        if let Err(e) = &plain
+            && timed_out(e)
+        {
+            break;
+        }
         std::thread::sleep(std::time::Duration::from_millis(wait_ms));
-        plain = output(Command::new("diskutil").arg("eject").arg(mount_point));
+        plain = eject();
+    }
+    if plain.as_ref().is_err_and(timed_out) {
+        return plain.map(|_| ());
     }
     if plain.is_ok() || !is_mounted(mount_point) {
         return Ok(());
@@ -132,10 +163,16 @@ fn unmount(mount_point: &Path, force: bool) -> Result<()> {
             super::stop_users(mount_point, std::time::Duration::from_millis(500));
             std::thread::sleep(std::time::Duration::from_millis(500 * attempt));
         }
-        last = run(Command::new("diskutil")
-            .args(["unmount", "force"])
-            .arg(mount_point))
+        last = disk_tools::run(
+            DiskOp::Detach,
+            Command::new("diskutil")
+                .args(["unmount", "force"])
+                .arg(mount_point),
+        )
         .map(|_| ());
+        if last.as_ref().is_err_and(timed_out) {
+            break;
+        }
         if last.is_ok() || !is_mounted(mount_point) {
             last = Ok(());
             break;

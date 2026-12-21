@@ -16,6 +16,10 @@ use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 use std::path::Path;
 
+/// `clove new` waits on the base fetch: a network that stalls must not hold
+/// it forever. Generous, since a base far behind can take a while.
+const FETCH_DEADLINE: std::time::Duration = std::time::Duration::from_secs(300);
+
 #[derive(Debug, Clone, Default)]
 pub struct RefreshOptions {
     /// Rerun every warm step, even those whose inputs did not change.
@@ -485,6 +489,9 @@ impl Clove {
         self.fetch_base(&crate::events::Silent, &mut t, &self.config.base, None)
     }
 
+    /// Fetches the base for a new clone or a refresh, unless one was made
+    /// within `fetch_interval`. A stalled network gives up after
+    /// [`FETCH_DEADLINE`] and the local copy is used.
     pub(crate) fn fetch_base(
         &self,
         r: &dyn Reporter,
@@ -514,7 +521,11 @@ impl Clove {
             }
         }
         let res = timed(r, timings, "fetch", || {
-            git::run_ok(&self.root, &["fetch", "--quiet", &remote, &branch])
+            crate::util::output_within(
+                git::cmd(&self.root).args(["fetch", "--quiet", &remote, &branch]),
+                FETCH_DEADLINE,
+            )
+            .map(|_| ())
         });
         if let Err(e) = res {
             r.event(Event::Warn {

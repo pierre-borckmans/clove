@@ -11,6 +11,8 @@ pub(crate) mod btrfs;
 #[cfg(test)]
 pub(crate) mod dir;
 #[cfg(target_os = "macos")]
+pub(crate) mod disk_tools;
+#[cfg(target_os = "macos")]
 mod image;
 #[cfg(target_os = "linux")]
 mod sys_linux;
@@ -30,6 +32,20 @@ pub(crate) use sys_linux::{proc_cwd, proc_info};
 pub(crate) use sys_macos::{fs_type, is_mounted, users, users_of};
 #[cfg(target_os = "macos")]
 pub(crate) use sys_macos::{proc_cwd, proc_info};
+
+/// `clove doctor` and `clove status` warn from this many attached images.
+/// With ~260 attached, `diskutil image attach` was seen to hang (#195);
+/// 150 leaves room for a busy day of agents before that.
+pub const MANY_IMAGES: usize = 150;
+
+/// Clove's disk images attached on this machine (macOS); None where clones
+/// aren't images of their own, or when the system doesn't answer.
+pub fn attached_images() -> Option<usize> {
+    #[cfg(target_os = "macos")]
+    return sys_macos::attached_clove_images();
+    #[cfg(not(target_os = "macos"))]
+    None
+}
 
 use crate::layout::Layout;
 use crate::repo::Clove;

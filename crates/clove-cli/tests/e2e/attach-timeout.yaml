@@ -1,0 +1,38 @@
+about: >
+  A disk image attach that never returns (seen with ~260 images attached, #195)
+  fails `clove new` within its deadline instead of hanging, says what to do,
+  leaves nothing behind, and is not retried. The fake diskutil hangs on attach
+  while ${tmp}/hang exists; the deadline is cut to 3s for the test.
+os: [macos]
+fixture: basic
+bin:
+  diskutil: |
+    #!/bin/sh
+    if [ -e "${tmp}/hang" ]; then
+      case " $* " in *" attach "*) echo x >> "${tmp}/attaches"; exec sleep 600;; esac
+    fi
+    exec /usr/sbin/diskutil "$@"
+steps:
+  - run: clove init --yes --json
+  - run: clove config set spare false --json
+  - sh: touch ${tmp}/hang
+
+  - name: the stuck attach is stopped and clove new fails with the way out
+    run: clove new feat/x --json
+    env: { CLOVE_TEST_DISK_DEADLINE_SECS: "3" }
+    expect:
+      exit: 1
+      json: { error: "~diskutil image attach" }
+      stdout: ["did not finish within 3s and was stopped", "clove unmount", mount.idle_after]
+  - name: one attach, not retried, and the stuck process is gone
+    sh: echo "attaches=$(wc -l < ${tmp}/attaches | tr -d ' ')" && (pgrep -f '^sleep 600$' || echo stopped)
+    expect: { stdout: [attaches=1, stopped] }
+  - run: clove ls --json
+    expect: { json: [], not_json: [{ name: feat-x }] }
+
+  - name: once diskutil answers again, the same clone is made
+    sh: rm ${tmp}/hang
+  - run: clove new feat/x --json
+    capture: { x: path }
+  - run: clove ls --json
+    expect: { json: [{ name: feat-x, mounted: true }], exist: ["${x}/app.txt"] }
