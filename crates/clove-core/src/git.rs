@@ -38,6 +38,10 @@ pub fn cmd(dir: &Path) -> Command {
     c.args(["-c", "core.preloadIndex=false", "-c", "core.fsmonitor=false"]);
     c.arg("-C").arg(dir);
     c.env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0");
+    // `git status` otherwise rewrites the index to refresh stat data, holding
+    // index.lock while it does: a `git commit` the user runs meanwhile (next
+    // to a background check or the desktop app polling) fails on that lock.
+    c.env("GIT_OPTIONAL_LOCKS", "0");
     c
 }
 
@@ -280,6 +284,37 @@ mod tests {
         assert!(!any_changed(d, "HEAD~1", "HEAD", &[]));
         // One step's exclusion must not hide another step's change.
         assert!(any_changed(d, "HEAD~1", "HEAD", &["a/x", ":!a/docs", "a/docs/y"]));
+    }
+
+    #[test]
+    fn status_leaves_the_index_alone() {
+        let t = repo();
+        let d = t.path();
+        let index = d.join(".git/index");
+        let stale = || {
+            let f = std::fs::File::options().write(true).open(d.join("a/x")).unwrap();
+            let when = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+            f.set_modified(when).unwrap();
+        };
+        stale();
+        let before = std::fs::read(&index).unwrap();
+        assert!(!is_dirty(d).unwrap());
+        assert!(!holds_work(d).unwrap());
+        assert_eq!(std::fs::read(&index).unwrap(), before, "index rewritten");
+        // Without the setting, the same status refreshes the index.
+        stale();
+        let st = Command::new(bin())
+            .arg("-C")
+            .arg(d)
+            .arg("status")
+            .output()
+            .unwrap();
+        assert!(st.status.success());
+        assert_ne!(
+            std::fs::read(&index).unwrap(),
+            before,
+            "plain status should refresh"
+        );
     }
 
     #[test]
