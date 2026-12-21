@@ -7,7 +7,7 @@ steps:
     in: ${seed}
   - run: clove new pr:7 --json
     capture: { pr: path }
-    expect: { json: { branch: pr/7 } }
+    expect: { json: { branch: pr/7 }, stderr: ["won't reach the pull request: origin is not on GitHub"] }
   - run: git config branch.pr/7.merge
     in: ${pr}
     expect: { stdout: [refs/pull/7/head] }
@@ -20,9 +20,9 @@ steps:
   - name: a second clone of the same PR is refused
     run: clove new pr:7 --json
     expect: { exit: 1, json: { error: "~already exists" } }
-  - name: a pull request URL must be on origin's repository (here origin is not on GitHub)
+  - name: a pull request URL must be on a remote's repository (here none is on GitHub)
     run: clove new https://github.com/someone/else/pull/7 --json
-    expect: { exit: 1, json: { error: "~not on GitHub" } }
+    expect: { exit: 1, json: { error: "~no remote here is on GitHub" } }
   - name: a URL that is not a pull request is refused, not taken as a branch
     run: clove new https://github.com/someone/else/issues/7 --json
     expect: { exit: 1, json: { error: "~not a GitHub pull request URL" } }

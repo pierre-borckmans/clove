@@ -823,7 +823,7 @@ fn ensure_object(root: &Path, base: &str, oid: &str, number: u32) {
         &[
             "fetch",
             "--quiet",
-            "origin",
+            &crate::forge::pr_remote(root, base),
             &crate::forge::pr_ref(root, base, number),
         ],
     );

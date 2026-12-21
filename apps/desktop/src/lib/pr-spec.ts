@@ -1,7 +1,7 @@
 export type PrSpec = { number: number; repo: string | null };
 
 // Mirrors clove-core's parse_pr_spec for the dialog's preview; the core
-// parses it again and checks a URL's repository against origin.
+// parses it again and fetches it from the remote on a URL's repository.
 export function prSpec(input: string): PrSpec | null {
   const q = input.trim();
   const short = /^pr:#?(\d+)$/.exec(q);

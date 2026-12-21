@@ -103,8 +103,9 @@ agent (`claude`) for `update --resolve`. `$EDITOR` covers `config --edit`.
 
 ## Not covered
 
-- `pr:N` and anything reading a real pull request: they need GitHub. `prune` and
-  `prs` run against a fake `gh` instead.
+- Anything reading a real pull request: it needs GitHub. `prune`, `prs` and
+  `pr:N` run against a fake `gh` instead; `pr_fork.yaml` stands in GitHub
+  repos with local bare ones behind `url.<path>.insteadOf`.
 - `service` on Linux: systemd units have no dry run and would reach the
   user's real systemd manager. macOS runs it with `CLOVE_SERVICE_DRY_RUN=1`.
 - `tui`: it needs a terminal.

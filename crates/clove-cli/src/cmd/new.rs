@@ -37,10 +37,11 @@ pub fn new(ctx: &Ctx, a: &NewArgs) -> Result<()> {
             .unwrap_or_else(|| "new clone".into());
         eprintln!("{} {}", paint(GREEN, "+"), paint(BOLD, label));
     }
-    // stdout is the JSON; a wait for the repo lock still says why on stderr.
+    // stdout is the JSON; a wait for the repo lock, and where a PR clone
+    // pushes, still go to stderr.
     let waits = |e: clove_core::Event| {
         if let clove_core::Event::Info { message } = &e
-            && clove_core::is_lock_wait(&e)
+            && (clove_core::is_lock_wait(&e) || clove_core::forge::is_pr_note(&e))
         {
             eprintln!("{message}");
         }

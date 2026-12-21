@@ -239,6 +239,24 @@ pub(crate) fn split_remote_ref(dir: &Path, r: &str) -> Option<(String, String)> 
     has_remote(dir, remote).then(|| (remote.to_string(), branch.to_string()))
 }
 
+/// The file `push_to_upstream` includes, next to the repo's config.
+const PUSH_UPSTREAM_CONFIG: &str = "clove-push-upstream.gitconfig";
+
+/// Makes a plain `git push` on `branch` go to its upstream branch even when
+/// that has another name (`push.default=upstream`, for this branch only), or
+/// stops doing so. Git has no per-branch push target; a config include on
+/// `onbranch:` is the closest, and needs no extension.
+pub(crate) fn push_to_upstream(dir: &Path, branch: &str, on: bool) -> Result<()> {
+    let key = format!("includeIf.onbranch:{branch}.path");
+    let _ = run_ok(dir, &["config", "--unset-all", &key]);
+    if on {
+        let file = common_dir(dir)?.join(PUSH_UPSTREAM_CONFIG);
+        std::fs::write(&file, "[push]\n\tdefault = upstream\n")?;
+        run_ok(dir, &["config", &key, PUSH_UPSTREAM_CONFIG])?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,0 +1,121 @@
+about: >
+  With base = upstream/main (origin is your fork), pr:N and PR links come from
+  upstream. A fork's PR that allows edits by maintainers pulls and pushes the
+  contributor's branch with plain git pull/push; one that doesn't stays on the
+  PR ref and says so; a same-repo PR tracks its branch. prs finds your PRs from
+  origin to upstream. GitHub is bare repos behind url.insteadOf and a fake `gh`.
+fixture: basic
+bin:
+  gh: |
+    #!/bin/sh
+    # `gh api graphql -f query=...`, only about acme/app (the base's remote).
+    # A PR's head: ${tmp}/heads/<N>.json. PR lookups by branch: ${tmp}/prs/<b, / as _>.json.
+    q=$(printf '%s\n' "$@" | sed -n 's/^query=//p')
+    case "$q" in
+      *'owner: "acme"'*) ;;
+      *) echo "asked about another repository: $q" >&2; exit 1 ;;
+    esac
+    case "$q" in
+      *maintainerCanModify*)
+        n=$(printf '%s' "$q" | sed -n 's/.*pullRequest(number: \([0-9]*\)).*/\1/p')
+        printf '{"data":{"repository":{"viewerPermission":"WRITE","pullRequest":%s}}}\n' "$(cat ${tmp}/heads/$n.json)"
+        exit 0 ;;
+    esac
+    printf '{"data":{"repository":{'
+    printf '%s' "$q" | grep -o 'c[0-9]*: pullRequests(headRefName: "[^"]*"' | {
+      sep=
+      while IFS= read -r m; do
+        key=${m%%:*}; b=${m#*\"}; b=${b%\"}
+        f="${tmp}/prs/$(printf %s "$b" | tr / _).json"
+        printf '%s"%s":{"nodes":[%s]}' "$sep" "$key" "$(cat "$f" 2>/dev/null)"
+        sep=,
+      done
+    }
+    printf '}}}\n'
+steps:
+  - name: acme/app upstream, me/app your fork (origin), contrib/app a contributor's fork
+    sh: >
+      git config --global url.${tmp}/gh/.insteadOf https://github.com/ &&
+      for o in acme me contrib; do mkdir -p ${tmp}/gh/$o && git clone -q --bare ${origin} ${tmp}/gh/$o/app.git; done &&
+      mkdir -p ${tmp}/heads ${tmp}/prs
+  - sh: git remote set-url origin https://github.com/me/app.git && git remote add upstream https://github.com/acme/app.git && git fetch -q upstream
+  - run: clove init --yes --json
+  - run: clove config set base upstream/main --json
+
+  - name: contrib opens PR 7 on acme/app from their branch fix-typo, edits by maintainers allowed
+    sh: >
+      git checkout -q -b fix-typo && echo one > contrib.txt && git add contrib.txt && git commit -qm one &&
+      git push -q https://github.com/contrib/app.git fix-typo &&
+      git push -q https://github.com/acme/app.git fix-typo:refs/pull/7/head &&
+      echo '{"isCrossRepository":true,"maintainerCanModify":true,"headRefName":"fix-typo","headRepository":{"name":"app","owner":{"login":"contrib"}}}' > ${tmp}/heads/7.json
+    in: ${seed}
+  - run: clove new pr:7 --json
+    capture: { pr7: path }
+    expect: { json: { branch: pr/7 }, stderr: ["contrib/app's branch fix-typo"] }
+  - run: git config branch.pr/7.remote && git config branch.pr/7.merge && git config push.default
+    in: ${pr7}
+    expect: { stdout: [https://github.com/contrib/app.git, refs/heads/fix-typo, upstream] }
+  - name: no remote was added, and push.default is set on pr/7 only
+    run: git remote && (git config push.default || echo unset)
+    expect: { stdout: ["origin\nupstream\nunset"] }
+  - name: the maintainer's fixup lands on the contributor's branch with a plain git push
+    sh: echo fixed > contrib.txt && git commit -qam fixup && git push -q
+    in: ${pr7}
+  - run: git --git-dir=${tmp}/gh/contrib/app.git log -1 --format=%s fix-typo
+    expect: { stdout: [fixup] }
+  - name: the contributor pushes again, and GitHub moves the PR ref
+    sh: >
+      git pull -q --ff-only https://github.com/contrib/app.git fix-typo &&
+      echo two > more.txt && git add more.txt && git commit -qm two &&
+      git push -q https://github.com/contrib/app.git fix-typo &&
+      git push -q --force https://github.com/acme/app.git fix-typo:refs/pull/7/head
+    in: ${seed}
+  - run: git pull -q && git log -1 --format=%s
+    in: ${pr7}
+    expect: { stdout: [two] }
+
+  - name: PR 8 doesn't allow edits by maintainers
+    sh: >
+      git checkout -q main && git checkout -q -b other && echo x > other.txt && git add other.txt && git commit -qm other &&
+      git push -q https://github.com/acme/app.git other:refs/pull/8/head &&
+      echo '{"isCrossRepository":true,"maintainerCanModify":false,"headRefName":"other","headRepository":{"name":"app","owner":{"login":"contrib"}}}' > ${tmp}/heads/8.json
+    in: ${seed}
+  - name: a link to upstream's PR comes from upstream, though origin is another repository
+    run: clove new https://github.com/acme/app/pull/8 --json
+    capture: { pr8: path }
+    expect: { json: { branch: pr/8 }, stderr: ["won't reach the pull request: contrib/app's owner doesn't allow edits by maintainers"] }
+  - run: git config branch.pr/8.remote && git config branch.pr/8.merge && (git config push.default || echo unset)
+    in: ${pr8}
+    expect: { stdout: [upstream, refs/pull/8/head, unset] }
+
+  - name: PR 9 is from a branch of acme/app itself
+    sh: >
+      git checkout -q main && git checkout -q -b topic && echo t > t.txt && git add t.txt && git commit -qm t &&
+      git push -q https://github.com/acme/app.git topic topic:refs/pull/9/head &&
+      echo '{"isCrossRepository":false,"maintainerCanModify":false,"headRefName":"topic","headRepository":{"name":"app","owner":{"login":"acme"}}}' > ${tmp}/heads/9.json
+    in: ${seed}
+  - run: clove new pr:9 --json
+    capture: { pr9: path }
+  - sh: echo t2 > t.txt && git commit -qam t2 && git push -q && git rev-parse --abbrev-ref @{u}
+    in: ${pr9}
+    expect: { stdout: [upstream/topic] }
+  - run: git --git-dir=${tmp}/gh/acme/app.git log -1 --format=%s topic
+    expect: { stdout: [t2] }
+
+  - name: a link to a repository no remote points at is refused
+    run: clove new https://github.com/someone/else/pull/3 --json
+    expect: { exit: 1, json: { error: "~no remote here points there (upstream is acme/app, origin is me/app)" } }
+
+  - name: your branch, pushed to your fork, has its PR on upstream
+    run: clove new feat/mine --json
+  - sh: >
+      printf '%s' '{"number":10,"state":"OPEN","headRefOid":"abc","title":"mine","url":"u10","isCrossRepository":true,"headRepositoryOwner":{"login":"me"}}'
+      > ${tmp}/prs/feat_mine.json
+  - run: clove check-prs
+  - run: clove prs --json
+    expect: { json: [{ clone: feat-mine, number: 10 }] }
+
+  - name: removing a PR clone with its branch drops that branch's push include
+    run: clove rm pr-9 --json
+  - run: git config --get-regexp '^includeif\.'
+    expect: { stdout: ["onbranch:pr/7.path clove-push-upstream.gitconfig"], not_stdout: ["pr/9"] }

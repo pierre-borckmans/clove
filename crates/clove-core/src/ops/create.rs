@@ -57,7 +57,7 @@ impl Clove {
         let branch = match (&opts.branch, opts.detach, &pr) {
             // pr:123 or a PR URL checks out the pull request's head as local branch pr/123.
             (_, _, Some(spec)) => {
-                crate::forge::check_pr_repo(&self.root, "origin", spec)?;
+                let remote = crate::forge::remote_for_pr(&self.root, &self.config.base, spec)?;
                 let number = spec.number;
                 let n = number.to_string();
                 let local = format!("pr/{n}");
@@ -74,19 +74,28 @@ impl Clove {
                             "fetch",
                             "--quiet",
                             "--force",
-                            "origin",
+                            &remote,
                             &format!("{pr}:refs/heads/{local}"),
                         ],
                     )
                 })
-                .with_context(|| format!("fetch pull request {n} from origin"))?;
-                // The branch tracks the PR on origin, so `git pull` in the clone
-                // picks up the contributor's new commits.
+                .with_context(|| format!("fetch pull request {n} from {remote}"))?;
+                // The branch tracks the PR's head branch, so `git pull` in the
+                // clone picks up new commits and, where allowed, `git push`
+                // reaches the PR, even on a contributor's fork.
+                let track = crate::forge::pr_tracking(&self.root, &self.config.base, &remote, number);
                 git::run_ok(
                     &self.root,
-                    &["config", &format!("branch.{local}.remote"), "origin"],
+                    &["config", &format!("branch.{local}.remote"), &track.remote],
                 )?;
-                git::run_ok(&self.root, &["config", &format!("branch.{local}.merge"), &pr])?;
+                git::run_ok(
+                    &self.root,
+                    &["config", &format!("branch.{local}.merge"), &track.merge],
+                )?;
+                git::push_to_upstream(&self.root, &local, track.push)?;
+                if let Some(message) = track.note {
+                    r.event(Event::Info { message });
+                }
                 Some(local)
             }
             (Some(b), _, None) => Some(b.clone()),

@@ -121,7 +121,12 @@ impl App {
         let what = if let Some(spec) = &pr {
             match &spec.repo {
                 Some((owner, repo)) => format!("pull request #{} of {owner}/{repo}", spec.number),
-                None => format!("pull request #{} from origin", spec.number),
+                None => {
+                    // pr:N comes from the configured base's remote, whatever the form's base.
+                    let base = self.current().map(|d| d.status.base.as_str()).unwrap_or_default();
+                    let remote = base.split_once('/').map_or("origin", |(r, _)| r);
+                    format!("pull request #{} from {remote}", spec.number)
+                }
             }
         } else if local {
             format!("existing branch {b}")
