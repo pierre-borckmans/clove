@@ -54,6 +54,9 @@ exit: 0
     "keep_secs": [N],
     "min_free": null
   },
+  "mount": {
+    "idle_after_secs": [N]
+  },
   "update": {
     "strategy": "rebase",
     "resolver": "claude"

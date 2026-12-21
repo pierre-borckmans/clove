@@ -11,7 +11,8 @@ Everywhere:
 
 On macOS:
 
-- **Each clone is its own mounted volume**, so a machine with many clones has many mounts.
+- **Each clone is its own mounted volume**, so a machine with many clones has many mounts. With a few hundred attached, macOS's disk image service slows down and `diskutil image attach` was seen to never return. clove gives every `diskutil` and `hdiutil` call a deadline (90s to attach, 60s to unmount, 120s to create an image, 30s to list them), stops the tool past it, and fails with the image and command named; a hung attach isn't retried. `clove doctor` and `clove status` warn from 150 attached images.
+- **`mount.idle_after` keeps the count down.** Set to `12h`, say, the service unmounts a clone nothing runs in once neither git nor a write to its files happened for that long, and the login mount leaves it unmounted. `clove path`, `clove cd`, `clove run`, the terminal UI and opening it from the app mount it again. A shell already `cd`'d into an unmounted clone sees an empty folder: `cd` into it again (or `clove cd <clone>`) once it is mounted. An editor that has the folder open with nothing running inside it can't be seen, so it may find the folder empty too. `clove log` lists each unmount.
 
 On Linux:
 

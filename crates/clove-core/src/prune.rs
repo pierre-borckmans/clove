@@ -395,7 +395,8 @@ impl Clove {
     /// One tick of the service's PR watcher: one GitHub query for every
     /// clone and worktree branch (none when there are none), so opened,
     /// merged and closed PRs show up within [`PR_TICK_SECS`]. With
-    /// `prune.auto` on, removes what the check proves merged.
+    /// `prune.auto` on, removes what the check proves merged; with
+    /// `mount.idle_after` set, unmounts idle clones first.
     pub fn watch_prs(&self, r: &dyn crate::events::Reporter) -> Result<Vec<String>> {
         let _ = write_json(
             &self.pr_watch_path(),
@@ -405,6 +406,12 @@ impl Clove {
             },
         );
         self.expire_trash();
+        let unmounted = self.unmount_idle(r);
+        if !unmounted.is_empty() {
+            r.event(crate::events::Event::Info {
+                message: format!("unmounted idle {}", unmounted.join(", ")),
+            });
+        }
         if self.config.prune.auto {
             return self.auto_prune(r);
         }

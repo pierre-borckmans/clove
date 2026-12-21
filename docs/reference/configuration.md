@@ -45,6 +45,7 @@ Keys of `~/.config/clove/config.toml`, `.clove.toml` and `~/.config/clove/repos/
 | `prune.min_age` | duration (`12h`, `2d`) | `0` | keep a merged clone until it is this old, measured from when it was created, e.g. 24h; 0 prunes at any age |
 | `trash.keep` | duration (`12h`, `2d`) | `1d` | removed clones stay in the trash this long, restorable with clove restore; 0 deletes them at once |
 | `trash.min_free` | size or share (`50G`, `10%`, `0`) | `10%, up to 50G` | below this much free disk the oldest trash goes early: a size (50G) or a share (10%); 0 never |
+| `mount.idle_after` | duration (`12h`, `2d`) | `0` | the service unmounts a clone nothing runs in once its files and git have been quiet this long, e.g. 12h; it mounts again on use (clove path, cd, run, the app); 0 never |
 
 ## agents
 

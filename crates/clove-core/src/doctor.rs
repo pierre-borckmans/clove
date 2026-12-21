@@ -97,7 +97,27 @@ fn storage() -> Vec<Check> {
         )),
         None => {}
     }
+    out.extend(backend::attached_images().map(attached_images));
     out
+}
+
+/// How many of clove's images are attached: macOS's disk image service
+/// slows down with many, and attaches were seen to hang at ~260 (#195).
+#[cfg(target_os = "macos")]
+fn attached_images(n: usize) -> Check {
+    let what = format!("{n} clove disk image{} attached", if n == 1 { "" } else { "s" });
+    if n < backend::MANY_IMAGES {
+        return check("attached images", Level::Ok, what, None);
+    }
+    check(
+        "attached images",
+        Level::Warn,
+        format!(
+            "{what}; past ~250 macOS can hang attaching more, and `clove new` fails after a while. \
+             Unmount clones you don't use, or let clove unmount idle ones"
+        ),
+        Some("clove config set mount.idle_after 12h --layer all".into()),
+    )
 }
 
 /// btrfs-progs, kernel support, loop devices and udisks.
@@ -633,5 +653,23 @@ mod tests {
         assert!(wsl_check(WSL, true, Path::new("/mnt/wsl/clove/app")).is_none());
         assert!(wsl_check(WSL, false, Path::new("/home/me/src/app.clove")).is_none());
         assert!(wsl_check("6.8.0-49-generic\n", true, Path::new("/home/me/src/app.clove")).is_none());
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn many_attached_images_warn_with_the_way_out() {
+        assert_eq!(attached_images(12).level, Level::Ok);
+        let c = attached_images(backend::MANY_IMAGES);
+        assert_eq!(c.level, Level::Warn);
+        assert!(
+            c.detail.starts_with("150 clove disk images attached"),
+            "{}",
+            c.detail
+        );
+        assert!(c.fix.unwrap().contains("mount.idle_after"));
     }
 }

@@ -368,6 +368,26 @@ exit: 0
     "note": null
   },
   {
+    "key": "mount.idle_after",
+    "label": "unmount idle",
+    "section": "cleanup",
+    "kind": {
+      "type": "duration"
+    },
+    "help": "the service unmounts a clone nothing runs in once its files and git have been quiet this long, e.g. [T]; it mounts again on use (clove path, cd, run, the app); 0 never",
+    "default": {
+      "value": "0"
+    },
+    "layers": [
+      null,
+      null,
+      null
+    ],
+    "effective": "0",
+    "source": null,
+    "note": null
+  },
+  {
     "key": "update.strategy",
     "label": "update by",
     "section": "clones",

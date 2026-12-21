@@ -136,6 +136,15 @@ pub fn status(ctx: &Ctx) -> Result<()> {
         s.mounted,
         paint(DIM, tilde(&s.clone_root))
     );
+    if let Some(n) = clove_core::backend::attached_images().filter(|n| *n >= clove_core::backend::MANY_IMAGES)
+    {
+        println!(
+            "  {} {n} clove disk images attached on this machine: macOS can hang attaching more. \
+             Unmount clones you don't use, or set mount.idle_after {}",
+            paint(YELLOW, "!"),
+            paint(DIM, "(clove doctor)")
+        );
+    }
     if let Some(d) = &s.live_in_drift {
         println!(
             "  {} clone_root is {}, but clones stay where the volume mounted. To move them: {}",

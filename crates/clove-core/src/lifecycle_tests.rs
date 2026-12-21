@@ -1475,3 +1475,67 @@ fn prune_min_age_in_config_holds_a_young_merged_clone() {
     assert_eq!(gone, ["old"], "{checks:?}");
     assert_eq!(c.clone_names().unwrap(), ["young"]);
 }
+
+/// Sets every clue of use clove reads for a clone to long ago.
+fn backdate(c: &Clove, name: &str) {
+    let admin = c.clone_admin(name);
+    for p in [
+        c.clone_dir(name),
+        admin.join("index"),
+        admin.join("HEAD"),
+        admin.join("logs").join("HEAD"),
+    ] {
+        let out = Command::new("touch")
+            .args(["-t", "202001010000"])
+            .arg(&p)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "touch {}", p.display());
+    }
+}
+
+#[test]
+fn idle_clones_are_unmounted_logged_and_skipped_at_login_until_used() {
+    let (_t, mut c) = repo();
+    let busy = new(&c, "busy");
+    new(&c, "quiet");
+    backdate(&c, "quiet");
+    assert!(
+        c.unmount_idle(&Silent).is_empty(),
+        "mount.idle_after is off by default"
+    );
+    assert!(!c.stays_unmounted("quiet"));
+    let flow = c.flows().into_iter().find(|f| f.id == "idle-unmount").unwrap();
+    assert!(flow.off.is_some());
+
+    c.config.mount.idle_after_secs = 3600;
+    assert_eq!(c.unmount_idle(&Silent), ["quiet"]);
+    assert!(!c.info("quiet", false).unwrap().mounted);
+    assert!(c.info("busy", false).unwrap().mounted, "used just now");
+    assert!(busy.path.join("README").exists());
+    let h = &c.history()[0];
+    assert_eq!(
+        (h.by, &h.kind, h.name.as_str()),
+        (By::IdleUnmount, &crate::history::Kind::Mount, "quiet")
+    );
+    assert!(
+        h.reason.as_deref().unwrap().starts_with("quiet for "),
+        "{:?}",
+        h.reason
+    );
+    // The unmount itself is no use: at login it stays unmounted.
+    assert!(c.idle_unmounted("quiet") && c.stays_unmounted("quiet"));
+    assert!(!c.stays_unmounted("busy"));
+    assert_eq!(c.last_removal("quiet").map(|e| e.name), None, "not a removal");
+
+    let p = c.mount("quiet").unwrap();
+    assert!(p.join("README").exists());
+    assert!(!c.idle_unmounted("quiet"));
+    let flow = c.flows().into_iter().find(|f| f.id == "idle-unmount").unwrap();
+    assert!(
+        flow.steps
+            .iter()
+            .flat_map(|s| &s.controls)
+            .any(|k| k.name == "mount.idle_after" && k.value == "1h")
+    );
+}

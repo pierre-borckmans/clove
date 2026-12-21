@@ -31,6 +31,7 @@ pub mod git;
 pub mod groups;
 pub mod history;
 pub mod identity;
+pub mod idle;
 mod layout;
 #[cfg(test)]
 mod lifecycle_tests;

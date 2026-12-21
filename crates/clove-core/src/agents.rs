@@ -54,6 +54,10 @@ are named after the branch, with `/` turned into `-`.
 `clove cd <clone>` only works in an interactive shell with clove's shell
 integration; use `clove path` from scripts and agents.
 
+A clone's folder is empty while it is unmounted: after a reboot, or when
+the service unmounted it for being idle (`mount.idle_after`). `clove path`,
+`clove run` and `clove cd` mount it again; then cd into it anew.
+
 Language servers start from where your session started. If that is the
 main checkout, they load the clone's files without their module or
 workspace. Errors like gopls `BrokenImport` or "No packages found" on the

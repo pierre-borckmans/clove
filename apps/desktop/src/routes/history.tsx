@@ -155,6 +155,8 @@ export function RemovalList({ entries }: { entries: Removed[] }) {
                 <Copy className="size-3" />
               </button>
             </Tip>
+          ) : e.kind === "mount" ? (
+            <span className="shrink-0 text-[12px] text-faint">mounts again on use</span>
           ) : e.branch && !e.branch_deleted ? (
             <span className="shrink-0 text-[12px] text-faint">branch kept</span>
           ) : null}

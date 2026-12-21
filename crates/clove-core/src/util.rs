@@ -71,6 +71,117 @@ pub fn output(cmd: &mut Command) -> Result<Output> {
     Ok(out)
 }
 
+/// A command that outlived its deadline and was stopped.
+#[derive(Debug)]
+pub struct TimedOut {
+    pub command: String,
+    pub after: std::time::Duration,
+    /// What to do about it, after the facts.
+    pub hint: Option<String>,
+}
+
+impl std::fmt::Display for TimedOut {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "`{}` did not finish within {}s and was stopped",
+            self.command,
+            self.after.as_secs_f64().ceil() as u64
+        )?;
+        match &self.hint {
+            Some(h) => write!(f, ". {h}"),
+            None => Ok(()),
+        }
+    }
+}
+
+impl std::error::Error for TimedOut {}
+
+/// True when `e` or an error under it is a [`TimedOut`].
+pub fn timed_out(e: &anyhow::Error) -> bool {
+    e.chain().any(|c| c.is::<TimedOut>())
+}
+
+/// [`output`] with a deadline. Past `limit` the command is stopped (see
+/// [`stop`]) and the error is a [`TimedOut`].
+pub(crate) fn output_within(cmd: &mut Command, limit: std::time::Duration) -> Result<Output> {
+    use std::io::Read;
+    use std::process::Stdio;
+    use std::time::{Duration, Instant};
+    scrub_appimage_env(cmd);
+    let desc = describe(cmd);
+    let mut child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .with_context(|| format!("running {desc}"))?;
+    // Read both pipes while waiting: a full pipe would stall the child.
+    let drain = |p: Option<Box<dyn Read + Send>>| {
+        std::thread::spawn(move || {
+            let mut buf = vec![];
+            if let Some(mut p) = p {
+                let _ = p.read_to_end(&mut buf);
+            }
+            buf
+        })
+    };
+    let out = drain(child.stdout.take().map(|p| Box::new(p) as _));
+    let err = drain(child.stderr.take().map(|p| Box::new(p) as _));
+    let deadline = Instant::now() + limit;
+    let mut wait = Duration::from_millis(5);
+    let status = loop {
+        if let Some(st) = child.try_wait()? {
+            break st;
+        }
+        if Instant::now() >= deadline {
+            stop(&mut child);
+            return Err(TimedOut {
+                command: desc,
+                after: limit,
+                hint: None,
+            }
+            .into());
+        }
+        std::thread::sleep(wait.min(deadline.saturating_duration_since(Instant::now())));
+        wait = (wait * 2).min(Duration::from_millis(100));
+    };
+    let out = Output {
+        status,
+        stdout: out.join().unwrap_or_default(),
+        stderr: err.join().unwrap_or_default(),
+    };
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let msg = if stderr.trim().is_empty() {
+            stdout.trim().to_string()
+        } else {
+            stderr.trim().to_string()
+        };
+        bail!("{desc} failed ({}): {msg}", out.status);
+    }
+    Ok(out)
+}
+
+/// SIGTERM (git removes its lock files on it), then SIGKILL after two
+/// seconds, then reaps it. Only the child: it stays in clove's process group
+/// so a Ctrl-C still reaches it. What it started (git's remote helper) ends
+/// when its pipes to the child close.
+fn stop(child: &mut std::process::Child) {
+    // SAFETY: kill(2) on our own child, not reaped yet, so its pid is ours.
+    unsafe { libc::kill(child.id() as libc::pid_t, libc::SIGTERM) };
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while std::time::Instant::now() < until {
+        if matches!(child.try_wait(), Ok(Some(_))) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 pub(crate) fn describe(cmd: &Command) -> String {
     let mut s = cmd.get_program().to_string_lossy().to_string();
     for a in cmd.get_args() {
@@ -533,6 +644,58 @@ pub fn data_url(mime: &str, bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_command_past_its_deadline_is_stopped() {
+        let started = std::time::Instant::now();
+        // Ignores SIGTERM, as a stuck tool might: SIGKILL follows.
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", "trap '' TERM; echo $$ > \"$0\"; sleep 30 & wait"]);
+        let pidfile = tempfile::NamedTempFile::new().unwrap();
+        cmd.arg(pidfile.path());
+        let e = output_within(&mut cmd, std::time::Duration::from_millis(300)).unwrap_err();
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "{:?}",
+            started.elapsed()
+        );
+        assert!(timed_out(&e), "{e:#}");
+        let msg = format!("{e:#}");
+        assert!(
+            msg.contains("sleep 30") && msg.contains("did not finish within 1s"),
+            "{msg}"
+        );
+        let pid: i32 = std::fs::read_to_string(pidfile.path())
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        // SAFETY: signal 0 only checks that the pid exists; it was reaped.
+        assert_ne!(unsafe { libc::kill(pid, 0) }, 0, "still running");
+        let e = output_within(
+            Command::new("sleep").arg("30"),
+            std::time::Duration::from_millis(100),
+        )
+        .unwrap_err();
+        assert!(
+            format!("{e}").starts_with("`sleep 30` did not finish within 1s and was stopped"),
+            "{e}"
+        );
+    }
+
+    #[test]
+    fn a_command_within_its_deadline_returns_as_usual() {
+        let long = std::time::Duration::from_secs(30);
+        assert_eq!(
+            output_within(Command::new("echo").arg("hi"), long)
+                .unwrap()
+                .stdout,
+            b"hi\n"
+        );
+        let e = output_within(Command::new("sh").args(["-c", "echo no >&2; exit 3"]), long).unwrap_err();
+        assert!(!timed_out(&e));
+        assert!(format!("{e:#}").contains("no"), "{e:#}");
+    }
 
     #[test]
     fn base64_pads() {

@@ -22,6 +22,7 @@ prune.auto  false  default
 prune.min_age  0  default
 trash.keep  [T]  default
 trash.min_free  10%, up to [SIZE]  default
+mount.idle_after  0  default
 update.strategy  rebase  default
 update.resolver  claude  default
 agents.auto_update  true  default

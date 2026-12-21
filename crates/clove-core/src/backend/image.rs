@@ -1,10 +1,11 @@
 //! macOS: one APFS disk image per golden generation and per clone. A clone
 //! is a `clonefile(2)` copy of the golden image file, mounted on its own.
 
+use super::disk_tools::{self, DiskOp};
 use super::sys_macos::{detach, eject_unmounted, flush, is_mounted};
 use super::{Backend, Store};
 use crate::layout::Layout;
-use crate::util::{allocated_bytes, clonefile, private_bytes, run};
+use crate::util::{allocated_bytes, clonefile, private_bytes, timed_out};
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -17,11 +18,11 @@ pub(super) fn detect() -> Result<Backend> {
     let asif = std::env::var("CLOVE_BACKEND")
         .map(|b| b != "sparse")
         .unwrap_or(true)
-        && Command::new("diskutil")
-            .args(["image", "create", "blank", "--help"])
-            .output()
-            .map(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).contains("ASIF"))
-            .unwrap_or(false);
+        && disk_tools::run(
+            DiskOp::Query,
+            Command::new("diskutil").args(["image", "create", "blank", "--help"]),
+        )
+        .is_ok_and(|help| help.contains("ASIF"));
     Ok(if asif { Backend::Asif } else { Backend::Sparse })
 }
 
@@ -65,25 +66,31 @@ impl Image {
 
     fn create_once(&self, path: &Path, size: &str, volume_name: &str) -> Result<()> {
         match self.0 {
-            Backend::Asif => run(Command::new("diskutil")
-                .args([
-                    "image",
-                    "create",
-                    "blank",
-                    "--format",
-                    "ASIF",
-                    "--size",
-                    size,
-                    "--volumeName",
-                    volume_name,
-                    "--fs",
-                    "APFS",
-                ])
-                .arg(path))?,
-            _ => run(Command::new("hdiutil")
-                .args(["create", "-type", "SPARSE", "-fs", "APFS"])
-                .args(["-size", size, "-volname", volume_name])
-                .arg(path))?,
+            Backend::Asif => disk_tools::run(
+                DiskOp::Create,
+                Command::new("diskutil")
+                    .args([
+                        "image",
+                        "create",
+                        "blank",
+                        "--format",
+                        "ASIF",
+                        "--size",
+                        size,
+                        "--volumeName",
+                        volume_name,
+                        "--fs",
+                        "APFS",
+                    ])
+                    .arg(path),
+            )?,
+            _ => disk_tools::run(
+                DiskOp::Create,
+                Command::new("hdiutil")
+                    .args(["create", "-type", "SPARSE", "-fs", "APFS"])
+                    .args(["-size", size, "-volname", volume_name])
+                    .arg(path),
+            )?,
         };
         Ok(())
     }
@@ -102,16 +109,34 @@ impl Image {
             return Ok(());
         }
         eject_unmounted(image)?;
-        match self.0 {
-            Backend::Asif => run(Command::new("diskutil")
-                .args(["image", "attach", "--nobrowse", "--mountPoint"])
-                .arg(mount_point)
-                .arg(image))?,
-            _ => run(Command::new("hdiutil")
-                .args(["attach", "-nobrowse", "-noautoopen", "-mountpoint"])
-                .arg(mount_point)
-                .arg(image))?,
+        let attached = match self.0 {
+            Backend::Asif => disk_tools::run(
+                DiskOp::Attach,
+                Command::new("diskutil")
+                    .args(["image", "attach", "--nobrowse", "--mountPoint"])
+                    .arg(mount_point)
+                    .arg(image),
+            ),
+            _ => disk_tools::run(
+                DiskOp::Attach,
+                Command::new("hdiutil")
+                    .args(["attach", "-nobrowse", "-noautoopen", "-mountpoint"])
+                    .arg(mount_point)
+                    .arg(image),
+            ),
         };
+        if let Err(e) = attached {
+            // The attach runs in diskimagescontroller, not in the tool we
+            // stopped: it may still land, or leave the image attached with
+            // nothing mounted, which fails every later attach of it.
+            if timed_out(&e) {
+                if is_mounted(mount_point) {
+                    return Ok(());
+                }
+                let _ = eject_unmounted(image);
+            }
+            return Err(e).with_context(|| format!("attach {}", image.display()));
+        }
         if !is_mounted(mount_point) {
             bail!(
                 "attached {} but nothing is mounted at {}",
@@ -126,6 +151,7 @@ impl Image {
 /// hdiutil and `diskutil image` fail now and then while disk arbitration is
 /// busy, mostly right after a detach (seen on CI runners): back off and try
 /// again, and if it never works report every attempt, not just the last.
+/// A call that hung isn't tried again: the same image hangs again.
 fn retried(f: impl FnMut() -> Result<()>) -> Result<()> {
     retried_with(&[500, 1500, 3000, 5000], f)
 }
@@ -135,6 +161,7 @@ fn retried_with(waits_ms: &[u64], mut f: impl FnMut() -> Result<()>) -> Result<(
     for wait_ms in waits_ms.iter().map(Some).chain([None]) {
         match f() {
             Ok(()) => return Ok(()),
+            Err(e) if timed_out(&e) => return Err(e),
             Err(e) => errors.push(format!("{e:#}")),
         }
         if let Some(ms) = wait_ms {
@@ -385,6 +412,23 @@ mod retry_tests {
         .unwrap_err();
         assert_eq!(calls, 3);
         assert_eq!(err.to_string(), "try 3 (after 2 earlier failures: try 1; try 2)");
+    }
+
+    #[test]
+    fn a_call_that_hung_is_not_tried_again() {
+        let mut calls = 0;
+        let err = retried_with(&[1, 1], || {
+            calls += 1;
+            Err(crate::util::TimedOut {
+                command: "diskutil image attach x".into(),
+                after: std::time::Duration::from_secs(90),
+                hint: None,
+            }
+            .into())
+        })
+        .unwrap_err();
+        assert_eq!(calls, 1);
+        assert!(crate::util::timed_out(&err));
     }
 }
 
