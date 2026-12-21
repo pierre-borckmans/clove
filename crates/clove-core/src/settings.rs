@@ -643,6 +643,7 @@ warm = \"pnpm install\"
             },
             prune: Default::default(),
             trash: Default::default(),
+            mount: Default::default(),
             update: Default::default(),
             sources: vec![],
         };

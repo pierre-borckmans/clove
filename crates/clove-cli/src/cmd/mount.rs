@@ -11,6 +11,7 @@ pub fn mount(ctx: &Ctx, a: &MountArgs) -> Result<()> {
         heal_service();
     }
     let mut mounted = vec![];
+    let mut idle = vec![];
     for c in &ctx.targets(a.all_repos)? {
         let names = if a.clones.is_empty() {
             c.clone_names()?
@@ -18,6 +19,10 @@ pub fn mount(ctx: &Ctx, a: &MountArgs) -> Result<()> {
             a.clones.iter().map(|q| c.resolve(q)).collect::<Result<_>>()?
         };
         for n in names {
+            if a.all_repos && a.clones.is_empty() && c.stays_unmounted(&n) {
+                idle.push(n);
+                continue;
+            }
             match c.mount(&n) {
                 Ok(p) => mounted.push(p),
                 Err(e) => eprintln!("{} {n}: {e:#}", paint(YELLOW, "!")),
@@ -27,10 +32,18 @@ pub fn mount(ctx: &Ctx, a: &MountArgs) -> Result<()> {
         c.spawn_spare_fill();
     }
     if ctx.json {
-        return output::emit(&output::Mounted { mounted });
+        return output::emit(&output::Mounted { mounted, idle });
     }
     for p in mounted {
         eprintln!("  {} {}", paint(GREEN, "●"), tilde(&p));
+    }
+    if !idle.is_empty() {
+        eprintln!(
+            "  {} left {} idle clone{} unmounted (mount.idle_after); `clove mount <clone>` or using one mounts it",
+            paint(DIM, "○"),
+            idle.len(),
+            if idle.len() == 1 { "" } else { "s" }
+        );
     }
     Ok(())
 }

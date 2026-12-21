@@ -55,9 +55,9 @@ The axis is logarithmic, so a minute and a day fit on one line: the marks are 5 
 
 | Agent | Runs | What it does |
 |---|---|---|
-| Mount | at login | mounts every clone again after a restart |
+| Mount | at login | mounts every clone again after a restart, except clones idle past `mount.idle_after` |
 | Refresh | when a fetch writes any repo's `FETCH_HEAD`, and every 4h (`clove service install --every 30m`, 5m at least) | fetches each base when due, judges branches, rebuilds stale golden images, refills spare clones |
-| PR watcher | every 60s | asks GitHub about each clone's PR, empties expired trash, auto-prunes merged clones |
+| PR watcher | every 60s | asks GitHub about each clone's PR, empties expired trash, auto-prunes merged clones, unmounts idle clones |
 
 The refresh agent's two triggers work together. Any fetch, yours or clove's, wakes it at once; the timer catches repos nobody fetches in.
 
@@ -94,6 +94,16 @@ PR merged ──▶ PR watcher sees it ──▶ clean, tip = what merged? ─�
 
 Only with `prune.auto = true` (off by default); without it, `clove prune` removes merged clones when you run it, with no wait. The hour of quiet isn't configurable yet. A clone something holds open (a shell, an editor) goes as soon as it's free. The trash goes sooner than `trash.keep` when the disk holding clones has less free space than `trash.min_free`. See [Cleaning up](cleanup.md).
 
+## Idle clones
+
+```text
+PR watcher looks ──▶ nothing runs in it, no git activity ──▶ unmounted, ──▶ stays unmounted ──▶ clove path, cd, run
+every 60s            and no write to its files for           files kept      at login           or the app mounts
+                     mount.idle_after                        (clove log)                        it again
+```
+
+Only with `mount.idle_after` set (`0`, the default, keeps every clone mounted), and on macOS, where each clone is a disk image of its own. A process in the clone (a shell, an editor's terminal, a dev server, an agent) keeps it mounted; git's fsmonitor doesn't, since clove stops it anyway. The quiet time runs from the newest of git's activity (what auto-prune waits on) and the last write to the clone's disk image file, which any edit or build moves. Mounting it, by hand or by using it, starts the clock again. See [limits](limits.md) for why it exists and what a shell left in an unmounted clone sees.
+
 ## Old branches
 
 The refresh agent judges local branches outside clones on each run. A verdict stands while the branch doesn't move; a branch holding work the base lacks is judged again at most hourly. Cleanup lists the ones whose change is already in the base, and deletes only the ones you pick. See [Branch cleanup](design/branch-cleanup.md).
@@ -110,6 +120,7 @@ The refresh agent judges local branches outside clones on each run. A verdict st
 | Golden image stale past | 100 commits behind | `refresh.max_behind` |
 | Background rebuilds of a stale image | on | `refresh.auto` |
 | Auto-prune of merged clones | off | `prune.auto` |
+| Unmount clones idle for | off (`0`) | `mount.idle_after` |
 | Trash kept for | 1d | `trash.keep` |
 | Trash emptied early below | 10% free, 50 GiB at most | `trash.min_free` |
 | Agent sessions read for setup suggestions | 30d | `CLOVE_SESSIONS_DAYS` (environment) |

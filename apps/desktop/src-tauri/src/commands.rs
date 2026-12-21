@@ -240,10 +240,14 @@ fn open_link(url: &str) -> anyhow::Result<()> {
 /// Opens a folder in an editor, a terminal, or the file manager (`finder`).
 /// On another machine: editors through their SSH remote, terminals through
 /// `ssh -t`; the file manager and the local-only editors can't reach it.
+/// A clone clove unmounted (idle) is mounted first.
 #[tauri::command]
 pub async fn open_in(path: PathBuf, app: String, machine: Option<String>) -> CmdResult<()> {
     block(move || match self::machine(machine.as_deref())? {
-        None => clove_core::open_with::open(&path, &app),
+        None => {
+            clove_core::idle::mount_containing(&path)?;
+            clove_core::open_with::open(&path, &app)
+        }
         Some(m) => open_remote(&m, &path, &app),
     })
     .await

@@ -788,12 +788,13 @@ export type Removed = {
   repo: string;
   root: string;
   at: number;
-  kind: "clone" | "worktree" | "branch";
+  /** "mount": an idle clone the service unmounted, files kept. */
+  kind: "clone" | "worktree" | "branch" | "mount";
   name: string;
   path: string;
   branch: string | null;
   head: string | null;
-  by: "hand" | "prune" | "auto-prune" | "claude-hook" | "opencode-hook";
+  by: "hand" | "prune" | "auto-prune" | "claude-hook" | "opencode-hook" | "idle-unmount";
   reason: string | null;
   branch_deleted: boolean;
   /** The command that brings the branch back, when it was deleted. */

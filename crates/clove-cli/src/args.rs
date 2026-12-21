@@ -822,7 +822,8 @@ pub struct SessionsArgs {
 pub struct MountArgs {
     #[arg(add = ArgValueCompleter::new(complete::clones))]
     pub clones: Vec<String>,
-    /// Every repo clove knows about.
+    /// Every repo clove knows about, as the service does at login. Clones
+    /// idle past mount.idle_after stay unmounted.
     #[arg(long)]
     pub all_repos: bool,
 }

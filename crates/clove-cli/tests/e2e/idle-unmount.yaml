@@ -1,0 +1,55 @@
+about: >
+  mount.idle_after: the service's PR tick (watch-prs) unmounts a clone nothing
+  runs in once it has been quiet that long, keeps one a process works in, logs
+  the unmount; the login mount (mount --all-repos) leaves it unmounted, and
+  `clove path` mounts it again.
+os: [macos]
+fixture: basic
+steps:
+  - run: clove init --yes --json
+  - run: clove new quiet --json
+    capture: { q: path }
+  - run: clove new held --json
+    capture: { h: path }
+  - spawn: exec sleep 300
+    as: holder
+    in: ${h}
+
+  - name: off by default, the tick leaves every clone mounted
+    sh: sleep 2 && clove watch-prs && clove ls --json
+    expect: { json: [{ name: quiet, mounted: true }, { name: held, mounted: true }] }
+  - run: clove config set mount.idle_after 2s --json
+  - run: clove schedule --json
+    expect:
+      json:
+        repos:
+          - flows:
+              - id: idle-unmount
+                steps: [{}, { wait: 2s quiet, controls: [{ kind: setting, name: mount.idle_after, value: 2s }] }]
+
+  - name: the tick unmounts the quiet clone and keeps the one a process works in
+    sh: clove watch-prs && clove ls --json
+    retry: 30
+    expect:
+      json: [{ name: quiet, mounted: false }, { name: held, mounted: true }]
+      absent: ["${q}/app.txt"]
+      exist: ["${h}/app.txt"]
+  - run: clove log --json
+    expect: { json: [{ name: quiet, kind: mount, by: idle-unmount, reason: "~quiet for", branch_deleted: false }] }
+  - run: clove log
+    expect: { stdout: ["unmounted (idle)", quiet, mounts again on use] }
+  - run: clove doctor --json
+    expect: { json: [{ name: attached images, level: ok, detail: "~clove disk image" }] }
+
+  - name: the login mount leaves it unmounted
+    run: clove mount --all-repos --json
+    expect: { json: { mounted: ["${h}"], idle: [quiet] }, absent: ["${q}/app.txt"] }
+
+  - name: clove path mounts it again, and that use restarts its quiet time
+    run: clove path quiet --json
+    expect: { json: { path: "${q}" }, exist: ["${q}/app.txt"] }
+  - sh: clove watch-prs && clove ls --json
+    expect: { json: [{ name: quiet, mounted: true }] }
+  - run: clove mount --all-repos --json
+    expect: { not_json: { idle: [quiet] } }
+  - kill: holder

@@ -403,7 +403,7 @@ pub fn log(ctx: &Ctx, a: &LogArgs) -> Result<()> {
         match e.kind {
             clove_core::history::Kind::Worktree => name.push_str(" (git worktree)"),
             clove_core::history::Kind::Branch => name.push_str(" (branch)"),
-            clove_core::history::Kind::Clone => {}
+            clove_core::history::Kind::Clone | clove_core::history::Kind::Mount => {}
         }
         let mut row = vec![
             styled(DIM, clove_core::history::ago(now.saturating_sub(e.at))),
@@ -413,6 +413,7 @@ pub fn log(ctx: &Ctx, a: &LogArgs) -> Result<()> {
             cell(e.reason.clone().unwrap_or_default()),
             match restore_clone(&repos, repo, e) {
                 Some(cmd) => styled(GREEN, cmd),
+                None if e.kind == clove_core::history::Kind::Mount => styled(DIM, "mounts again on use"),
                 None => styled(
                     DIM,
                     e.restore().unwrap_or_else(|| {

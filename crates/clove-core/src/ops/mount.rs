@@ -21,6 +21,7 @@ impl Clove {
         let layout = self.layout();
         let mounting = measure && !store.clone_attached(&layout, name, &meta.mount);
         store.clone_attach(&layout, name, &meta.mount)?;
+        self.clear_idle_mark(name);
         // Clones made before these existed get them on their next mount.
         let _ = self.write_clone_env(&meta.mount, &meta.path, name);
         let admin = self.clone_admin(name);

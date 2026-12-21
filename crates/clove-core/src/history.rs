@@ -1,6 +1,6 @@
 //! Removal history: one JSON line per clone, plain worktree or branch clove removed,
 //! so people and agents can see what went, who removed it and why, and how
-//! to get the branch back.
+//! to get the branch back. Idle clones the service unmounted are listed too.
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -25,6 +25,8 @@ pub enum By {
     ClaudeHook,
     /// OpenCode's worktree strategy remove hook.
     OpencodeHook,
+    /// The service, with `mount.idle_after` set: only unmounted.
+    IdleUnmount,
 }
 
 impl By {
@@ -35,6 +37,7 @@ impl By {
             By::AutoPrune => "auto-pruned",
             By::ClaudeHook => "removed by Claude Code",
             By::OpencodeHook => "removed by OpenCode",
+            By::IdleUnmount => "unmounted (idle)",
         }
     }
 }
@@ -46,6 +49,8 @@ pub enum Kind {
     Worktree,
     /// A local branch no worktree had checked out.
     Branch,
+    /// A clone's volume, unmounted with its files kept: it mounts again on use.
+    Mount,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -241,6 +246,26 @@ mod tests {
         assert!(s.contains("\"by\":\"auto-prune\""), "{s}");
         let back: Removed = serde_json::from_str(&s).unwrap();
         assert_eq!(back.by, By::AutoPrune);
+    }
+
+    #[test]
+    fn an_idle_unmount_says_so_and_has_nothing_to_restore() {
+        let e = Removed {
+            kind: Kind::Mount,
+            branch_deleted: false,
+            reason: Some("quiet for 14h, nothing running in it".into()),
+            ..entry("feat", By::IdleUnmount)
+        };
+        assert_eq!(
+            e.summary(1000 + 60),
+            "unmounted (idle) feat 1m ago: quiet for 14h, nothing running in it"
+        );
+        assert_eq!(e.restore(), None);
+        let s = serde_json::to_string(&e).unwrap();
+        assert!(
+            s.contains("\"by\":\"idle-unmount\"") && s.contains("\"kind\":\"mount\""),
+            "{s}"
+        );
     }
 
     #[test]

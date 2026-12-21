@@ -91,6 +91,9 @@ pub struct Dropped<'a> {
 #[derive(Serialize)]
 pub struct Mounted {
     pub mounted: Vec<PathBuf>,
+    /// Left unmounted by `--all-repos`: idle past `mount.idle_after`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub idle: Vec<String>,
 }
 
 /// Clone names, or the shared volume's path when there is one.
@@ -380,8 +383,16 @@ mod tests {
         same(
             &Mounted {
                 mounted: vec![p.clone()],
+                idle: vec![],
             },
             json!({ "mounted": vec![p.clone()] }),
+        );
+        same(
+            &Mounted {
+                mounted: vec![],
+                idle: vec!["old".into()],
+            },
+            json!({ "mounted": [], "idle": ["old"] }),
         );
         same(
             &Unmounted {

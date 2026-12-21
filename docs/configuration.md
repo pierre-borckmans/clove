@@ -74,6 +74,9 @@ spare = true       # macOS: keep one clone mounted ahead of time, so `clove new`
 auto = false       # the service removes merged, clean, idle clones; `clove log` lists them
 # min_age = "24h"  # keep a merged clone until it is this old (from creation); "0", the default, prunes at any age
 
+[mount]
+idle_after = "0"   # macOS: "12h" unmounts clones nothing uses after 12h quiet; they mount again on use
+
 [trash]
 keep = "1d"        # removed clones stay restorable (`clove restore`) this long; "0" deletes at once
 # min_free = "20G" # below this free space the oldest trash goes early: a size, a share ("5%"), or "0" for never;

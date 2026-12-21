@@ -7,6 +7,7 @@ export const REMOVED_BY: Record<Removed["by"], string> = {
   "auto-prune": "Auto-pruned",
   "claude-hook": "Removed by Claude Code",
   "opencode-hook": "Removed by OpenCode",
+  "idle-unmount": "Unmounted (idle)",
 };
 
 /** "deleted in 3d": when `clove gc` or the service deletes an entry for good. */

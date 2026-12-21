@@ -307,7 +307,7 @@ pub fn machine(repos: &[Clove]) -> Vec<Timer> {
             Scope::Machine,
             Kind::OnEvent,
             "Mount at login",
-            "mounts every clone again after a restart",
+            "mounts every clone again after a restart, except those idle past mount.idle_after",
             "at login".into(),
         )
         .off(not_installed("mount"))
@@ -329,7 +329,7 @@ pub fn machine(repos: &[Clove]) -> Vec<Timer> {
             Scope::Machine,
             Kind::Every,
             "PR watcher",
-            "asks GitHub about every clone's PR, empties expired trash, auto-prunes merged clones",
+            "asks GitHub about every clone's PR, empties expired trash, auto-prunes merged clones, unmounts idle ones",
             format!("every {}", span(PR_TICK_SECS)),
         )
         .period(PR_TICK_SECS)
@@ -480,6 +480,48 @@ impl Clove {
             off: service_off
                 .clone()
                 .or_else(|| (!self.config.prune.auto).then(|| "prune.auto is off: `clove prune` removes merged clones when you run it".into())),
+        });
+        let idle = self.config.mount.idle_after_secs;
+        let idle_span = if idle == 0 { "0".to_string() } else { span(idle) };
+        out.push(Flow {
+            id: "idle-unmount".into(),
+            title: "Unmounting idle clones".into(),
+            summary: "clones nobody uses are unmounted, so few disk images stay attached; using one mounts it again"
+                .into(),
+            steps: vec![
+                step(
+                    "the PR watcher looks at every mounted clone",
+                    Some(format!("every {}", span(PR_TICK_SECS))),
+                    vec![fixed("PR watcher interval", span(PR_TICK_SECS))],
+                ),
+                step(
+                    "a clone is idle when nothing runs in it and neither git nor a write to its files happened for mount.idle_after",
+                    (idle > 0).then(|| format!("{} quiet", span(idle))),
+                    vec![setting("mount.idle_after", idle_span.clone())],
+                ),
+                step(
+                    "it unmounts it, files kept; clove log lists it",
+                    None,
+                    vec![],
+                ),
+                step(
+                    "at login the service mounts every clone but the idle ones",
+                    Some("at login".into()),
+                    vec![],
+                ),
+                step(
+                    "clove path, cd, run or opening it in the app mounts it again",
+                    None,
+                    vec![],
+                ),
+            ],
+            off: if cfg!(target_os = "linux") {
+                Some("clones share one volume on Linux".into())
+            } else {
+                service_off
+                    .clone()
+                    .or_else(|| (idle == 0).then(|| "mount.idle_after is 0: clones stay mounted".into()))
+            },
         });
         out.push(Flow {
             id: "branches".into(),

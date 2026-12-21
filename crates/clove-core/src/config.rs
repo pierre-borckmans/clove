@@ -48,6 +48,9 @@ pub struct FileConfig {
     /// How long removed clones stay in the trash.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trash: Option<TrashFile>,
+    /// When the service unmounts clones nobody uses.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mount: Option<MountFile>,
     /// How `clove update` brings a clone up to the base.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub update: Option<UpdateFile>,
@@ -93,6 +96,14 @@ pub struct TrashFile {
     pub keep: Option<String>,
     /// Free space the trash gives way to keep, e.g. "50G" or "10%"; "0" never.
     pub min_free: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MountFile {
+    /// Unmount a clone nothing runs in once its files and git have been
+    /// quiet this long, e.g. "12h"; "0" never.
+    pub idle_after: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -328,6 +339,14 @@ pub const FIELDS: &[Field] = &[
         "below this much free disk the oldest trash goes early: a size (50G) or a share (10%); 0 never",
     ),
     field(
+        "mount.idle_after",
+        "unmount idle",
+        "cleanup",
+        Kind::Duration,
+        Is("0"),
+        "the service unmounts a clone nothing runs in once its files and git have been quiet this long, e.g. 12h; it mounts again on use (clove path, cd, run, the app); 0 never",
+    ),
+    field(
         "update.strategy",
         "update by",
         "clones",
@@ -433,6 +452,13 @@ pub struct PrunePolicy {
     pub auto: bool,
     /// A merged clone younger than this (from creation) is kept; 0: no wait.
     pub min_age_secs: u64,
+}
+
+/// Resolved mount policy.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct MountPolicy {
+    /// Idle clones are unmounted after this long; 0: never.
+    pub idle_after_secs: u64,
 }
 
 /// Resolved trash policy.
@@ -730,6 +756,7 @@ pub struct Config {
     pub refresh: RefreshPolicy,
     pub prune: PrunePolicy,
     pub trash: TrashPolicy,
+    pub mount: MountPolicy,
     pub update: UpdatePolicy,
     pub sources: Vec<PathBuf>,
 }
@@ -777,6 +804,9 @@ pub const TEMPLATE: &str = "\
 # [prune]
 # auto = true   # the service removes merged, clean, idle clones; `clove log` lists them
 # min_age = \"24h\"   # keep a merged clone until it is this old; \"0\" prunes at any age
+
+# [mount]
+# idle_after = \"12h\"   # unmount clones nothing runs in once quiet this long; they mount again on use
 
 # [trash]
 # keep = \"1d\"   # removed clones stay restorable (`clove restore`) this long; \"0\" deletes at once
@@ -922,6 +952,13 @@ impl Config {
                 min_free: pick(&layers, |l| l.trash.as_ref().and_then(|t| t.min_free.clone()))
                     .map(|s| parse_min_free(&s))
                     .transpose()?,
+            },
+            mount: MountPolicy {
+                idle_after_secs: match pick(&layers, |l| l.mount.as_ref().and_then(|m| m.idle_after.clone()))
+                {
+                    Some(d) => parse_duration(&d)?,
+                    None => 0,
+                },
             },
             update: UpdatePolicy {
                 strategy: pick(&layers, |l| l.update.as_ref().and_then(|u| u.strategy)).unwrap_or_default(),
@@ -1249,6 +1286,9 @@ mod schema_tests {
             trash: Some(TrashFile {
                 keep: Some("7d".into()),
                 min_free: Some("20G".into()),
+            }),
+            mount: Some(MountFile {
+                idle_after: Some("12h".into()),
             }),
             update: Some(UpdateFile {
                 strategy: Some(crate::update::Strategy::Merge),

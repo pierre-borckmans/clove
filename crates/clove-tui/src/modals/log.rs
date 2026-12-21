@@ -154,7 +154,7 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &RemovalsV
     let history = app.current().map(|d| d.history.clone()).unwrap_or_default();
     if history.is_empty() {
         for line in fmt::wrap(
-            "nothing removed yet. Removals by hand, by prune, by auto-prune and by coding agents land here.",
+            "nothing removed yet. Removals by hand, by prune, by auto-prune and by coding agents land here, and clones unmounted for being idle.",
             iw,
         ) {
             lines.push(Line::from(Span::styled(line, muted())));
@@ -175,6 +175,7 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &RemovalsV
             By::AutoPrune => "auto-pruned",
             By::ClaudeHook => "by Claude",
             By::OpencodeHook => "by OpenCode",
+            By::IdleUnmount => "unmounted",
         };
         let (name, t) = cut(&e.name, nw);
         tips.add(lines.len(), 3, t);
@@ -189,7 +190,7 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &RemovalsV
         match e.kind {
             Kind::Worktree => s.push(Span::styled(" worktree", muted())),
             Kind::Branch => s.push(Span::styled(" branch", muted())),
-            Kind::Clone => {}
+            Kind::Clone | Kind::Mount => {}
         }
         let rest = iw.saturating_sub(9 + 12 + nw + 2);
         let why = match (&e.reason, &e.branch) {

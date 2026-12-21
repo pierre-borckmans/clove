@@ -51,6 +51,7 @@ describe("trash", () => {
   it("labels removals by who asked", () => {
     expect(REMOVED_BY["auto-prune"]).toBe("Auto-pruned");
     expect(REMOVED_BY.hand).toBe("Removed");
+    expect(REMOVED_BY["idle-unmount"]).toBe("Unmounted (idle)");
   });
 
   it("counts an entry not yet measured as nothing, and as measuring", () => {
