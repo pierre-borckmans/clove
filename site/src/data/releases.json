@@ -1,5 +1,43 @@
 [
   {
+    "tag": "v0.1.63",
+    "published": "2026-12-21T17:11:19Z",
+    "title": "Push fixups to a contributor's PR",
+    "summary": "`clove new pr:123` now fetches from the remote of your `base` setting, so it works when origin is your fork, and when a contributor allows edits by maintainers, a plain `git push` in the clone lands on their branch. On Linux, the app adds the `/etc/fstab` line with a password prompt so clones live in your \"live in\" folder instead of `/run/media`, and moves clones that already landed there. clove's own `git status` checks no longer hold `index.lock`, so a commit right after `clove ls` doesn't fail.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "ccc4116ad3802be16949d70a7171d190302cbef5",
+        "number": 193,
+        "title": "feat: check out PRs from the base's remote, and push back to a contributor's fork"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "67493dc2aa807501a2efdd3783ba2ee355c25660",
+        "number": 192,
+        "title": "feat: add the /etc/fstab line from the app on Linux, and move drifted clones"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "467ea5393bccbf7e474b7e3a8839e9afe5f5c1ef",
+        "number": 191,
+        "title": "fix: keep clove's git status from taking index.lock"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "66b0837f32398687a2b740864e89501d51a18ab3",
+        "number": 190,
+        "title": "test: keep all-digit repo ids out of the duration redaction"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "44de0e2a6b5595cb23cc0a6c53da45a738a6b1f5",
+        "number": 189,
+        "title": "docs(site): add v0.1.62 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.62",
     "published": "2026-12-20T18:15:04Z",
     "title": "Rename just the branch, and check out PRs by link",
