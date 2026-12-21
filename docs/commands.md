@@ -183,9 +183,19 @@ Cost: nothing extra per call. The fields ride on the PR watcher's one GraphQL re
 
 ## Checking out a pull request
 
-`clove new pr:123` makes a clone of pull request #123 on a local branch `pr/123`. You can also paste the PR's GitHub URL (`https://github.com/owner/repo/pull/123`, with or without `/files` and the rest). clove fetches `refs/pull/123/head` from origin with plain git, so PRs from forks work without adding the fork as a remote, and `gh` isn't needed. The branch tracks that ref, so `git pull` in the clone gets what the contributor pushed since.
+`clove new pr:123` makes a clone of pull request #123 on a local branch `pr/123`. You can also paste the PR's GitHub URL (`https://github.com/owner/repo/pull/123`, with or without `/files` and the rest). clove fetches `refs/pull/123/head` with plain git, so PRs from forks work without adding the fork as a remote.
 
-A URL must point at origin's repository: a PR on another repository has no head on origin to fetch, and clove says so instead of making the clone.
+`pr:123` comes from the remote of the repo's `base` setting: origin by default, `upstream` with `base = "upstream/main"`. That covers the usual fork setup, where origin is your fork and the PRs live on the repo you forked. A URL comes from whichever remote points at its repository, so a link to the upstream repo works even when origin is your fork. When no remote does, clove says so instead of making the clone.
+
+Where the branch pulls from and pushes to depends on the PR. clove asks GitHub through `gh`:
+
+- **A branch of the same repository:** `pr/123` tracks that branch, so `git pull` and `git push` work as on any branch.
+- **A fork's branch, with "Allow edits by maintainers" on, and you can push to the repo:** `pr/123` tracks the contributor's branch on their fork, by URL (ssh or https, like the PR's remote). `git pull` gets their new commits and a plain `git push` puts your fixups on their branch, so they show up in the PR. No remote is added.
+- **Otherwise** (edits not allowed, no push access, the fork was deleted, `gh` missing, a remote that isn't on GitHub): `pr/123` tracks `refs/pull/123/head`. `git pull` still gets the contributor's new commits, but `git push` can't reach the PR. `clove new` says which case it is when it makes the clone.
+
+Git has no per-branch setting for where a push goes, and the local name `pr/123` differs from the contributor's branch name. So for the first two cases clove sets `push.default = upstream` for `pr/123` only, with an `includeIf "onbranch:pr/123"` entry in the repo's git config that includes `.git/clove-push-upstream.gitconfig`. Other branches keep your `push.default`.
+
+`clove prs`, the PR watcher and auto-prune ask GitHub about the base's remote too. With origin as your fork, a PR from your fork's branch to the upstream repo counts as the branch's PR.
 
 - In the terminal UI, type `pr:123` or paste the URL in the new clone's branch field (`n`); the line below says which PR it will check out.
 - In the desktop app, **Check out a pull request** in the new clone dialog starts the field with `pr:`. Type the number, or paste the URL, and pick **Pull request #123**.

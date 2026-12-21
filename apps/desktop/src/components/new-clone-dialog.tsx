@@ -64,6 +64,9 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
   }, [repos, root]);
 
   const effectiveBase = base ?? refs?.base ?? "origin/main";
+  // pr:N comes from the configured base's remote.
+  const configured = refs?.base ?? "origin/main";
+  const prRemote = configured.includes("/") ? configured.slice(0, configured.indexOf("/")) : "origin";
   const q = query.trim();
   const pr = prSpec(q);
   const prLike = !pr && /^(pr:|https?:\/\/)/i.test(q);
@@ -160,7 +163,7 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
               </span>
               <span className="min-w-0 truncate">
                 Pull request <span className="font-mono font-medium">#{pr.number}</span>
-                <span className="text-muted-foreground"> {pr.repo ? `of ${pr.repo}` : "from origin"}</span>
+                <span className="text-muted-foreground"> {pr.repo ? `of ${pr.repo}` : `from ${prRemote}`}</span>
               </span>
               <span className="ml-auto shrink-0 font-mono text-[11.5px] text-muted-foreground">
                 {taken.has(`pr/${pr.number}`) ? `cloned as ${taken.get(`pr/${pr.number}`)}` : `→ pr-${pr.number}`}

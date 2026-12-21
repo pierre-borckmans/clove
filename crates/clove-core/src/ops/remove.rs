@@ -140,7 +140,13 @@ impl Clove {
             let merged = git::ok(&self.root, &["merge-base", "--is-ancestor", b, &meta.base]);
             let flag = if merged || opts.branch_merged { "-D" } else { "-d" };
             match git::run_ok(&self.root, &["branch", flag, b]) {
-                Ok(_) => branch_deleted = true,
+                Ok(_) => {
+                    branch_deleted = true;
+                    // git drops branch.<b>.*, but not a `pr/N` branch's push include.
+                    if b.starts_with("pr/") {
+                        let _ = git::push_to_upstream(&self.root, b, false);
+                    }
+                }
                 Err(e) => r.event(Event::Warn {
                     message: kept_branch(b, &meta.base, &e),
                 }),

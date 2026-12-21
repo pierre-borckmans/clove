@@ -1,7 +1,7 @@
 //! GitHub through its CLI, `gh`: one GraphQL request for every branch's
 //! PR, and `gh pr close`.
 
-use super::Forge;
+use super::{Forge, PrHead};
 use crate::attention::{Attention, Reason};
 use crate::git;
 use crate::prune::{Pr, PrState};
@@ -16,21 +16,32 @@ pub(super) struct GitHub {
     root: PathBuf,
     owner: String,
     repo: String,
+    /// `git@github.com:` or `https://github.com/`, as the remote's URL has it.
+    url_prefix: &'static str,
+    /// Owner of origin when it is another repository than this one (a fork
+    /// you push your branches to): its PRs here count as yours.
+    fork_owner: Option<String>,
 }
 
 impl GitHub {
-    /// The base's remote when it is on GitHub and `gh` exists, or why not.
-    pub(super) fn detect(root: &Path, base: &str) -> Result<Self, String> {
-        let Some((owner, repo)) = github_remote(root, base) else {
-            return Err("no GitHub remote".into());
+    /// `remote` when it is on GitHub and `gh` exists, or why not.
+    pub(super) fn for_remote(root: &Path, remote: &str) -> Result<Self, String> {
+        let Some((owner, repo, url_prefix)) = remote_repo_url(root, remote) else {
+            return Err(format!("{remote} is not on GitHub"));
         };
         if !which("gh") {
             return Err("`gh` (GitHub's CLI) is not installed".into());
         }
+        let fork_owner = match remote_repo(root, "origin") {
+            Some((o, r)) if !(o.eq_ignore_ascii_case(&owner) && r.eq_ignore_ascii_case(&repo)) => Some(o),
+            _ => None,
+        };
         Ok(Self {
             root: root.to_path_buf(),
             owner,
             repo,
+            url_prefix,
+            fork_owner,
         })
     }
 }
@@ -41,7 +52,13 @@ impl Forge for GitHub {
     }
 
     fn lookup_prs(&self, asks: &[(String, String)]) -> Result<BTreeMap<String, Pr>> {
-        lookup_prs(&self.root, &self.owner, &self.repo, asks)
+        lookup_prs(
+            &self.root,
+            &self.owner,
+            &self.repo,
+            self.fork_owner.as_deref(),
+            asks,
+        )
     }
 
     fn close_pr(&self, number: u32, comment: Option<&str>) -> Result<()> {
@@ -67,6 +84,40 @@ impl Forge for GitHub {
     fn pr_ref(&self, number: u32) -> String {
         pr_ref(number)
     }
+
+    fn pr_head(&self, number: u32) -> Result<PrHead> {
+        let query = format!(
+            "query {{ repository(owner: {}, name: {}) {{ viewerPermission pullRequest(number: {number}) {{ \
+             isCrossRepository maintainerCanModify headRefName headRepository {{ name owner {{ login }} }} }} }} }}",
+            serde_json::to_string(&self.owner)?,
+            serde_json::to_string(&self.repo)?,
+        );
+        let v = graphql(&self.root, &query)?;
+        parse_pr_head(&v, self.url_prefix)
+            .with_context(|| format!("no pull request {number} on {}/{}", self.owner, self.repo))
+    }
+}
+
+/// [`PrHead`] out of the answer to `pr_head`'s query; URLs start with `url_prefix`.
+fn parse_pr_head(v: &serde_json::Value, url_prefix: &str) -> Option<PrHead> {
+    let repo = &v["data"]["repository"];
+    let pr = &repo["pullRequest"];
+    let head = &pr["headRepository"];
+    let head_repo = match (head["owner"]["login"].as_str(), head["name"].as_str()) {
+        (Some(o), Some(n)) => Some(format!("{o}/{n}")),
+        _ => None,
+    };
+    Some(PrHead {
+        same_repo: !pr["isCrossRepository"].as_bool()?,
+        branch: pr["headRefName"].as_str()?.to_string(),
+        url: head_repo.as_ref().map(|r| format!("{url_prefix}{r}.git")),
+        repo: head_repo,
+        maintainer_can_modify: pr["maintainerCanModify"] == true,
+        viewer_can_push: matches!(
+            repo["viewerPermission"].as_str(),
+            Some("ADMIN" | "MAINTAIN" | "WRITE")
+        ),
+    })
 }
 
 /// GitHub keeps every PR's head here, even after its branch is deleted.
@@ -74,27 +125,37 @@ pub(super) fn pr_ref(number: u32) -> String {
     format!("refs/pull/{number}/head")
 }
 
-/// (owner, repo) of the base's remote when it is on GitHub.
-fn github_remote(root: &Path, base: &str) -> Option<(String, String)> {
-    let remote = git::split_remote_ref(root, base)
-        .map(|(r, _)| r)
-        .unwrap_or_else(|| "origin".into());
-    remote_repo(root, &remote)
-}
-
 /// (owner, repo) of `remote` when it is on GitHub.
 pub(super) fn remote_repo(root: &Path, remote: &str) -> Option<(String, String)> {
-    let url = git::out(root, &["remote", "get-url", remote]).ok()?;
-    let path = url
-        .trim()
-        .strip_prefix("git@github.com:")
-        .or_else(|| url.trim().strip_prefix("https://github.com/"))
-        .or_else(|| url.trim().strip_prefix("ssh://git@github.com/"))?;
+    remote_repo_url(root, remote).map(|(o, r, _)| (o, r))
+}
+
+/// (owner, repo, URL prefix in the same style) of `remote` when it is on
+/// GitHub. The URL as configured counts too: `url.<x>.insteadOf` may turn
+/// it into one that doesn't name GitHub.
+fn remote_repo_url(root: &Path, remote: &str) -> Option<(String, String, &'static str)> {
+    let resolved = git::out(root, &["remote", "get-url", remote]).ok();
+    let configured = git::out(root, &["config", &format!("remote.{remote}.url")]).ok();
+    [resolved, configured]
+        .into_iter()
+        .flatten()
+        .find_map(|u| github_url(&u))
+}
+
+fn github_url(url: &str) -> Option<(String, String, &'static str)> {
+    let url = url.trim();
+    let (path, prefix) = [
+        ("git@github.com:", "git@github.com:"),
+        ("ssh://git@github.com/", "git@github.com:"),
+        ("https://github.com/", "https://github.com/"),
+    ]
+    .into_iter()
+    .find_map(|(p, style)| url.strip_prefix(p).map(|rest| (rest, style)))?;
     let (owner, repo) = path
         .trim_end_matches('/')
         .trim_end_matches(".git")
         .split_once('/')?;
-    Some((owner.to_string(), repo.to_string()))
+    Some((owner.to_string(), repo.to_string(), prefix))
 }
 
 fn which(bin: &str) -> bool {
@@ -113,7 +174,7 @@ fn prs_query(
     asks: &[(String, String)],
 ) -> Result<(String, BTreeMap<String, String>)> {
     let fields = format!(
-        "number state headRefOid title url isCrossRepository {}",
+        "number state headRefOid title url isCrossRepository headRepositoryOwner {{ login }} {}",
         GRAPHQL_FIELDS
     );
     let mut parts = vec![];
@@ -140,18 +201,24 @@ fn prs_query(
 }
 
 /// One GraphQL request for every (id, branch), PRs by id out. Same-repo
-/// PRs only, unless asked for by number. Retries what may pass on a second
-/// try; a missing login, a spent rate limit or no network fail at once.
+/// PRs and those from `fork_owner`'s fork only, unless asked for by number.
 fn lookup_prs(
     root: &Path,
     owner: &str,
     repo: &str,
+    fork_owner: Option<&str>,
     asks: &[(String, String)],
 ) -> Result<BTreeMap<String, Pr>> {
     if asks.is_empty() {
         return Ok(BTreeMap::new());
     }
     let (query, keys) = prs_query(owner, repo, asks)?;
+    Ok(parse_prs(&graphql(root, &query)?, &keys, fork_owner))
+}
+
+/// Runs a GraphQL query through `gh`. Retries what may pass on a second
+/// try; a missing login, a spent rate limit or no network fail at once.
+fn graphql(root: &Path, query: &str) -> Result<serde_json::Value> {
     let mut last = String::new();
     for attempt in 0..3 {
         if attempt > 0 {
@@ -168,8 +235,7 @@ fn lookup_prs(
             bail!("GitHub didn't answer within {}s", GH_TIMEOUT.as_secs());
         };
         if out.status.success() {
-            let v: serde_json::Value = serde_json::from_slice(&out.stdout)?;
-            return Ok(parse_prs(&v, &keys));
+            return Ok(serde_json::from_slice(&out.stdout)?);
         }
         last = String::from_utf8_lossy(&out.stderr).trim().to_string();
         match gh_failure(&last) {
@@ -294,16 +360,29 @@ fn run_within(cmd: &mut Command, limit: Duration) -> std::io::Result<Option<std:
     }))
 }
 
-fn parse_prs(v: &serde_json::Value, keys: &BTreeMap<String, String>) -> BTreeMap<String, Pr> {
+fn parse_prs(
+    v: &serde_json::Value,
+    keys: &BTreeMap<String, String>,
+    fork_owner: Option<&str>,
+) -> BTreeMap<String, Pr> {
     let mut out = BTreeMap::new();
     let repo = &v["data"]["repository"];
     for (key, clone) in keys {
         let node = &repo[key];
         // pullRequest(number) is one object, asked for explicitly (forks count);
         // pullRequests by branch name is a newest-first list where a fork's
-        // branch of the same name is someone else's work.
+        // branch of the same name is someone else's work, unless the fork is
+        // the one you push to.
+        let yours = |n: &&serde_json::Value| {
+            n["isCrossRepository"] != true
+                || fork_owner.is_some_and(|f| {
+                    n["headRepositoryOwner"]["login"]
+                        .as_str()
+                        .is_some_and(|o| o.eq_ignore_ascii_case(f))
+                })
+        };
         let candidates: Vec<&serde_json::Value> = match node["nodes"].as_array() {
-            Some(list) => list.iter().filter(|n| n["isCrossRepository"] != true).collect(),
+            Some(list) => list.iter().filter(yours).collect(),
             None if node.is_object() => vec![node],
             None => vec![],
         };
@@ -397,11 +476,60 @@ mod tests {
             .into_iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect();
-        let prs = parse_prs(&v, &keys);
+        let prs = parse_prs(&v, &keys, None);
         assert_eq!(prs["a"].number, 7);
         assert_eq!(prs["a"].state, PrState::Merged);
         assert_eq!(prs["b"].state, PrState::Closed);
         assert!(!prs.contains_key("c"));
+    }
+
+    #[test]
+    fn prs_from_the_fork_you_push_to_count() {
+        let v = json!({"data": {"repository": {"c0": {"nodes": [
+            {"number": 9, "state": "OPEN", "headRefOid": "f", "isCrossRepository": true, "headRepositoryOwner": {"login": "someone"}},
+            {"number": 8, "state": "OPEN", "headRefOid": "m", "isCrossRepository": true, "headRepositoryOwner": {"login": "Me"}}
+        ]}}}});
+        let keys: BTreeMap<_, _> = [("c0".to_string(), "a".to_string())].into();
+        assert_eq!(parse_prs(&v, &keys, Some("me"))["a"].number, 8);
+        assert!(parse_prs(&v, &keys, None).is_empty());
+        assert!(parse_prs(&v, &keys, Some("other")).is_empty());
+    }
+
+    #[test]
+    fn github_urls_keep_their_style() {
+        let parsed = |u| github_url(u).map(|(o, r, p)| format!("{p}{o}/{r}.git"));
+        assert_eq!(
+            parsed("git@github.com:acme/app.git").as_deref(),
+            Some("git@github.com:acme/app.git")
+        );
+        assert_eq!(
+            parsed("ssh://git@github.com/acme/app").as_deref(),
+            Some("git@github.com:acme/app.git")
+        );
+        assert_eq!(
+            parsed("https://github.com/acme/app/\n").as_deref(),
+            Some("https://github.com/acme/app.git")
+        );
+        assert_eq!(parsed("/srv/git/app.git"), None);
+    }
+
+    #[test]
+    fn a_pr_head_says_where_pushes_go() {
+        let v = json!({"data": {"repository": {"viewerPermission": "MAINTAIN", "pullRequest": {
+            "isCrossRepository": true, "maintainerCanModify": true, "headRefName": "fix-typo",
+            "headRepository": {"name": "app", "owner": {"login": "contrib"}}
+        }}}});
+        let h = parse_pr_head(&v, "git@github.com:").unwrap();
+        assert!(!h.same_repo && h.maintainer_can_modify && h.viewer_can_push);
+        assert_eq!(h.branch, "fix-typo");
+        assert_eq!(h.repo.as_deref(), Some("contrib/app"));
+        assert_eq!(h.url.as_deref(), Some("git@github.com:contrib/app.git"));
+        let gone = json!({"data": {"repository": {"viewerPermission": "READ", "pullRequest": {
+            "isCrossRepository": true, "maintainerCanModify": false, "headRefName": "x", "headRepository": null
+        }}}});
+        let h = parse_pr_head(&gone, "https://github.com/").unwrap();
+        assert!(h.repo.is_none() && h.url.is_none() && !h.viewer_can_push);
+        assert!(parse_pr_head(&json!({"data": {"repository": {"pullRequest": null}}}), "").is_none());
     }
 
     #[test]
@@ -433,7 +561,7 @@ mod tests {
                 "reviewDecision": null, "mergeable": "UNKNOWN"}]},
             "c1": {"number": 7, "state": "OPEN", "headRefOid": "bb", "title": "y", "url": "", "isCrossRepository": true}
         }}});
-        let prs = parse_prs(&v, &keys);
+        let prs = parse_prs(&v, &keys, None);
         assert_eq!((prs["x"].number, &prs["x"].state), (3, &PrState::Merged));
         assert_eq!((prs["y"].number, &prs["y"].state), (7, &PrState::Open));
     }
