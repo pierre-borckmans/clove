@@ -2,7 +2,7 @@
 // the command palette and backend events can all open them.
 
 import { useSyncExternalStore } from "react";
-import type { CloneInfo, OtherWorktree } from "./types";
+import type { CloneInfo, FstabPlan, OtherWorktree } from "./types";
 
 export type UiState = {
   palette: boolean;
@@ -23,6 +23,10 @@ export type UiState = {
   adopt: { root: string; worktree: OtherWorktree } | null;
   /** Stop using clove on a repo (`clove deinit --all`). */
   removeRepo: { root: string; name: string } | null;
+  /** Linux: offer the /etc/fstab line before building a repo's golden image. */
+  fstab: { root: string; name: string; plan: FstabPlan } | null;
+  /** Linux: move clones that drifted from clone_root back to it. */
+  moveClones: { root: string; name: string } | null;
   /** Name a new repo group for these repos, or rename one. */
   repoGroupName: { roots: string[] } | { rename: string } | null;
   /**
@@ -98,6 +102,8 @@ let state: UiState = {
   removeWorktree: null,
   adopt: null,
   removeRepo: null,
+  fstab: null,
+  moveClones: null,
   repoGroupName: null,
   openBulbs: {},
   closedBulbs: {},

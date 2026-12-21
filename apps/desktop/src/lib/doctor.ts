@@ -4,7 +4,7 @@ type Fix = {
   summary?: string;
   command?: string;
   advice?: string;
-  action?: { kind: "limit"; value: string } | { kind: "cleanup" | "trash" | "refresh" | "init" | "agents" };
+  action?: { kind: "limit"; value: string } | { kind: "cleanup" | "trash" | "refresh" | "init" | "agents" | "move" };
 };
 
 export function doctorFix({ name, level, fix, detail }: Check): Fix {
@@ -45,9 +45,11 @@ export function doctorFix({ name, level, fix, detail }: Check): Fix {
       };
     }
   }
+  // Linux: clones drifted from clone_root (clove_core::live_in).
+  if (name === "live in") return { advice: fix, action: { kind: "move" } };
   if (name === "spare clone" && fix.startsWith("clove spare (tries again)"))
     return { command: "clove spare", advice: "To stop keeping a spare, turn off spare in Settings." };
-  return /^(clove [a-z-]+|sudo [^\n]+|echo '[^'\n]+' \| sudo tee -a \/etc\/fstab)$/.test(fix)
+  return /^(clove [a-z-]+|sudo [^\n]+|printf '\\n%s\\n' '[^'\n]+' \| sudo tee -a \/etc\/fstab)$/.test(fix)
     ? { command: fix }
     : { advice: fix };
 }

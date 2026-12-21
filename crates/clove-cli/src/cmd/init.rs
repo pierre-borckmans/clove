@@ -33,9 +33,19 @@ pub fn init(ctx: &Ctx, a: &InitArgs) -> Result<()> {
             return Ok(());
         }
     }
-    fstab_prompt(ctx, &c)?;
+    let moving = preview.initialized && c.live_in_drift().is_some();
+    if moving {
+        move_prompt(ctx, &c)?;
+    } else {
+        fstab_prompt(ctx, &c)?;
+    }
     clove_core::trap_cancel_signals();
-    let meta = c.init(ctx.reporter())?;
+    let meta = if moving {
+        c.move_live_in(ctx.reporter())?
+    } else {
+        c.init(ctx.reporter())?
+    };
+    let c = Clove::open(&c.root)?;
     c.spawn_spare_fill();
     if ctx.json {
         return output::emit(&meta);
@@ -180,17 +190,18 @@ fn after_init(ctx: &Ctx) -> Result<()> {
 }
 
 /// Linux: offers the /etc/fstab line that lets clove mount the repo's image
-/// without sudo. Asks only in an interactive terminal; otherwise prints it.
+/// at clone_root without sudo. Asks only in an interactive terminal (sudo
+/// asks for the password there); otherwise prints the command.
 fn fstab_prompt(ctx: &Ctx, c: &Clove) -> Result<()> {
-    let Some(line) = c.missing_fstab_line() else {
+    let Some(plan) = c.fstab_plan() else {
         return Ok(());
     };
-    let cmd = format!("printf '\\n%s\\n' '{line}' | sudo tee -a /etc/fstab");
+    let (line, cmd) = (&plan.line, &plan.command);
     if !ctx.interactive() {
         eprintln!(
             "{} to mount without sudo, add this line to /etc/fstab:\n  {line}\n  {}",
             paint(DIM, "·"),
-            paint(BOLD, &cmd)
+            paint(BOLD, cmd)
         );
         return Ok(());
     }
@@ -203,16 +214,71 @@ fn fstab_prompt(ctx: &Ctx, c: &Clove) -> Result<()> {
         true,
     )?;
     if yes {
-        match c.add_fstab_line(&line) {
-            Ok(()) => eprintln!("{} added to /etc/fstab: {line}", paint(GREEN, "✓")),
-            Err(e) => eprintln!("{} {e:#}; later: {}", paint(YELLOW, "!"), paint(BOLD, &cmd)),
+        match c.add_fstab_line(clove_core::fstab::Elevation::Sudo) {
+            Ok(_) => eprintln!("{} added to /etc/fstab: {line}", paint(GREEN, "✓")),
+            Err(e) => eprintln!("{} {e:#}; later: {}", paint(YELLOW, "!"), paint(BOLD, cmd)),
         }
     } else {
         eprintln!(
-            "{} skipped; clove will mount through udisks (needs a desktop session). Later: {}",
+            "{} skipped; clove will mount through udisks under /run/media (needs a desktop session). Later: {}",
             paint(DIM, "·"),
-            paint(BOLD, &cmd)
+            paint(BOLD, cmd)
         );
+    }
+    Ok(())
+}
+
+/// Linux, on a repo whose clones drifted from clone_root: offers to move
+/// them there (`Clove::move_live_in`), adding the /etc/fstab line first. It
+/// deletes the clones, so it asks in a terminal only, defaulting to no, and
+/// refuses while a clone holds work. Returns once the move may go ahead.
+fn move_prompt(ctx: &Ctx, c: &Clove) -> Result<()> {
+    let Some(d) = c.live_in_drift() else {
+        return Ok(());
+    };
+    if !ctx.interactive() || d.fstab_at.as_ref().is_some_and(|at| *at != d.configured) {
+        anyhow::bail!("{} already has a golden image, and {}", c.name, d.message());
+    }
+    let plan = c.deinit_plan()?;
+    let risky = plan.needs_force();
+    if !risky.is_empty() {
+        let mut msg = format!(
+            "{}; moving them deletes every clone, and some hold work that would be lost or are in use:",
+            d.message()
+        );
+        for r in &risky {
+            msg.push_str(&format!("\n  {}: {}", r.name, r.risk().unwrap_or_default()));
+        }
+        msg.push_str("\ncommit and push it, or remove those clones, then run `clove init` again");
+        anyhow::bail!(msg);
+    }
+    let n = plan.clones.len();
+    let fstab = c.fstab_plan();
+    let mut lines = vec![format!(
+        "They live in {}, where the repo's volume first mounted.",
+        tilde(&d.actual)
+    )];
+    if let Some(f) = &fstab {
+        lines.push("Adds this line to /etc/fstab (sudo asks for your password):".to_string());
+        lines.push(f.line.clone());
+    }
+    lines.push(format!(
+        "Deletes {n} clone{} and the golden image, then builds it again there. Branches and their commits stay.",
+        plural(n)
+    ));
+    let yes = ask(
+        &format!("Move the clones to {}?", tilde(&d.configured)),
+        &lines,
+        false,
+    )?;
+    if !yes {
+        anyhow::bail!("nothing changed; {}", d.message());
+    }
+    if fstab.is_some() {
+        let added = c.add_fstab_line(clove_core::fstab::Elevation::Sudo)?;
+        if added == clove_core::fstab::FstabAdded::Added {
+            eprintln!("{} added to /etc/fstab", paint(GREEN, "✓"));
+        }
     }
     Ok(())
 }

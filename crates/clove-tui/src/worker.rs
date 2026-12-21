@@ -375,6 +375,14 @@ fn execute(
             .deinit_plan()
             .map(|p| Outcome::DeinitPlan(Box::new(p)))
             .map_err(e),
+        Task::MoveLiveIn => {
+            let meta = c.move_live_in(r).map_err(e)?;
+            if let Ok(c) = Clove::open(&c.root) {
+                c.spawn_spare_fill();
+            }
+            let _ = clove_core::service::sync();
+            Ok(Outcome::Golden(meta))
+        }
         Task::Deinit { force } => {
             let done = c.deinit_all(force, r).map_err(e)?;
             let _ = clove_core::service::sync();

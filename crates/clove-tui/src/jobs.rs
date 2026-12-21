@@ -374,6 +374,7 @@ fn checkpointed(cp: clove_core::CheckpointInfo, fin: &mut Finish) -> String {
 fn job_title(t: &Task) -> String {
     match t {
         Task::Init => "init".into(),
+        Task::MoveLiveIn => "move clones".into(),
         Task::Refresh => "refresh".into(),
         Task::New(_) => "new".into(),
         Task::Remove { name, .. } | Task::RemoveTree { name, .. } => format!("remove {name}"),

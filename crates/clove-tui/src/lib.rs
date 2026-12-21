@@ -323,6 +323,21 @@ fn perform(e: Effect, app: &mut App, tx: &mpsc::Sender<Msg>, term: &mut Term) {
         }
         Effect::FindRepos => add_repo::find(tx.clone()),
         Effect::PreviewInit(path) => add_repo::preview(tx.clone(), path),
+        Effect::AddFstab { root, then } => {
+            match add_fstab(term, &root) {
+                Ok(msg) => app.toast(model::ToastKind::Ok, msg),
+                Err(e) => app.toast(model::ToastKind::Err, format!("{e:#}")),
+            }
+            add_repo::preview(tx.clone(), then);
+        }
+        Effect::MoveLiveIn { root } => match add_fstab(term, &root) {
+            Ok(_) => {
+                for e in app.spawn(model::Task::MoveLiveIn, model::After::Nothing) {
+                    perform(e, app, tx, term);
+                }
+            }
+            Err(e) => app.toast(model::ToastKind::Err, format!("{e:#}")),
+        },
         Effect::SetConfig(w) => match modals::settings::write_config(&w) {
             Ok((msg, note)) => {
                 app.toast(model::ToastKind::Ok, msg);
@@ -383,6 +398,28 @@ fn perform(e: Effect, app: &mut App, tx: &mpsc::Sender<Msg>, term: &mut Term) {
             }
         }
     }
+}
+
+/// Linux: adds the repo's /etc/fstab line with sudo, the screen handed to
+/// sudo's password prompt meanwhile. Nothing to do when it has one.
+fn add_fstab(term: &mut Term, root: &Path) -> Result<String> {
+    let c = clove_core::Clove::discover(root)?;
+    let Some(plan) = c.fstab_plan() else {
+        return Ok("/etc/fstab already has the line".into());
+    };
+    term.suspend();
+    eprintln!(
+        "clove needs your password to add a line to /etc/fstab so clones live in {}:\n  {}",
+        plan.folder.display(),
+        plan.line
+    );
+    let added = c.add_fstab_line(clove_core::fstab::Elevation::Sudo);
+    term.resume()?;
+    added?;
+    Ok(format!(
+        "added to /etc/fstab: clones live in {}",
+        fmt::tilde(&plan.folder)
+    ))
 }
 
 /// Rejoins an agent session: the screen goes to the agent, in the folder

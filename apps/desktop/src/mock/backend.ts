@@ -25,9 +25,12 @@ import type {
   Discovered,
   FieldKind,
   FieldState,
+  FstabOutcome,
+  FstabPlan,
   GoldenStatus,
   InitPreview,
   Layer,
+  LiveInDrift,
   Machine,
   NestedNote,
   OpRequest,
@@ -343,6 +346,8 @@ const LAYER_IDS: Layer[] = ["all", "team", "you"];
 const appliedSuggestions = new Map<string, string[]>();
 const settings = new Map<string, Record<string, string>[]>();
 
+const lifted = <T, U>(v: T | null, f: (v: T) => U): U | null => (v === null ? null : f(v));
+
 function mockFields(r: MockRepo): FieldState[] {
   const set = settings.get(r.status.root) ?? [{}, {}, {}];
   return FIELDS.map(([key, label, section, kind, def, help]) => {
@@ -359,6 +364,7 @@ function mockFields(r: MockRepo): FieldState[] {
       layers,
       effective: at === undefined ? (def ?? resolved) : (layers[at] as string),
       source: at === undefined ? null : LAYER_IDS[at],
+      note: key === "clone_root" ? (lifted(drift(r), driftNote) ?? null) : null,
     };
   });
 }
@@ -407,6 +413,47 @@ const now = () => Math.floor(Date.now() / 1000);
 const PR_SLOW_MS = Number(param("prslow")) || 0;
 /** `?prsfail=1`: cleanup's GitHub lookup fails as when gh is logged out. */
 const PR_FAIL = !!param("prsfail");
+/**
+ * `?linux=1` plays a Linux machine with no /etc/fstab line for its repos: setup
+ * offers to add one, and a clone_root changed after init drifts. `?linux=noagent`:
+ * pkexec finds no polkit agent, as over ssh.
+ */
+const LINUX = param("linux");
+/** Repos /etc/fstab has a line for, and where it mounts them. */
+const fstabLines = new Map<string, string>();
+
+function fstabPlanFor(root: string, folder: string): FstabPlan | null {
+  if (!LINUX || fstabLines.has(root)) return null;
+  const line = `/home/ada/.clove/repos/${repoName(root)}-5d1e0c9a/pool.btrfs ${folder} btrfs loop,user,noauto,exec,user_subvol_rm_allowed 0 0`;
+  return { line, folder, command: `printf '\\n%s\\n' '${line}' | sudo tee -a /etc/fstab` };
+}
+
+/** clone_root as the config files say, which on Linux may differ from where clones live. */
+function configuredRoot(r: MockRepo): string {
+  const set = settings.get(r.status.root) ?? [];
+  return [...set].reverse().find((l) => l.clone_root)?.clone_root ?? r.status.clone_root;
+}
+
+function drift(r: MockRepo): LiveInDrift | null {
+  const configured = configuredRoot(r);
+  if (!LINUX || configured === r.status.clone_root) return null;
+  const fstab_at = fstabLines.get(r.status.root) ?? null;
+  const recreate = "`clove deinit --all` (it deletes the clones: push their work first), then `clove init`";
+  return {
+    configured,
+    actual: r.status.clone_root,
+    fstab_at,
+    fix:
+      fstab_at === configured
+        ? `${recreate}; /etc/fstab already mounts the volume there`
+        : `${recreate} in a terminal and accept the /etc/fstab line it offers; without it, udisks picks /run/media again`,
+  };
+}
+
+function driftNote(d: LiveInDrift) {
+  return `clones live in ${d.actual}, where the repo's volume first mounted, not in ${d.configured}. To move them: ${d.fix}`;
+}
+
 /** `?gpu=software|unknown` plays a Linux box whose WebKit paints on the CPU, or can't say. */
 function mockRenderInfo(): RenderInfo {
   const gpu = param("gpu");
@@ -473,6 +520,7 @@ function status(r: MockRepo): RepoStatus {
   const held = trash.filter((t) => t.root === r.status.root);
   return {
     ...r.status,
+    live_in_drift: drift(r),
     refresh,
     freshness: g
       ? {
@@ -865,9 +913,9 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
           root: op.root,
           id: `${name}-5d1e0c9a`,
           state: `/Users/ada/.clove/repos/${name}-5d1e0c9a`,
-          clone_root: `${op.root}.clove`,
+          clone_root: LINUX && !fstabLines.has(op.root) ? `/run/media/ada/clove-${name}-5d1e0c9a` : `${op.root}.clove`,
           base: "origin/main",
-          backend: "asif",
+          backend: LINUX ? null : "asif",
           golden: null,
           steps: [
             {
@@ -912,6 +960,32 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
         image_bytes: 910 * MB,
       };
       repos.set(op.root, r);
+      return r.status.golden;
+    }
+    case "move_live_in": {
+      const r = get(op.root);
+      const d = drift(r);
+      if (!d) throw new Error(`clones already live in ${r.status.clone_root}`);
+      if (d.fstab_at !== d.configured) throw new Error(`can't move the clones yet: ${d.fix}`);
+      const plan = deinitPlan(r);
+      const risky = needsForce(plan);
+      if (risky.length) {
+        await sleep(300);
+        throw new Error(
+          `${risky.length} clones would lose work or are in use:\n${risky.map((c) => `  ${c.name}: ${risks(c).join("; ")}`).join("\n")}`,
+        );
+      }
+      await play(id, [
+        ...plan.clones.map((c) => ({ step: `remove ${c.name}`, ms: 260 })),
+        { step: "delete golden", ms: 500 },
+        { step: "create image", ms: 700 },
+        { step: "mount", ms: 300 },
+        { step: "checkout", ms: 1400 },
+        ...warmScript(r),
+      ]);
+      r.clones = [];
+      r.status.clone_root = d.configured;
+      if (r.status.golden) r.status.golden = { ...r.status.golden, generation: 1, created_at: now(), age_secs: 0 };
       return r.status.golden;
     }
     case "fork": {
@@ -1325,7 +1399,27 @@ const commands: CommandHandlers = {
       state: `/Users/ada/.clove/repos/${name}-5d1e0c9a`,
       missing_tools: tauri ? ["cargo"] : [],
       machine: [],
+      fstab: repos.has(root) ? null : fstabPlanFor(root, `${root}.clove`),
     };
+  },
+  fstab_plan: (a) => {
+    const r = repos.get(a.dir);
+    return fstabPlanFor(a.dir, r ? configuredRoot(r) : `${a.dir}.clove`);
+  },
+  add_fstab_line: async (a): Promise<FstabOutcome> => {
+    const r = repos.get(a.dir);
+    const plan = fstabPlanFor(a.dir, r ? configuredRoot(r) : `${a.dir}.clove`);
+    if (!plan) return { outcome: "already_there" };
+    // As long as a polkit password prompt stays open.
+    await sleep(1200);
+    if (LINUX === "noagent")
+      return {
+        outcome: "not_added",
+        why: "no polkit authentication agent is running to ask for your password",
+        command: plan.command,
+      };
+    fstabLines.set(a.dir, plan.folder);
+    return { outcome: "added" };
   },
   repo_config: (a): RepoConfig => {
     const r = get(a.root);

@@ -21,6 +21,8 @@ import type {
   ConversationPage,
   DeinitPlan,
   Discovered,
+  FstabOutcome,
+  FstabPlan,
   Groups,
   Hello,
   IconCandidate,
@@ -88,6 +90,10 @@ export type Commands = {
   discover: { args: { dir: string }; result: Discovered };
   repo_candidates: { args: None; result: RepoCandidate[] };
   init_preview: { args: { dir: string }; result: InitPreview };
+  /** Linux: the /etc/fstab line the repo needs; null when it has one, and on macOS. */
+  fstab_plan: { args: { dir: string }; result: FstabPlan | null };
+  /** Adds it through pkexec: the desktop's polkit agent asks for the password. */
+  add_fstab_line: { args: { dir: string }; result: FstabOutcome };
   installed_apps: { args: None; result: AppId[] };
   app_icon: { args: { id: AppId }; result: string | null };
   open_in: { args: { path: string; app: AppId }; result: null };

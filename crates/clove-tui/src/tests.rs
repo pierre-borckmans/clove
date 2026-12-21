@@ -651,6 +651,67 @@ fn deinit_checks_the_clones_then_needs_force_for_work() {
 }
 
 #[test]
+fn settings_move_drifted_clones_after_checking_them() {
+    use clove_core::{DeinitClone, DeinitPlan, live_in::LiveInDrift};
+    let mut app = app();
+    let root = app.root().unwrap();
+    app.data.get_mut(&root).unwrap().status.live_in_drift = Some(LiveInDrift {
+        configured: "/work/clones".into(),
+        actual: "/run/media/ada/clove-app-1".into(),
+        fix: "`clove deinit --all`, then `clove init`".into(),
+        fstab_at: None,
+    });
+    key(&mut app, KeyCode::Char('s'));
+    assert_hints_bound(&app, "settings with drift");
+    let fx = key(&mut app, KeyCode::Char('m'));
+    let Some(Effect::Spawn { id, .. }) = fx.first() else {
+        panic!("{fx:?}")
+    };
+    let id = *id;
+    assert!(matches!(app.jobs.last().unwrap().task, Task::DeinitPlan));
+    let plan = |dirty| DeinitPlan {
+        repo: "app".into(),
+        root: "/work/app".into(),
+        clones: vec![DeinitClone {
+            name: "feat-login".into(),
+            branch: Some("feat/login".into()),
+            dirty: Some(dirty),
+            unpushed: Some(0),
+            users: vec![],
+        }],
+        trash: 0,
+        bytes: 1 << 30,
+    };
+    app.on_msg(Msg::Done(id, Ok(Outcome::DeinitPlan(Box::new(plan(true))))));
+    assert_hints_bound(&app, "move planned");
+    let (s, _) = render(&mut app, 120, 32);
+    for want in [
+        "move clones: app",
+        "Clones live in /run/media/ada/clove-app-1",
+        "1. add a line to /etc/fstab",
+        "commit and push the work in these clones",
+    ] {
+        assert!(s.contains(want), "{want:?} missing:\n{s}");
+    }
+    assert!(!s.contains("[ ] force"), "moving never forces:\n{s}");
+    key(&mut app, KeyCode::Char(' '));
+    assert!(key(&mut app, KeyCode::Enter).is_empty());
+    assert!(app.toasts.last().unwrap().text.contains("commit and push"));
+
+    if let Some(Modal::Deinit(v)) = &mut app.modal {
+        v.plan = Some(plan(false));
+    }
+    let fx = key(&mut app, KeyCode::Enter);
+    assert_eq!(
+        fx,
+        vec![Effect::MoveLiveIn {
+            root: "/work/app".into()
+        }]
+    );
+    assert!(app.modal.is_none());
+}
+
+#[test]
 fn narrow_screen() {
     let mut app = app();
     let (s, _) = render(&mut app, 80, 20);

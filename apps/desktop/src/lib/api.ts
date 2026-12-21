@@ -45,6 +45,8 @@ export const api = {
   ungroup: (root: string, name: string) => invoke("ungroup", { root, name }),
   repoCandidates: () => invoke("repo_candidates"),
   initPreview: (dir: string) => invoke("init_preview", { dir }),
+  fstabPlan: (dir: string) => invoke("fstab_plan", { dir }),
+  addFstabLine: (dir: string) => invoke("add_fstab_line", { dir }),
   installedApps: () => invoke("installed_apps"),
   /** The app's own icon as a data URL, or null to keep the glyph. */
   appIcon: (id: AppId) => invoke("app_icon", { id }),

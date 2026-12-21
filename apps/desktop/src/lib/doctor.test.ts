@@ -23,6 +23,12 @@ describe("Doctor actions", () => {
     for (const n of ["-1", "0", "4294967296", "5 && true", "12\nclove gc --apply"])
       expect(check("nested installs", `clove config set nested_installs ${n}`).action).toBeUndefined();
     expect(check("kernel", "sudo modprobe btrfs").action).toBeUndefined();
+    expect(check("live in", "`clove deinit --all` (it deletes the clones), then `clove init`").action?.kind).toBe(
+      "move",
+    );
+    const fstab =
+      "printf '\\n%s\\n' '/home/u/.clove/repos/a-1/pool.btrfs /home/u/a.clove btrfs loop,user 0 0' | sudo tee -a /etc/fstab";
+    expect(check("mounting", fstab).command).toBe(fstab);
     expect(check("tool", "use another tool").command).toBeUndefined();
   });
   it("distinguishes manual review from recoverable trash", () => {

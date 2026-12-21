@@ -20,7 +20,9 @@ import { getUi, setUi } from "@/lib/ui";
 import { AddRepoDialog } from "./add-repo-dialog";
 import { CloseCloneDialog } from "./close-clone-dialog";
 import { CommandPalette } from "./command-palette";
+import { FstabDialog } from "./fstab-step";
 import { GroupEditDialog, GroupPickDialog } from "./groups";
+import { MoveClonesDialog } from "./move-clones-dialog";
 import { NewCloneDialog } from "./new-clone-dialog";
 import { OpsPanel } from "./ops-panel";
 import { ProcessesDialog } from "./processes";
@@ -142,6 +144,8 @@ export function AppShell() {
       <RemoveWorktreeDialog />
       <AdoptDialog />
       <RemoveRepoDialog />
+      <FstabDialog />
+      <MoveClonesDialog />
       <UpgradeDialog />
       <Toaster position="bottom-right" offset={{ right: 16, bottom: 16 }} />
     </div>

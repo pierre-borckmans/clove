@@ -169,6 +169,9 @@ pub enum Task {
     Deinit {
         force: bool,
     },
+    /// Linux: clones drifted from clone_root; remove them and the golden
+    /// image, then build it again there (`Clove::move_live_in`).
+    MoveLiveIn,
     Doctor,
     Service {
         install: bool,
@@ -502,6 +505,7 @@ impl Job {
     pub fn title(&self) -> String {
         match &self.task {
             Task::Init => "build golden image".into(),
+            Task::MoveLiveIn => "move clones".into(),
             Task::Refresh => "refresh golden image".into(),
             Task::New(o) => match (&o.branch, &o.name) {
                 (Some(b), _) => format!("new clone {b}"),
@@ -641,7 +645,7 @@ impl Job {
     pub fn has_progress(&self) -> bool {
         matches!(
             self.task,
-            Task::Init | Task::Refresh | Task::New(_) | Task::Adopt { .. } | Task::Upgrade
+            Task::Init | Task::Refresh | Task::MoveLiveIn | Task::New(_) | Task::Adopt { .. } | Task::Upgrade
         )
     }
 

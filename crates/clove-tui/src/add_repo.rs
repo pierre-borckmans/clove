@@ -266,6 +266,19 @@ impl App {
                 true
             }
             Some(PreviewKey::Yes) => true,
+            Some(PreviewKey::Fstab) => {
+                if let Some(Ok(pr)) = &p.result
+                    && pr.fstab.is_some()
+                {
+                    let fx = Effect::AddFstab {
+                        root: pr.root.clone(),
+                        then: p.path.clone(),
+                    };
+                    p.result = None;
+                    return (Some(Modal::AddRepo(v)), vec![fx]);
+                }
+                false
+            }
             Some(PreviewKey::Swap) | None => false,
         };
         if !confirm {
@@ -366,6 +379,8 @@ pub enum PreviewKey {
     Swap,
     Press,
     Yes,
+    /// Linux: add the /etc/fstab line the repo needs (sudo).
+    Fstab,
 }
 
 pub const PREVIEW: &[Binding<PreviewKey>] = &[
@@ -384,6 +399,8 @@ pub const PREVIEW: &[Binding<PreviewKey>] = &[
         PreviewKey::Close,
     ),
     bind(&[Any(Char('y'))], "y", "init", PreviewKey::Yes),
+    bind(&[Any(Char('f'))], "f", "add fstab line", PreviewKey::Fstab)
+        .tip("so clones live in clone_root, not under /run/media; sudo asks for your password"),
 ];
 
 pub fn hints(v: &AddRepo) -> Vec<Hint> {
@@ -397,15 +414,21 @@ pub fn hints(v: &AddRepo) -> Vec<Hint> {
         .map(|a| hint(PICK, a))
         .to_vec(),
         Some(p) => match &p.result {
-            Some(Ok(pr)) => vec![
-                hint(PREVIEW, PreviewKey::Press).label(match (p.cancel, pr.initialized) {
-                    (true, _) => "cancel",
-                    (false, true) => "open",
-                    (false, false) => "init",
-                }),
-                hint(PREVIEW, PreviewKey::Swap),
-                hint(PREVIEW, PreviewKey::Back),
-            ],
+            Some(Ok(pr)) => {
+                let mut v = vec![
+                    hint(PREVIEW, PreviewKey::Press).label(match (p.cancel, pr.initialized) {
+                        (true, _) => "cancel",
+                        (false, true) => "open",
+                        (false, false) => "init",
+                    }),
+                    hint(PREVIEW, PreviewKey::Swap),
+                ];
+                if pr.fstab.is_some() && !pr.initialized {
+                    v.push(hint(PREVIEW, PreviewKey::Fstab));
+                }
+                v.push(hint(PREVIEW, PreviewKey::Back));
+                v
+            }
             _ => vec![hint(PREVIEW, PreviewKey::Back)],
         },
     }
@@ -672,6 +695,15 @@ fn preview_lines<'a>(pr: &InitPreview, iw: usize, max_steps: usize) -> Vec<Line<
             fg(c),
         )));
     }
+    if let Some(f) = &pr.fstab {
+        let say = format!(
+            "! clones go under /run/media unless /etc/fstab gets a line to mount them in {}: f adds it (sudo asks for your password)",
+            fmt::tilde(&f.folder)
+        );
+        for l in fmt::wrap(&say, iw) {
+            lines.push(Line::from(Span::styled(l, fg(AMBER))));
+        }
+    }
     lines
 }
 
@@ -814,6 +846,7 @@ mod tests {
                 detail: "falling back to hdiutil sparse images".into(),
                 fix: None,
             }],
+            fstab: None,
         }
     }
 
@@ -922,6 +955,41 @@ mod tests {
         assert_eq!(
             app.add_repo_target(&view(&app)),
             Some(PathBuf::from("/home/ada/code/tools"))
+        );
+    }
+
+    #[test]
+    fn preview_offers_the_fstab_line_on_linux() {
+        let mut app = app(vec![tab("app")]);
+        key(&mut app, KeyCode::Char('A'));
+        app.on_msg(Msg::ReposFound(found()));
+        key(&mut app, KeyCode::Down);
+        key(&mut app, KeyCode::Enter);
+        let mut pr = preview(false);
+        pr.fstab = Some(clove_core::fstab::FstabPlan {
+            line: "/home/ada/.clove/repos/web-1/pool.btrfs /home/ada/code/web.clove btrfs loop,user 0 0"
+                .into(),
+            folder: "/home/ada/code/web.clove".into(),
+            command: "printf ... | sudo tee -a /etc/fstab".into(),
+        });
+        app.on_msg(Msg::InitPreview {
+            path: "/home/ada/code/web".into(),
+            result: Ok(pr),
+        });
+        let s = render(&mut app, 100, 40);
+        assert!(s.contains("clones go under /run/media"), "{s}");
+        assert!(hints(&view(&app)).iter().any(|h| h.key == "f"));
+        let fx = key(&mut app, KeyCode::Char('f'));
+        assert_eq!(
+            fx,
+            vec![Effect::AddFstab {
+                root: "/home/ada/code/web".into(),
+                then: "/home/ada/code/web".into(),
+            }]
+        );
+        assert!(
+            view(&app).preview.unwrap().result.is_none(),
+            "previews again after"
         );
     }
 

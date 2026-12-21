@@ -289,6 +289,8 @@ The terminal UI has it on `C`, and the app in a clone's menu as "Close PR and re
 
 It leaves the checkout, its branches and `.clove.toml` alone. `clove init` sets the repo up again from scratch.
 
+On Linux, `clove init` on a repo whose clones live somewhere other than `clone_root` (under `/run/media`, where udisks mounted the volume) offers to move them there: it adds the `/etc/fstab` line, then runs `deinit --all` and builds the golden image again. It asks first, defaulting to no, and refuses while a clone holds work `deinit --all` would refuse to lose. Outside a terminal it only says how. See [limits](limits.md).
+
 Before removing anything, it checks every clone. It refuses, and lists them, while a clone has uncommitted changes, commits that are on no remote and not in the base, or processes using it. Commit and push, stop what uses it, or pass `--force`. With `--force`, uncommitted changes are deleted for good (they don't go to the trash), commits stay on their local branches, and busy clones are unmounted under the processes using them.
 
 Plain `clove deinit` still refuses while clones or trash entries exist.
