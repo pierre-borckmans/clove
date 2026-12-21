@@ -137,6 +137,8 @@ export function describe(req: OpRequest): { title: string; subject: string } {
       return { title: "Make a clone", subject: repoName(req.path) };
     case "deinit":
       return { title: req.all ? "Remove from clove" : "Delete golden image", subject: repo };
+    case "move_live_in":
+      return { title: "Move clones", subject: repo };
     case "fork":
       return { title: "Fork clone", subject: req.from };
     case "rewind":
@@ -422,6 +424,8 @@ export function doneTitle(op: Op): string {
       if (!d) return `Deleted the golden image of ${op.subject}`;
       return `clove no longer manages ${op.subject}: ${plural(d.removed.length, "clone")} removed, ${bytes(d.freed_bytes)} freed`;
     }
+    case "move_live_in":
+      return `Clones of ${op.subject} now live in their folder`;
     case "fork": {
       const c = op.result as CloneInfo | null;
       return `Forked ${op.req.from} into ${c?.name ?? "a new clone"}`;

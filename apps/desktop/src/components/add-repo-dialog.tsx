@@ -10,9 +10,10 @@ import { ms, since, tildify } from "@/lib/format";
 import { startOp, useOps } from "@/lib/ops";
 import { isMac } from "@/lib/platform";
 import { useInitPreview, useRepoCandidates, useRepos } from "@/lib/queries";
-import type { InitPreview } from "@/lib/types";
+import type { FstabPlan, InitPreview } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
 import { CommandPicker } from "./command-picker";
+import { FstabStep } from "./fstab-step";
 import { NestedNotes } from "./nested-notes";
 import { OpCard, StatusIcon } from "./ops-panel";
 import { Rosette } from "./rosette";
@@ -21,11 +22,20 @@ import { Tip, truncated } from "./tip";
 
 type Repo = { root: string; name: string };
 
-type Stage = { kind: "choose" } | { kind: "preview"; dir: string } | { kind: "building"; repo: Repo; opId: string };
+type Stage =
+  | { kind: "choose" }
+  | { kind: "preview"; dir: string }
+  /** Linux: offer the /etc/fstab line first, so clones live in clone_root. */
+  | { kind: "fstab"; repo: Repo; plan: FstabPlan }
+  | { kind: "building"; repo: Repo; opId: string };
 
 export function AddRepoDialog() {
   const addRepo = useUi((s) => s.addRepo);
   const [stage, setStage] = useState<Stage>({ kind: "choose" });
+  const build = async (repo: Repo) => {
+    const opId = await startOp({ kind: "init", root: repo.root });
+    setStage({ kind: "building", repo, opId });
+  };
 
   useEffect(() => {
     if (addRepo) setStage({ kind: "choose" });
@@ -49,11 +59,24 @@ export function AddRepoDialog() {
           <PreviewStage
             dir={stage.dir}
             back={() => setStage({ kind: "choose" })}
-            build={async (repo) => {
-              const opId = await startOp({ kind: "init", root: repo.root });
-              setStage({ kind: "building", repo, opId });
-            }}
+            build={(p) =>
+              p.fstab ? setStage({ kind: "fstab", repo: { root: p.root, name: p.name }, plan: p.fstab }) : void build(p)
+            }
           />
+        )}
+        {stage.kind === "fstab" && (
+          <>
+            <Header repo={stage.repo} />
+            <div className="px-5 pt-4 text-[16px] font-semibold tracking-tight">
+              Let clones live in {tildify(stage.plan.folder)}?
+            </div>
+            <FstabStep
+              root={stage.repo.root}
+              plan={stage.plan}
+              cancel={() => setUi({ addRepo: false })}
+              next={() => void build(stage.repo)}
+            />
+          </>
         )}
         {stage.kind === "building" && <BuildingStage repo={stage.repo} opId={stage.opId} />}
       </DialogContent>
@@ -169,7 +192,7 @@ function Header({ repo, children }: { repo: Repo; children?: React.ReactNode }) 
 }
 
 /** What `init` will do, before it does it. */
-function PreviewStage({ dir, back, build }: { dir: string; back: () => void; build: (repo: Repo) => void }) {
+function PreviewStage({ dir, back, build }: { dir: string; back: () => void; build: (p: InitPreview) => void }) {
   const { data: p, error, isLoading } = useInitPreview(dir);
   const navigate = useNavigate();
   const { data: repos } = useRepos();

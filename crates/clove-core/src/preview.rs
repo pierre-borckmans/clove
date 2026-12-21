@@ -47,6 +47,9 @@ pub struct InitPreview {
     pub missing_tools: Vec<String>,
     /// Machine problems from `clove doctor` (warnings and failures only).
     pub machine: Vec<Check>,
+    /// Linux: the /etc/fstab line clones need to live in `clone_root`
+    /// rather than under /run/media, when it's missing.
+    pub fstab: Option<crate::fstab::FstabPlan>,
 }
 
 /// Previews `init` for the repository containing `dir`. Reads only.
@@ -91,6 +94,7 @@ pub fn preview_of(c: &Clove, machine: Vec<Check>) -> InitPreview {
         state: c.state.clone(),
         missing_tools,
         machine: machine.into_iter().filter(|m| m.level != Level::Ok).collect(),
+        fstab: c.fstab_plan(),
     }
 }
 

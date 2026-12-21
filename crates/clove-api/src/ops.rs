@@ -84,6 +84,11 @@ pub enum OpRequest {
         #[serde(default)]
         force: bool,
     },
+    /// Linux: clones drifted from `clone_root` (`live_in`). Removes them and
+    /// the golden image, then builds it again where /etc/fstab mounts it.
+    MoveLiveIn {
+        root: PathBuf,
+    },
     /// `clove fork`: a new clone from another's current state. No name: a
     /// generated one (`<from>-a`, on `<from's branch>-a`).
     Fork {
@@ -353,6 +358,13 @@ pub fn run(op: &OpRequest, r: &dyn clove_core::Reporter) -> anyhow::Result<serde
             // Drops the repo from the service's watch list.
             let _ = clove_core::service::sync();
             out
+        }
+        OpRequest::MoveLiveIn { root } => {
+            let c = Clove::open(root)?;
+            let meta = c.move_live_in(r)?;
+            Clove::open(root)?.spawn_spare_fill();
+            let _ = clove_core::service::sync();
+            serde_json::to_value(meta)?
         }
         OpRequest::Fork { root, from, name } => {
             let c = Clove::open(root)?;

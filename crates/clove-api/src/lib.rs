@@ -132,6 +132,8 @@ table! {
     discover(dir: PathBuf),
     repo_candidates(),
     init_preview(dir: PathBuf),
+    fstab_plan(dir: PathBuf),
+    add_fstab_line(dir: PathBuf),
     repo_config(root: PathBuf),
     config_set(root: PathBuf, layer: clove_core::settings::Layer, key: String, value: Option<String>),
     ensure_config(path: PathBuf),

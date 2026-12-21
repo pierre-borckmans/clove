@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useNow } from "@/hooks/use-now";
 import { ago, bytes, ms, shortSha } from "@/lib/format";
+import { startInit } from "@/lib/fstab";
 import { startOp, useOpStates } from "@/lib/ops";
 import { copyText, useRefreshProgress } from "@/lib/queries";
 import {
@@ -50,11 +51,7 @@ export function GoldenCard({ status }: { status: RepoStatus }) {
               Every clone of {status.name} starts from this image.
             </div>
           </div>
-          <Button
-            size="sm"
-            disabled={!!refreshing || !!bg}
-            onClick={() => void startOp({ kind: "init", root: status.root })}
-          >
+          <Button size="sm" disabled={!!refreshing || !!bg} onClick={() => void startInit(status.root, status.name)}>
             Build golden image
           </Button>
         </div>

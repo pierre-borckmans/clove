@@ -519,12 +519,10 @@ fn fstab(c: &Clove) -> Option<Check> {
         return None;
     }
     let image = backend::btrfs::image_path(&c.layout());
-    let fix = c.live_in_problem(&c.config.clone_root).is_none().then(|| {
-        format!(
-            "echo '{}' | sudo tee -a /etc/fstab",
-            backend::btrfs::fstab_line(&image, &c.config.clone_root)
-        )
-    });
+    let fix = c
+        .live_in_problem(&c.config.clone_root)
+        .is_none()
+        .then(|| crate::fstab::terminal_command(&backend::btrfs::fstab_line(&image, &c.config.clone_root)));
     let recorded = c.recorded_mount();
     Some(match backend::btrfs::fstab_target(&image) {
         Some(at) if recorded.as_ref().is_none_or(|r| *r == at) => check(

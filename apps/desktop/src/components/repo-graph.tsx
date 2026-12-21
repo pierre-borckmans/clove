@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { type Box, useMapCamera } from "@/hooks/use-map-camera";
+import { startInit } from "@/lib/fstab";
 import { startOp, useOpStates } from "@/lib/ops";
 import { isMac } from "@/lib/platform";
 import { setPrefs, usePrefs } from "@/lib/prefs";
@@ -680,7 +681,7 @@ export function RepoGraph({
               ) : (
                 <>
                   Build a golden image to start branching.
-                  <Button size="sm" onClick={() => void startOp({ kind: "init", root: status.root })}>
+                  <Button size="sm" onClick={() => void startInit(status.root, status.name)}>
                     Build golden image
                   </Button>
                 </>

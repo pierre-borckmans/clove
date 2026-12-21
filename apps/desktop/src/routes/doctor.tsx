@@ -21,11 +21,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { doctorFix } from "@/lib/doctor";
+import { startInit } from "@/lib/fstab";
 import { startOp, useOpStates } from "@/lib/ops";
 import { THIS_MACHINE } from "@/lib/platform";
 import { keys, useAgentsToggle, useConfigSet, useRepos } from "@/lib/queries";
 import { toast } from "@/lib/toast";
 import type { Check, RepoRef } from "@/lib/types";
+import { setUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 export function DoctorPage() {
@@ -215,7 +217,8 @@ function DoctorAction({
   const agents = useAgentsToggle();
   const config = useConfigSet(repo?.root ?? "");
   const build = useMutation({
-    mutationFn: startOp,
+    mutationFn: ({ kind, root }: { kind: "init" | "refresh"; root: string }) =>
+      kind === "init" ? startInit(root, repo?.name ?? root) : startOp({ kind, root }).then(() => undefined),
     onError: (e) => toast.error("Couldn’t start the build", { description: String(e) }),
   });
   const running = useOpStates().some(
@@ -265,6 +268,12 @@ function DoctorAction({
           }
         >
           {config.isPending ? "Saving…" : `Raise limit to ${action.value}`}
+        </Button>
+      );
+    case "move":
+      return (
+        <Button size="sm" variant="outline" onClick={() => setUi({ moveClones: { root, name: repo.name } })}>
+          Move clones…
         </Button>
       );
     case "init":

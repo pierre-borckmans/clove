@@ -1,5 +1,7 @@
 //! Stops using clove on the current repo (`clove deinit --all`): checks the
 //! clones first, lists what goes and what work would be lost, then asks.
+//! On Linux the same view moves clones that drifted from clone_root
+//! (`Clove::move_live_in`): it deletes them too, so it never forces.
 
 use crate::app::{App, Effect};
 use crate::fmt::{self, pad, plural, trunc, trunc_left, width};
@@ -12,6 +14,7 @@ use crate::layout::{
 use crate::model::*;
 use crate::theme::*;
 use crate::ui::Drawn;
+use clove_core::live_in::LiveInDrift;
 use clove_core::{DeinitAll, DeinitPlan};
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode::*;
@@ -31,6 +34,8 @@ pub struct DeinitView {
     pub force: bool,
     pub focus_cancel: bool,
     pub started_ms: u64,
+    /// Moving drifted clones to clone_root rather than removing the repo.
+    pub moving: Option<LiveInDrift>,
 }
 
 impl DeinitView {
@@ -38,9 +43,18 @@ impl DeinitView {
         self.plan.as_ref().map_or(0, |p| p.needs_force().len())
     }
 
-    /// The plan is in and nothing it found needs force, or force is ticked.
+    /// The plan is in and nothing it found needs force, or force is ticked
+    /// (never when moving).
     pub fn ready(&self) -> bool {
-        self.plan.is_some() && (self.risky() == 0 || self.force)
+        self.plan.is_some() && (self.risky() == 0 || (self.force && self.moving.is_none()))
+    }
+
+    fn action(&self) -> &'static str {
+        if self.moving.is_some() {
+            "move clones"
+        } else {
+            "remove from clove"
+        }
     }
 }
 
@@ -61,6 +75,34 @@ impl App {
             force: false,
             focus_cancel: false,
             started_ms: self.now_ms,
+            moving: None,
+        }));
+        self.spawn(Task::DeinitPlan, After::Nothing)
+    }
+
+    /// `m` in settings, on Linux when clones live elsewhere than clone_root:
+    /// checks the clones, then asks before moving them there.
+    pub(crate) fn open_move(&mut self) -> Vec<Effect> {
+        let Some(d) = self.current().and_then(|d| d.status.live_in_drift.clone()) else {
+            self.toast(ToastKind::Info, "clones already live where clone_root says");
+            return vec![];
+        };
+        if d.fstab_at.as_ref().is_some_and(|at| *at != d.configured) {
+            self.toast(ToastKind::Warn, format!("to move the clones: {}", d.fix));
+            return vec![];
+        }
+        let Some(repo) = self.repo().cloned() else {
+            return vec![];
+        };
+        self.modal = Some(Modal::Deinit(DeinitView {
+            root: repo.root,
+            name: repo.name,
+            plan: None,
+            error: None,
+            force: false,
+            focus_cancel: false,
+            started_ms: self.now_ms,
+            moving: Some(d),
         }));
         self.spawn(Task::DeinitPlan, After::Nothing)
     }
@@ -69,15 +111,22 @@ impl App {
         match find(KEYS, k) {
             Some(DeinitKey::Cancel) => return (None, vec![]),
             Some(DeinitKey::Swap) => v.focus_cancel = !v.focus_cancel,
-            Some(DeinitKey::Force) if v.risky() > 0 => v.force = !v.force,
+            Some(DeinitKey::Force) if v.risky() > 0 && v.moving.is_none() => v.force = !v.force,
             Some(DeinitKey::Press) if v.focus_cancel => return (None, vec![]),
             Some(DeinitKey::Press) if v.plan.is_some() && !v.ready() => {
                 self.toast(
                     ToastKind::Err,
-                    "some clones hold work that would be lost, or are in use; tick force to go ahead",
+                    if v.moving.is_some() {
+                        "some clones hold work that would be lost, or are in use; commit and push it, or remove them, first"
+                    } else {
+                        "some clones hold work that would be lost, or are in use; tick force to go ahead"
+                    },
                 );
             }
             Some(DeinitKey::Yes) if !v.ready() => {}
+            Some(DeinitKey::Press | DeinitKey::Yes) if v.ready() && v.moving.is_some() => {
+                return (None, vec![Effect::MoveLiveIn { root: v.root }]);
+            }
             Some(DeinitKey::Press | DeinitKey::Yes) if v.ready() => {
                 let force = v.force && v.risky() > 0;
                 return (None, self.spawn(Task::Deinit { force }, After::Nothing));
@@ -148,14 +197,14 @@ pub const KEYS: &[Binding<DeinitKey>] = &[
 
 pub fn hints(v: &DeinitView) -> Vec<Hint> {
     let mut out = vec![hint(KEYS, DeinitKey::Swap)];
-    if v.risky() > 0 {
+    if v.risky() > 0 && v.moving.is_none() {
         out.push(hint(KEYS, DeinitKey::Force));
     }
     let press = hint(KEYS, DeinitKey::Press);
     out.push(if v.focus_cancel {
         press.label("cancel")
     } else {
-        press
+        press.label(v.action())
     });
     out.push(hint(KEYS, DeinitKey::Cancel));
     out
@@ -203,15 +252,19 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &DeinitVie
                 what.push(format!("{} in the trash", p.trash));
             }
             what.push("the golden image".into());
-            let say = format!("Deletes {}, freeing {}.", what.join(", "), fmt::bytes(p.bytes));
-            for l in fmt::wrap(&say, iw) {
-                lines.push(Line::from(l));
-            }
-            for l in fmt::wrap(
-                "The checkout, its branches and .clove.toml stay; `clove init` sets it up again.",
-                iw,
-            ) {
-                lines.push(Line::from(Span::styled(l, muted())));
+            if let Some(d) = &v.moving {
+                move_lines(&mut lines, d, &what.join(", "), iw);
+            } else {
+                let say = format!("Deletes {}, freeing {}.", what.join(", "), fmt::bytes(p.bytes));
+                for l in fmt::wrap(&say, iw) {
+                    lines.push(Line::from(l));
+                }
+                for l in fmt::wrap(
+                    "The checkout, its branches and .clove.toml stay; `clove init` sets it up again.",
+                    iw,
+                ) {
+                    lines.push(Line::from(Span::styled(l, muted())));
+                }
             }
             if n > 0 {
                 lines.push(Line::from(""));
@@ -230,7 +283,15 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &DeinitVie
                     Span::styled(trunc(&why, room), st),
                 ]));
             }
-            if v.risky() > 0 {
+            if v.risky() > 0 && v.moving.is_some() {
+                lines.push(Line::from(""));
+                for l in fmt::wrap(
+                    "! commit and push the work in these clones, or remove them, then move",
+                    iw,
+                ) {
+                    lines.push(Line::from(Span::styled(l, fg(AMBER))));
+                }
+            } else if v.risky() > 0 {
                 lines.push(Line::from(""));
                 force_row = Some(lines.len());
                 lines.push(checkbox(
@@ -248,9 +309,9 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &DeinitVie
     }
     lines.push(Line::from(""));
     let go = if v.ready() {
-        button("remove from clove", !v.focus_cancel, true)
+        button(v.action(), !v.focus_cancel, true)
     } else {
-        button_off("remove from clove")
+        button_off(v.action())
     };
     let btns = buttons(
         &mut lines,
@@ -265,7 +326,11 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &DeinitVie
     );
     let rect = tall_modal_rect(area, w, lines.len());
     open_modal(f, &mut out.hits, area, rect);
-    let prefix = "remove from clove: ";
+    let prefix = if v.moving.is_some() {
+        "move clones: "
+    } else {
+        "remove from clove: "
+    };
     let block = modal_block(vec![
         Span::styled(prefix, title()),
         Span::styled(trunc(&v.name, title_room(w, prefix)), bold()),
@@ -276,4 +341,39 @@ pub fn draw(f: &mut Frame, app: &App, out: &mut Drawn, area: Rect, v: &DeinitVie
         out.hits.push((row(inner, i as u16), hit(KEYS, DeinitKey::Force)));
     }
     btns.place(inner, &mut out.hits);
+}
+
+/// What moving does: where clones are and go, and the /etc/fstab line first
+/// when there is none (sudo asks for the password).
+fn move_lines(lines: &mut Vec<Line<'static>>, d: &LiveInDrift, what: &str, iw: usize) {
+    let say = format!(
+        "Clones live in {}, where the repo's volume first mounted, not in {}.",
+        fmt::tilde(&d.actual),
+        fmt::tilde(&d.configured)
+    );
+    for l in fmt::wrap(&say, iw) {
+        lines.push(Line::from(l));
+    }
+    let mut steps = vec![];
+    if d.fstab_at.is_none() {
+        steps.push(format!(
+            "add a line to /etc/fstab so the volume mounts in {} (sudo asks for your password)",
+            fmt::tilde(&d.configured)
+        ));
+    }
+    steps.push(format!("delete {what}; branches and their commits stay"));
+    steps.push(format!(
+        "build the golden image again; new clones go in {}",
+        fmt::tilde(&d.configured)
+    ));
+    for (i, s) in steps.iter().enumerate() {
+        for (j, l) in fmt::wrap(s, iw.saturating_sub(3)).into_iter().enumerate() {
+            let lead = if j == 0 {
+                format!("{}. ", i + 1)
+            } else {
+                "   ".into()
+            };
+            lines.push(Line::from(Span::styled(format!("{lead}{l}"), muted())));
+        }
+    }
 }

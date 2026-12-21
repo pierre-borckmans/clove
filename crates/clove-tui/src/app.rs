@@ -20,6 +20,17 @@ use std::path::PathBuf;
 pub enum Effect {
     /// Reload status and clones for the current repo.
     Load,
+    /// Linux: add the /etc/fstab line with sudo (the screen goes to sudo's
+    /// prompt), then preview `then` again.
+    AddFstab {
+        root: PathBuf,
+        then: PathBuf,
+    },
+    /// Linux: add the /etc/fstab line if missing (as AddFstab), then move
+    /// the drifted clones to clone_root.
+    MoveLiveIn {
+        root: PathBuf,
+    },
     /// Read git refs for completion.
     LoadRefs,
     /// Ask GitHub which clones' PRs are merged (in the background).

@@ -20,6 +20,9 @@ pub struct LiveInDrift {
     pub actual: PathBuf,
     /// How to move the clones to `configured`.
     pub fix: String,
+    /// Where /etc/fstab mounts the repo's image; None without a line.
+    /// [`Clove::move_live_in`] works when it is None or `configured`.
+    pub fstab_at: Option<PathBuf>,
 }
 
 impl LiveInDrift {
@@ -49,6 +52,46 @@ impl Clove {
         }
         #[cfg(not(target_os = "linux"))]
         None
+    }
+
+    /// Moves the clones to `clone_root` after they drifted: removes every
+    /// clone and the golden image (`deinit --all`), then builds it again
+    /// (`init`), so the volume mounts where /etc/fstab says. Refuses, before
+    /// removing anything, while /etc/fstab has no line mounting the image at
+    /// `clone_root` (udisks would pick /run/media again), and while a clone
+    /// holds uncommitted or unpushed work or is in use.
+    pub fn move_live_in(&self, r: &dyn crate::Reporter) -> Result<crate::GoldenMeta> {
+        let Some(d) = self.live_in_drift() else {
+            bail!("clones already live in {}", self.clone_root().display());
+        };
+        if let Some(plan) = self.fstab_plan() {
+            bail!(crate::fstab::FstabNotAdded {
+                why: format!(
+                    "add the /etc/fstab line that mounts the volume at {} first; without it, udisks picks /run/media again",
+                    d.configured.display()
+                ),
+                command: plan.command,
+            });
+        }
+        if d.fstab_at.as_ref() != Some(&d.configured) {
+            bail!("can't move the clones yet: {}", d.fix);
+        }
+        let plan = self.deinit_plan()?;
+        let risky = plan.needs_force();
+        if !risky.is_empty() {
+            let mut msg = format!(
+                "can't move the clones: moving deletes them, and {} would lose work or {} in use:",
+                risky.len(),
+                if risky.len() == 1 { "is" } else { "are" }
+            );
+            for c in &risky {
+                msg.push_str(&format!("\n  {}: {}", c.name, c.risk().unwrap_or_default()));
+            }
+            msg.push_str("\ncommit and push it, or remove those clones, then move");
+            bail!(msg);
+        }
+        self.deinit_all(false, r)?;
+        Clove::open(&self.root)?.init(r)
     }
 
     /// Linux: why the repo's volume can't mount at `dir`, if it can't.
@@ -162,6 +205,7 @@ pub(crate) fn drift(configured: &Path, actual: &Path, fstab: Option<&Path>) -> O
         configured: configured.to_path_buf(),
         actual: actual.to_path_buf(),
         fix,
+        fstab_at: fstab.map(Path::to_path_buf),
     })
 }
 
@@ -201,6 +245,7 @@ mod tests {
 
         let d = drift(want, udisks, None).unwrap();
         assert_eq!(d.actual, udisks);
+        assert_eq!(d.fstab_at, None);
         let m = d.message();
         assert!(m.starts_with("clones live in /run/media/u/clove-app-1"), "{m}");
         assert!(m.contains("not in /home/u/code/clones"), "{m}");
@@ -215,6 +260,7 @@ mod tests {
             "{}",
             elsewhere.fix
         );
+        assert_eq!(elsewhere.fstab_at.as_deref(), Some(Path::new("/home/u/old")));
         let there = drift(want, udisks, Some(want)).unwrap();
         assert!(
             there.fix.contains("already mounts the volume there"),

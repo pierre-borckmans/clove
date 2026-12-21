@@ -446,7 +446,7 @@ function RepoSections({ cfg, root, name }: { cfg: RepoConfig; root: string; name
           {cfg.fields
             .filter((x) => x.section === sec)
             .map((field) => (
-              <FieldRow key={field.key} root={root} field={field} target={target} labelOf={labelOf} />
+              <FieldRow key={field.key} root={root} name={name} field={field} target={target} labelOf={labelOf} />
             ))}
           {sec === "clones" && !c.copy && cfg.copy.length > 0 && (
             <Row label="Detected files">
@@ -524,11 +524,13 @@ function RepoSections({ cfg, root, name }: { cfg: RepoConfig; root: string; name
 /** One setting: a control for its kind, where its value comes from, and reset. */
 function FieldRow({
   root,
+  name,
   field,
   target,
   labelOf,
 }: {
   root: string;
+  name: string;
   field: FieldState;
   target: Layer;
   labelOf: (l: Layer) => string;
@@ -553,6 +555,16 @@ function FieldRow({
           </span>
         )}
         {field.note && <span className="text-[11.5px] text-amber">{field.note}</span>}
+        {field.note && field.key === "clone_root" && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-1 h-7 w-fit text-[12.5px]"
+            onClick={() => setUi({ moveClones: { root, name } })}
+          >
+            Move clones…
+          </Button>
+        )}
       </div>
       <div className="flex items-center gap-1.5 pt-1">
         <span className="text-[11.5px] text-faint">{field.source ? labelOf(field.source) : "default"}</span>

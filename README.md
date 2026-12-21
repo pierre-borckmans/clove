@@ -110,7 +110,7 @@ Without Homebrew:
 
 - `btrfs-progs` (`sudo apt install btrfs-progs`, `sudo pacman -S btrfs-progs`), a kernel with btrfs and loop devices. The host disk can be any filesystem.
 - Kernel 6.7+ gives exact clone sizes (simple quotas). Older kernels use full qgroups, or report no sizes.
-- `clove init` offers to add one line to `/etc/fstab`, with sudo, once per repo:
+- Setting a repo up offers to add one line to `/etc/fstab`, once per repo: `clove init` and the terminal UI with sudo, the app through pkexec (your desktop asks for the password):
 
   ```
   ~/.clove/repos/<repo>-<hash>/pool.btrfs ~/src/<repo>.clove btrfs loop,user,noauto,exec,user_subvol_rm_allowed 0 0
@@ -195,6 +195,7 @@ More in [internals](docs/internals.md).
 - **Finds old branches and worktrees whose work is already in the base,** judged on content, so squash merges count with no PR lookup. Each gets a grade (exact, likely, empty), work the base lacks never shows, and you pick what goes. → [Branches outside clones](docs/cleanup.md#branches-and-worktrees-outside-clones)
 - **Closes PRs you give up on:** `clove close` closes the PR on GitHub, trashes the clone, and deletes its branch here and on the remote, unless someone pushed to it since. → [Closing a PR](docs/commands.md#closing-a-pr)
 - **Removed clones go to a trash** for a day (`trash.keep`), and the oldest go first when the disk runs low; `clove restore` brings one back with its uncommitted files and checkpoints. → [The trash](docs/cleanup.md#the-trash)
+- **Clones live where you say on Linux:** setting a repo up in the CLI, the terminal UI or the app offers the `/etc/fstab` line that mounts its clones at `clone_root`, not under `/run/media`. Clones that landed elsewhere can be moved back, which deletes them, so clove refuses while one holds unpushed work. → [Limits](docs/limits.md)
 - **Leaving is one command:** `clove deinit --all` removes every clone, the trash and the golden image, and refuses while a clone holds unsaved or unpushed work. The checkout and its branches stay. → [Stop using clove](docs/commands.md#stop-using-clove-on-a-repo)
 - **Per-repository timings** show how long clones, golden image builds, removals and restores take. Compare medians with recent runs in the app, the terminal UI or `clove stats`. → [Timings](docs/commands.md#timings)
 - **Disk usage that counts shared blocks once:** `clove du` splits a repo's disk into the golden image, each clone's own bytes, checkpoints, the spare and the trash, says what removing each frees, and shows what a clone holds by folder. → [Disk usage](docs/disk-usage.md)

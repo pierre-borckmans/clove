@@ -8,6 +8,7 @@ import { WorktreeMenu } from "@/components/worktree-list";
 import { useCloneActions } from "@/hooks/use-clone-actions";
 import { type CloneAction, pick } from "@/lib/clone-actions";
 import { ago, bytes, plural, shortSha, since } from "@/lib/format";
+import { startInit } from "@/lib/fstab";
 import { startOp } from "@/lib/ops";
 import { APP_LABELS, usePrefs } from "@/lib/prefs";
 import { openIn, useMountToggle, usePrs } from "@/lib/queries";
@@ -161,7 +162,7 @@ export function MapInspector({
                 {refreshing ? "Refreshing…" : "Refresh"}
               </Button>
             ) : !status.golden && generation === undefined && !refreshing ? (
-              <Button size="sm" onClick={() => void startOp({ kind: "init", root: status.root })}>
+              <Button size="sm" onClick={() => void startInit(status.root, status.name)}>
                 Build golden image
               </Button>
             ) : null}

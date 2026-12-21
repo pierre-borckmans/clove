@@ -42,6 +42,10 @@ steps:
   - os: [linux]
     run: clove doctor --json
     expect: { json: [{ name: live in, level: warn, detail: "~clones live in ${clones}", fix: "~clove deinit --all" }] }
+  - name: init moves drifted clones only in a terminal; elsewhere it says how
+    os: [linux]
+    run: clove init
+    expect: { exit: 1, stderr: ["already has a golden image, and clones live in ${clones}", clove deinit --all] }
   - name: new clones still go to the volume
     os: [linux]
     run: clove new b --json

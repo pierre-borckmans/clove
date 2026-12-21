@@ -55,6 +55,7 @@ export const keys = {
   initPreview: (dir: string) => ["init-preview", dir] as const,
   upgrade: ["upgrade"] as const,
   deinitPlan: (root: string) => ["deinit-plan", root] as const,
+  fstabPlan: (root: string) => ["fstab-plan", root] as const,
 };
 
 /**
@@ -350,6 +351,17 @@ export function useClones(root: string | undefined) {
 }
 
 /** What "Remove from clove" would delete; asked afresh each time the dialog opens. */
+/** Linux: the /etc/fstab line the repo needs for clones to live in clone_root; null when it has one. */
+export function useFstabPlan(root: string | undefined) {
+  return useQuery({
+    queryKey: keys.fstabPlan(root ?? ""),
+    queryFn: () => api.fstabPlan(root as string),
+    enabled: !!root,
+    staleTime: 0,
+    retry: false,
+  });
+}
+
 export function useDeinitPlan(root: string | undefined) {
   return useQuery({
     queryKey: keys.deinitPlan(root ?? ""),

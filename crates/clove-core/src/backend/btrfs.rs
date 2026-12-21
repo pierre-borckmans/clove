@@ -214,26 +214,58 @@ pub fn fstab_target(image: &Path) -> Option<PathBuf> {
     fstab_entry(&std::fs::read_to_string("/etc/fstab").ok()?, image)
 }
 
-/// Appends `line` to /etc/fstab with `sudo tee -a` (asks for the password).
-pub fn add_fstab_line(line: &str) -> Result<()> {
+/// Appends `line` to /etc/fstab as root, through `sudo tee -a` or
+/// `pkexec tee -a`. Err: why it wasn't added, for the user.
+pub fn append_fstab(line: &str, how: crate::fstab::Elevation) -> std::result::Result<(), String> {
+    use crate::fstab::{Elevation, payload, pkexec_failure};
     use std::io::Write;
-    let mut child = Command::new("sudo")
-        .args(["tee", "-a", "/etc/fstab"])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::null())
+    use std::process::Stdio;
+    let mut cmd = match how {
+        Elevation::Sudo => {
+            let mut c = Command::new("sudo");
+            c.args(["tee", "-a", "/etc/fstab"]);
+            c
+        }
+        Elevation::Pkexec => {
+            if which("pkexec").is_none() {
+                return Err("pkexec isn't installed".into());
+            }
+            // An absolute system tee: the prompt names it, and pkexec never
+            // gets clove's own binary (an AppImage runs from /tmp/.mount_*).
+            let tee = ["/usr/bin/tee", "/bin/tee"]
+                .into_iter()
+                .find(|t| Path::new(t).exists())
+                .ok_or("no /usr/bin/tee")?;
+            let mut c = Command::new("pkexec");
+            c.args([tee, "-a", "/etc/fstab"]).stderr(Stdio::piped());
+            c
+        }
+    };
+    let mut child = cmd
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
         .spawn()
-        .context("run sudo tee -a /etc/fstab")?;
-    child
+        .map_err(|e| {
+            format!(
+                "run {} tee -a /etc/fstab: {e}",
+                cmd.get_program().to_string_lossy()
+            )
+        })?;
+    let wrote = child
         .stdin
         .take()
-        .context("sudo stdin")?
-        // Lead with a newline: a file without a trailing one would otherwise
-        // get clove's line glued onto its last entry.
-        .write_all(format!("\n# clove: mounts this repo's image as you (noauto)\n{line}\n").as_bytes())?;
-    if !child.wait()?.success() {
-        bail!("sudo tee -a /etc/fstab failed");
+        .map(|mut i| i.write_all(payload(line).as_bytes()));
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
+    if out.status.success() {
+        return match wrote {
+            Some(Ok(())) => Ok(()),
+            _ => Err("couldn't write the line to tee".into()),
+        };
     }
-    Ok(())
+    Err(match how {
+        Elevation::Sudo => "sudo tee -a /etc/fstab failed".into(),
+        Elevation::Pkexec => pkexec_failure(out.status.code(), &String::from_utf8_lossy(&out.stderr)),
+    })
 }
 
 // ---- attach / detach -----------------------------------------------------

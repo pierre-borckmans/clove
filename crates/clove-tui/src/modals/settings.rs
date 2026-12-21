@@ -285,6 +285,7 @@ impl App {
                 let a = actions[v.cursor.min(n - 1)];
                 return self.settings_act(v, a);
             }
+            Some(SettingsKey::MoveClones) => return (None, self.open_move()),
             Some(SettingsKey::Do(SettingsAction::Agents)) if self.agents.is_none() => {}
             Some(SettingsKey::Do(a)) => return self.settings_act(v, a),
             None => {}
@@ -418,6 +419,8 @@ pub enum SettingsKey {
     Act,
     /// A row's action wherever the cursor is.
     Do(SettingsAction),
+    /// Linux: move clones that drifted from clone_root back to it.
+    MoveClones,
 }
 
 pub const KEYS: &[Binding<SettingsKey>] = &[
@@ -444,6 +447,8 @@ pub const KEYS: &[Binding<SettingsKey>] = &[
     )
     .tip("drop this setting from the chosen file"),
     bind(&[Any(Right)], "←→", "save to", SettingsKey::Layer(1)).tip("which config file edits go to"),
+    bind(&[Any(Char('m'))], "m", "move clones", SettingsKey::MoveClones)
+        .tip("delete the clones and build the golden image again where clone_root says"),
     bind(&[Any(Left)], "←", "save to", SettingsKey::Layer(-1)),
     bind(
         &[Any(Esc), Any(Char('q')), Any(Char('s')), Any(Char(','))],
@@ -538,6 +543,9 @@ pub fn hints(app: &App, sv: &SettingsView) -> Vec<Hint> {
         hint(KEYS, SettingsKey::Move(1)),
         hint(KEYS, SettingsKey::Act).label(what),
     ];
+    if app.current().is_some_and(|d| d.status.live_in_drift.is_some()) {
+        v.push(hint(KEYS, SettingsKey::MoveClones));
+    }
     if matches!(on, SettingsAction::Field(_)) {
         v.push(hint(KEYS, SettingsKey::Reset));
     } else if matches!(on, SettingsAction::Agents) && app.agents == Some(State::Outdated) {

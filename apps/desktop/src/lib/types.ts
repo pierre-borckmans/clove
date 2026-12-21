@@ -61,7 +61,7 @@ export type RepoStatus = {
   state: string;
   clone_root: string;
   /** Linux: clone_root names a folder other than where the volume mounted (clove_core::live_in). */
-  live_in_drift?: { configured: string; actual: string; fix: string } | null;
+  live_in_drift?: LiveInDrift | null;
   base: string;
   backend: "asif" | "sparse" | null;
   golden: GoldenStatus | null;
@@ -422,6 +422,24 @@ export type Refs = { base: string; refs: GitRef[] };
 /** A git repo clove doesn't manage yet (`clove repos --candidates`). */
 export type RepoCandidate = { root: string; name: string; branch: string | null; active: number };
 
+/** Linux: clones live somewhere other than clone_root says (clove_core::live_in::LiveInDrift). */
+export type LiveInDrift = {
+  configured: string;
+  actual: string;
+  fix: string;
+  /** Where /etc/fstab mounts the repo's image; null without a line. */
+  fstab_at?: string | null;
+};
+
+/** Linux: the /etc/fstab line a repo needs for clones to live in clone_root (clove_core::fstab::FstabPlan). */
+export type FstabPlan = { line: string; folder: string; command: string };
+
+/** What adding that line through pkexec did; `not_added` carries the command to run in a terminal. */
+export type FstabOutcome =
+  | { outcome: "added" }
+  | { outcome: "already_there" }
+  | { outcome: "not_added"; why: string; command: string };
+
 export type PreviewStep = { name: string; warm: string | null; setup: string | null; tool: string | null };
 
 /** What `clove init` would do for a repo, computed without changing anything. */
@@ -441,6 +459,8 @@ export type InitPreview = {
   state: string;
   missing_tools: string[];
   machine: Check[];
+  /** Linux: the /etc/fstab line clones need to live in clone_root; null when there is one, and on macOS. */
+  fstab?: FstabPlan | null;
 };
 
 export type Discovered = {
@@ -506,6 +526,8 @@ export type OpRequest =
   | { kind: "adopt"; root: string; path: string; name?: string | null }
   /** `all`: `clove deinit --all`, every clone and the trash first; `force` even with work that would be lost. */
   | { kind: "deinit"; root: string; all?: boolean; force?: boolean }
+  /** Linux: clones drifted from clone_root; removes them and the golden image, then builds it again there. */
+  | { kind: "move_live_in"; root: string }
   | { kind: "fork"; root: string; from: string; name?: string | null }
   | { kind: "rewind"; root: string; name: string; id?: string | null; force?: boolean }
   | { kind: "update"; root: string; name: string; step?: "run" | "continue" | "abort"; autostash?: boolean };

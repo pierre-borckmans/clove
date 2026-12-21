@@ -310,6 +310,42 @@ pub fn init_preview(dir: PathBuf) -> Result<clove_core::InitPreview> {
     clove_core::preview::init_preview(&dir)
 }
 
+/// Linux: the /etc/fstab line the repo containing `dir` needs for clones
+/// to live in its `clone_root`; None when it has one, and on macOS.
+pub fn fstab_plan(dir: PathBuf) -> Result<Option<clove_core::fstab::FstabPlan>> {
+    Ok(Clove::discover(&dir)?.fstab_plan())
+}
+
+#[derive(Debug, Serialize)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+pub enum FstabOutcome {
+    Added,
+    AlreadyThere,
+    /// pkexec found no polkit agent, or the prompt was cancelled: `command`
+    /// adds the line from a terminal.
+    NotAdded {
+        why: String,
+        command: String,
+    },
+}
+
+/// Adds that line through pkexec, so the desktop's polkit agent asks for
+/// the password.
+pub fn add_fstab_line(dir: PathBuf) -> Result<FstabOutcome> {
+    use clove_core::fstab::{Elevation, FstabAdded, FstabNotAdded};
+    match Clove::discover(&dir)?.add_fstab_line(Elevation::Pkexec) {
+        Ok(FstabAdded::Added) => Ok(FstabOutcome::Added),
+        Ok(FstabAdded::AlreadyThere) => Ok(FstabOutcome::AlreadyThere),
+        Err(e) => match e.downcast::<FstabNotAdded>() {
+            Ok(n) => Ok(FstabOutcome::NotAdded {
+                why: n.why,
+                command: n.command,
+            }),
+            Err(e) => Err(e),
+        },
+    }
+}
+
 #[derive(Serialize)]
 pub struct ConfigLayer {
     pub label: &'static str,
