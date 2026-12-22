@@ -299,7 +299,7 @@ mod tests {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         let lines = [
             r#"{"step_index":0,"type":"USER_INPUT","created_at":"2026-11-27T11:00:00Z","content":"<USER_REQUEST>\nfix it\n</USER_REQUEST>\n<ADDITIONAL_METADATA>x</ADDITIONAL_METADATA>"}"#,
-            r#"{"step_index":1,"type":"PLANNER_RESPONSE","created_at":"2026-11-27T11:00:01Z","content":"Looking.","thinking":"hm","tool_calls":[{"name":"run_command","args":{"CommandLine":"ls"}},{"name":"view_file","args":{"path":"/w/a.rs"}}]}"#,
+            r#"{"step_index":1,"type":"PLANNER_RESPONSE","created_at":"2026-11-27T11:00:01Z","content":"Looking.","thinking":"hm","tool_calls":[{"name":"run_command","args":{"CommandLine":"ls","WaitMsBeforeAsync":5000,"toolSummary":"List files"}},{"name":"view_file","args":{"path":"/w/a.rs"}}]}"#,
             r#"{"step_index":2,"type":"GENERIC","created_at":"2026-11-27T11:00:02Z","content":"Created At: x\nCompleted At: y\na.rs"}"#,
             r#"{"step_index":3,"type":"GENERIC","created_at":"2026-11-27T11:00:03Z","content":"fn main() {}"}"#,
         ];
@@ -309,6 +309,12 @@ mod tests {
         assert_eq!(p.items.len(), 5, "{:#?}", p.items);
         assert!(matches!(&p.items[0], super::Item::User { text, .. } if text == "fix it"));
         assert!(matches!(&p.items[3], super::Item::Tool { result: Some(r), .. } if r == "a.rs"));
+        assert!(
+            matches!(&p.items[3], super::Item::Tool { input, detail, view: Some(super::conv::ToolView::Shell { command }), .. }
+                if input == "ls" && detail == "ls" && command == "ls"),
+            "agy's run_command is a shell call: {:#?}",
+            p.items[3]
+        );
         assert!(
             matches!(&p.items[4], super::Item::Tool { input, result: Some(r), .. } if input == "/w/a.rs" && r == "fn main() {}")
         );

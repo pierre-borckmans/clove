@@ -143,7 +143,11 @@ pub fn tool_view(v: &serde_json::Value) -> Option<ToolView> {
         // Codex's update_plan: [{step, status}].
         return tool_view(&serde_json::json!({ "todos": plan }));
     }
-    let cmd = match v.get("command").or_else(|| v.get("cmd")) {
+    let cmd = match v
+        .get("command")
+        .or_else(|| v.get("cmd"))
+        .or_else(|| v.get("CommandLine"))
+    {
         Some(serde_json::Value::String(c)) => Some(c.clone()),
         Some(serde_json::Value::Array(a)) => {
             Some(a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(" "))
@@ -232,6 +236,7 @@ pub fn tool_item(id: &str, name: &str, raw_input: &str, at: u64) -> Item {
             let pick = [
                 "command",
                 "cmd",
+                "CommandLine",
                 "description",
                 "file_path",
                 "path",
@@ -248,7 +253,12 @@ pub fn tool_item(id: &str, name: &str, raw_input: &str, at: u64) -> Item {
                     .filter(|s| !s.trim().is_empty())
             });
             let short = pick.map(first_line).unwrap_or_else(|| clip(&v.to_string(), 160));
-            let full = match o.get("command").or(o.get("cmd")).and_then(|c| c.as_str()) {
+            let full = match o
+                .get("command")
+                .or(o.get("cmd"))
+                .or(o.get("CommandLine"))
+                .and_then(|c| c.as_str())
+            {
                 Some(c) if o.len() <= 3 => c.to_string(),
                 _ => serde_json::to_string_pretty(&v).unwrap_or_default(),
             };
