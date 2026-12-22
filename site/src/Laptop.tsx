@@ -7,8 +7,8 @@ function QuietAgents() {
     ["codex", "setup", 96, -100, 42, 0.9, "#83cc63", 60],
     ["pi", "agent", -33, -115, -15, 0.82, "#a1dd65", 63],
     ["agy", "prs", 33, -115, 15, 0.82, "#8fd664", 42],
-    ["opencode", "cleanup", -160, -78, -70, 0.82, "#64c66b", 32],
-    ["t3-code", "forks", 160, -78, 70, 0.82, "#35af7a", 39],
+    ["opencode", "cleanup", -168, -70, -74, 0.77, "#64c66b", 32],
+    ["t3-code", "forks", 168, -70, 74, 0.77, "#35af7a", 39],
   ] as const;
   return (
     <g className="quiet-agents">
