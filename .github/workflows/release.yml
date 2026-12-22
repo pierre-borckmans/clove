@@ -9,7 +9,8 @@ name: release
 # Developer ID and sent to Apple's notary service, and the Mac app is built,
 # signed, and notarized. Without them, the CLI keeps its ad-hoc signature and
 # the Mac app is skipped. The Linux app (.deb and AppImage, x86_64 and aarch64)
-# needs no signing and is always built. Once both `app` and `app-linux` finish,
+# needs no signing and is always built. Both apps build alongside the CLI and
+# join the release once it exists (`app-publish`, `app-linux-publish`); then
 # the `cask` job publishes the `clove-app` cask (macOS DMG and Linux AppImage)
 # and marks the release as latest.
 #
@@ -85,7 +86,7 @@ jobs:
           shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.target }}
+          name: cli-${{ matrix.target }}
           path: |
             clove-*.tar.gz*
             notary-*.id
@@ -100,6 +101,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
+          # Only the CLI's: the apps upload theirs alongside.
+          pattern: cli-*
           merge-multiple: true
       - name: Wait for Apple
         env:
@@ -109,8 +112,9 @@ jobs:
         run: scripts/ci/notary-wait.py $(cat notary-*.id)
 
   app:
-    # After the release, so a slow notarization delays only the app.
-    needs: [signing, release]
+    # Builds alongside the CLI; `app-publish` adds it once the release exists.
+    # A slow notarization delays only the app.
+    needs: signing
     if: needs.signing.outputs.on == 'true'
     runs-on: namespace-profile-clove
     steps:
@@ -159,15 +163,27 @@ jobs:
           out="$GITHUB_WORKSPACE/clove-app-${GITHUB_REF_NAME}-universal.dmg"
           cp "$dmg" "$out"
           (cd "$GITHUB_WORKSPACE" && shasum -a 256 "$(basename "$out")" > "$(basename "$out").sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-macos
+          path: clove-app-*
+
+  app-publish:
+    needs: [release, app]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-macos
       - name: Add it to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber clove-app-*.dmg clove-app-*.dmg.sha256
 
   app-linux:
-    # Unsigned .deb and AppImage, added to the release (and consumed by the cask job).
+    # Unsigned .deb and AppImage, built alongside the CLI; `app-linux-publish`
+    # adds them to the release (and the cask job reads their checksums).
     # 22.04 for an older glibc, so the AppImage runs on more distributions.
-    needs: release
     strategy:
       fail-fast: false
       matrix:
@@ -207,6 +223,19 @@ jobs:
           cp $b/appimage/*.AppImage "$out.AppImage"
           cd "$GITHUB_WORKSPACE"
           for f in "$out.deb" "$out.AppImage"; do sha256sum "$(basename "$f")" > "$f.sha256"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-linux-${{ matrix.arch }}
+          path: clove-app-*
+
+  app-linux-publish:
+    needs: [release, app-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: app-linux-*
+          merge-multiple: true
       - name: Add them to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -217,8 +246,8 @@ jobs:
   cask:
     # Waits for both apps. A failed Linux build still lets the Mac cask out,
     # with Linux left on the AppImages it had; a failed Mac app publishes nothing.
-    needs: [signing, release, app, app-linux]
-    if: ${{ !cancelled() && needs.signing.outputs.on == 'true' && needs.app.result == 'success' }}
+    needs: [signing, release, app-publish, app-linux-publish]
+    if: ${{ !cancelled() && needs.signing.outputs.on == 'true' && needs.app-publish.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -232,7 +261,7 @@ jobs:
       - name: Download checksums
         env:
           GH_TOKEN: ${{ github.token }}
-          LINUX: ${{ needs.app-linux.result == 'success' }}
+          LINUX: ${{ needs.app-linux-publish.result == 'success' }}
         run: |
           gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" \
             -p "clove-app-${GITHUB_REF_NAME}-universal.dmg.sha256"
@@ -278,6 +307,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          # Only the CLI's: the apps upload theirs alongside.
+          pattern: cli-*
           merge-multiple: true
       - name: Publish the release
         env:
