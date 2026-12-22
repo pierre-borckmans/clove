@@ -133,6 +133,7 @@ const harnesses = {
   OpenCode: "opencode",
   Pi: "pi",
   "T3 Code": "t3-code",
+  Antigravity: "agy",
 };
 
 function Harness({ name }: { name: keyof typeof harnesses }) {
@@ -179,6 +180,14 @@ function Agents() {
       <>
         On macOS, configure <code>worktreeLayout</code> in <code>t3.json</code>. Clove prepares a
         worktree in the folder T3 Code picks for each thread.
+      </>,
+    ],
+    [
+      "Antigravity",
+      "Sessions",
+      <>
+        Nothing to install. Clove reads Antigravity’s sessions, shows each one as a conversation and
+        resumes it with <code>agy --conversation</code>.
       </>,
     ],
   ] as const;

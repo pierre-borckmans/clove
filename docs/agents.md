@@ -60,6 +60,10 @@ Pi's `ExtensionAPI` has no native `WorktreeCreate` or `WorktreeRemove` hooks. Th
 - Without a `remove` command, T3 Code can't remove the clone (`git worktree remove` refuses it), says so, and leaves the folder. `clove rm <folder>` removes it.
 - T3 Code approves the exact command strings once, in its project settings. Repos that are only part of a multi-repo project aren't covered: the recipe makes the project folder's clone.
 
+## Antigravity
+
+`clove agents install` writes nothing for Antigravity (`agy`): no skill, instructions or hooks, and its sessions don't hear about PRs that need attention. clove reads its sessions from `~/.gemini/antigravity-cli`, shows each one as a conversation, and `clove sessions resume` reopens one with `agy --conversation <id>` in its folder. → [Agent sessions](commands.md#agent-sessions)
+
 ## Tuning a repo
 
 The `clove-tune` skill turns [setup suggestions](suggestions.md) into tested steps. Ask an agent to "tune clove for this repo": it runs `clove suggest --json`, merges and fixes the suggestions by reading the repo, tests each one in a clone it makes and removes (the failure without the step, the pass with it), and shows you the config diff before writing. It never touches other clones. Codex has no skills; `clove guide` gives it the same steps.
@@ -82,7 +86,7 @@ To turn it off, set `auto_update = false` under `[agents]` in `~/.config/clove/c
 
 ## Their sessions
 
-clove also reads the agents' own logs, locally, to link each session to the clone it made or worked in: `clove sessions`, `J` in the TUI, and the app's sessions page, where a session reads as a conversation and a live one follows as the agent writes. → [Agent sessions](commands.md#agent-sessions)
+clove also reads the agents' own logs (Claude Code, Codex, Pi and Antigravity), locally, to link each session to the clone it made or worked in: `clove sessions`, `J` in the TUI, and the app's sessions page, where a session reads as a conversation and a live one follows as the agent writes. → [Agent sessions](commands.md#agent-sessions)
 
 ## Commands
 

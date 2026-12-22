@@ -3,11 +3,12 @@ import { bladeIconTransform } from "./LeafArt";
 
 function QuietAgents() {
   const shoots = [
-    ["claude", "worktrees", -65, -96, -40, 0.96, "#38b67d", 38],
-    ["codex", "setup", 65, -96, 40, 0.96, "#83cc63", 60],
-    ["pi", "agent", 0, -117, 0, 0.82, "#a1dd65", 63],
-    ["opencode", "cleanup", -158, -80, -68, 0.84, "#64c66b", 32],
-    ["t3-code", "forks", 158, -80, 68, 0.84, "#35af7a", 39],
+    ["claude", "worktrees", -96, -100, -42, 0.9, "#38b67d", 38],
+    ["codex", "setup", 96, -100, 42, 0.9, "#83cc63", 60],
+    ["pi", "agent", -33, -115, -15, 0.82, "#a1dd65", 63],
+    ["agy", "prs", 33, -115, 15, 0.82, "#8fd664", 42],
+    ["opencode", "cleanup", -168, -70, -74, 0.77, "#64c66b", 32],
+    ["t3-code", "forks", 168, -70, 74, 0.77, "#35af7a", 39],
   ] as const;
   return (
     <g className="quiet-agents">
@@ -17,7 +18,7 @@ function QuietAgents() {
           style={
             {
               "--grow": `${1340 + i * 320}ms`,
-              "--sprout": `${420 + [1, 2, 0, 3, 4][i] * 115}ms`,
+              "--sprout": `${420 + [1, 2, 0, 0, 3, 4][i] * 115}ms`,
             } as CSSProperties
           }
         >
