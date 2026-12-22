@@ -41,9 +41,10 @@ jobs:
         include:
           - { target: aarch64-apple-darwin, os: namespace-profile-clove }
           - { target: x86_64-apple-darwin, os: namespace-profile-clove }
-          # 22.04 for an older glibc, so the binary runs on more distributions.
-          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04 }
-          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
+          # Ubuntu 22.04 profiles, for an older glibc, so the binary runs on
+          # more distributions.
+          - { target: x86_64-unknown-linux-gnu, os: namespace-profile-clove-linux }
+          - { target: aarch64-unknown-linux-gnu, os: namespace-profile-clove-linux-arm64 }
     runs-on: ${{ matrix.os }}
     env:
       SIGN: ${{ needs.signing.outputs.on == 'true' && endsWith(matrix.target, 'apple-darwin') }}
@@ -52,6 +53,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      # The profile's cache volume, kept across tags: GitHub's cache isn't,
+      # and only main writes to it.
+      - uses: namespacelabs/nscloud-cache-action@v1
+        with:
+          cache: rust
       - name: Stamp the tag's version
         shell: bash
         run: scripts/ci/set-version.sh "$GITHUB_REF_NAME"
@@ -183,16 +189,24 @@ jobs:
   app-linux:
     # Unsigned .deb and AppImage, built alongside the CLI; `app-linux-publish`
     # adds them to the release (and the cask job reads their checksums).
-    # 22.04 for an older glibc, so the AppImage runs on more distributions.
+    # Ubuntu 22.04 profiles, for an older glibc, so the AppImage runs on more distributions.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { arch: x86_64, os: ubuntu-22.04 }
-          - { arch: aarch64, os: ubuntu-22.04-arm }
+          - { arch: x86_64, os: namespace-profile-clove-linux }
+          - { arch: aarch64, os: namespace-profile-clove-linux-arm64 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      # Cargo, the app's target/ and the apt packages on the profile's cache
+      # volume, kept across tags.
+      - uses: namespacelabs/nscloud-cache-action@v1
+        with:
+          cache: rust
+          path: |
+            apps/desktop/src-tauri/target
+            ~/.cache/apt-archives
       - name: Install the Tauri build dependencies
         timeout-minutes: 15
         uses: ./.github/actions/apt-install

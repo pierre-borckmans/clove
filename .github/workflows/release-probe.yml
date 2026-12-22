@@ -1,0 +1,78 @@
+name: release-probe
+# Temporary: tries the release's Linux jobs on the Namespace profiles. Removed before merge.
+on:
+  push:
+    branches: [ci/release-app-parallel]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: namespace-profile-clove-linux }
+          - { target: aarch64-unknown-linux-gnu, os: namespace-profile-clove-linux-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: namespacelabs/nscloud-cache-action@v1
+        with:
+          cache: rust
+      - run: ldd --version | head -1
+      - run: cargo build --release --locked -p clove-cli --target ${{ matrix.target }}
+  app-linux:
+    # Unsigned .deb and AppImage, built alongside the CLI; `app-linux-publish`
+    # adds them to the release (and the cask job reads their checksums).
+    # Ubuntu 22.04 profiles, for an older glibc, so the AppImage runs on more distributions.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, os: namespace-profile-clove-linux }
+          - { arch: aarch64, os: namespace-profile-clove-linux-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # Cargo, the app's target/ and the apt packages on the profile's cache
+      # volume, kept across tags.
+      - uses: namespacelabs/nscloud-cache-action@v1
+        with:
+          cache: rust
+          path: |
+            apps/desktop/src-tauri/target
+            ~/.cache/apt-archives
+      - name: Install the Tauri build dependencies
+        timeout-minutes: 15
+        uses: ./.github/actions/apt-install
+        with:
+          packages: libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Stamp the tag's version
+        run: scripts/ci/set-version.sh "v0.0.0-probe"
+      - name: Build
+        working-directory: apps/desktop
+        run: |
+          v="0.0.0"
+          jq --arg v "$v" '.version = $v' src-tauri/tauri.conf.json > "$RUNNER_TEMP/conf.json"
+          mv "$RUNNER_TEMP/conf.json" src-tauri/tauri.conf.json
+          pnpm install --frozen-lockfile
+          pnpm tauri build --bundles deb,appimage
+          b=src-tauri/target/release/bundle
+          out="$GITHUB_WORKSPACE/clove-app-v0.0.0-probe-${{ matrix.arch }}"
+          cp $b/deb/*.deb "$out.deb"
+          cp $b/appimage/*.AppImage "$out.AppImage"
+          cd "$GITHUB_WORKSPACE"
+          for f in "$out.deb" "$out.AppImage"; do sha256sum "$(basename "$f")" > "$f.sha256"; done
