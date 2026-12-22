@@ -321,6 +321,43 @@ mod tests {
     }
 
     #[test]
+    fn file_tools_show_their_file() {
+        use super::conv::{ToolView, tool_item};
+        let read = tool_item(
+            "1",
+            "read_file",
+            r#"{"Path":"/w/a.rs","StartLine":1,"EndLine":9}"#,
+            0,
+        );
+        assert!(
+            matches!(&read, super::Item::Tool { input, .. } if input == "/w/a.rs"),
+            "{read:#?}"
+        );
+        let edit = tool_item(
+            "2",
+            "edit_file",
+            r#"{"Path":"/w/a.rs","Target":"a","Replacement":"b"}"#,
+            0,
+        );
+        assert!(
+            matches!(&edit, super::Item::Tool { view: Some(ToolView::Edit { path, old, new }), .. }
+                if path == "/w/a.rs" && old == "a" && new == "b"),
+            "{edit:#?}"
+        );
+        let write = tool_item(
+            "3",
+            "write_file",
+            r#"{"Path":"/w/b.rs","Content":"x","Overwrite":true}"#,
+            0,
+        );
+        assert!(
+            matches!(&write, super::Item::Tool { view: Some(ToolView::Write { path, content }), .. }
+                if path == "/w/b.rs" && content == "x"),
+            "{write:#?}"
+        );
+    }
+
+    #[test]
     fn transcript_tool_calls_link_clones() {
         let t = tempfile::tempdir().unwrap();
         let root = t.path().join("w/repo.clove");

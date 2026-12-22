@@ -101,15 +101,18 @@ pub fn tool_view(v: &serde_json::Value) -> Option<ToolView> {
                 text: clip(code, 20_000),
             });
     }
-    let path = s("file_path").or_else(|| s("path"));
-    if let (Some(path), Some(old), Some(new)) = (&path, s("old_string"), s("new_string")) {
+    // agy names them Path, Target, Replacement and Content.
+    let path = s("file_path").or_else(|| s("path")).or_else(|| s("Path"));
+    let old = s("old_string").or_else(|| s("Target"));
+    let new = s("new_string").or_else(|| s("Replacement"));
+    if let (Some(path), Some(old), Some(new)) = (&path, old, new) {
         return Some(ToolView::Edit {
             path: tilde(path),
             old,
             new,
         });
     }
-    if let (Some(path), Some(content)) = (&path, s("content")) {
+    if let (Some(path), Some(content)) = (&path, s("content").or_else(|| s("Content"))) {
         return Some(ToolView::Write {
             path: tilde(path),
             content,
@@ -240,6 +243,7 @@ pub fn tool_item(id: &str, name: &str, raw_input: &str, at: u64) -> Item {
                 "description",
                 "file_path",
                 "path",
+                "Path",
                 "pattern",
                 "url",
                 "query",
