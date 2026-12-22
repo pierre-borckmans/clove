@@ -1,5 +1,31 @@
 [
   {
+    "tag": "v0.1.65",
+    "published": "2026-12-22T13:28:53Z",
+    "title": "Antigravity sessions find their clones",
+    "summary": "Antigravity conversations now link to the clones they work in, including ones they made with `clove new`, even when they started in another folder. Their shell commands and file reads show in the conversation view, and they no longer disappear from the list after `agy` closes its database.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "65044c2d9a5721575643be875b9a16d99e35383d",
+        "number": 199,
+        "title": "docs: mention Antigravity wherever clove lists its agents"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "5a5b8ad704ca0e0e67e49f8041ecbd238b531a84",
+        "number": 198,
+        "title": "fix: link Antigravity sessions to the clones their tool calls touch"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "88dac8b933bd6a5b5da68d10ee7803b82c3c9330",
+        "number": 197,
+        "title": "docs(site): add v0.1.64 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.64",
     "published": "2026-12-21T22:39:48Z",
     "title": "No more hangs on stuck disk images",
