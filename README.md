@@ -184,7 +184,7 @@ More in [internals](docs/internals.md).
 
 - **One command sets up Claude Code, Codex, OpenCode and Pi** to use clones, native worktrees included, and keeps that setup current across upgrades. → [Coding agents](docs/agents.md)
 - **Tools that create worktrees themselves:** when a tool picks the folder for each worktree, like T3 Code, `clove new <branch> --path <dir>` makes the clone there, as a regular git worktree. macOS only for now. → [T3 Code](docs/agents.md#t3-code), [a clone at a path](docs/commands.md#a-clone-at-a-path-you-choose)
-- **Agent sessions linked to their clone:** read one as a conversation, follow a live one, or resume it. → [Agent sessions](docs/commands.md#agent-sessions)
+- **Agent sessions linked to their clone,** from Claude Code, Codex, Pi and Antigravity: read one as a conversation, follow a live one, or resume it. → [Agent sessions](docs/commands.md#agent-sessions)
 - **PRs that need attention:** failing checks, requested changes and conflicts show on the clone, and the agent that owns it hears about them, and about the merge. → [PRs](docs/commands.md#prs-that-need-attention)
 - **Sees what runs in a clone:** shells, dev servers, editors and agents, with their ports; removing a clone stops them first. → [Processes](docs/commands.md#processes-using-a-clone)
 

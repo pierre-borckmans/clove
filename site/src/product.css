@@ -568,6 +568,9 @@
 .harness .mark-t3-code {
   scale: 1.1;
 }
+.harness .mark-agy {
+  scale: 1.3;
+}
 .integrations .harness img {
   margin-right: 0.6em;
 }

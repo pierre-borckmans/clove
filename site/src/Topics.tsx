@@ -257,17 +257,24 @@ export const agents = [
     id: "integrations",
     label: "Integrations",
     title: "Teach your agents Clove",
-    body: "One command installs the integration for each agent. In managed repos, Claude Code can use Clove for its own worktrees and subagents.",
+    body: "One command sets up Claude Code, Codex, OpenCode and Pi. T3 Code points its worktreeLayout at Clove. Antigravity needs no setup: Clove reads its sessions.",
     command: "clove agents install",
     href: "/docs/agents/",
     link: "See what gets installed",
     icon: "M8 3v5m8-5v5M5 8h14v4a7 7 0 0 1-14 0zM12 19v3",
     Scene: () => (
       <figure className="scene integrations-demo">
-        {["Claude Code", "Codex", "OpenCode", "Pi"].map((name, i) => (
+        {[
+          ["Claude Code", "Worktree hooks"],
+          ["Codex", "AGENTS.md"],
+          ["OpenCode", "Plugin"],
+          ["Pi", "Extension"],
+          ["T3 Code", "t3.json"],
+          ["Antigravity", "Sessions, no setup"],
+        ].map(([name, how]) => (
           <div key={name}>
             <strong>{name}</strong>
-            <span>{["Worktree hooks", "AGENTS.md", "Plugin", "Extension"][i]}</span>
+            <span>{how}</span>
           </div>
         ))}
       </figure>
