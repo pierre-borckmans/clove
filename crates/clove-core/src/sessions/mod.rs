@@ -66,8 +66,9 @@ pub enum Scan {
         start: fn(path: &Path) -> Facts,
         line: fn(&mut Facts, &Ctx, &[u8]),
     },
-    /// A file re-read whole when it changes, holding many sessions.
-    Whole(fn(path: &Path, ctx: &Ctx) -> Vec<Facts>),
+    /// A file re-read whole when it changes, holding many sessions. None:
+    /// it couldn't be read this time; the index keeps what it had and retries.
+    Whole(fn(path: &Path, ctx: &Ctx) -> Option<Vec<Facts>>),
 }
 
 impl SessionSource {
@@ -642,7 +643,7 @@ fn scan_file(s: &SessionSource, f: &LogFile, old: Option<Entry>, ctx: &Ctx) -> O
                 size: f.size,
                 mtime: f.mtime,
                 offset: f.size,
-                sessions: read(&f.path, ctx),
+                sessions: read(&f.path, ctx)?,
             },
             f.size,
         )),

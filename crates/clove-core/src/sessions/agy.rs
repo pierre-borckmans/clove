@@ -83,27 +83,42 @@ struct Row {
     step_count: u32,
 }
 
-fn read(path: &Path, ctx: &Ctx) -> Vec<Facts> {
-    let Some(sqlite) = crate::util::which("sqlite3") else {
-        return vec![];
+/// None when sqlite3 fails: its output isn't "no conversations".
+fn read(path: &Path, ctx: &Ctx) -> Option<Vec<Facts>> {
+    let sqlite = crate::util::which("sqlite3")?;
+    let query = |uri: &str| {
+        let out = std::process::Command::new(&sqlite)
+            .args(["-readonly", "-json", uri])
+            .arg(
+                "select conversation_id, title, preview, workspace_uris, last_modified_time, \
+                 last_user_input_time, parent_conversation_id, step_count from conversation_summaries",
+            )
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
     };
     let uri = format!("file:{}?mode=ro", path.display());
-    let out = std::process::Command::new(sqlite)
-        .args(["-readonly", "-json", &uri])
-        .arg(
-            "select conversation_id, title, preview, workspace_uris, last_modified_time, \
-             last_user_input_time, parent_conversation_id, step_count from conversation_summaries",
-        )
-        .output();
-    let Ok(out) = out else { return vec![] };
-    let mut facts = rows(&String::from_utf8_lossy(&out.stdout));
+    // Read only, a WAL database won't open while its -wal and -shm are gone
+    // (agy deletes them when it closes it). Then the file holds every
+    // commit, and nobody writes it: read it as immutable.
+    let wal = path.with_file_name(format!("{DB}-wal"));
+    let json = query(&uri).or_else(|| {
+        if wal.exists() {
+            None
+        } else {
+            query(&format!("{uri}&immutable=1"))
+        }
+    })?;
+    let mut facts = rows(&json)?;
     for f in &mut facts {
         let t = transcript(path, &f.id);
         if std::fs::metadata(&t).is_ok_and(|m| super::mtime_of(&m) >= ctx.since) {
             tool_calls(f, ctx, &t);
         }
     }
-    facts
+    Some(facts)
 }
 
 /// Feeds a transcript's tool calls, and their outputs, to `f`. Outputs come
@@ -139,10 +154,16 @@ fn tool_calls(f: &mut Facts, ctx: &Ctx, path: &Path) {
     }
 }
 
-/// Facts from `sqlite3 -json` rows.
-fn rows(json: &str) -> Vec<Facts> {
-    let rows: Vec<Row> = serde_json::from_str(json.trim()).unwrap_or_default();
-    rows.into_iter()
+/// Facts from `sqlite3 -json` rows (nothing at all when there are none).
+fn rows(json: &str) -> Option<Vec<Facts>> {
+    let json = json.trim();
+    let rows: Vec<Row> = if json.is_empty() {
+        vec![]
+    } else {
+        serde_json::from_str(json).ok()?
+    };
+    let facts = rows
+        .into_iter()
         .map(|r| {
             let mut f = Facts {
                 id: r.conversation_id,
@@ -161,7 +182,8 @@ fn rows(json: &str) -> Vec<Facts> {
             }
             f
         })
-        .collect()
+        .collect();
+    Some(facts)
 }
 
 /// `agy --conversation <id>` in its workspace folder.
@@ -282,7 +304,7 @@ mod tests {
             "workspace_uris":"[\"file:///w/repo.clove/feat-a/repo\"]",
             "last_modified_time":"2026-11-22 15:40:34.5+00:00","last_user_input_time":"0001-01-01 00:00:00+00:00",
             "parent_conversation_id":"","step_count":12}]"#;
-        let f = super::rows(json);
+        let f = super::rows(json).unwrap();
         assert_eq!(f.len(), 1);
         assert_eq!(f[0].id, "c1");
         assert_eq!(f[0].title.as_deref(), Some("Fix the parser"));
@@ -406,5 +428,39 @@ mod tests {
         assert_eq!(logs.len(), 1);
         assert_eq!(logs[0].size, 2 + 5);
         assert_eq!(super::logs(t.path(), u64::MAX).len(), 0);
+    }
+
+    /// A WAL database agy has closed (no -wal, no -shm) still reads; a
+    /// broken one is a failure, not an empty list.
+    #[test]
+    fn closed_wal_databases_read_and_failures_say_so() {
+        let Some(sqlite) = crate::util::which("sqlite3") else {
+            return;
+        };
+        let t = tempfile::tempdir().unwrap();
+        let db = t.path().join(super::DB);
+        let ok = std::process::Command::new(sqlite)
+            .arg(&db)
+            .arg(
+                "pragma journal_mode=wal; create table conversation_summaries(conversation_id, title, preview, \
+                 workspace_uris, last_modified_time, last_user_input_time, parent_conversation_id, step_count); \
+                 insert into conversation_summaries values('c1', 'Fix it', 'fix', '[\"file:///w/a\"]', \
+                 '2026-11-22 15:40:34+00:00', '', '', 3);",
+            )
+            .output()
+            .unwrap();
+        assert!(ok.status.success(), "{ok:?}");
+        for ext in ["-wal", "-shm"] {
+            let _ = std::fs::remove_file(t.path().join(format!("{}{ext}", super::DB)));
+        }
+        let ctx = super::Ctx::new(&[], t.path(), 0);
+        let f = super::read(&db, &ctx).expect("a closed WAL database reads");
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].cwd.as_deref(), Some("/w/a"));
+
+        std::fs::write(&db, b"not a database").unwrap();
+        assert_eq!(super::read(&db, &ctx), None);
+        assert_eq!(super::rows(""), Some(vec![]));
+        assert_eq!(super::rows("garbage"), None);
     }
 }
