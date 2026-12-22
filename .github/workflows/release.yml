@@ -42,9 +42,10 @@ jobs:
           - { target: aarch64-apple-darwin, os: namespace-profile-clove }
           - { target: x86_64-apple-darwin, os: namespace-profile-clove }
           # Ubuntu 22.04 profiles, for an older glibc, so the binary runs on
-          # more distributions.
-          - { target: x86_64-unknown-linux-gnu, os: namespace-profile-clove-linux }
-          - { target: aarch64-unknown-linux-gnu, os: namespace-profile-clove-linux-arm64 }
+          # more distributions. One cache tag per job: jobs running at once
+          # on one volume overwrite each other's cache.
+          - { target: x86_64-unknown-linux-gnu, os: "namespace-profile-clove-linux;overrides.cache-tag=release-cli-x86_64" }
+          - { target: aarch64-unknown-linux-gnu, os: "namespace-profile-clove-linux-arm64;overrides.cache-tag=release-cli-aarch64" }
     runs-on: ${{ matrix.os }}
     env:
       SIGN: ${{ needs.signing.outputs.on == 'true' && endsWith(matrix.target, 'apple-darwin') }}
@@ -61,6 +62,9 @@ jobs:
       - name: Stamp the tag's version
         shell: bash
         run: scripts/ci/set-version.sh "$GITHUB_REF_NAME"
+      - name: Check the glibc
+        if: endsWith(matrix.target, 'linux-gnu')
+        run: scripts/ci/check-glibc.sh
       - run: cargo build --release --locked -p clove-cli --target ${{ matrix.target }}
       - name: Import the Developer ID certificate
         if: env.SIGN == 'true'
@@ -194,8 +198,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: x86_64, os: namespace-profile-clove-linux }
-          - { arch: aarch64, os: namespace-profile-clove-linux-arm64 }
+          - { arch: x86_64, os: "namespace-profile-clove-linux;overrides.cache-tag=release-app-x86_64" }
+          - { arch: aarch64, os: "namespace-profile-clove-linux-arm64;overrides.cache-tag=release-app-aarch64" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -207,6 +211,8 @@ jobs:
           path: |
             apps/desktop/src-tauri/target
             ~/.cache/apt-archives
+      - name: Check the glibc
+        run: scripts/ci/check-glibc.sh
       - name: Install the Tauri build dependencies
         timeout-minutes: 15
         uses: ./.github/actions/apt-install

@@ -12,8 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: x86_64-unknown-linux-gnu, os: namespace-profile-clove-linux }
-          - { target: aarch64-unknown-linux-gnu, os: namespace-profile-clove-linux-arm64 }
+          - { target: x86_64-unknown-linux-gnu, os: "namespace-profile-clove-linux;overrides.cache-tag=release-cli-x86_64" }
+          - { target: aarch64-unknown-linux-gnu, os: "namespace-profile-clove-linux-arm64;overrides.cache-tag=release-cli-aarch64" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +23,9 @@ jobs:
       - uses: namespacelabs/nscloud-cache-action@v1
         with:
           cache: rust
-      - run: ldd --version | head -1
+      - name: Check the glibc
+        if: endsWith(matrix.target, 'linux-gnu')
+        run: scripts/ci/check-glibc.sh
       - run: cargo build --release --locked -p clove-cli --target ${{ matrix.target }}
   app-linux:
     # Unsigned .deb and AppImage, built alongside the CLI; `app-linux-publish`
@@ -33,8 +35,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: x86_64, os: namespace-profile-clove-linux }
-          - { arch: aarch64, os: namespace-profile-clove-linux-arm64 }
+          - { arch: x86_64, os: "namespace-profile-clove-linux;overrides.cache-tag=release-app-x86_64" }
+          - { arch: aarch64, os: "namespace-profile-clove-linux-arm64;overrides.cache-tag=release-app-aarch64" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +48,8 @@ jobs:
           path: |
             apps/desktop/src-tauri/target
             ~/.cache/apt-archives
+      - name: Check the glibc
+        run: scripts/ci/check-glibc.sh
       - name: Install the Tauri build dependencies
         timeout-minutes: 15
         uses: ./.github/actions/apt-install
