@@ -41,11 +41,13 @@ jobs:
         include:
           - { target: aarch64-apple-darwin, os: namespace-profile-clove }
           - { target: x86_64-apple-darwin, os: namespace-profile-clove }
-          # Ubuntu 22.04 profiles, for an older glibc, so the binary runs on
-          # more distributions. One cache tag per job: jobs running at once
-          # on one volume overwrite each other's cache.
+          # Ubuntu 22.04, for an older glibc, so the binary runs on more
+          # distributions. x86_64 on a Namespace profile with a cache volume
+          # (one cache tag per job: jobs running at once on one volume
+          # overwrite each other's cache); arm64 stays on GitHub's runner,
+          # faster than Namespace's arm64 even with a warm cache.
           - { target: x86_64-unknown-linux-gnu, os: "namespace-profile-clove-linux;overrides.cache-tag=release-cli-x86_64" }
-          - { target: aarch64-unknown-linux-gnu, os: "namespace-profile-clove-linux-arm64;overrides.cache-tag=release-cli-aarch64" }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
     runs-on: ${{ matrix.os }}
     env:
       SIGN: ${{ needs.signing.outputs.on == 'true' && endsWith(matrix.target, 'apple-darwin') }}
@@ -57,6 +59,7 @@ jobs:
       # The profile's cache volume, kept across tags: GitHub's cache isn't,
       # and only main writes to it.
       - uses: namespacelabs/nscloud-cache-action@v1
+        if: startsWith(matrix.os, 'namespace-profile-clove-linux')
         with:
           cache: rust
       - name: Stamp the tag's version
@@ -193,19 +196,21 @@ jobs:
   app-linux:
     # Unsigned .deb and AppImage, built alongside the CLI; `app-linux-publish`
     # adds them to the release (and the cask job reads their checksums).
-    # Ubuntu 22.04 profiles, for an older glibc, so the AppImage runs on more distributions.
+    # Ubuntu 22.04, for an older glibc, so the AppImage runs on more distributions;
+    # runners as in `build`.
     strategy:
       fail-fast: false
       matrix:
         include:
           - { arch: x86_64, os: "namespace-profile-clove-linux;overrides.cache-tag=release-app-x86_64" }
-          - { arch: aarch64, os: "namespace-profile-clove-linux-arm64;overrides.cache-tag=release-app-aarch64" }
+          - { arch: aarch64, os: ubuntu-22.04-arm }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       # Cargo, the app's target/ and the apt packages on the profile's cache
       # volume, kept across tags.
       - uses: namespacelabs/nscloud-cache-action@v1
+        if: startsWith(matrix.os, 'namespace-profile-clove-linux')
         with:
           cache: rust
           path: |

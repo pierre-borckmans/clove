@@ -13,7 +13,7 @@ jobs:
       matrix:
         include:
           - { target: x86_64-unknown-linux-gnu, os: "namespace-profile-clove-linux;overrides.cache-tag=release-cli-x86_64" }
-          - { target: aarch64-unknown-linux-gnu, os: "namespace-profile-clove-linux-arm64;overrides.cache-tag=release-cli-aarch64" }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +21,7 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - uses: namespacelabs/nscloud-cache-action@v1
+        if: startsWith(matrix.os, 'namespace-profile-clove-linux')
         with:
           cache: rust
       - name: Check the glibc
@@ -36,13 +37,14 @@ jobs:
       matrix:
         include:
           - { arch: x86_64, os: "namespace-profile-clove-linux;overrides.cache-tag=release-app-x86_64" }
-          - { arch: aarch64, os: "namespace-profile-clove-linux-arm64;overrides.cache-tag=release-app-aarch64" }
+          - { arch: aarch64, os: ubuntu-22.04-arm }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       # Cargo, the app's target/ and the apt packages on the profile's cache
       # volume, kept across tags.
       - uses: namespacelabs/nscloud-cache-action@v1
+        if: startsWith(matrix.os, 'namespace-profile-clove-linux')
         with:
           cache: rust
           path: |
