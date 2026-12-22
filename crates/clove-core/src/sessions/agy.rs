@@ -5,11 +5,13 @@
 //! each conversation to `brain/<id>/.system_generated/logs/transcript_full.jsonl`:
 //! one step per line, `USER_INPUT`, `PLANNER_RESPONSE` (text, thinking,
 //! tool calls without ids) and `GENERIC` (a tool's output, in call order).
+//! The scan reads those tool calls too, for the clones they name or make.
 //! agy records no git branch.
 
 use super::conv::{self, Ev, Item, Reader};
 use super::{Ctx, Facts, LogFile, Resume, Scan, SessionSource, parse_time};
 use serde::Deserialize;
+use std::io::BufRead;
 use std::path::{Path, PathBuf};
 
 pub const SOURCE: SessionSource = SessionSource {
@@ -27,25 +29,37 @@ pub const SOURCE: SessionSource = SessionSource {
 };
 
 const DB: &str = "conversation_summaries.db";
+const TRANSCRIPT: &str = ".system_generated/logs/transcript_full.jsonl";
 
 fn root(home: &Path) -> PathBuf {
     home.join(".gemini/antigravity-cli")
 }
 
-/// The summaries database; its WAL (while agy runs) counts toward its size and age.
+/// The summaries database. Its WAL (while agy runs) and the transcripts of
+/// the window count toward its size and age: a transcript can grow while
+/// the database stays the same.
 fn logs(root: &Path, since: u64) -> Vec<LogFile> {
     let db = root.join(DB);
     let Ok(m) = std::fs::metadata(&db) else {
         return vec![];
     };
-    let wal = std::fs::metadata(root.join(format!("{DB}-wal"))).ok();
-    let mtime = super::mtime_of(&m).max(wal.as_ref().map_or(0, super::mtime_of));
+    let mut size = m.len();
+    let mut mtime = super::mtime_of(&m);
+    let wal = std::fs::metadata(root.join(format!("{DB}-wal")));
+    let transcripts = super::dirs_in(&root.join("brain"))
+        .into_iter()
+        .filter_map(|d| std::fs::metadata(d.join(TRANSCRIPT)).ok())
+        .filter(|t| super::mtime_of(t) >= since);
+    for t in wal.into_iter().chain(transcripts) {
+        size += t.len();
+        mtime = mtime.max(super::mtime_of(&t));
+    }
     if mtime < since {
         return vec![];
     }
     vec![LogFile {
         path: db,
-        size: m.len() + wal.map_or(0, |w| w.len()),
+        size,
         mtime,
     }]
 }
@@ -69,7 +83,7 @@ struct Row {
     step_count: u32,
 }
 
-fn read(path: &Path, _ctx: &Ctx) -> Vec<Facts> {
+fn read(path: &Path, ctx: &Ctx) -> Vec<Facts> {
     let Some(sqlite) = crate::util::which("sqlite3") else {
         return vec![];
     };
@@ -82,7 +96,47 @@ fn read(path: &Path, _ctx: &Ctx) -> Vec<Facts> {
         )
         .output();
     let Ok(out) = out else { return vec![] };
-    rows(&String::from_utf8_lossy(&out.stdout))
+    let mut facts = rows(&String::from_utf8_lossy(&out.stdout));
+    for f in &mut facts {
+        let t = transcript(path, &f.id);
+        if std::fs::metadata(&t).is_ok_and(|m| super::mtime_of(&m) >= ctx.since) {
+            tool_calls(f, ctx, &t);
+        }
+    }
+    facts
+}
+
+/// Feeds a transcript's tool calls, and their outputs, to `f`. Outputs come
+/// without call ids: each answers the oldest call still waiting.
+fn tool_calls(f: &mut Facts, ctx: &Ctx, path: &Path) {
+    let Ok(file) = std::fs::File::open(path) else {
+        return;
+    };
+    let mut waiting = std::collections::VecDeque::new();
+    for line in std::io::BufReader::new(file).split(b'\n') {
+        let Ok(line) = line else { break };
+        if conv::has(&line, b"\"type\":\"PLANNER_RESPONSE\"") {
+            let Ok(st) = serde_json::from_slice::<Step>(&line) else {
+                continue;
+            };
+            let at = parse_time(&st.created_at);
+            for (i, c) in st.tool_calls.iter().enumerate() {
+                let id = format!("step-{}-{i}", st.step_index);
+                f.tool_input(ctx, &id, &c.args.to_string(), at);
+                waiting.push_back(id);
+            }
+        } else if conv::has(&line, b"\"type\":\"GENERIC\"") {
+            let Some(id) = waiting.pop_front() else {
+                continue;
+            };
+            // Only a `clove new` waits for its output: skip parsing the rest.
+            if f.pending.iter().any(|(c, _)| *c == id)
+                && let Ok(st) = serde_json::from_slice::<Step>(&line)
+            {
+                f.tool_result(ctx, &id, st.content.as_deref().unwrap_or_default());
+            }
+        }
+    }
 }
 
 /// Facts from `sqlite3 -json` rows.
@@ -125,7 +179,7 @@ fn transcript(log: &Path, id: &str) -> PathBuf {
         .unwrap_or(log)
         .join("brain")
         .join(id)
-        .join(".system_generated/logs/transcript_full.jsonl")
+        .join(TRANSCRIPT)
 }
 
 fn relevant(l: &[u8]) -> bool {
@@ -258,5 +312,56 @@ mod tests {
         assert!(
             matches!(&p.items[4], super::Item::Tool { input, result: Some(r), .. } if input == "/w/a.rs" && r == "fn main() {}")
         );
+    }
+
+    #[test]
+    fn transcript_tool_calls_link_clones() {
+        let t = tempfile::tempdir().unwrap();
+        let root = t.path().join("w/repo.clove");
+        let r = root.display();
+        let ctx = super::Ctx::new(std::slice::from_ref(&root), t.path(), 0);
+        let path = t.path().join("transcript_full.jsonl");
+        let calls = serde_json::json!([
+            {"name": "update_steps", "args": {"steps": []}},
+            {"name": "run_command", "args": {"CommandLine": "cd /w/repo && clove new feat-x --json"}},
+        ]);
+        let lines = [
+            serde_json::json!({"step_index": 1, "type": "PLANNER_RESPONSE", "created_at": "2026-12-22T12:48:30Z", "tool_calls": calls}),
+            serde_json::json!({"step_index": 2, "type": "GENERIC", "content": "Created At: x\nOK"}),
+            serde_json::json!({"step_index": 3, "type": "GENERIC", "content": format!("Created At: x\nCommand output:\n{{\r\n  \"path\": \"{r}/feat-x/repo\"\r\n}}")}),
+            serde_json::json!({"step_index": 4, "type": "PLANNER_RESPONSE", "tool_calls": [
+                {"name": "read_file", "args": {"Path": format!("{r}/feat-y/repo/README.md")}},
+                {"name": "read_file", "args": {"Path": format!("{r}/feat-y/repo/src/lib.rs"), "StartLine": 1}},
+            ]}),
+            serde_json::json!({"step_index": 5, "type": "GENERIC", "content": format!("{r}/feat-z/repo")}),
+        ];
+        let text: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+        std::fs::write(&path, text.join("\n") + "\n").unwrap();
+
+        let mut f = super::Facts::default();
+        super::tool_calls(&mut f, &ctx, &path);
+        assert_eq!(f.made.len(), 1, "{f:#?}");
+        assert_eq!(f.made[0].name.as_deref(), Some("feat-x"));
+        assert_eq!(f.made[0].path, Some(format!("{r}/feat-x")));
+        assert!(f.made[0].at > 0);
+        assert_eq!(f.mentions.get(&format!("{r}/feat-y")), Some(&2));
+        assert!(
+            !f.mentions.contains_key(&format!("{r}/feat-z")),
+            "outputs aren't mentions"
+        );
+        assert!(f.pending.is_empty());
+    }
+
+    #[test]
+    fn transcripts_count_toward_the_database_size() {
+        let t = tempfile::tempdir().unwrap();
+        std::fs::write(t.path().join(super::DB), b"db").unwrap();
+        let tr = super::transcript(&t.path().join(super::DB), "c1");
+        std::fs::create_dir_all(tr.parent().unwrap()).unwrap();
+        std::fs::write(&tr, b"line\n").unwrap();
+        let logs = super::logs(t.path(), 0);
+        assert_eq!(logs.len(), 1);
+        assert_eq!(logs[0].size, 2 + 5);
+        assert_eq!(super::logs(t.path(), u64::MAX).len(), 0);
     }
 }

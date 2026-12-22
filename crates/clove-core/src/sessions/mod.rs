@@ -212,10 +212,12 @@ pub struct Made {
 pub struct Ctx {
     /// Clone roots as absolute paths and as `~/...`.
     pub roots: Vec<(String, String)>,
+    /// The window's start (unix seconds): older logs are skipped.
+    pub since: u64,
 }
 
 impl Ctx {
-    pub fn new(roots: &[PathBuf], home: &Path) -> Self {
+    pub fn new(roots: &[PathBuf], home: &Path, since: u64) -> Self {
         let home = home.to_string_lossy().to_string();
         let roots = roots
             .iter()
@@ -228,7 +230,7 @@ impl Ctx {
                 (abs, tilde)
             })
             .collect();
-        Self { roots }
+        Self { roots, since }
     }
 
     /// Clone folders (`<root>/<name>`) named in `text`, each once per call.
@@ -347,14 +349,15 @@ impl Facts {
     }
 }
 
-/// The shell command in a tool call's input: its `command` or `cmd`, or
-/// the input itself when it is code (Codex's exec).
+/// The shell command in a tool call's input: its `command`, `cmd` or
+/// `CommandLine` (agy), or the input itself when it is code (Codex's exec).
 pub fn command_of(raw: &str) -> Option<String> {
     match serde_json::from_str::<serde_json::Value>(raw).ok()? {
         serde_json::Value::String(s) => Some(s),
         serde_json::Value::Object(o) => o
             .get("command")
             .or_else(|| o.get("cmd"))
+            .or_else(|| o.get("CommandLine"))
             .and_then(|c| c.as_str())
             .map(str::to_string),
         _ => None,
@@ -548,7 +551,7 @@ impl Index {
         };
         let cold = idx.files.is_empty();
         let since = crate::util::now_unix().saturating_sub(env.days * 86_400);
-        let ctx = Ctx::new(&env.roots, &env.home);
+        let ctx = Ctx::new(&env.roots, &env.home, since);
 
         let mut work: Vec<(&'static SessionSource, LogFile, Option<Entry>)> = vec![];
         let mut seen = std::collections::HashSet::new();
