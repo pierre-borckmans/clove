@@ -13,6 +13,9 @@ steps:
     expect: { stderr: [dev.clove.mount.plist, every 1h] }
   - run: ls ${home}/Library/LaunchAgents
     expect: { stdout: [clove] }
+  # Login Items lists the agents under the desktop app's name, not the signer's.
+  - run: cat ${home}/Library/LaunchAgents/dev.clove.mount.plist
+    expect: { stdout: [<key>AssociatedBundleIdentifiers</key><string>dev.clove.desktop</string>] }
   - run: clove service status --json
   - run: clove service uninstall --json
   - run: ls ${home}/Library/LaunchAgents
