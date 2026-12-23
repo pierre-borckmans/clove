@@ -1,5 +1,43 @@
 [
   {
+    "tag": "v0.1.66",
+    "published": "2026-12-23T16:57:40Z",
+    "title": "Send feedback from the app, TUI and CLI",
+    "summary": "Send private feedback without a GitHub account: the speech bubble in the app's title bar, `F` in the TUI, or `clove feedback`. You see exactly what goes out before you send it. On macOS, Login Items now lists clove's background agents under clove instead of the developer's name, and the app's title bar links to clove on GitHub.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "4f70d80568615822ddd7d34ade209564a8438a0b",
+        "number": 204,
+        "title": "feat: send private feedback from the app, the TUI and `clove feedback`"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d43c4960237574094b2bb032e77221d5b9b7416a",
+        "number": 203,
+        "title": "feat(app): link to clove on GitHub from the title bar and the palette"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "1b541fade1647541d6e75085b35dc7ef69e3a6d1",
+        "number": 202,
+        "title": "fix: list the background agents under clove in Login Items"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d7623075cd49273ae222463d3acd0d28e8bc3f12",
+        "number": 201,
+        "title": "ci: faster releases: build the apps alongside the CLI, x86_64 Linux on Namespace"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "82f973cdc72531a8394c835763f999709b43220f",
+        "number": 200,
+        "title": "docs(site): add v0.1.65 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.65",
     "published": "2026-12-22T13:28:53Z",
     "title": "Antigravity sessions find their clones",
