@@ -5,6 +5,7 @@ mod config;
 mod diff;
 mod doctor;
 mod du;
+mod feedback;
 mod goto;
 mod groups;
 mod hook;
@@ -100,6 +101,7 @@ pub fn run(ctx: &Ctx, cmd: Option<&Cmd>) -> Result<()> {
         Cmd::On(a) => machines::on(ctx, a),
         Cmd::Serve(_) => clove_api::serve::run(),
         Cmd::Upgrade(a) => service::upgrade(ctx, a),
+        Cmd::Feedback(a) => feedback::feedback(ctx, a),
     }
 }
 

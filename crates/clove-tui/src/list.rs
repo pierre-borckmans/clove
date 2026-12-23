@@ -167,6 +167,7 @@ impl App {
             Main::Machines => self.open_machines(),
             Main::Suggest => self.open_suggest(),
             Main::Upgrade => return self.upgrade_key(),
+            Main::Feedback => return self.open_feedback(),
             Main::Settings => self.open_settings(),
             Main::Resize | Main::ResetSizes => return self.resize_key(k.code),
             Main::Watch if self.background_build().is_some() => self.modal = Some(Modal::Background),
@@ -557,6 +558,8 @@ pub enum Main {
     /// Setup suggestions learned from agent sessions.
     Suggest,
     Upgrade,
+    /// A private note to the maintainer.
+    Feedback,
     Settings,
     /// `<` `>` `{` `}`: move a panel border.
     Resize,
@@ -727,6 +730,9 @@ pub const MAIN: &[Binding<Main>] = &[
         "K",
         "check for a new clove / upgrade",
     ),
+    bind(&[Any(Char('F'))], "F", "feedback", Main::Feedback)
+        .tip("send a private note to clove's maintainer")
+        .help("anywhere", "F", "send feedback to the maintainer"),
     bind(&[Ctrl(Char('r'))], "ctrl-r", "reload", Main::Reload).help(
         "anywhere",
         "ctrl-r",

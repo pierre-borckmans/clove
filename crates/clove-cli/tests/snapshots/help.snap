@@ -113,6 +113,8 @@ Commands:
                replies and events on stdout. The app starts it over ssh
   upgrade      Upgrade clove (and the app) with Homebrew, then restart the service. Other installs
                get the download link
+  feedback     Send feedback to clove's maintainer, privately. Without a message it reads stdin when
+               piped, else opens $EDITOR (or asks in the terminal)
   help         Print this message or the help of the given subcommand(s)
 
 Options:
@@ -1727,6 +1729,27 @@ Options:
       --json     Machine-readable output on stdout
   -v, --verbose  Show every line of step output
   -h, --help     Print help
+--- stderr
+$ clove feedback --help
+exit: 0
+--- stdout
+Send feedback to clove's maintainer, privately. Without a message it reads stdin when piped, else
+opens $EDITOR (or asks in the terminal)
+
+Usage: clove feedback [OPTIONS] [MESSAGE]...
+
+Arguments:
+  [MESSAGE]...  What's working, what isn't, what you wish clove did
+
+Options:
+  -C <DIR>               Run as if started in <DIR>
+      --email <ADDRESS>  Where a reply can reach you; remembered for next time. `--email ""` forgets
+                         it
+      --details          Send clove's version, OS and doctor summary with it (the default)
+      --json             Machine-readable output on stdout
+      --no-details       Send the message alone
+  -v, --verbose          Show every line of step output
+  -h, --help             Print help
 --- stderr
 $ clove watch-prs --help
 exit: 0

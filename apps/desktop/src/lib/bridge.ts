@@ -14,6 +14,8 @@ const APP_COMMANDS = new Set<string>([
   "app_icon",
   "open_in",
   "open_url",
+  "feedback_defaults",
+  "send_feedback",
   "copy_text",
   "resolve_in_terminal",
   "edit_config",

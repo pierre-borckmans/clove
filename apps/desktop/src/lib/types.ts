@@ -955,6 +955,24 @@ export type RenderInfo = {
   reasons: string[];
 };
 
+/** A note to the maintainer (`clove_core::feedback::Feedback`). */
+export type Feedback = {
+  message: string;
+  email: string | null;
+  /** The details text the form showed, or null to leave it out. */
+  details: string | null;
+  /** A base64 PNG. */
+  screenshot: string | null;
+};
+
+/** What the feedback form starts with. */
+export type FeedbackDefaults = {
+  /** The email given last time. */
+  email: string | null;
+  /** Exactly what goes with the message unless turned off. */
+  details: string;
+};
+
 /** Where clove stands against its latest release (`upgrade::UpgradeState`). */
 export type UpgradeState = {
   /** The running app's version. */

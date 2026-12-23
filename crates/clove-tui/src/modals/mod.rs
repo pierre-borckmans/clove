@@ -6,6 +6,7 @@ pub mod background;
 pub mod close;
 pub mod deinit;
 pub mod doctor;
+pub mod feedback;
 pub mod fork;
 pub mod gc;
 pub mod group;

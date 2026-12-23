@@ -322,6 +322,7 @@ fn perform(e: Effect, app: &mut App, tx: &mpsc::Sender<Msg>, term: &mut Term) {
             worker::check_upgrade(tx.clone(), force);
         }
         Effect::FindRepos => add_repo::find(tx.clone()),
+        Effect::LoadFeedbackDetails => modals::feedback::load(tx.clone()),
         Effect::PreviewInit(path) => add_repo::preview(tx.clone(), path),
         Effect::AddFstab { root, then } => {
             match add_fstab(term, &root) {

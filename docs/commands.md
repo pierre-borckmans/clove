@@ -71,6 +71,7 @@ clove repos --candidates         # git repos in your code folders clove could ma
 clove repos move web 1           # put web first; the TUI and the app list repos in the same order
 clove repos group mono infra Work  # file repos under a group: a section of the repo list
 clove upgrade                    # Homebrew upgrade of clove and the app, then restart the service (--check: just look)
+clove feedback "love the map"    # a private note to the maintainer (--email for a reply, --no-details: the message alone)
 
 # configure
 clove config get                 # each setting, its value, and the file it comes from
@@ -329,3 +330,28 @@ Worktrees made before clove, or by an agent's `git worktree add`, show up in `cl
 
 - **`clove rm <path or folder name>`** removes one with `git worktree remove`, never forced. A locked or modified worktree stays, and so does a detached one holding commits on no branch.
 - **`clove adopt`** turns one into a clone on the same branch, and puts it back if that fails. Ignored files in it (build output, `.env`) aren't carried over.
+
+## Sending feedback
+
+`clove feedback` sends a private message to clove's maintainer, who reads every one. Replies come by email, and only if you leave an address. Nothing shows up in clove.
+
+```
+clove feedback "the map is great, but I'd like to filter it by author"
+clove feedback --email me@example.com "..."   # remembered for next time; --email "" forgets it
+git log -1 --format=%B | clove feedback       # piped: the message is stdin
+clove feedback                                # opens $EDITOR, like git commit; without one, type it in the terminal
+```
+
+The terminal UI has it on `F`: a message, an optional email, and `ctrl-t` to leave the details out. In the app, the speech bubble in the title bar, **Send feedback** in the command palette, or **Help → Send Feedback…** on macOS opens the same form. It shows the exact details text before you send, and keeps your draft if you close it.
+
+### What is sent
+
+Nothing goes out until you send. Then clove posts this to `https://feedback.clove.fast` with `curl`:
+
+- your message
+- your email, if you gave one
+- clove's version and your OS with its version and CPU, like `macOS 26.3 arm64`
+- a random install id, made the first time and kept in `~/.clove/feedback.json`. It lets the service limit how many messages one install sends (5 an hour, 20 a day) and says nothing about you
+- the details, unless you turn them off (`--no-details`, the switch in the app, `ctrl-t` in the terminal UI): clove's version and where you sent from, the OS, how many repos clove manages, the git version, the disk image backend, and how many `clove doctor` machine checks pass, warn or fail, with the names of those that don't pass
+
+No paths, repo names, branch names, environment variables or file contents are sent. `CLOVE_FEEDBACK_URL` points clove at another service, for testing one.

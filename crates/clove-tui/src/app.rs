@@ -78,6 +78,8 @@ pub enum Effect {
     CheckUpgrade {
         force: bool,
     },
+    /// Read the details that go with feedback.
+    LoadFeedbackDetails,
     /// Read a clone's checkpoints for the rewind picker.
     LoadCheckpoints {
         root: PathBuf,
@@ -218,6 +220,10 @@ pub struct App {
     pub suggestions: HashMap<PathBuf, clove_core::suggest::Report>,
     /// The tail of the current repo's background refresh log.
     pub refresh_log: Vec<String>,
+    /// The feedback form as it was closed, until it's sent.
+    pub feedback_draft: Option<crate::modals::feedback::FeedbackForm>,
+    /// What goes with feedback; None until read.
+    pub feedback_details: Option<String>,
 }
 
 /// When to load, scan and check again: what ran last, and what runs now.
@@ -327,6 +333,8 @@ impl App {
             sessions: HashMap::new(),
             suggestions: HashMap::new(),
             refresh_log: vec![],
+            feedback_draft: None,
+            feedback_details: None,
         }
     }
 
@@ -809,6 +817,7 @@ impl App {
                 self.poll.loaded_ms = None;
             }
             Msg::Upgrade { status, forced } => self.on_upgrade_status(status, forced),
+            Msg::FeedbackDetails(d) => self.feedback_details = Some(d),
             Msg::Refs {
                 root,
                 refs,
@@ -1033,6 +1042,7 @@ impl App {
             Modal::Gc(g) => self.gc_key(g, k),
             Modal::Doctor(d) => self.doctor_key(d, k),
             Modal::Machines(v) => self.machines_key(v, k),
+            Modal::Feedback(f) => self.feedback_key(f, k),
             Modal::Group(p) => self.group_key(p, k),
             Modal::Suggest(v) => self.suggest_key(v, k),
             Modal::Removals(v) => self.removals_key(v, k),

@@ -214,6 +214,7 @@ More in [internals](docs/internals.md).
 - **Repo groups:** sort a long repo list into sections (`clove repos group mono infra Work`, or drag a repo onto a group in the app's sidebar). Ungrouped repos stay first, and with no groups the list stays flat. → [Repo groups](docs/commands.md#repo-groups)
 - **Welcome intro:** the desktop app opens on a welcome window the first time, with the website's animated intro. Watch it again from the title bar. → [Interfaces](docs/commands.md#interfaces)
 - **Repo icons:** right-click a repo in the app and pick its favicon, logo or app icon, found among the files it tracks. Repos keep their letter until you pick one. → [Interfaces](docs/commands.md#interfaces)
+- **Feedback, privately:** `clove feedback`, `F` in the terminal UI or the speech bubble in the app's title bar sends a note to the maintainer, with an email if you want a reply. It shows exactly what goes with it, and nothing is sent until you press Send. → [Sending feedback](docs/commands.md#sending-feedback)
 
 Also: [limits](docs/limits.md), [internals](docs/internals.md), and every command, flag and setting generated from the code: [commands reference](docs/reference/commands.md), [configuration reference](docs/reference/configuration.md).
 
