@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { type AdminConfig, admin as adminPage } from "./admin.ts";
 import { STATUSES, type Status, type Store, type Submission, type Triage } from "./store.ts";
 
 export type Config = {
@@ -10,6 +11,8 @@ export type Config = {
   /** Mixed into IP hashes, so stored hashes can't be reversed by trying every IP. */
   ipSalt: string;
   now?: () => Date;
+  /** The signed-in admin page at /admin; left out, there's none. */
+  page?: Omit<AdminConfig, "store" | "now">;
 };
 
 const HOUR = 3600_000;
@@ -172,6 +175,7 @@ export function app(c: Config): Hono {
     return it ? ctx.json(it) : ctx.json({ error: "not found" }, 404);
   });
   api.route("/v1/admin/feedback", admin);
+  if (c.page) api.route("/admin", adminPage({ ...c.page, store: c.store, now: c.now }));
 
   return api;
 }

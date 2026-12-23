@@ -1,6 +1,6 @@
 import postgres from "postgres";
 
-export const STATUSES = ["new", "filed", "duplicate", "dismissed", "spam"] as const;
+export const STATUSES = ["new", "acked", "filed", "duplicate", "dismissed", "spam"] as const;
 export type Status = (typeof STATUSES)[number];
 
 /** What the app sends. */
@@ -37,6 +37,8 @@ export interface Store {
   get(id: number): Promise<Item | null>;
   screenshot(id: number): Promise<Uint8Array | null>;
   triage(id: number, t: Triage): Promise<Item | null>;
+  /** How many messages have each status. */
+  counts(): Promise<Partial<Record<Status, number>>>;
   close(): Promise<void>;
 }
 
@@ -144,6 +146,11 @@ export async function pgStore(url: string): Promise<Store> {
         returning ${select()}`;
       return r ? item(r) : null;
     },
+    async counts() {
+      const rows = await sql<{ status: Status; n: number }[]>`select status, count(*)::int as n
+        from feedback group by status`;
+      return Object.fromEntries(rows.map((r) => [r.status, r.n]));
+    },
     async close() {
       await sql.end();
     },
@@ -200,6 +207,11 @@ export function memoryStore(): Store {
       if (t.issue !== undefined) r.issue = t.issue;
       if (t.note !== undefined) r.note = t.note;
       return view(r);
+    },
+    async counts() {
+      const out: Partial<Record<Status, number>> = {};
+      for (const r of rows) out[r.status as Status] = (out[r.status as Status] ?? 0) + 1;
+      return out;
     },
     async close() {},
   };

@@ -36,6 +36,8 @@ test("the Postgres store round-trips and triages", { skip: !url }, async () => {
   const cleared = await store.triage(id, { issue: null });
   assert.equal(cleared?.issue, null);
   assert.equal(await store.triage(999_999, { status: "spam" }), null);
+  await store.triage(id, { status: "acked" });
+  assert.ok(((await store.counts()).acked ?? 0) >= 1);
   await store.close();
   // Schema creation is idempotent.
   await (await pgStore(url as string)).close();
