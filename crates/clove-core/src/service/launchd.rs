@@ -35,6 +35,7 @@ fn plist(label: &str, args: &[&str], trigger: &str) -> Result<String> {
 <plist version="1.0">
 <dict>
   <key>Label</key><string>{label}</string>
+  <key>AssociatedBundleIdentifiers</key><string>{app}</string>
   <key>ProgramArguments</key>
   <array>
 {args}  </array>
@@ -51,6 +52,10 @@ fn plist(label: &str, args: &[&str], trigger: &str) -> Result<String> {
 </dict>
 </plist>
 "#,
+        // Login Items in System Settings lists the agents under the app, with
+        // its name and icon, when it is installed. Otherwise macOS shows the
+        // name on the binary's signing certificate.
+        app = crate::upgrade::APP_ID,
         path = xml_escape(&path),
         home = xml_escape(&home().to_string_lossy()),
         // A custom state folder has to reach the agent, or it would read ~/.clove.
