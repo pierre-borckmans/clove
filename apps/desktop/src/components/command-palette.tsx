@@ -53,6 +53,7 @@ import { toast } from "@/lib/toast";
 import type { CloneInfo, RepoSummary } from "@/lib/types";
 import { setUi, useUi } from "@/lib/ui";
 import { CommandPicker, PickerGroup } from "./command-picker";
+import { GithubIcon, REPO_URL } from "./github-icon";
 import { RepoMark } from "./repo-color";
 import { repoViews, useOpenRepoView } from "./repo-views";
 import { SuggestionWand } from "./suggestions";
@@ -276,6 +277,9 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
         </CommandItem>
         <CommandItem value="intro watch tour welcome replay" onSelect={run(() => void api.openWelcome())}>
           <Clapperboard /> Watch the intro
+        </CommandItem>
+        <CommandItem value="github repo source issues star report bug" onSelect={run(() => void api.openUrl(REPO_URL))}>
+          <GithubIcon /> Open clove on GitHub
         </CommandItem>
         <CommandItem
           value="cleanup prune merged clones leftovers gc"

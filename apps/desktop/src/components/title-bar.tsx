@@ -27,6 +27,7 @@ import { useClones, useRepo, useUpgrade } from "@/lib/queries";
 import { getUi, setUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { AppPicker } from "./app-picker";
+import { GithubIcon, REPO_URL } from "./github-icon";
 import { Glyph } from "./glyph";
 import { machineColor, machineIcon } from "./machine-switcher";
 import { Shortcut } from "./shortcut";
@@ -88,6 +89,9 @@ export function TitleBar() {
           <Upgrade />
         </div>
         <Running />
+        <BarButton label="clove on GitHub" onClick={() => void api.openUrl(REPO_URL)}>
+          <GithubIcon />
+        </BarButton>
         <AppearanceButton />
       </div>
     </div>
