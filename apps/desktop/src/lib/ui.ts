@@ -42,6 +42,8 @@ export type UiState = {
   processes: { root: string; clone: string | null } | null;
   activity: boolean;
   upgrade: boolean;
+  /** Send feedback to the maintainer. */
+  feedback: boolean;
   /** Pick a group for these clones, or name a new one. */
   groupPick: { root: string; clones: string[] } | null;
   /** Rename or recolour a group. */
@@ -111,6 +113,7 @@ let state: UiState = {
   processes: null,
   activity: false,
   upgrade: false,
+  feedback: false,
   groupPick: null,
   groupEdit: null,
   foldedGroups: readStored(FOLDED_KEY),

@@ -1,5 +1,6 @@
 pub mod app_icon;
 pub mod commands;
+pub mod feedback;
 pub mod remote;
 pub mod render;
 pub mod upgrade;
@@ -94,6 +95,17 @@ fn app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         let item = MenuItem::with_id(app, "app-check-updates", "Check for Updates…", true, None::<&str>)?;
         sub.insert(&item, 1)?;
     }
+    if let Some(help) = menu.get(tauri::menu::HELP_SUBMENU_ID)
+        && let Some(sub) = help.as_submenu()
+    {
+        sub.append(&MenuItem::with_id(
+            app,
+            "app-feedback",
+            "Send Feedback…",
+            true,
+            None::<&str>,
+        )?)?;
+    }
     Ok(menu)
 }
 
@@ -165,11 +177,18 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_main(app)))
         .plugin(tauri_plugin_clipboard_manager::init());
     #[cfg(target_os = "macos")]
-    let builder = builder.menu(app_menu).on_menu_event(|app, e| {
-        if e.id().as_ref() == "app-check-updates" {
-            check_updates(app);
-        }
-    });
+    let builder = builder
+        .menu(app_menu)
+        .on_menu_event(|app, e| match e.id().as_ref() {
+            "app-check-updates" => check_updates(app),
+            "app-feedback" => {
+                show_main(app);
+                if let Some(main) = app.get_webview_window("main") {
+                    let _ = main.emit("action", "feedback");
+                }
+            }
+            _ => {}
+        });
     let app = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_positioner::init())
@@ -202,6 +221,8 @@ pub fn run() {
             upgrade::restart_app,
             upgrade::open_release,
             render::render_info,
+            feedback::feedback_defaults,
+            feedback::send_feedback,
             open_main,
             welcome::open_welcome,
             welcome::welcome_done,

@@ -66,6 +66,7 @@ Global options, accepted by every command:
 | [`on`](#clove-on) | Run clove on another machine over SSH: `clove on lab ls`. No command opens its TUI |
 | [`serve`](#clove-serve) | Answer clove's desktop app on another computer: one JSON request per line on stdin, replies and events on stdout. The app starts it over ssh |
 | [`upgrade`](#clove-upgrade) | Upgrade clove (and the app) with Homebrew, then restart the service. Other installs get the download link |
+| [`feedback`](#clove-feedback) | Send feedback to clove's maintainer, privately. Without a message it reads stdin when piped, else opens $EDITOR (or asks in the terminal) |
 
 ## clove init
 
@@ -1040,3 +1041,18 @@ clove upgrade [OPTIONS]
 | Argument | Description |
 |---|---|
 | `--check` | Only ask GitHub for the latest release and say |
+
+## clove feedback
+
+Send feedback to clove's maintainer, privately. Without a message it reads stdin when piped, else opens $EDITOR (or asks in the terminal)
+
+```
+clove feedback [OPTIONS] [MESSAGE]...
+```
+
+| Argument | Description |
+|---|---|
+| `<MESSAGE>...` | What's working, what isn't, what you wish clove did |
+| `--email <ADDRESS>` | Where a reply can reach you; remembered for next time. `--email ""` forgets it |
+| `--details` | Send clove's version, OS and doctor summary with it (the default) |
+| `--no-details` | Send the message alone |

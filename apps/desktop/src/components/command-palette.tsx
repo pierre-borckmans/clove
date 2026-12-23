@@ -16,6 +16,7 @@ import {
   GitPullRequest,
   HardDrive,
   History,
+  MessageSquare,
   PanelLeft,
   Plus,
   Power,
@@ -277,6 +278,12 @@ function RootPage({ go, close }: { go: (p: Page) => void; close: () => void }) {
         </CommandItem>
         <CommandItem value="intro watch tour welcome replay" onSelect={run(() => void api.openWelcome())}>
           <Clapperboard /> Watch the intro
+        </CommandItem>
+        <CommandItem
+          value="send feedback suggestion idea bug report contact maintainer"
+          onSelect={run(() => setUi({ feedback: true }))}
+        >
+          <MessageSquare /> Send feedback
         </CommandItem>
         <CommandItem value="github repo source issues star report bug" onSelect={run(() => void api.openUrl(REPO_URL))}>
           <GithubIcon /> Open clove on GitHub

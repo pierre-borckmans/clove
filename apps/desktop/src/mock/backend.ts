@@ -405,6 +405,7 @@ function emit(event: string, payload: unknown) {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let mockFeedbackEmail: string | null = null;
 // `?slow=3000` makes the git-backed reads take that long, to see loading states.
 const SLOW_MS = Number(param("slow")) || 0;
 const SLOW = new Set(SLOW_MS ? ["repos", "repo_status", "clones", "worktrees"] : []);
@@ -1710,6 +1711,22 @@ const commands: CommandHandlers = {
   open_url: (a) => {
     window.open(a.url, "_blank");
     return null;
+  },
+  feedback_defaults: async () => {
+    await sleep(250);
+    return {
+      email: mockFeedbackEmail,
+      details: `clove ${mockAppVersion()} (app)\nos: macOS 26.3 arm64\nrepos: 3\ndisk images: ASIF via diskutil (macOS 26+)\ngit: 2.50.1\ndoctor: 6 ok, 1 warning (agents)`,
+    };
+  },
+  send_feedback: async (a) => {
+    await sleep(900);
+    // `fail` in the message shows the error state.
+    if (/\bfail\b/.test(a.feedback.message)) {
+      throw new Error("couldn't reach feedback.clove.fast. Check your connection and try again");
+    }
+    mockFeedbackEmail = a.feedback.email;
+    return 1;
   },
   open_welcome: () => {
     window.open("/welcome/index.html", "_blank");

@@ -228,6 +228,11 @@ fn execute(
             .map(Outcome::Upgraded)
             .map_err(e);
     }
+    if let Task::Feedback(fb) = &task {
+        return clove_core::feedback::send(fb)
+            .map(|_| Outcome::FeedbackSent)
+            .map_err(e);
+    }
     if let Task::Doctor = task {
         let mut checks = clove_core::doctor::machine();
         if let Some(root) = root
@@ -394,7 +399,12 @@ fn execute(
             .map_err(e),
         Task::PurgeTrash { ids } if ids.is_empty() => c.empty_trash(None).map(Outcome::Purged).map_err(e),
         Task::PurgeTrash { ids } => c.purge_trash(&ids).map(Outcome::Purged).map_err(e),
-        Task::Doctor | Task::Service { .. } | Task::Agents { .. } | Task::ShellInstall | Task::Upgrade => {
+        Task::Doctor
+        | Task::Service { .. }
+        | Task::Agents { .. }
+        | Task::ShellInstall
+        | Task::Upgrade
+        | Task::Feedback(_) => {
             unreachable!("handled above")
         }
     }

@@ -255,6 +255,7 @@ impl App {
             Outcome::Purged(items) => crate::modals::trash::purged(items, fin),
             Outcome::DeinitPlan(p) => self.deinit_planned(*p),
             Outcome::Deinited(d) => self.deinited(d, fin),
+            Outcome::FeedbackSent => self.feedback_sent(fin),
         }
     }
 
@@ -400,5 +401,6 @@ fn job_title(t: &Task) -> String {
         Task::Update { name, .. } => format!("update {name}"),
         Task::ShellInstall => "shell integration".into(),
         Task::Upgrade => "upgrade".into(),
+        Task::Feedback(_) => "send feedback".into(),
     }
 }

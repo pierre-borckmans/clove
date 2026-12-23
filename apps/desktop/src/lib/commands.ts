@@ -21,6 +21,8 @@ import type {
   ConversationPage,
   DeinitPlan,
   Discovered,
+  Feedback,
+  FeedbackDefaults,
   FstabOutcome,
   FstabPlan,
   Groups,
@@ -167,6 +169,8 @@ export type Commands = {
   restart_app: { args: None; result: null };
   open_release: { args: { url: string }; result: null };
   open_url: { args: { url: string }; result: null };
+  feedback_defaults: { args: None; result: FeedbackDefaults };
+  send_feedback: { args: { feedback: Feedback }; result: number };
   machines: { args: None; result: Machine[] };
   machine_save: { args: { previous: string | null; machine: Machine }; result: Machine[] };
   machine_remove: { args: { name: string }; result: Machine[] };

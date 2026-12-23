@@ -241,6 +241,9 @@ pub enum Cmd {
     /// Upgrade clove (and the app) with Homebrew, then restart the service.
     /// Other installs get the download link.
     Upgrade(UpgradeArgs),
+    /// Send feedback to clove's maintainer, privately. Without a message it
+    /// reads stdin when piped, else opens $EDITOR (or asks in the terminal).
+    Feedback(FeedbackArgs),
 }
 
 #[derive(Subcommand)]
@@ -1093,6 +1096,23 @@ pub struct UpgradeArgs {
     pub app_only: bool,
 }
 
+#[derive(Args)]
+pub struct FeedbackArgs {
+    /// What's working, what isn't, what you wish clove did.
+    #[arg(value_name = "MESSAGE")]
+    pub message: Vec<String>,
+    /// Where a reply can reach you; remembered for next time. `--email ""`
+    /// forgets it.
+    #[arg(long, value_name = "ADDRESS")]
+    pub email: Option<String>,
+    /// Send clove's version, OS and doctor summary with it (the default).
+    #[arg(long, overrides_with = "no_details")]
+    pub details: bool,
+    /// Send the message alone.
+    #[arg(long, overrides_with = "details")]
+    pub no_details: bool,
+}
+
 #[derive(Clone, Copy, clap::ValueEnum)]
 pub enum Layer {
     /// ~/.config/clove/config.toml: every repo, only you.
@@ -1276,6 +1296,7 @@ mod tests {
                     "agents",
                     "service",
                     "upgrade",
+                    "feedback",
                 ]
                 .contains(&n.as_str())
             })

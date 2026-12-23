@@ -1,5 +1,5 @@
 import { invoke, isTauri } from "./bridge";
-import type { AppId, Cleanup, Layer, Machine, OpRequest, Step } from "./types";
+import type { AppId, Cleanup, Feedback, Layer, Machine, OpRequest, Step } from "./types";
 
 /**
  * clove-core leaves a step's defaults out of its JSON (an empty `watch` or
@@ -154,6 +154,10 @@ export const api = {
   restartApp: () => invoke("restart_app"),
   openRelease: (url: string) => invoke("open_release", { url }),
   openUrl: (url: string) => invoke("open_url", { url }),
+  /** The remembered email and the details text, sent from this computer whatever machine is shown. */
+  feedbackDefaults: () => invoke("feedback_defaults"),
+  /** Posts a note to the maintainer; the id the service gave it. */
+  sendFeedback: (feedback: Feedback) => invoke("send_feedback", { feedback }),
   openMain: (route?: string, action?: string) => invoke("open_main", { route, action }),
   /** The welcome window: the landing page and the intro, from public/welcome/. */
   openWelcome: () => invoke("open_welcome"),

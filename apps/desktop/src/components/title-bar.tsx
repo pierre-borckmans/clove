@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Clapperboard,
   Loader,
+  MessageSquare,
   Monitor,
   Moon,
   PanelLeft,
@@ -89,6 +90,9 @@ export function TitleBar() {
           <Upgrade />
         </div>
         <Running />
+        <BarButton label="Send feedback" onClick={() => setUi({ feedback: true })}>
+          <MessageSquare />
+        </BarButton>
         <BarButton label="clove on GitHub" onClick={() => void api.openUrl(REPO_URL)}>
           <GithubIcon />
         </BarButton>

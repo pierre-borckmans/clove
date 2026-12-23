@@ -190,6 +190,8 @@ pub enum Task {
     ShellInstall,
     /// `clove upgrade`: Homebrew upgrade of clove (and the app), service restart.
     Upgrade,
+    /// `clove feedback`: post a note to the maintainer.
+    Feedback(Box<clove_core::feedback::Feedback>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -243,6 +245,8 @@ pub enum Outcome {
     Purged(Vec<clove_core::TrashItem>),
     DeinitPlan(Box<clove_core::DeinitPlan>),
     Deinited(clove_core::DeinitAll),
+    /// The feedback service took the note.
+    FeedbackSent,
 }
 
 pub use clove_core::Cleanup;
@@ -372,6 +376,8 @@ pub enum Msg {
         status: Box<clove_core::upgrade::Status>,
         forced: bool,
     },
+    /// What `clove_core::feedback::details` says, for the feedback form.
+    FeedbackDetails(String),
 }
 
 /// A scroll offset that eases toward its target a few frames at a time.
@@ -492,7 +498,12 @@ impl Task {
     pub fn global(&self) -> bool {
         matches!(
             self,
-            Task::Doctor | Task::Service { .. } | Task::Agents { .. } | Task::ShellInstall | Task::Upgrade
+            Task::Doctor
+                | Task::Service { .. }
+                | Task::Agents { .. }
+                | Task::ShellInstall
+                | Task::Upgrade
+                | Task::Feedback(_)
         )
     }
 }
@@ -572,6 +583,7 @@ impl Job {
             Task::Agents { install: false } => "remove clove from agent instructions".into(),
             Task::ShellInstall => "install shell integration".into(),
             Task::Upgrade => "upgrade clove".into(),
+            Task::Feedback(_) => "send feedback".into(),
         }
     }
 
@@ -852,6 +864,8 @@ pub enum Modal {
     Fork(ForkForm),
     Gc(GcView),
     Doctor(DoctorView),
+    /// A private note to the maintainer (`F`).
+    Feedback(crate::modals::feedback::FeedbackForm),
     /// Other computers to open clove on (`M`).
     Machines(crate::modals::machines::MachinesView),
     /// Files clones under a group (`G`).

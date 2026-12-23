@@ -4702,6 +4702,7 @@ fn bound(app: &App, k: KeyEvent) -> bool {
         Some(Modal::Gc(_)) => find(gc::KEYS, k).is_some(),
         Some(Modal::Doctor(_)) => find(doctor::KEYS, k).is_some(),
         Some(Modal::Machines(_)) => find(crate::modals::machines::KEYS, k).is_some(),
+        Some(Modal::Feedback(_)) => find(crate::modals::feedback::KEYS, k).is_some(),
         Some(Modal::Group(_)) => find(crate::modals::group::KEYS, k).is_some(),
         Some(Modal::Suggest(v)) if v.confirm => find(crate::modals::suggest::CONFIRM, k).is_some(),
         Some(Modal::Suggest(_)) => find(crate::modals::suggest::KEYS, k).is_some(),
@@ -5622,4 +5623,54 @@ fn schedule_view() {
     key(&mut app, KeyCode::Char('w'));
     assert!(app.modal.is_none());
     let _ = ScheduleView::default();
+}
+
+#[test]
+fn feedback_form_keeps_its_draft_and_sends_what_it_shows() {
+    let mut app = app();
+    let fx = key(&mut app, KeyCode::Char('F'));
+    assert_eq!(fx, vec![Effect::LoadFeedbackDetails]);
+    app.on_msg(Msg::FeedbackDetails(
+        "clove 9.9.9 (tui)\nos: macOS 26.3 arm64".into(),
+    ));
+    let Some(Modal::Feedback(f)) = &mut app.modal else {
+        panic!("no feedback form");
+    };
+    f.email.set("");
+    typed(&mut app, "love the map");
+    let (s, _) = render(&mut app, 100, 30);
+    assert!(s.contains("send feedback"), "{s}");
+    assert!(s.contains("message ❯ love the map"), "{s}");
+    assert!(
+        s.contains("clove 9.9.9 (tui)"),
+        "the details show before sending:\n{s}"
+    );
+    assert_hints_bound(&app, "feedback form");
+
+    // Closing keeps the draft; F brings it back, details already read.
+    key(&mut app, KeyCode::Esc);
+    assert!(app.modal.is_none());
+    assert!(key(&mut app, KeyCode::Char('F')).is_empty());
+    key(&mut app, KeyCode::Tab);
+    typed(&mut app, "me@example.com");
+    app.on_input(TermEvent::Key(KeyEvent::new(
+        KeyCode::Char('t'),
+        KeyModifiers::CONTROL,
+    )));
+    let (s, _) = render(&mut app, 100, 30);
+    assert!(s.contains("the message alone"), "{s}");
+    assert!(!s.contains("clove 9.9.9"), "{s}");
+
+    let fx = key(&mut app, KeyCode::Enter);
+    let Some(Effect::Spawn { id, .. }) = fx.first().cloned() else {
+        panic!("{fx:?}")
+    };
+    let Task::Feedback(fb) = &app.job(id).unwrap().task else {
+        panic!("not feedback");
+    };
+    assert_eq!(fb.message, "love the map");
+    assert_eq!(fb.email.as_deref(), Some("me@example.com"));
+    assert_eq!(fb.details, None);
+    app.on_msg(Msg::Done(id, Ok(Outcome::FeedbackSent)));
+    assert!(app.feedback_draft.is_none(), "sent: the draft goes");
 }

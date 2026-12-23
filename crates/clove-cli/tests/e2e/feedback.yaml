@@ -1,0 +1,47 @@
+about: >
+  feedback posts the message, the email and the details to the feedback service with curl,
+  remembers the email for next time, and says why when the service refuses. curl is a fake
+  that keeps the request body and answers like the service.
+fixture: basic
+env: { CLOVE_FEEDBACK_URL: "http://feedback.invalid/" }
+bin:
+  curl: |
+    #!/bin/sh
+    echo "curl $*" >> ${tmp}/curl.log
+    cat > ${tmp}/body.json
+    case "$(cat ${tmp}/body.json)" in
+      *'"message":"too many'*) printf 'HTTP/1.1 429 Too Many Requests\r\n\r\n{"error":"rate limited"}' ;;
+      *) printf 'HTTP/1.1 201 Created\r\ncontent-type: application/json\r\n\r\n{"id":42}' ;;
+    esac
+steps:
+  - run: clove --version | cut -d' ' -f2
+    capture: { v: $stdout }
+  - name: a message with an email and the details
+    run: clove feedback love the clones --email me@example.com --details --json
+    expect: { json: { id: 42, email: me@example.com, details: true } }
+  - run: cat ${tmp}/curl.log
+    expect: { stdout: ["--data-binary @- http://feedback.invalid/v1/feedback"] }
+  - run: cat ${tmp}/body.json
+    expect:
+      json: { message: love the clones, email: me@example.com, version: "${v}", install_id: "*", details: "~clove ${v} (cli)\nos: " }
+  - run: cat ${home}/.clove/feedback.json
+    capture: { id: install_id }
+    expect: { json: { email: me@example.com } }
+
+  - name: piped, without details; the email and install id are remembered
+    run: echo "second thought" | clove feedback --no-details
+    expect: { stdout: [Sent. Thanks], stderr: [goes to me@example.com] }
+  - run: cat ${tmp}/body.json
+    expect: { json: { message: second thought, email: me@example.com, install_id: "${id}", details: null } }
+
+  - name: an empty email forgets it
+    run: clove feedback --email "" --no-details hello --json
+    expect: { json: { id: 42, email: null } }
+  - run: cat ${home}/.clove/feedback.json
+    expect: { json: { install_id: "${id}", email: null } }
+
+  - name: the service's refusals come through
+    run: clove feedback too many --json
+    expect: { exit: 1, json: { error: "~too many messages sent from here" } }
+  - run: clove feedback --email nope hi --json
+    expect: { exit: 1, json: { error: "~doesn't look like an email" } }

@@ -20,6 +20,7 @@ import { getUi, setUi } from "@/lib/ui";
 import { AddRepoDialog } from "./add-repo-dialog";
 import { CloseCloneDialog } from "./close-clone-dialog";
 import { CommandPalette } from "./command-palette";
+import { FeedbackDialog } from "./feedback-dialog";
 import { FstabDialog } from "./fstab-step";
 import { GroupEditDialog, GroupPickDialog } from "./groups";
 import { MoveClonesDialog } from "./move-clones-dialog";
@@ -88,6 +89,7 @@ export function AppShell() {
           setUi({ newClone: { root } });
         }
         if (a === "add-repo") setUi({ addRepo: true });
+        if (a === "feedback") setUi({ feedback: true, palette: false });
       }),
     ];
     return () => {
@@ -147,6 +149,7 @@ export function AppShell() {
       <FstabDialog />
       <MoveClonesDialog />
       <UpgradeDialog />
+      <FeedbackDialog />
       <Toaster position="bottom-right" offset={{ right: 16, bottom: 16 }} />
     </div>
   );
