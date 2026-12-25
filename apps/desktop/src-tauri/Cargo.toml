@@ -35,6 +35,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 [target.'cfg(target_os = "linux")'.dependencies]
 tauri-plugin-single-instance = "2"
 tauri-plugin-clipboard-manager = "2"
+gtk = "0.18"
 
 # Full debug info for our crates only; dependencies' is most of a debug
 # target's size and rarely read. Backtraces still name their functions.

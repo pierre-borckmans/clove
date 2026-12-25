@@ -3,6 +3,7 @@ pub mod commands;
 pub mod feedback;
 pub mod remote;
 pub mod render;
+pub mod titlebar;
 pub mod upgrade;
 pub mod welcome;
 
@@ -232,6 +233,8 @@ pub fn run() {
         .setup(|app| {
             #[cfg(target_os = "linux")]
             render::start_probe(app.handle());
+            #[cfg(target_os = "linux")]
+            titlebar::use_host_layout();
             clove_api::watch_repos(std::sync::Arc::new(commands::WindowSink {
                 app: app.handle().clone(),
                 machine: None,
