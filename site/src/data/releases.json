@@ -1,5 +1,37 @@
 [
   {
+    "tag": "v0.1.67",
+    "published": "2026-12-25T18:36:43Z",
+    "title": "Linux AppImage fixes",
+    "summary": "In the Linux AppImage, `clove new pr:N` no longer warns that `git push` won't reach the pull request on distros with a newer libsystemd, and the window shows the minimize and maximize buttons your desktop asks for.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "b0beb770e58bfb9ff4341d6e2e394dc9239f05d2",
+        "number": 210,
+        "title": "fix(app): show the desktop's title bar buttons in the Linux AppImage"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "ec50e2f99ece2590a7b27fd63a03cd98e13785ab",
+        "number": 209,
+        "title": "fix: keep the AppImage's library path away from gh, git and other programs"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "4580936e4bc6d5c129465d73214d535bea811129",
+        "number": 206,
+        "title": "feat(feedback): a GitHub sign-in admin page to read and triage feedback"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "b4f6d8c4f7a9242ea1a9ec82c96fd125d873480a",
+        "number": 205,
+        "title": "docs(site): add v0.1.66 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.66",
     "published": "2026-12-23T16:57:40Z",
     "title": "Send feedback from the app, TUI and CLI",
