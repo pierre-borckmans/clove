@@ -566,6 +566,7 @@ dependencies = [
  "anyhow",
  "clove-api",
  "clove-core",
+ "gtk",
  "objc2-app-kit",
  "serde",
  "serde_json",
