@@ -1,5 +1,25 @@
 [
   {
+    "tag": "v0.1.68",
+    "published": "2026-12-25T21:47:54Z",
+    "title": "Linux app downloads are back",
+    "summary": "v0.1.67 shipped without the Linux .deb and AppImage. This release has them, with the same AppImage fixes: `clove new pr:N` works with a newer libsystemd, and the window shows its minimize and maximize buttons.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "b828c899332b855fec9e5be816b7562f99fd0080",
+        "number": 211,
+        "title": "ci: clear old app bundles before building a release"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "969e5f877e67527adf3f1b7c8c2092ab683cbd53",
+        "number": 212,
+        "title": "docs(site): add v0.1.67 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.67",
     "published": "2026-12-25T18:36:43Z",
     "title": "Linux AppImage fixes",
