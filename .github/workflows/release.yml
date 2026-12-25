@@ -164,6 +164,9 @@ jobs:
           jq --arg v "$v" '.version = $v' src-tauri/tauri.conf.json > "$RUNNER_TEMP/conf.json"
           mv "$RUNNER_TEMP/conf.json" src-tauri/tauri.conf.json
           pnpm install --frozen-lockfile
+          # The runner's cache volume keeps target/, and with it the last
+          # release's bundles: the globs below must see only this one.
+          rm -rf src-tauri/target/universal-apple-darwin/release/bundle
           env -u APPLE_API_KEY -u APPLE_API_KEY_ID -u APPLE_API_ISSUER \
             pnpm tauri build --target universal-apple-darwin --bundles app,dmg
           dmg=$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg)
@@ -241,6 +244,9 @@ jobs:
           jq --arg v "$v" '.version = $v' src-tauri/tauri.conf.json > "$RUNNER_TEMP/conf.json"
           mv "$RUNNER_TEMP/conf.json" src-tauri/tauri.conf.json
           pnpm install --frozen-lockfile
+          # On Namespace the cache volume keeps target/, and with it the last
+          # release's bundles: the globs below must see only this one.
+          rm -rf src-tauri/target/release/bundle
           pnpm tauri build --bundles deb,appimage
           b=src-tauri/target/release/bundle
           out="$GITHUB_WORKSPACE/clove-app-${GITHUB_REF_NAME}-${{ matrix.arch }}"
