@@ -21,7 +21,6 @@ use crate::layout::Layout;
 use crate::util::{run, which};
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 pub(super) static POOL: Pool = Pool;
 

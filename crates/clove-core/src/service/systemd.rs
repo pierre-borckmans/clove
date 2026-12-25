@@ -10,7 +10,6 @@ use super::{DEFAULT_EVERY, watch_paths};
 use crate::util::home;
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 const MOUNT: &str = "clove-mount.service";
 const REFRESH: &str = "clove-refresh.service";
