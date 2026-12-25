@@ -134,12 +134,12 @@ fn page(text: &str) -> Result<()> {
     let pager = std::env::var("PAGER").ok().filter(|p| !p.trim().is_empty());
     let mut cmd = match &pager {
         Some(p) => {
-            let mut c = std::process::Command::new("sh");
+            let mut c = clove_core::util::command("sh");
             c.arg("-c").arg(p);
             c
         }
         None => {
-            let mut c = std::process::Command::new("less");
+            let mut c = clove_core::util::command("less");
             c.arg("-FRX");
             c
         }

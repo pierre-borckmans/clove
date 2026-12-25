@@ -466,10 +466,9 @@ pub fn snapshot(worktree: &Path) -> Result<Option<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::process::Command;
 
     fn git(dir: &Path, args: &[&str]) -> String {
-        let o = Command::new("git")
+        let o = crate::util::command("git")
             .arg("-C")
             .arg(dir)
             .args(args)

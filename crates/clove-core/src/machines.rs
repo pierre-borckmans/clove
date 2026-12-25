@@ -138,7 +138,7 @@ impl Machine {
 
     /// `ssh` running a shell command line there.
     pub fn ssh_shell(&self, remote: &str, tty: bool) -> std::process::Command {
-        let mut c = std::process::Command::new(std::env::var("CLOVE_SSH").unwrap_or_else(|_| "ssh".into()));
+        let mut c = crate::util::command(std::env::var("CLOVE_SSH").unwrap_or_else(|_| "ssh".into()));
         c.arg(if tty { "-t" } else { "-T" });
         if !tty {
             c.args(["-o", "BatchMode=yes"]);
@@ -179,7 +179,7 @@ mod tests {
         );
         // Quoted twice, for ssh's shell then the login shell: run both.
         let line = m.remote_command(&["it's".into()]).replace("clove ", "printf %s ");
-        let out = std::process::Command::new("sh")
+        let out = crate::util::command("sh")
             .arg("-c")
             .arg(line)
             .env("SHELL", "/bin/sh")

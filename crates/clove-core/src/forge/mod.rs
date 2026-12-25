@@ -173,7 +173,10 @@ pub struct PrTracking {
 /// head branch lives.
 pub fn pr_tracking(root: &Path, base: &str, remote: &str, number: u32) -> PrTracking {
     let pr_ref = pr_ref(root, base, number);
-    let head = for_remote(root, remote).and_then(|f| f.pr_head(number).map_err(|e| format!("{e:#}")));
+    let head = for_remote(root, remote).and_then(|f| {
+        f.pr_head(number)
+            .map_err(|e| format!("clove couldn't ask the forge where its branch is ({e:#})"))
+    });
     tracking(remote, &pr_ref, number, head)
 }
 

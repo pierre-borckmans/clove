@@ -9,7 +9,6 @@ use clove_api::{CmdError, Sink};
 use clove_core::machines::{self, Machine, sh_quote};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
@@ -233,7 +232,7 @@ fn open_link(url: &str) -> anyhow::Result<()> {
     } else {
         "xdg-open"
     };
-    clove_core::util::output(Command::new(opener).arg(url))?;
+    clove_core::util::output(clove_core::util::command(opener).arg(url))?;
     Ok(())
 }
 
@@ -274,7 +273,9 @@ fn open_remote(m: &Machine, path: &Path, app: &str) -> anyhow::Result<()> {
                     .or_else(|| clove_core::util::which("zeditor"))
                     .ok_or_else(|| anyhow::anyhow!("zed isn't installed"))?
             };
-            Command::new(cli).arg(format!("ssh://{}{p}", m.ssh)).spawn()?;
+            clove_core::util::command(cli)
+                .arg(format!("ssh://{}{p}", m.ssh))
+                .spawn()?;
             Ok(())
         }
         "finder" => anyhow::bail!("{} is on {}: the file manager here can't open it", p, m.name),
@@ -384,7 +385,7 @@ pub async fn resolve_in_terminal(
 pub async fn copy_text(text: String) -> CmdResult<()> {
     block(move || {
         use std::io::Write;
-        let mut child = Command::new("pbcopy")
+        let mut child = clove_core::util::command("pbcopy")
             .stdin(std::process::Stdio::piped())
             .spawn()?;
         child
@@ -425,7 +426,7 @@ pub async fn edit_config(app: AppHandle, path: PathBuf, machine: Option<String>)
             return ssh_in_terminal(&m, "terminal", &remote, "config");
         }
         if cfg!(target_os = "macos") {
-            clove_core::util::output(Command::new("open").arg("-t").arg(&path))?;
+            clove_core::util::output(clove_core::util::command("open").arg("-t").arg(&path))?;
             Ok(())
         } else {
             clove_core::open_with::open_default(&path)

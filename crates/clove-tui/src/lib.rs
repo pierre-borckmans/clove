@@ -458,13 +458,13 @@ fn open_editor(term: &mut Term, path: &Path) -> Result<String> {
         .find(|v| !v.trim().is_empty());
     let (shown, mut cmd) = match editor {
         Some(ed) => {
-            let mut c = std::process::Command::new("sh");
+            let mut c = clove_core::util::command("sh");
             // $EDITOR may carry flags ("code -w"), so let the shell split it.
             c.arg("-c").arg(format!("{ed} \"$1\"")).arg("sh").arg(path);
             (ed.split_whitespace().next().unwrap_or("editor").to_string(), c)
         }
         None if cfg!(target_os = "macos") => {
-            let mut c = std::process::Command::new("open");
+            let mut c = clove_core::util::command("open");
             // A file opens in the default text editor; a folder in Finder.
             if path.is_file() {
                 c.arg("-t");

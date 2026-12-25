@@ -11,8 +11,6 @@
 use serde::{Deserialize, Serialize};
 #[cfg(target_os = "macos")]
 use std::path::Path;
-#[cfg(target_os = "macos")]
-use std::process::Command;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Params {
@@ -402,7 +400,7 @@ extern "C" fn on_sigint(_: libc::c_int) {
 #[cfg(target_os = "macos")]
 fn make_fixture(t: &Path, p: &Params) -> anyhow::Result<std::path::PathBuf> {
     let sh = |dir: &Path, script: &str| -> anyhow::Result<()> {
-        let out = Command::new("sh")
+        let out = clove_core::util::command("sh")
             .arg("-c")
             .arg(script)
             .current_dir(dir)
@@ -472,7 +470,7 @@ struct UnmountOnDrop(std::path::PathBuf);
 #[cfg(target_os = "macos")]
 impl Drop for UnmountOnDrop {
     fn drop(&mut self) {
-        let Ok(out) = Command::new("mount").output() else {
+        let Ok(out) = clove_core::util::command("mount").output() else {
             return;
         };
         for line in String::from_utf8_lossy(&out.stdout).lines() {
@@ -480,11 +478,13 @@ impl Drop for UnmountOnDrop {
                 && let Some((point, _)) = rest.split_once(" (")
                 && point.starts_with(&*self.0.to_string_lossy())
             {
-                let _ = Command::new("diskutil")
+                let _ = clove_core::util::command("diskutil")
                     .args(["unmount", "force", point])
                     .output();
                 // By device: once unmounted, the path names nothing to eject.
-                let _ = Command::new("diskutil").args(["eject", dev]).output();
+                let _ = clove_core::util::command("diskutil")
+                    .args(["eject", dev])
+                    .output();
             }
         }
     }
@@ -492,7 +492,11 @@ impl Drop for UnmountOnDrop {
 
 #[cfg(target_os = "macos")]
 fn cmd_out(dir: &Path, cmd: &str, args: &[&str]) -> Option<String> {
-    let out = Command::new(cmd).args(args).current_dir(dir).output().ok()?;
+    let out = clove_core::util::command(cmd)
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .ok()?;
     let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
     (out.status.success() && !s.is_empty()).then_some(s)
 }

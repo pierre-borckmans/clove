@@ -226,14 +226,14 @@ fn edit_file(path: &Path) -> Result<()> {
         .find(|v| !v.trim().is_empty());
     let status = match editor {
         // $EDITOR may carry flags ("code -w"), so let the shell split it.
-        Some(ed) => std::process::Command::new("sh")
+        Some(ed) => clove_core::util::command("sh")
             .arg("-c")
             .arg(format!("{ed} \"$1\""))
             .arg("sh")
             .arg(path)
             .status()?,
         None if cfg!(target_os = "macos") => {
-            std::process::Command::new("open").arg("-t").arg(path).status()?
+            clove_core::util::command("open").arg("-t").arg(path).status()?
         }
         None => bail!("set $EDITOR, or edit {} yourself", path.display()),
     };

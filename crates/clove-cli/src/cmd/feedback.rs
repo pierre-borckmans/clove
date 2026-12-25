@@ -110,7 +110,7 @@ fn in_editor(editor: &str, details: Option<&str>, email: Option<&str>) -> Result
     let path = std::env::temp_dir().join(format!("clove-feedback-{}.txt", std::process::id()));
     std::fs::write(&path, template(details, email))?;
     // $EDITOR may carry flags ("code -w"), so let the shell split it.
-    let status = std::process::Command::new("sh")
+    let status = clove_core::util::command("sh")
         .arg("-c")
         .arg(format!("{editor} \"$1\""))
         .arg("sh")

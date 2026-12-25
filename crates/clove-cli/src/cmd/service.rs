@@ -125,7 +125,7 @@ pub fn heal_service() {
     let log = clove_core::state_home().join("logs/service-sync.log");
     let out = std::fs::File::create(&log).ok();
     use std::os::unix::process::CommandExt;
-    let mut cmd = std::process::Command::new(exe);
+    let mut cmd = clove_core::util::command(exe);
     cmd.args(["service", "sync", "--after", &std::process::id().to_string()])
         .stdin(std::process::Stdio::null())
         .process_group(0);

@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 /// The service; `CLOVE_FEEDBACK_URL` points elsewhere (a local one, tests).
 pub const SERVICE: &str = "https://feedback.clove.fast";
@@ -119,7 +119,7 @@ pub fn os() -> String {
         a => a,
     };
     let name = if cfg!(target_os = "macos") {
-        crate::util::run(Command::new("sw_vers").arg("-productVersion"))
+        crate::util::run(crate::util::command("sw_vers").arg("-productVersion"))
             .ok()
             .filter(|v| !v.is_empty())
             .map_or_else(|| "macOS".to_string(), |v| format!("macOS {v}"))
@@ -238,7 +238,7 @@ pub fn send(f: &Feedback) -> Result<u64> {
 /// `curl`, like the update check: clove carries no HTTP client. The body
 /// goes on stdin, since a screenshot can make it megabytes.
 fn post(url: &str, body: &[u8]) -> Result<(u16, String)> {
-    let mut cmd = Command::new("curl");
+    let mut cmd = crate::util::command("curl");
     cmd.args(["-sS", "--max-time", "30", "-D", "-", "-X", "POST"])
         .args(["-H", "Content-Type: application/json"])
         .args(["-H", "Expect:"])

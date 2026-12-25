@@ -7,11 +7,10 @@ use clove_api::{commands, ops};
 use clove_core::Event;
 use serde_json::Value;
 use std::path::Path;
-use std::process::Command;
 use std::sync::Mutex;
 
 fn sh(dir: &Path, script: &str) {
-    let out = Command::new("sh")
+    let out = clove_core::util::command("sh")
         .arg("-c")
         .arg(script)
         .current_dir(dir)

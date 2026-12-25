@@ -136,7 +136,7 @@ fn adopt_login_path() {
     };
     let shell = std::env::var("SHELL").unwrap_or_else(|_| fallback.into());
     const MARK: &str = "__clove_path__";
-    let Ok(mut child) = std::process::Command::new(&shell)
+    let Ok(mut child) = clove_core::util::command(&shell)
         .args(["-l", "-i", "-c", &format!("printf '\\n{MARK}%s' \"$PATH\"")])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())

@@ -502,7 +502,7 @@ pub fn maybe_background_pr_check(c: &Clove) {
     }
     let Ok(exe) = std::env::current_exe() else { return };
     use std::os::unix::process::CommandExt;
-    let _ = std::process::Command::new(exe)
+    let _ = clove_core::util::command(exe)
         .arg("-C")
         .arg(&c.root)
         .arg("check-prs")

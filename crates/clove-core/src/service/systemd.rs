@@ -10,7 +10,6 @@ use super::{DEFAULT_EVERY, watch_paths};
 use crate::util::home;
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 const MOUNT: &str = "clove-mount.service";
 const REFRESH: &str = "clove-refresh.service";
@@ -31,7 +30,10 @@ fn unit_path(name: &str) -> PathBuf {
 }
 
 fn systemctl(args: &[&str]) {
-    let _ = Command::new("systemctl").arg("--user").args(args).output();
+    let _ = crate::util::command("systemctl")
+        .arg("--user")
+        .args(args)
+        .output();
 }
 
 /// `%` starts a specifier in every unit setting.

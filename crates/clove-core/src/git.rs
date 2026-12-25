@@ -22,7 +22,7 @@ fn resolve_bin() -> Option<PathBuf> {
     if first != Path::new("/usr/bin/git") {
         return None;
     }
-    let out = Command::new(&first).arg("--exec-path").output().ok()?;
+    let out = crate::util::command(&first).arg("--exec-path").output().ok()?;
     let dir = String::from_utf8(out.stdout).ok()?;
     let real = Path::new(dir.trim()).join("git").canonicalize().ok()?;
     real.is_file().then_some(real)
@@ -30,7 +30,7 @@ fn resolve_bin() -> Option<PathBuf> {
 
 /// `git -C <dir>` with locale and pager pinned so output is parseable.
 pub fn cmd(dir: &Path) -> Command {
-    let mut c = Command::new(bin());
+    let mut c = crate::util::command(bin());
     // Preloading stats the index from up to 20 threads; on APFS they contend
     // in the kernel and a status costs ~10x the CPU for the same wall time.
     // A repo with core.fsmonitor on would start a daemon in every clone
@@ -321,7 +321,7 @@ mod tests {
         assert_eq!(std::fs::read(&index).unwrap(), before, "index rewritten");
         // Without the setting, the same status refreshes the index.
         stale();
-        let st = Command::new(bin())
+        let st = crate::util::command(bin())
             .arg("-C")
             .arg(d)
             .arg("status")
@@ -443,8 +443,8 @@ mod tests {
             let text = std::fs::read_to_string(&e).unwrap();
             let prod = text.split("#[cfg(test)]").next().unwrap();
             for (i, line) in prod.lines().enumerate() {
-                let spawns = line.contains("Command::new(crate::git::bin())")
-                    || line.contains("Command::new(\"git\")");
+                let spawns = line.contains("crate::util::command(crate::git::bin())")
+                    || line.contains("crate::util::command(\"git\")");
                 let rel = e.strip_prefix(&src).unwrap();
                 if spawns && !line.contains("--version") && rel != std::path::Path::new("git.rs") {
                     bad.push(format!("{}:{}", rel.display(), i + 1));

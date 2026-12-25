@@ -5,7 +5,6 @@ use crate::detect::required_tool;
 use crate::repo::Clove;
 use crate::util::{run, which};
 use serde::Serialize;
-use std::process::Command;
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -128,7 +127,7 @@ fn storage() -> Vec<Check> {
         Ok(_) => out.push(check(
             "btrfs-progs",
             Level::Ok,
-            run(Command::new("btrfs").arg("--version"))
+            run(crate::util::command("btrfs").arg("--version"))
                 .ok()
                 .and_then(|v| v.lines().next().map(str::to_string))
                 .unwrap_or_else(|| "installed".into()),
@@ -191,7 +190,7 @@ fn storage() -> Vec<Check> {
 
 pub fn machine() -> Vec<Check> {
     let mut out = storage();
-    match run(Command::new(crate::git::bin()).arg("--version")) {
+    match run(crate::util::command(crate::git::bin()).arg("--version")) {
         Ok(v) => {
             let ver = v.trim_start_matches("git version ").to_string();
             let ok = ver

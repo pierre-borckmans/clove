@@ -248,7 +248,7 @@ fn tag_of(location: &str) -> Option<String> {
 /// No redirect following: the Location is the answer. github.com's pages
 /// aren't under the REST API's unauthenticated limit.
 fn curl_head() -> Result<Response> {
-    let mut cmd = Command::new("curl");
+    let mut cmd = crate::util::command("curl");
     cmd.args(["-sS", "-I", "--max-time", "10"])
         .args(["-H", "User-Agent: clove-update-check"])
         .arg(releases_url());
@@ -274,7 +274,7 @@ fn parse_release(body: &str) -> Result<Release> {
 
 /// `curl`, like most machines have: clove carries no HTTP client.
 fn curl_latest(etag: Option<&str>) -> Result<Response> {
-    let mut cmd = Command::new("curl");
+    let mut cmd = crate::util::command("curl");
     cmd.args(["-sS", "-L", "--max-time", "10", "-D", "-"])
         .args(["-H", "Accept: application/vnd.github+json"])
         .args(["-H", "User-Agent: clove-update-check"]);
@@ -418,7 +418,7 @@ fn spawn_background_check() {
         return;
     }
     use std::os::unix::process::CommandExt;
-    let _ = Command::new(exe)
+    let _ = crate::util::command(exe)
         .args(["upgrade", "--check", "--background"])
         .env("CLOVE_NO_UPDATE_CHECK", "1")
         .stdin(Stdio::null())
@@ -466,7 +466,7 @@ pub fn brew_prefix() -> Option<PathBuf> {
             {
                 return Some(p);
             }
-            let out = crate::util::run(Command::new(brew_bin()?).arg("--prefix")).ok()?;
+            let out = crate::util::run(crate::util::command(brew_bin()?).arg("--prefix")).ok()?;
             (!out.is_empty()).then(|| PathBuf::from(out))
         })
         .clone()
@@ -584,7 +584,7 @@ pub fn app_from_cask() -> bool {
 pub fn cli_version() -> Option<String> {
     let exe = crate::service::cli_exe().ok()?;
     let out = crate::util::run(
-        Command::new(exe)
+        crate::util::command(exe)
             .arg("--version")
             .env("CLOVE_NO_UPDATE_CHECK", "1"),
     )
@@ -693,7 +693,7 @@ fn upgrade_inner(r: &dyn Reporter, app_quit: Option<bool>, phase: Phase) -> Resu
         });
     }
     let mut timings = vec![];
-    let tap = crate::util::run(Command::new(&brew).args(["--repository", TAP]))
+    let tap = crate::util::run(crate::util::command(&brew).args(["--repository", TAP]))
         .map(PathBuf::from)
         .ok()
         .filter(|p| p.join(".git").exists());
@@ -715,7 +715,7 @@ fn upgrade_inner(r: &dyn Reporter, app_quit: Option<bool>, phase: Phase) -> Resu
         }
     };
     let brew_cmd = |args: &[&str]| {
-        let mut c = Command::new(&brew);
+        let mut c = crate::util::command(&brew);
         c.args(args);
         if !auto_update {
             c.env("HOMEBREW_NO_AUTO_UPDATE", "1");
@@ -886,7 +886,7 @@ fn is_linux_app_cmdline(cmdline: &[u8], appimage: Option<&Path>) -> bool {
 /// Whether the desktop app is currently running (macOS `clove.app` or Linux AppImage).
 fn app_running() -> bool {
     if cfg!(target_os = "macos") {
-        Command::new("pgrep")
+        crate::util::command("pgrep")
             .args(["-f", "clove.app/Contents/MacOS/"])
             .stdout(Stdio::null())
             .status()
@@ -914,18 +914,18 @@ fn app_running() -> bool {
 
 fn relaunch_app(r: &dyn Reporter) {
     let ok = if cfg!(target_os = "macos") {
-        Command::new("open")
+        crate::util::command("open")
             .args(["-b", APP_ID])
             .status()
             .is_ok_and(|s| s.success())
-            || Command::new("open")
+            || crate::util::command("open")
                 .args(["-a", "clove"])
                 .status()
                 .is_ok_and(|s| s.success())
     } else if cfg!(target_os = "linux") {
         use std::os::unix::process::CommandExt;
         linux_appimage_path().filter(|p| p.is_file()).is_some_and(|p| {
-            let mut cmd = Command::new(p);
+            let mut cmd = crate::util::command(p);
             cmd.stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null());

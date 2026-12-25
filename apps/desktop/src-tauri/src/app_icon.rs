@@ -29,7 +29,7 @@ fn mac_icon(app: &Path, cache: &Path) -> Option<String> {
     let png = cache.join(format!("{bundle}-{mtime}.png"));
     if !png.exists() {
         std::fs::create_dir_all(cache).ok()?;
-        let ok = std::process::Command::new("sips")
+        let ok = clove_core::util::command("sips")
             .args(["-s", "format", "png", "-Z", "64"])
             .arg(&icns)
             .arg("--out")
@@ -56,7 +56,7 @@ fn bundle_icns(app: &Path) -> Option<PathBuf> {
 }
 
 fn plist_string(plist: &Path, key: &str) -> Option<String> {
-    let out = std::process::Command::new("plutil")
+    let out = clove_core::util::command("plutil")
         .args(["-extract", key, "raw", "-o", "-"])
         .arg(plist)
         .output()

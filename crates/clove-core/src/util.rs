@@ -48,6 +48,17 @@ pub fn scrub_appimage_env(cmd: &mut Command) -> &mut Command {
     cmd
 }
 
+/// `Command::new` for every external program clove runs. Inside the Linux
+/// AppImage the runtime points `LD_LIBRARY_PATH` at the bundled libraries,
+/// and system tools (`gh`, `/usr/bin/env`, git hooks) break on them, so this
+/// drops those variables. `clippy.toml` forbids `Command::new` elsewhere.
+#[allow(clippy::disallowed_methods)]
+pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    let mut cmd = Command::new(program);
+    scrub_appimage_env(&mut cmd);
+    cmd
+}
+
 /// Runs a command and returns trimmed stdout, failing with stderr on non-zero exit.
 pub(crate) fn run(cmd: &mut Command) -> Result<String> {
     let out = output(cmd)?;
@@ -649,7 +660,7 @@ mod tests {
     fn a_command_past_its_deadline_is_stopped() {
         let started = std::time::Instant::now();
         // Ignores SIGTERM, as a stuck tool might: SIGKILL follows.
-        let mut cmd = Command::new("sh");
+        let mut cmd = crate::util::command("sh");
         cmd.args(["-c", "trap '' TERM; echo $$ > \"$0\"; sleep 30 & wait"]);
         let pidfile = tempfile::NamedTempFile::new().unwrap();
         cmd.arg(pidfile.path());
@@ -673,7 +684,7 @@ mod tests {
         // SAFETY: signal 0 only checks that the pid exists; it was reaped.
         assert_ne!(unsafe { libc::kill(pid, 0) }, 0, "still running");
         let e = output_within(
-            Command::new("sleep").arg("30"),
+            crate::util::command("sleep").arg("30"),
             std::time::Duration::from_millis(100),
         )
         .unwrap_err();
@@ -687,12 +698,16 @@ mod tests {
     fn a_command_within_its_deadline_returns_as_usual() {
         let long = std::time::Duration::from_secs(30);
         assert_eq!(
-            output_within(Command::new("echo").arg("hi"), long)
+            output_within(crate::util::command("echo").arg("hi"), long)
                 .unwrap()
                 .stdout,
             b"hi\n"
         );
-        let e = output_within(Command::new("sh").args(["-c", "echo no >&2; exit 3"]), long).unwrap_err();
+        let e = output_within(
+            crate::util::command("sh").args(["-c", "echo no >&2; exit 3"]),
+            long,
+        )
+        .unwrap_err();
         assert!(!timed_out(&e));
         assert!(format!("{e:#}").contains("no"), "{e:#}");
     }

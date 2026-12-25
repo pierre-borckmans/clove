@@ -802,7 +802,7 @@ mod tests {
             return;
         }
         let d = tempfile::tempdir().unwrap();
-        let mut child = std::process::Command::new("sleep")
+        let mut child = crate::util::command("sleep")
             .arg("30")
             .current_dir(d.path())
             .spawn()

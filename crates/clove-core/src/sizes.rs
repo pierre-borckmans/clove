@@ -182,7 +182,7 @@ impl Clove {
             return;
         }
         use std::os::unix::process::CommandExt;
-        let _ = std::process::Command::new(exe)
+        let _ = crate::util::command(exe)
             .arg("-C")
             .arg(&self.root)
             .arg("measure")

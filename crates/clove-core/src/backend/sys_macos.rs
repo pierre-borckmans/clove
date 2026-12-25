@@ -6,7 +6,6 @@ use crate::error::Refusal;
 use crate::util::timed_out;
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 /// Unmounts and detaches the image mounted at `mount_point`. With `force`,
 /// processes holding files open lose them.
@@ -35,7 +34,7 @@ struct Attached {
 }
 
 fn attached() -> Vec<Attached> {
-    disk_tools::output(DiskOp::Query, Command::new("hdiutil").arg("info"))
+    disk_tools::output(DiskOp::Query, crate::util::command("hdiutil").arg("info"))
         .map(|o| parse_hdiutil_info(&String::from_utf8_lossy(&o.stdout)))
         .unwrap_or_default()
 }
@@ -43,7 +42,7 @@ fn attached() -> Vec<Attached> {
 /// How many disk images under clove's state folder are attached, machine
 /// wide; None when `hdiutil info` doesn't answer.
 pub fn attached_clove_images() -> Option<usize> {
-    let out = disk_tools::output(DiskOp::Query, Command::new("hdiutil").arg("info")).ok()?;
+    let out = disk_tools::output(DiskOp::Query, crate::util::command("hdiutil").arg("info")).ok()?;
     let home = crate::repo::state_home();
     let home = home.canonicalize().unwrap_or(home);
     Some(
@@ -86,7 +85,10 @@ fn eject_image(a: &Attached) -> Result<()> {
         if !attached().iter().any(|b| b.dev == a.dev && b.image == a.image) {
             return Ok(());
         }
-        match disk_tools::output(DiskOp::Detach, Command::new("diskutil").arg("eject").arg(&a.dev)) {
+        match disk_tools::output(
+            DiskOp::Detach,
+            crate::util::command("diskutil").arg("eject").arg(&a.dev),
+        ) {
             Ok(_) => return Ok(()),
             Err(e) if timed_out(&e) => {
                 last = Some(e);
@@ -122,7 +124,7 @@ fn unmount(mount_point: &Path, force: bool) -> Result<()> {
     let eject = || {
         disk_tools::output(
             DiskOp::Detach,
-            Command::new("diskutil").arg("eject").arg(mount_point),
+            crate::util::command("diskutil").arg("eject").arg(mount_point),
         )
     };
     let mut plain = eject();
@@ -165,7 +167,7 @@ fn unmount(mount_point: &Path, force: bool) -> Result<()> {
         }
         last = disk_tools::run(
             DiskOp::Detach,
-            Command::new("diskutil")
+            crate::util::command("diskutil")
                 .args(["unmount", "force"])
                 .arg(mount_point),
         )
@@ -261,7 +263,7 @@ pub fn users_of(mounts: &[PathBuf]) -> Vec<Vec<VolumeUser>> {
     }
     // `-i` ORs with the mounts: listening sockets of every process come too,
     // and only those of a mount's users are kept.
-    let Ok(out) = Command::new("lsof")
+    let Ok(out) = crate::util::command("lsof")
         .args(["-n", "-P", "-F", "pcftn", "-iTCP", "-sTCP:LISTEN", "+f", "--"])
         .args(&live)
         .output()

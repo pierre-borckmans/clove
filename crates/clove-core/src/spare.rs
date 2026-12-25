@@ -252,7 +252,7 @@ impl Clove {
         };
         let err = out.try_clone().ok();
         use std::os::unix::process::CommandExt;
-        let mut cmd = std::process::Command::new(exe);
+        let mut cmd = crate::util::command(exe);
         cmd.arg("-C")
             .arg(&self.root)
             .arg("spare")

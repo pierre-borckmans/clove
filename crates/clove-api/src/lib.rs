@@ -75,7 +75,7 @@ pub fn hello() -> Hello {
         protocol: PROTOCOL,
         version: env!("CARGO_PKG_VERSION").to_string(),
         os: std::env::consts::OS.to_string(),
-        host: std::process::Command::new("hostname")
+        host: clove_core::util::command("hostname")
             .output()
             .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
             .unwrap_or_default(),

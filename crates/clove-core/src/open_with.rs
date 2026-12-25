@@ -255,7 +255,7 @@ pub fn installed() -> Vec<String> {
 pub fn open(path: &Path, id: &str) -> Result<()> {
     if cfg!(target_os = "macos") {
         let mut cmd = if id == "finder" {
-            let mut c = Command::new("open");
+            let mut c = crate::util::command("open");
             c.arg(path);
             c
         } else {
@@ -274,14 +274,14 @@ pub fn open(path: &Path, id: &str) -> Result<()> {
     if a.kind == AppKind::Terminal {
         launch(&mut terminal(&bin, path, None))
     } else {
-        launch(Command::new(&bin).arg(path))
+        launch(crate::util::command(&bin).arg(path))
     }
 }
 
 /// macOS: `open -a`, except for the terminals that ignore a folder handed to
 /// them that way and take it as an argument instead.
 fn mac_open(a: &App, bundle: &Path, dir: &Path) -> Command {
-    let mut cmd = Command::new("open");
+    let mut cmd = crate::util::command("open");
     match a.id {
         "kitty" | "alacritty" | "wezterm" => {
             cmd.arg("-na").arg(bundle).arg("--args");
@@ -296,7 +296,7 @@ fn mac_open(a: &App, bundle: &Path, dir: &Path) -> Command {
 
 /// Linux: opens a file or folder with its default app (`xdg-open`).
 pub fn open_default(path: &Path) -> Result<()> {
-    launch(Command::new("xdg-open").arg(path))
+    launch(crate::util::command("xdg-open").arg(path))
 }
 
 /// Opens a terminal in `dir` running `script`: `terminal` when it can run a
@@ -319,7 +319,7 @@ pub fn run_in_terminal(id: &str, dir: &Path, script: &Path) -> Result<()> {
 /// macOS: runs `script` in the installed terminal `found` (its id and
 /// bundle), or in Terminal when it can't run a command (Warp).
 fn mac_run(found: Option<(&str, PathBuf)>, dir: &Path, script: &Path) -> Command {
-    let mut cmd = Command::new("open");
+    let mut cmd = crate::util::command("open");
     match found {
         // Ghostty runs a command given with -e; Terminal and iTerm open a .command file.
         Some(("ghostty", b)) => {
@@ -335,7 +335,7 @@ fn mac_run(found: Option<(&str, PathBuf)>, dir: &Path, script: &Path) -> Command
         // Rex opens a folder but not a script; its AppleScript `run command`
         // adds a tab to the session it shows, starting Rex if needed.
         Some(("rex", _)) => {
-            cmd = Command::new("osascript");
+            cmd = crate::util::command("osascript");
             cmd.arg("-e").arg(format!(
                 "tell application \"Rex\" to run command {} at {}",
                 applescript_string(&sh_quote(&script.to_string_lossy())),
@@ -406,7 +406,7 @@ fn default_terminal() -> Option<PathBuf> {
 /// some terminals look at.
 fn terminal(bin: &Path, dir: &Path, script: Option<&Path>) -> Command {
     let name = bin.file_name().and_then(|n| n.to_str()).unwrap_or_default();
-    let mut cmd = Command::new(bin);
+    let mut cmd = crate::util::command(bin);
     cmd.current_dir(dir);
     let mut wd = |flag: &str| {
         cmd.arg(format!("{flag}={}", dir.display()));

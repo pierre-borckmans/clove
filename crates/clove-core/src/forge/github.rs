@@ -67,7 +67,7 @@ impl Forge for GitHub {
             args.extend(["--comment".into(), c.to_string()]);
         }
         args.extend(["-R".into(), format!("{}/{}", self.owner, self.repo)]);
-        let out = Command::new("gh")
+        let out = crate::util::command("gh")
             .current_dir(&self.root)
             .args(&args)
             .output()
@@ -225,9 +225,12 @@ fn graphql(root: &Path, query: &str) -> Result<serde_json::Value> {
             std::thread::sleep(Duration::from_millis(500 << attempt));
         }
         let out = run_within(
-            Command::new("gh")
-                .current_dir(root)
-                .args(["api", "graphql", "-f", &format!("query={query}")]),
+            crate::util::command("gh").current_dir(root).args([
+                "api",
+                "graphql",
+                "-f",
+                &format!("query={query}"),
+            ]),
             GH_TIMEOUT,
         )
         .context("running gh")?;
@@ -296,9 +299,12 @@ fn gh_failure(stderr: &str) -> GhFailure {
 fn rate_limit_message(root: &Path) -> String {
     let base = GhFailure::RateLimited.message();
     let reset = run_within(
-        Command::new("gh")
-            .current_dir(root)
-            .args(["api", "rate_limit", "--jq", ".resources.graphql.reset"]),
+        crate::util::command("gh").current_dir(root).args([
+            "api",
+            "rate_limit",
+            "--jq",
+            ".resources.graphql.reset",
+        ]),
         Duration::from_secs(5),
     )
     .ok()
@@ -596,10 +602,10 @@ mod tests {
     #[test]
     fn a_slow_command_is_cut_off() {
         let t = std::time::Instant::now();
-        let out = run_within(Command::new("sleep").arg("5"), Duration::from_millis(200)).unwrap();
+        let out = run_within(crate::util::command("sleep").arg("5"), Duration::from_millis(200)).unwrap();
         assert!(out.is_none());
         assert!(t.elapsed() < Duration::from_secs(2));
-        let out = run_within(Command::new("echo").arg("hi"), Duration::from_secs(5))
+        let out = run_within(crate::util::command("echo").arg("hi"), Duration::from_secs(5))
             .unwrap()
             .unwrap();
         assert_eq!(out.stdout, b"hi\n");

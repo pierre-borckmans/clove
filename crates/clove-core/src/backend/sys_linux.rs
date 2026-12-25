@@ -284,7 +284,7 @@ mod tests {
     #[test]
     fn finds_a_child_by_cwd() {
         let d = tempfile::tempdir().unwrap();
-        let mut child = std::process::Command::new("sleep")
+        let mut child = crate::util::command("sleep")
             .arg("5")
             .current_dir(d.path())
             .spawn()

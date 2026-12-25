@@ -902,7 +902,7 @@ mod tests {
     ];
 
     fn sh(dir: &Path, cmd: &str, env: &[(&str, &str)]) -> std::process::Output {
-        std::process::Command::new("sh")
+        crate::util::command("sh")
             .args(["-c", cmd])
             .current_dir(dir)
             .envs(env.iter().copied())

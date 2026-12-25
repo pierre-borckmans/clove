@@ -450,7 +450,7 @@ impl Clove {
         let _ = std::fs::create_dir_all(self.logs_dir());
         let out = std::fs::File::create(self.logs_dir().join("remove-pending.log")).ok();
         use std::os::unix::process::CommandExt;
-        let mut cmd = std::process::Command::new(exe);
+        let mut cmd = crate::util::command(exe);
         cmd.arg("-C")
             .arg(&self.root)
             .arg("remove-pending")

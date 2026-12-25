@@ -8,12 +8,11 @@ use clove_core::opencode::{WorktreeEntry, list_worktrees};
 use clove_core::spare::SpareState;
 use clove_core::{Clove, Event, NewOptions, RefreshOptions, RemoveOptions, Silent, Verdict};
 use std::path::Path;
-use std::process::Command;
 use std::sync::Mutex;
 use std::time::Instant;
 
 fn sh(dir: &Path, script: &str) {
-    let out = Command::new("sh")
+    let out = clove_core::util::command("sh")
         .arg("-c")
         .arg(script)
         .current_dir(dir)
@@ -28,7 +27,7 @@ fn sh(dir: &Path, script: &str) {
 }
 
 fn git(dir: &Path, args: &[&str]) -> String {
-    let out = Command::new("git")
+    let out = clove_core::util::command("git")
         .arg("-C")
         .arg(dir)
         .args(args)
@@ -48,17 +47,19 @@ struct UnmountOnDrop(std::path::PathBuf);
 
 impl Drop for UnmountOnDrop {
     fn drop(&mut self) {
-        let out = Command::new("mount").output().unwrap();
+        let out = clove_core::util::command("mount").output().unwrap();
         for line in String::from_utf8_lossy(&out.stdout).lines() {
             if let Some((dev, rest)) = line.split_once(" on ")
                 && let Some((point, _)) = rest.split_once(" (")
                 && point.starts_with(&*self.0.to_string_lossy())
             {
-                let _ = Command::new("diskutil")
+                let _ = clove_core::util::command("diskutil")
                     .args(["unmount", "force", point])
                     .output();
                 // By device: once unmounted, the path names nothing to eject.
-                let _ = Command::new("diskutil").args(["eject", dev]).output();
+                let _ = clove_core::util::command("diskutil")
+                    .args(["eject", dev])
+                    .output();
             }
         }
     }
@@ -248,14 +249,14 @@ fn full_lifecycle() {
     assert!(clone_ms < 1000.0, "clone image took {clone_ms}ms");
 
     // ps: a process inside the clone shows up, with no app over it; stop ends it
-    let mut held = Command::new("/bin/sleep")
+    let mut held = clove_core::util::command("/bin/sleep")
         .arg("60")
         .current_dir(&a.path)
         .spawn()
         .unwrap();
     let pid = held.id() as i32;
     let reaper = std::thread::spawn(move || held.wait());
-    let mut outside = Command::new("/bin/sleep").arg("60").spawn().unwrap();
+    let mut outside = clove_core::util::command("/bin/sleep").arg("60").spawn().unwrap();
     let procs = c.processes(&[]).unwrap();
     let sleep = procs["feat-a"]
         .iter()
@@ -884,7 +885,11 @@ fn full_lifecycle() {
 
         // In use: refused, naming the process, unless forced.
         let p = c.clone_worktree("keep-me");
-        let mut busy = Command::new("sleep").arg("60").current_dir(&p).spawn().unwrap();
+        let mut busy = clove_core::util::command("sleep")
+            .arg("60")
+            .current_dir(&p)
+            .spawn()
+            .unwrap();
         std::thread::sleep(std::time::Duration::from_millis(300));
         let e = c
             .rename("keep-me", "busy", &opts(BranchChoice::Auto), &Silent)

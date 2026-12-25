@@ -76,7 +76,11 @@ mod tests {
     #[test]
     fn a_stuck_tool_is_stopped_and_the_error_says_what_to_do() {
         let started = std::time::Instant::now();
-        let e = output_within(Command::new("sleep").arg("30"), Duration::from_millis(200)).unwrap_err();
+        let e = output_within(
+            crate::util::command("sleep").arg("30"),
+            Duration::from_millis(200),
+        )
+        .unwrap_err();
         let e = explain(DiskOp::Attach, e);
         assert!(started.elapsed() < Duration::from_secs(5));
         assert!(timed_out(&e));

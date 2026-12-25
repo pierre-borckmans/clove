@@ -7,7 +7,7 @@ use crate::commands::{CmdResult, block};
 use clove_core::upgrade::{self, Source, Status};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use tauri::{AppHandle, Emitter};
 
 #[derive(Serialize)]
@@ -126,7 +126,7 @@ fn spawn_detached(cli: &Path, log: &PathBuf, app_only: bool) -> anyhow::Result<(
     if app_only {
         args.push("--app-only");
     }
-    let mut cmd = Command::new(cli);
+    let mut cmd = clove_core::util::command(cli);
     cmd.args(&args).env("CLOVE_NO_UPDATE_CHECK", "1");
     clove_core::util::scrub_appimage_env(&mut cmd);
     cmd.stdin(Stdio::null())
@@ -148,7 +148,7 @@ pub fn restart_app(app: AppHandle) {
         && let Some(appimage) = std::env::var_os("APPIMAGE").filter(|p| Path::new(p).is_file())
     {
         use std::os::unix::process::CommandExt;
-        let mut cmd = Command::new("/bin/sh");
+        let mut cmd = clove_core::util::command("/bin/sh");
         cmd.args(["-c", RELAUNCH_SH, "_"])
             .arg(std::process::id().to_string())
             .arg(&appimage)
@@ -178,7 +178,7 @@ pub async fn open_release(url: String) -> CmdResult<()> {
         } else {
             "xdg-open"
         };
-        clove_core::util::output(Command::new(opener).arg(&url))?;
+        clove_core::util::output(clove_core::util::command(opener).arg(&url))?;
         Ok(())
     })
     .await
