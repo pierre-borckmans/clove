@@ -140,7 +140,7 @@ pub fn create_image(path: &Path, size: u64, label: &str) -> Result<()> {
     std::fs::File::create(path).with_context(|| format!("create {}", path.display()))?;
     // No COW for the image on a btrfs host; must happen while it's empty.
     if fs_magic(dir) == Some(BTRFS_MAGIC) {
-        let _ = run(Command::new("chattr").arg("+C").arg(path));
+        let _ = run(crate::util::command("chattr").arg("+C").arg(path));
     }
     std::fs::OpenOptions::new()
         .write(true)
@@ -157,7 +157,7 @@ pub fn create_image(path: &Path, size: u64, label: &str) -> Result<()> {
     };
     let mut last = None;
     for f in features {
-        let mut cmd = Command::new(bin("mkfs.btrfs"));
+        let mut cmd = crate::util::command(bin("mkfs.btrfs"));
         cmd.args(["-q", "-f", "-L", label]);
         if let Some(f) = f {
             cmd.args(["-O", f]);
@@ -222,7 +222,7 @@ pub fn append_fstab(line: &str, how: crate::fstab::Elevation) -> std::result::Re
     use std::process::Stdio;
     let mut cmd = match how {
         Elevation::Sudo => {
-            let mut c = Command::new("sudo");
+            let mut c = crate::util::command("sudo");
             c.args(["tee", "-a", "/etc/fstab"]);
             c
         }
@@ -236,7 +236,7 @@ pub fn append_fstab(line: &str, how: crate::fstab::Elevation) -> std::result::Re
                 .into_iter()
                 .find(|t| Path::new(t).exists())
                 .ok_or("no /usr/bin/tee")?;
-            let mut c = Command::new("pkexec");
+            let mut c = crate::util::command("pkexec");
             c.args([tee, "-a", "/etc/fstab"]).stderr(Stdio::piped());
             c
         }
@@ -273,7 +273,7 @@ pub fn append_fstab(line: &str, how: crate::fstab::Elevation) -> std::result::Re
 /// Loop device already backed by `image`, if any. Attaching twice would show
 /// btrfs one fsid on two devices.
 pub fn loop_device(image: &Path) -> Option<String> {
-    let out = run(Command::new("losetup")
+    let out = run(crate::util::command("losetup")
         .args(["-n", "-O", "NAME", "-j"])
         .arg(image))
     .ok()?;
@@ -299,7 +299,7 @@ pub fn attach(image: &Path, fallback: &Path) -> Result<PathBuf> {
     }
     if let Some(at) = fstab_target(image) {
         std::fs::create_dir_all(&at)?;
-        run(Command::new("mount").arg(&at)).with_context(|| format!("mount {}", at.display()))?;
+        run(crate::util::command("mount").arg(&at)).with_context(|| format!("mount {}", at.display()))?;
         return Ok(at);
     }
     let mut errors = vec![];
@@ -307,19 +307,29 @@ pub fn attach(image: &Path, fallback: &Path) -> Result<PathBuf> {
         let img = image.to_string_lossy();
         let dev = match loop_device(image) {
             Some(d) => Ok(d),
-            None => run(Command::new("udisksctl").args(["loop-setup", "--no-user-interaction", "-f", &img]))
-                .and_then(|out| {
-                    out.split_whitespace()
-                        .find(|w| w.starts_with("/dev/loop"))
-                        .map(|d| d.trim_end_matches('.').to_string())
-                        .with_context(|| format!("unexpected udisksctl output: {out}"))
-                }),
+            None => run(crate::util::command("udisksctl").args([
+                "loop-setup",
+                "--no-user-interaction",
+                "-f",
+                &img,
+            ]))
+            .and_then(|out| {
+                out.split_whitespace()
+                    .find(|w| w.starts_with("/dev/loop"))
+                    .map(|d| d.trim_end_matches('.').to_string())
+                    .with_context(|| format!("unexpected udisksctl output: {out}"))
+            }),
         };
         match dev.and_then(|dev| {
-            let out = run(Command::new("udisksctl").args(["mount", "--no-user-interaction", "-b", &dev]));
+            let out =
+                run(crate::util::command("udisksctl").args(["mount", "--no-user-interaction", "-b", &dev]));
             if out.is_err() {
-                let _ =
-                    run(Command::new("udisksctl").args(["loop-delete", "--no-user-interaction", "-b", &dev]));
+                let _ = run(crate::util::command("udisksctl").args([
+                    "loop-delete",
+                    "--no-user-interaction",
+                    "-b",
+                    &dev,
+                ]));
             }
             let out = out?;
             parse_udisks_mount(&out).with_context(|| format!("unexpected udisksctl output: {out}"))
@@ -349,7 +359,7 @@ pub fn attach(image: &Path, fallback: &Path) -> Result<PathBuf> {
 }
 
 fn sudo_attach(image: &Path, at: &Path) -> Result<()> {
-    let sudo = |args: &[&str]| run(Command::new("sudo").arg("-n").args(args));
+    let sudo = |args: &[&str]| run(crate::util::command("sudo").arg("-n").args(args));
     let dev = match loop_device(image) {
         Some(d) => d,
         None => sudo(&["losetup", "--find", "--show", &image.to_string_lossy()])?,
@@ -378,7 +388,7 @@ pub fn detach(at: &Path, force: bool) -> Result<()> {
     });
     if image_in_fstab {
         // A `user` mount: the user may unmount it; util-linux frees the loop.
-        let mut cmd = Command::new("umount");
+        let mut cmd = crate::util::command("umount");
         if force {
             cmd.arg("-l");
         }
@@ -387,7 +397,7 @@ pub fn detach(at: &Path, force: bool) -> Result<()> {
     }
     let mut via_udisks = false;
     if udisks() && !dev.is_empty() {
-        let mut cmd = Command::new("udisksctl");
+        let mut cmd = crate::util::command("udisksctl");
         cmd.args(["unmount", "--no-user-interaction", "-b", &dev]);
         if force {
             cmd.arg("--force");
@@ -401,14 +411,19 @@ pub fn detach(at: &Path, force: bool) -> Result<()> {
         }
         let at_s = at.to_string_lossy();
         args.push(&at_s);
-        run(Command::new("sudo").args(&args)).with_context(|| format!("unmount {}", at.display()))?;
+        run(crate::util::command("sudo").args(&args)).with_context(|| format!("unmount {}", at.display()))?;
     }
     if dev.starts_with("/dev/loop") {
         let freed = udisks()
-            && run(Command::new("udisksctl").args(["loop-delete", "--no-user-interaction", "-b", &dev]))
-                .is_ok();
+            && run(crate::util::command("udisksctl").args([
+                "loop-delete",
+                "--no-user-interaction",
+                "-b",
+                &dev,
+            ]))
+            .is_ok();
         if !freed {
-            let _ = run(Command::new("sudo").args(["-n", "losetup", "-d", &dev]));
+            let _ = run(crate::util::command("sudo").args(["-n", "losetup", "-d", &dev]));
         }
     }
     Ok(())
@@ -417,13 +432,15 @@ pub fn detach(at: &Path, force: bool) -> Result<()> {
 // ---- subvolumes and sizes ------------------------------------------------
 
 pub fn subvolume_create(path: &Path) -> Result<()> {
-    run(Command::new(bin("btrfs")).args(["subvolume", "create"]).arg(path))?;
+    run(crate::util::command(bin("btrfs"))
+        .args(["subvolume", "create"])
+        .arg(path))?;
     Ok(())
 }
 
 /// O(1) snapshot of subvolume `src` at `dst`.
 pub fn snapshot(src: &Path, dst: &Path, readonly: bool) -> Result<()> {
-    let mut cmd = Command::new(bin("btrfs"));
+    let mut cmd = crate::util::command(bin("btrfs"));
     cmd.args(["subvolume", "snapshot"]);
     if readonly {
         cmd.arg("-r");
@@ -436,10 +453,14 @@ pub fn snapshot(src: &Path, dst: &Path, readonly: bool) -> Result<()> {
 /// else make it writable, empty it and rmdir it (unprivileged since 4.18).
 /// Space comes back later, when the btrfs cleaner runs.
 pub fn subvolume_delete(path: &Path) -> Result<()> {
-    if run(Command::new(bin("btrfs")).args(["subvolume", "delete"]).arg(path)).is_ok() {
+    if run(crate::util::command(bin("btrfs"))
+        .args(["subvolume", "delete"])
+        .arg(path))
+    .is_ok()
+    {
         return Ok(());
     }
-    let _ = run(Command::new(bin("btrfs"))
+    let _ = run(crate::util::command(bin("btrfs"))
         .args(["property", "set", "-ts"])
         .arg(path)
         .args(["ro", "false"]));

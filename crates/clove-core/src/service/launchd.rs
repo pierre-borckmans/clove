@@ -4,7 +4,6 @@ use super::{DEFAULT_EVERY, watch_paths};
 use crate::util::home;
 use anyhow::{Context, Result};
 use std::path::PathBuf;
-use std::process::Command;
 
 const MOUNT: &str = "dev.clove.mount";
 const REFRESH: &str = "dev.clove.refresh";
@@ -72,7 +71,7 @@ fn launchctl(args: &[&str]) {
     if crate::util::env_flag("CLOVE_SERVICE_DRY_RUN") {
         return;
     }
-    let _ = Command::new("launchctl").args(args).output();
+    let _ = crate::util::command("launchctl").args(args).output();
 }
 
 fn uid() -> String {

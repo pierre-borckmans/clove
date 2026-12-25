@@ -72,7 +72,7 @@ pub fn exec_in(c: &Clove, name: &str, path: &Path, command: &[String]) -> Result
         ),
         _ => (command[0].clone(), command[1..].to_vec()),
     };
-    let err = std::process::Command::new(&prog)
+    let err = clove_core::util::command(&prog)
         .args(&args)
         .current_dir(path)
         .envs(c.clone_env(path, name))

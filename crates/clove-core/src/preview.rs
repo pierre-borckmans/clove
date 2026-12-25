@@ -103,7 +103,7 @@ mod tests {
     use super::*;
 
     fn git(dir: &Path, args: &[&str]) {
-        let ok = std::process::Command::new(crate::git::bin())
+        let ok = crate::util::command(crate::git::bin())
             .arg("-C")
             .arg(dir)
             .args(args)

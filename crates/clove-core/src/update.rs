@@ -329,7 +329,7 @@ impl Clove {
             .context("no resolver configured (update.resolver is off)")?;
         let prompt = self.resolve_prompt(name)?;
         let (wt, _) = self.update_target(name)?;
-        let mut cmd = std::process::Command::new("sh");
+        let mut cmd = crate::util::command("sh");
         // The setting may carry flags (`claude --model opus`): the shell splits it.
         cmd.arg("-c")
             .arg(format!("{resolver} \"$1\""))

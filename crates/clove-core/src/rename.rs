@@ -530,7 +530,7 @@ mod tests {
         let t = tempfile::tempdir().unwrap();
         let root = t.path().join("app");
         std::fs::create_dir_all(&root).unwrap();
-        let ok = std::process::Command::new("git")
+        let ok = crate::util::command("git")
             .args(["init", "-q", "-b", "main"])
             .current_dir(&root)
             .env("GIT_CONFIG_GLOBAL", "/dev/null")

@@ -7,7 +7,7 @@ use anyhow::{Result, bail};
 use std::collections::{BTreeMap, VecDeque};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::Mutex;
 
 pub struct StepRun<'a> {
@@ -41,7 +41,7 @@ pub fn run_step(r: &dyn Reporter, run: StepRun<'_>) -> Result<()> {
     let log = Mutex::new(std::fs::File::create(run.log)?);
     writeln!(log.lock().unwrap(), "$ {}", run.command)?;
 
-    let mut cmd = Command::new(&argv[0]);
+    let mut cmd = crate::util::command(&argv[0]);
     for k in crate::identity::CLONE_VARS {
         cmd.env_remove(k);
     }

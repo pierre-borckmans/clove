@@ -851,14 +851,14 @@ fn opencode_v2(bin: &Path, path: &OsStr) -> bool {
 fn opencode_version(bin: &Path, path: &OsStr) -> Option<String> {
     use std::fs::File;
     use std::io::Read;
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
     use std::time::{Duration, Instant};
 
     // Even --version can initialize OpenCode's user directories. Keep the
     // probe's files private and bound its wait so other agents can still install.
     let probe = tempfile::tempdir().ok()?;
     let stdout = probe.path().join("version");
-    let mut child = Command::new(bin)
+    let mut child = crate::util::command(bin)
         .env("PATH", path)
         .env("XDG_CONFIG_HOME", probe.path())
         .env("XDG_CACHE_HOME", probe.path())

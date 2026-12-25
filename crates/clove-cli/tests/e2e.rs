@@ -338,7 +338,7 @@ impl World {
         stdin: Option<&str>,
         env: &BTreeMap<String, String>,
     ) -> Result<Output, String> {
-        let mut cmd = Command::new("/bin/sh");
+        let mut cmd = clove_core::util::command("/bin/sh");
         cmd.arg("-c").arg(script).current_dir(dir).env_clear();
         for (k, v) in self.env.iter().chain(env) {
             // An empty value unsets it, e.g. CLOVE_NO_SERVICE for one step.
@@ -584,7 +584,7 @@ impl World {
 }
 
 fn kill(pid: &str) {
-    let _ = Command::new("kill")
+    let _ = clove_core::util::command("kill")
         .args(["-9", pid])
         .stderr(Stdio::null())
         .status();
@@ -681,7 +681,7 @@ fn mounts_under(root: &Path) -> Vec<String> {
     let text = if cfg!(target_os = "linux") {
         std::fs::read_to_string("/proc/self/mounts").unwrap_or_default()
     } else {
-        Command::new("mount")
+        clove_core::util::command("mount")
             .output()
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
             .unwrap_or_default()
@@ -704,15 +704,15 @@ fn unmount_under(root: &Path) {
     };
     for point in mounts_under(root).iter().rev() {
         if cfg!(target_os = "linux") {
-            quiet(Command::new("umount").arg(point));
-            quiet(Command::new("sudo").args(["-n", "umount", "-l", point]));
+            quiet(clove_core::util::command("umount").arg(point));
+            quiet(clove_core::util::command("sudo").args(["-n", "umount", "-l", point]));
         } else {
-            quiet(Command::new("diskutil").args(["unmount", "force", point]));
+            quiet(clove_core::util::command("diskutil").args(["unmount", "force", point]));
         }
     }
     if cfg!(target_os = "linux") {
         // Loop devices outlive a lazy unmount; free the ones on our images.
-        let out = Command::new("losetup")
+        let out = clove_core::util::command("losetup")
             .args(["-n", "-O", "NAME,BACK-FILE"])
             .output();
         let root = root.to_string_lossy().to_string();
@@ -724,12 +724,12 @@ fn unmount_under(root: &Path) {
             if let Some((dev, file)) = line.trim().split_once(' ')
                 && file.trim().starts_with(&root)
             {
-                quiet(Command::new("sudo").args(["-n", "losetup", "-d", dev]));
+                quiet(clove_core::util::command("sudo").args(["-n", "losetup", "-d", dev]));
             }
         }
     } else {
         // Detach images whose volume is already unmounted.
-        let out = Command::new("hdiutil").arg("info").output();
+        let out = clove_core::util::command("hdiutil").arg("info").output();
         let text = out
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
             .unwrap_or_default();
@@ -744,7 +744,7 @@ fn unmount_under(root: &Path) {
                     .next()
                     .filter(|d| d.starts_with("/dev/disk"))
             {
-                quiet(Command::new("hdiutil").args(["detach", "-force", dev]));
+                quiet(clove_core::util::command("hdiutil").args(["detach", "-force", dev]));
                 ours = false;
             }
         }

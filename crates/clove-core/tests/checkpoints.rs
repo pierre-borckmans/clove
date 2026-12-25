@@ -6,10 +6,9 @@
 
 use clove_core::{Clove, ForkOptions, NewOptions, RemoveOptions, RewindOptions, Silent};
 use std::path::Path;
-use std::process::Command;
 
 fn sh(dir: &Path, script: &str) {
-    let out = Command::new("sh")
+    let out = clove_core::util::command("sh")
         .arg("-c")
         .arg(script)
         .current_dir(dir)
@@ -24,7 +23,7 @@ fn sh(dir: &Path, script: &str) {
 }
 
 fn git(dir: &Path, args: &[&str]) -> String {
-    let out = Command::new("git")
+    let out = clove_core::util::command("git")
         .arg("-C")
         .arg(dir)
         .args(args)
@@ -47,16 +46,18 @@ struct UnmountOnDrop(std::path::PathBuf);
 
 impl Drop for UnmountOnDrop {
     fn drop(&mut self) {
-        let out = Command::new("mount").output().unwrap();
+        let out = clove_core::util::command("mount").output().unwrap();
         for line in String::from_utf8_lossy(&out.stdout).lines() {
             if let Some((dev, rest)) = line.split_once(" on ")
                 && let Some((point, _)) = rest.split_once(" (")
                 && point.starts_with(&*self.0.to_string_lossy())
             {
-                let _ = Command::new("diskutil")
+                let _ = clove_core::util::command("diskutil")
                     .args(["unmount", "force", point])
                     .output();
-                let _ = Command::new("diskutil").args(["eject", dev]).output();
+                let _ = clove_core::util::command("diskutil")
+                    .args(["eject", dev])
+                    .output();
             }
         }
     }
@@ -167,7 +168,11 @@ fn checkpoint_rewind_fork() {
     let bad_head = git(&wt, &["rev-parse", "HEAD"]);
 
     // A process inside the clone blocks the rewind, which then changes nothing.
-    let mut holder = Command::new("sleep").arg("30").current_dir(&wt).spawn().unwrap();
+    let mut holder = clove_core::util::command("sleep")
+        .arg("30")
+        .current_dir(&wt)
+        .spawn()
+        .unwrap();
     std::thread::sleep(std::time::Duration::from_millis(300));
     let busy = c.rewind(
         &x.name,

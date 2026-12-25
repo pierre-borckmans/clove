@@ -7,7 +7,7 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 const CONFIG: &str = r#"
 image_size = "2G"
@@ -22,7 +22,7 @@ watch = ["lock.txt"]
 "#;
 
 fn sh(dir: &Path, script: &str) {
-    let out = Command::new("sh")
+    let out = clove_core::util::command("sh")
         .arg("-c")
         .arg(script)
         .current_dir(dir)
@@ -56,16 +56,18 @@ struct UnmountOnDrop(PathBuf);
 
 impl Drop for UnmountOnDrop {
     fn drop(&mut self) {
-        let out = Command::new("mount").output().unwrap();
+        let out = clove_core::util::command("mount").output().unwrap();
         for line in String::from_utf8_lossy(&out.stdout).lines() {
             if let Some((dev, rest)) = line.split_once(" on ")
                 && let Some((point, _)) = rest.split_once(" (")
                 && point.starts_with(&*self.0.to_string_lossy())
             {
-                let _ = Command::new("diskutil")
+                let _ = clove_core::util::command("diskutil")
                     .args(["unmount", "force", point])
                     .output();
-                let _ = Command::new("diskutil").args(["eject", dev]).output();
+                let _ = clove_core::util::command("diskutil")
+                    .args(["eject", dev])
+                    .output();
             }
         }
     }
@@ -80,7 +82,7 @@ struct Env {
 impl Env {
     /// Runs clove in `dir` with nothing from the caller's environment but PATH.
     fn run(&self, dir: &Path, args: &[&str], stdin: Option<&str>) -> String {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_clove"));
+        let mut cmd = clove_core::util::command(env!("CARGO_BIN_EXE_clove"));
         cmd.args(args)
             .current_dir(dir)
             .env_clear()
@@ -318,7 +320,7 @@ fn every_command_output() {
     shot!(e, "refresh_all_json", r, &["refresh", "--all-repos", "--json"]);
     shot!(e, "prune_json", r, &["prune", "--json"]);
 
-    let mut held = Command::new("/bin/sleep")
+    let mut held = clove_core::util::command("/bin/sleep")
         .arg("60")
         .current_dir(&a)
         .spawn()

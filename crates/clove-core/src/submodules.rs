@@ -90,10 +90,9 @@ fn copy_tree(from: &Path, to: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::process::Command;
 
     fn git(dir: &Path, args: &[&str]) -> String {
-        let o = Command::new("git")
+        let o = crate::util::command("git")
             .args([
                 "-c",
                 "protocol.file.allow=always",

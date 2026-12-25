@@ -10,7 +10,6 @@ use crate::util::{run, write_atomic};
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::process::Command;
 
 impl Clove {
     /// Runs setup steps whose watched paths changed since `since` (all of them
@@ -115,10 +114,12 @@ impl Clove {
             return Some(s.trim().to_string());
         }
         let argv = crate::detect::wrap(self.config.exec, "pnpm store path");
-        let store = run(Command::new(&argv[0]).args(&argv[1..]).current_dir(&self.root))
-            .ok()
-            .and_then(|s| s.lines().last().map(str::to_string))
-            .filter(|s| s.starts_with('/'))?;
+        let store = run(crate::util::command(&argv[0])
+            .args(&argv[1..])
+            .current_dir(&self.root))
+        .ok()
+        .and_then(|s| s.lines().last().map(str::to_string))
+        .filter(|s| s.starts_with('/'))?;
         let _ = std::fs::create_dir_all(&self.state);
         let _ = std::fs::write(&cache, &store);
         Some(store)

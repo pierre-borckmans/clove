@@ -8,10 +8,9 @@ use crate::history::By;
 use crate::repo::{CloneInfo, Clove};
 use crate::{ForkOptions, NewOptions, RemoveOptions, RenameOptions, RewindOptions};
 use std::path::Path;
-use std::process::Command;
 
 fn git(dir: &Path, args: &[&str]) -> String {
-    let out = Command::new("git")
+    let out = crate::util::command("git")
         .args([
             "-c",
             "user.name=t",
@@ -1456,7 +1455,7 @@ fn prune_min_age_in_config_holds_a_young_merged_clone() {
             admin.join("HEAD"),
             admin.join("logs").join("HEAD"),
         ] {
-            let out = Command::new("touch")
+            let out = crate::util::command("touch")
                 .args(["-t", "202001010000"])
                 .arg(&p)
                 .output()
@@ -1485,7 +1484,7 @@ fn backdate(c: &Clove, name: &str) {
         admin.join("HEAD"),
         admin.join("logs").join("HEAD"),
     ] {
-        let out = Command::new("touch")
+        let out = crate::util::command("touch")
             .args(["-t", "202001010000"])
             .arg(&p)
             .output()

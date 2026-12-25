@@ -390,7 +390,7 @@ pub(crate) fn processes() -> Vec<(i32, i32, PathBuf)> {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let Ok(out) = std::process::Command::new("ps")
+        let Ok(out) = crate::util::command("ps")
             .args(["-axo", "pid=,ppid=,comm="])
             .output()
         else {
@@ -469,7 +469,7 @@ mod daemon_tests {
     #[test]
     fn reads_a_process_parent_and_executable() {
         // The real binary: a PATH `sleep` may be a coreutils multicall link.
-        let mut child = std::process::Command::new("/bin/sleep").arg("5").spawn().unwrap();
+        let mut child = crate::util::command("/bin/sleep").arg("5").spawn().unwrap();
         let (ppid, exe) = proc_parent_and_exe(child.id() as i32).unwrap();
         child.kill().unwrap();
         let _ = child.wait();
@@ -491,7 +491,7 @@ mod daemon_tests {
         assert!(!may_stop(0));
         assert!(!may_stop(1));
         assert!(!may_stop(std::process::id() as i32));
-        let mut child = std::process::Command::new("sleep").arg("30").spawn().unwrap();
+        let mut child = crate::util::command("sleep").arg("30").spawn().unwrap();
         assert!(may_stop(child.id() as i32), "our own child");
         let _ = child.kill();
         let _ = child.wait();
@@ -508,7 +508,7 @@ mod daemon_tests {
     #[test]
     fn a_daemon_with_a_live_parent_is_not_an_orphan() {
         let tmp = tempfile::tempdir().unwrap();
-        let mut child = std::process::Command::new("sleep")
+        let mut child = crate::util::command("sleep")
             .arg("5")
             .current_dir(tmp.path())
             .spawn()

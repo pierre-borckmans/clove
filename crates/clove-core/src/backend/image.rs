@@ -8,7 +8,6 @@ use crate::layout::Layout;
 use crate::util::{allocated_bytes, clonefile, private_bytes, timed_out};
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 pub(super) static ASIF: Image = Image(Backend::Asif);
 pub(super) static SPARSE: Image = Image(Backend::Sparse);
@@ -20,7 +19,7 @@ pub(super) fn detect() -> Result<Backend> {
         .unwrap_or(true)
         && disk_tools::run(
             DiskOp::Query,
-            Command::new("diskutil").args(["image", "create", "blank", "--help"]),
+            crate::util::command("diskutil").args(["image", "create", "blank", "--help"]),
         )
         .is_ok_and(|help| help.contains("ASIF"));
     Ok(if asif { Backend::Asif } else { Backend::Sparse })
@@ -68,7 +67,7 @@ impl Image {
         match self.0 {
             Backend::Asif => disk_tools::run(
                 DiskOp::Create,
-                Command::new("diskutil")
+                crate::util::command("diskutil")
                     .args([
                         "image",
                         "create",
@@ -86,7 +85,7 @@ impl Image {
             )?,
             _ => disk_tools::run(
                 DiskOp::Create,
-                Command::new("hdiutil")
+                crate::util::command("hdiutil")
                     .args(["create", "-type", "SPARSE", "-fs", "APFS"])
                     .args(["-size", size, "-volname", volume_name])
                     .arg(path),
@@ -112,14 +111,14 @@ impl Image {
         let attached = match self.0 {
             Backend::Asif => disk_tools::run(
                 DiskOp::Attach,
-                Command::new("diskutil")
+                crate::util::command("diskutil")
                     .args(["image", "attach", "--nobrowse", "--mountPoint"])
                     .arg(mount_point)
                     .arg(image),
             ),
             _ => disk_tools::run(
                 DiskOp::Attach,
-                Command::new("hdiutil")
+                crate::util::command("hdiutil")
                     .args(["attach", "-nobrowse", "-noautoopen", "-mountpoint"])
                     .arg(mount_point)
                     .arg(image),

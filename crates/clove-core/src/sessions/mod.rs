@@ -1120,7 +1120,7 @@ impl Resume {
 
     /// The agent, in the session's folder (stdio left to the caller).
     pub fn command(&self) -> std::process::Command {
-        let mut c = std::process::Command::new(&self.program);
+        let mut c = crate::util::command(&self.program);
         c.args(&self.args).current_dir(&self.cwd);
         c
     }

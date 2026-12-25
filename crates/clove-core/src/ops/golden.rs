@@ -86,7 +86,7 @@ impl Clove {
         // Time Machine would back up every image; they are caches. tmutil can
         // take 10s+, so don't hold init (and its progress UI) on it.
         #[cfg(target_os = "macos")]
-        if let Ok(mut child) = std::process::Command::new("tmutil")
+        if let Ok(mut child) = crate::util::command("tmutil")
             .arg("addexclusion")
             .arg(&self.state)
             .stdout(std::process::Stdio::null())

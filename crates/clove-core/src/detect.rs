@@ -814,7 +814,7 @@ mod tests {
         std::fs::write(r.join("scratch/yarn.lock"), "").unwrap();
         let git = |a: &[&str]| {
             assert!(
-                std::process::Command::new(crate::git::bin())
+                crate::util::command(crate::git::bin())
                     .arg("-C")
                     .arg(r)
                     .args(a)
@@ -869,7 +869,7 @@ mod tests {
             std::fs::write(p, "").unwrap();
         }
         let run = |args: &[&str]| {
-            std::process::Command::new(crate::git::bin())
+            crate::util::command(crate::git::bin())
                 .arg("-C")
                 .arg(r)
                 .args(args)
@@ -1389,7 +1389,7 @@ mod tests {
             info.push_str(&format!("100644 {empty}\t{f}\n"));
             locks.push(f);
         }
-        let mut child = std::process::Command::new(crate::git::bin())
+        let mut child = crate::util::command(crate::git::bin())
             .arg("-C")
             .arg(r)
             .args(["update-index", "--add", "--index-info"])

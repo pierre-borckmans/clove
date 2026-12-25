@@ -620,10 +620,9 @@ mod tests {
     use super::*;
     use crate::events::Silent;
     use crate::prune::PrState;
-    use std::process::Command;
 
     fn git(dir: &Path, args: &[&str]) -> String {
-        let out = Command::new(crate::git::bin())
+        let out = crate::util::command(crate::git::bin())
             .arg("-C")
             .arg(dir)
             .args(args)

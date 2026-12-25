@@ -10,6 +10,8 @@ bin:
     #!/bin/sh
     # `gh api graphql -f query=...`, only about acme/app (the base's remote).
     # A PR's head: ${tmp}/heads/<N>.json. PR lookups by branch: ${tmp}/prs/<b, / as _>.json.
+    # Like system tools handed an AppImage's bundled libraries (#208).
+    if [ -n "$LD_LIBRARY_PATH" ]; then echo "/usr/bin/env: $LD_LIBRARY_PATH/libsystemd.so.0: version not found" >&2; exit 1; fi
     q=$(printf '%s\n' "$@" | sed -n 's/^query=//p')
     case "$q" in
       *'owner: "acme"'*) ;;
@@ -94,7 +96,9 @@ steps:
       git push -q https://github.com/acme/app.git topic topic:refs/pull/9/head &&
       echo '{"isCrossRepository":false,"maintainerCanModify":false,"headRefName":"topic","headRepository":{"name":"app","owner":{"login":"acme"}}}' > ${tmp}/heads/9.json
     in: ${seed}
-  - run: clove new pr:9 --json
+  - name: run from the AppImage, gh doesn't get its library path
+    run: clove new pr:9 --json
+    env: { APPIMAGE: /tmp/clove.AppImage, LD_LIBRARY_PATH: /tmp/.mount_clove/usr/lib }
     capture: { pr9: path }
   - sh: echo t2 > t.txt && git commit -qam t2 && git push -q && git rev-parse --abbrev-ref @{u}
     in: ${pr9}

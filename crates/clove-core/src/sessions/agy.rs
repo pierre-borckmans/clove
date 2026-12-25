@@ -87,7 +87,7 @@ struct Row {
 fn read(path: &Path, ctx: &Ctx) -> Option<Vec<Facts>> {
     let sqlite = crate::util::which("sqlite3")?;
     let query = |uri: &str| {
-        let out = std::process::Command::new(&sqlite)
+        let out = crate::util::command(&sqlite)
             .args(["-readonly", "-json", uri])
             .arg(
                 "select conversation_id, title, preview, workspace_uris, last_modified_time, \
@@ -439,7 +439,7 @@ mod tests {
         };
         let t = tempfile::tempdir().unwrap();
         let db = t.path().join(super::DB);
-        let ok = std::process::Command::new(sqlite)
+        let ok = crate::util::command(sqlite)
             .arg(&db)
             .arg(
                 "pragma journal_mode=wal; create table conversation_summaries(conversation_id, title, preview, \
