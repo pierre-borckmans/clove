@@ -786,6 +786,10 @@ impl Store for Pool {
         is_mounted(&l.clone_root()) && mount.is_dir()
     }
 
+    fn clone_stored(&self, l: &Layout, _name: &str, mount: &Path) -> bool {
+        image_path(l).exists() && (!is_mounted(&l.clone_root()) || is_subvolume(mount))
+    }
+
     fn clone_bytes(&self, _l: &Layout, _name: &str, mount: &Path) -> (u64, u64) {
         qgroup_bytes(mount).unwrap_or((0, 0))
     }

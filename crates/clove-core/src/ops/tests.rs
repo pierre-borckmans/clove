@@ -95,6 +95,24 @@ fn gc_leaves_a_clone_being_created_alone() {
 }
 
 #[test]
+fn gc_leaves_a_registration_of_another_worktree() {
+    let (t, c) = scratch();
+    let elsewhere = t.path().join("elsewhere");
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    std::fs::write(elsewhere.join(".git"), "gitdir: x\n").unwrap();
+    let admin = c.clone_admin("theirs");
+    std::fs::create_dir_all(&admin).unwrap();
+    std::fs::write(
+        admin.join("gitdir"),
+        format!("{}\n", elsewhere.join(".git").display()),
+    )
+    .unwrap();
+    let plan = c.gc(true).unwrap();
+    assert!(!plan.iter().any(|a| a.contains("clove-theirs")), "{plan:?}");
+    assert!(admin.is_dir());
+}
+
+#[test]
 fn gc_keeps_an_unregistered_clone_it_cannot_inspect() {
     let (_t, c) = scratch();
     unmounted_clone(&c, "orphan", false);

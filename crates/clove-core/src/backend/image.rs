@@ -243,6 +243,10 @@ impl Store for Image {
         is_mounted(mount)
     }
 
+    fn clone_stored(&self, l: &Layout, name: &str, mount: &Path) -> bool {
+        is_mounted(mount) || self.clone_image(l, name).exists()
+    }
+
     fn clone_bytes(&self, l: &Layout, name: &str, _mount: &Path) -> (u64, u64) {
         let image = self.clone_image(l, name);
         (allocated_bytes(&image), private_bytes(&image))

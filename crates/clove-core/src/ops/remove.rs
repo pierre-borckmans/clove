@@ -280,6 +280,18 @@ impl Clove {
         }
         let _lock = lock;
 
+        // Work may have begun in a checkout the creator finished.
+        match self.interrupted_clone(name, true) {
+            super::gc::Interrupted::Work => {
+                bail!(
+                    "kept clone `{name}`: it has uncommitted changes (`clove gc --apply` makes it a clone again)"
+                )
+            }
+            super::gc::Interrupted::Unsafe(e) => {
+                return Err(e.context(format!("kept clone `{name}`: cannot safely inspect it")));
+            }
+            _ => {}
+        }
         let (mount, wt) = (self.mount_of(name), self.worktree_of(name));
         let store = self.store()?;
         store.clone_detach(&self.layout(), name, &mount, true)?;

@@ -423,6 +423,78 @@ fn gc_finishes_what_interrupted_operations_left() {
 }
 
 #[test]
+fn gc_keeps_a_half_created_clone_that_holds_work() {
+    let (_t, c) = repo();
+    for n in ["work", "clean", "odd"] {
+        new(&c, n);
+    }
+    std::fs::write(c.clone_worktree("work").join("work.txt"), "hours of work").unwrap();
+    c.unmount("work", false).unwrap();
+    std::fs::write(c.clone_worktree("odd").join("work.txt"), "mine").unwrap();
+    std::fs::write(
+        c.clone_worktree("odd").join(".git"),
+        format!("gitdir: {}\n", c.root.join(".git").display()),
+    )
+    .unwrap();
+    // What a `new` killed during its setup steps leaves: no record, and
+    // its lock released.
+    for n in ["work", "clean", "odd"] {
+        std::fs::remove_file(c.clone_dir(n).join("meta.json")).unwrap();
+    }
+    assert!(c.clone_names().unwrap().is_empty());
+
+    let plan = c.gc(false).unwrap();
+    for want in [
+        "remove half-created clone work, unless it has uncommitted changes",
+        "remove half-created clone clean",
+        "remove git registration clove-clean",
+    ] {
+        assert!(plan.iter().any(|a| a == want), "{want}: {plan:?}");
+    }
+    assert!(
+        plan.iter()
+            .any(|a| a.starts_with("keep half-created clone odd: cannot safely inspect it")),
+        "{plan:?}"
+    );
+    assert!(
+        !plan
+            .iter()
+            .any(|a| a.contains("clove-work") || a.contains("clove-odd"))
+    );
+
+    let done = c.gc(true).unwrap();
+    assert!(
+        done.iter().any(|a| a
+            .starts_with("kept half-created clone work: it has uncommitted changes, so it's a clone again")),
+        "{done:?}"
+    );
+    assert!(
+        done.iter()
+            .any(|a| a.starts_with("kept half-created clone odd: cannot safely inspect it")),
+        "{done:?}"
+    );
+    assert_eq!(c.clone_names().unwrap(), ["work"]);
+    assert_eq!(
+        std::fs::read_to_string(c.clone_worktree("work").join("work.txt")).unwrap(),
+        "hours of work"
+    );
+    assert!(c.clone_admin("work").is_dir());
+    assert!(c.clone_worktree("odd").join("work.txt").is_file());
+    assert!(c.clone_dir("odd").is_dir());
+    assert!(!c.clone_dir("clean").exists());
+    assert!(!c.clone_admin("clean").exists());
+
+    let meta = c.clone_meta("work").unwrap().unwrap();
+    assert_eq!(meta.branch.as_deref(), Some("work"));
+    assert_eq!(meta.failed_steps, ["setup (interrupted)"]);
+    let info = c.setup_clone("work", false, &Silent).unwrap();
+    assert!(info.failed_steps.is_empty());
+    assert!(dirty(&c, "work"));
+    let listed = c.gc(false).unwrap();
+    assert!(!listed.iter().any(|a| a.contains("work")), "{listed:?}");
+}
+
+#[test]
 fn gc_puts_back_a_clone_an_interrupted_rewind_left_aside() {
     let (_t, c) = repo();
     let info = new(&c, "rw");

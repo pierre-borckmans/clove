@@ -204,6 +204,10 @@ impl Store for Dir {
         attached(mount)
     }
 
+    fn clone_stored(&self, l: &Layout, name: &str, mount: &Path) -> bool {
+        attached(mount) || Self::clone_tree(l, name).is_dir()
+    }
+
     fn clone_bytes(&self, _l: &Layout, _name: &str, _mount: &Path) -> (u64, u64) {
         (0, 0)
     }
