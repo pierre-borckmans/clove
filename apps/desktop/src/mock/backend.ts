@@ -2,6 +2,7 @@
 // stream the same events the Rust side emits. Used by `pnpm dev` in a browser,
 // the screenshot script, and later the landing page.
 
+import { branchSuggestion, cloneName, validBranch } from "@/lib/branch-name";
 import type { Command, CommandHandlers } from "@/lib/commands";
 import { needsForce, risks } from "@/lib/deinit";
 import { CloveError, toCmdError } from "@/lib/errors";
@@ -509,11 +510,6 @@ function mockRenderInfo(): RenderInfo {
 /** `?duslow=2000`: disk measures take seconds, to see their loading states. */
 const DU_SLOW_MS = Number(param("duslow")) || 0;
 
-/** Mirrors clove_core::repo::sanitize_name. */
-function sanitizeName(s: string): string {
-  return s.replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+|[-.]+$/g, "");
-}
-
 /** Clones and worktrees as a PR check sees them. */
 function listing(r: MockRepo) {
   return {
@@ -713,7 +709,11 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
         : pr
           ? `pr/${pr.number}`
           : op.branch?.trim() || `swift-otter-${Math.floor(Math.random() * 90 + 10)}`;
-      const name = op.name?.trim() || sanitizeName(branch ?? `detached-${Date.now() % 1000}`);
+      if (branch && !pr && !validBranch(branch)) {
+        const s = branchSuggestion(branch);
+        throw new Error(`\`${branch}\` is not a valid branch name${s ? `; try \`${s}\`` : ""}`);
+      }
+      const name = op.name?.trim() || cloneName(branch ?? `detached-${Date.now() % 1000}`);
       if (r.clones.some((c) => c.name === name)) {
         await sleep(120);
         throw new Error(`a clone named \`${name}\` already exists; pick another --name`);
@@ -881,7 +881,7 @@ async function runOp(id: string, op: OpRequest): Promise<unknown> {
         await sleep(120);
         throw new Error(why ?? `${w.name} is detached; a clone takes a branch`);
       }
-      const name = op.name?.trim() || sanitizeName(w.branch);
+      const name = op.name?.trim() || cloneName(w.branch);
       opEvent(id, { event: "info", message: `detaching ${w.name} so the clone can take ${w.branch}` });
       await play(id, [
         ...CREATE_STEPS,
@@ -1352,7 +1352,7 @@ const commands: CommandHandlers = {
     const r = get(a.root);
     const c = cloneOf(a.root, a.name);
     const raw = a.newName;
-    const to = sanitizeName(raw);
+    const to = cloneName(raw);
     if (!to) throw new Error(`\`${raw}\` can't be a clone name: use letters, digits, \`.\`, \`_\` and \`-\``);
     if (to === c.name) throw new Error(`\`${c.name}\` already has that name`);
     if (r.clones.some((x) => x.name === to)) throw new Error(`clone \`${to}\` already exists; pick another name`);
@@ -1368,8 +1368,8 @@ const commands: CommandHandlers = {
     const old_branch = c.branch;
     let branch_note: string | null = null;
     let branch_renamed = false;
-    if (!a.keepBranch && c.branch && sanitizeName(c.branch) === from) {
-      const target = /^[A-Za-z0-9._/-]+$/.test(raw) && sanitizeName(raw) === to ? raw : to;
+    if (!a.keepBranch && c.branch && cloneName(c.branch) === from) {
+      const target = /^[A-Za-z0-9._/-]+$/.test(raw) && cloneName(raw) === to ? raw : to;
       const pushed = r.prs.some((p) => p.clone === from && p.pr);
       if (pushed)
         branch_note = `kept branch ${c.branch}: it was pushed (origin/${c.branch}), and a rename would leave that behind`;

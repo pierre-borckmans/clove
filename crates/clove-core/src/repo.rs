@@ -456,6 +456,86 @@ pub fn sanitize_name(branch: &str) -> String {
     s.trim_matches(|c| c == '-' || c == '.').to_string()
 }
 
+/// Whether git accepts `b` as a new branch name: `git check-ref-format
+/// --branch` without its `@{-N}` shorthand, plus `HEAD`, which `git branch`
+/// refuses. Pure, so the TUI can check on every keystroke.
+pub fn is_valid_branch(b: &str) -> bool {
+    !b.is_empty()
+        && b != "@"
+        && b != "HEAD"
+        && !b.starts_with('-')
+        && !b.ends_with('.')
+        && !b.contains("..")
+        && !b.contains("@{")
+        && !b.chars().any(|c| c.is_ascii_control() || " ~^:?*[\\".contains(c))
+        && b.split('/')
+            .all(|part| !part.is_empty() && !part.starts_with('.') && !part.ends_with(".lock"))
+}
+
+/// A valid branch name close to `raw`, for when `raw` is not one: spaces
+/// become dashes, characters git refuses go, and each `/` part loses the
+/// dots and dashes git or readers trip on. Empty when nothing usable is left.
+pub fn branch_suggestion(raw: &str) -> String {
+    let mut s = String::new();
+    for c in raw.trim().chars() {
+        if c.is_whitespace() {
+            s.push('-');
+        } else if !(c.is_control() || "~^:?*[\\".contains(c)) {
+            s.push(c);
+        }
+    }
+    let s = s.replace("@{", "@");
+    let parts: Vec<String> = s.split('/').map(tidy_part).filter(|p| !p.is_empty()).collect();
+    let out = parts.join("/");
+    if out == "@" || out == "HEAD" {
+        String::new()
+    } else {
+        out
+    }
+}
+
+fn tidy_part(part: &str) -> String {
+    let mut p = part.to_string();
+    loop {
+        let before = p.clone();
+        for (from, to) in [("..", "."), ("--", "-"), (".-", "-"), ("-.", "-")] {
+            while p.contains(from) {
+                p = p.replace(from, to);
+            }
+        }
+        p = p.trim_matches(|c| c == '-' || c == '.').to_string();
+        if let Some(stem) = p.strip_suffix(".lock") {
+            p = stem.to_string();
+        }
+        if p == before {
+            return p;
+        }
+    }
+}
+
+/// Why `b` can't be a branch, naming a valid one to use instead; `None` when
+/// [`is_valid_branch`] takes it.
+pub fn branch_error(b: &str) -> Option<String> {
+    if is_valid_branch(b) {
+        return None;
+    }
+    Some(match branch_suggestion(b) {
+        s if s.is_empty() => format!("`{b}` is not a valid branch name"),
+        s => format!("`{b}` is not a valid branch name; try `{s}`"),
+    })
+}
+
+/// Fails unless git takes `b` as a new branch name, naming a valid one to use.
+pub fn check_branch(root: &Path, b: &str) -> Result<()> {
+    if let Some(e) = branch_error(b) {
+        bail!(e);
+    }
+    if !git::ok(root, &["check-ref-format", "--branch", b]) {
+        bail!("`{b}` is not a valid branch name");
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -465,5 +545,15 @@ mod tests {
         assert_eq!(sanitize_name("pierre/feat-x"), "pierre-feat-x");
         assert_eq!(sanitize_name("a b/c"), "a-b-c");
         assert_eq!(sanitize_name("../x"), "x");
+    }
+
+    #[test]
+    fn check_branch_names_a_valid_one() {
+        let here = Path::new(".");
+        assert!(check_branch(here, "feat/a").is_ok());
+        let e = check_branch(here, "feat/ a b").unwrap_err().to_string();
+        assert_eq!(e, "`feat/ a b` is not a valid branch name; try `feat/a-b`");
+        let e = check_branch(here, "~^").unwrap_err().to_string();
+        assert_eq!(e, "`~^` is not a valid branch name");
     }
 }

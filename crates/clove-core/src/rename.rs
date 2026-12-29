@@ -127,9 +127,7 @@ impl Clove {
             (BranchChoice::To(b), None) => bail!("`{name}` is detached: there is no branch to rename to {b}"),
             (BranchChoice::To(b), Some(cur)) if b == cur => (None, None),
             (BranchChoice::To(b), Some(cur)) => {
-                if !git::ok(&self.root, &["check-ref-format", "--branch", b]) {
-                    bail!("`{b}` is not a valid branch name");
-                }
+                crate::repo::check_branch(&self.root, b)?;
                 if git::ref_exists(&self.root, &format!("refs/heads/{b}")) {
                     bail!("branch `{b}` already exists");
                 }

@@ -1556,6 +1556,24 @@ fn new_refuses_existing_clone_name() {
 }
 
 #[test]
+fn new_refuses_an_invalid_branch_and_names_a_valid_one() {
+    let mut app = app();
+    key(&mut app, KeyCode::Char('n'));
+    typed(&mut app, "feat/a..b");
+    let fx = key(&mut app, KeyCode::Enter);
+    assert!(fx.is_empty());
+    assert!(matches!(app.modal, Some(Modal::New(_))));
+    assert!(app.toasts.iter().any(|t| t.text.contains("try `feat/a.b`")));
+    // Typed spaces are ignored, pasted ones are not.
+    app.toasts.clear();
+    key(&mut app, KeyCode::Esc);
+    key(&mut app, KeyCode::Char('n'));
+    app.new_paste("feat/ a b");
+    assert!(key(&mut app, KeyCode::Enter).is_empty());
+    assert!(app.toasts.iter().any(|t| t.text.contains("try `feat/a-b`")));
+}
+
+#[test]
 fn new_takes_a_pull_request_number_or_url() {
     let mut app = app();
     key(&mut app, KeyCode::Char('n'));

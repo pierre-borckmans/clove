@@ -4,7 +4,7 @@ use super::registration::{drop_admin_registration, lock_reason};
 use crate::events::{Event, Reporter, done, timed};
 use crate::git;
 use crate::repo::{
-    CloneInfo, CloneMeta, Clove, GoldenMeta, PLACED_FILE, read_json, sanitize_name, write_json,
+    CloneInfo, CloneMeta, Clove, GoldenMeta, PLACED_FILE, check_branch, read_json, sanitize_name, write_json,
 };
 use crate::util::{FileLock, now_unix};
 use anyhow::{Context, Result, bail};
@@ -98,7 +98,10 @@ impl Clove {
                 }
                 Some(local)
             }
-            (Some(b), _, None) => Some(b.clone()),
+            (Some(b), _, None) => {
+                check_branch(&self.root, b)?;
+                Some(b.clone())
+            }
             (None, true, None) => None,
             (None, false, None) => Some(crate::names::generate(|n| {
                 self.clone_meta(n).ok().flatten().is_none()

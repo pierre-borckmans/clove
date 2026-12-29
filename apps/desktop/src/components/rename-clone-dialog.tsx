@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { api } from "@/lib/api";
+import { cloneName } from "@/lib/branch-name";
 import { CloveError } from "@/lib/errors";
 import { toast } from "@/lib/toast";
 import { setUi, useUi } from "@/lib/ui";
@@ -25,11 +26,6 @@ const WHAT = [
   { value: "clone", label: "Clone" },
   { value: "branch", label: "Branch only" },
 ] as const;
-
-/** As clove_core::repo::sanitize_name: what the name will really be. */
-function sanitize(s: string) {
-  return s.replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+|[-.]+$/g, "");
-}
 
 /**
  * Renames one clone (`clove rename`). The folder moves, so processes working
@@ -64,7 +60,7 @@ export function RenameCloneDialog() {
     }
   }, [rename]);
 
-  const target = sanitize(name.trim());
+  const target = cloneName(name.trim());
   const newBranch = branch.trim();
   const branchOnly = what === "branch" && !!c?.branch;
   const ready = branchOnly
