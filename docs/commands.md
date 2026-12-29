@@ -10,6 +10,7 @@ Every command and flag with its help text: [commands reference](reference/comman
 # create
 clove new feat/login             # branch from origin/main, or check out an existing branch
 clove new feat/login -x claude   # ...and start an agent in it
+clove new "feat/my idea"         # refused before anything is made: git can't take it; the error names one it can (feat/my-idea)
 clove new pr:123                 # pull request #123 as branch pr/123; `git pull` there gets its new commits
 clove new https://github.com/o/r/pull/123  # the same, pasted from the browser
 clove adopt ../old-worktree      # turn a plain git worktree into a clone on its branch

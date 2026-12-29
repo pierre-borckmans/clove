@@ -11,7 +11,7 @@ use crate::theme::*;
 use crate::tooltip::{cut, cut_left};
 use crate::ui::{Drawn, occlude, tip};
 use clove_core::NewOptions;
-use clove_core::repo::sanitize_name;
+use clove_core::repo::{branch_error, sanitize_name};
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode::*;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
@@ -92,6 +92,11 @@ impl App {
             Ok(pr) => pr,
             Err(e) => return (String::new(), Some(e.to_string())),
         };
+        if pr.is_none()
+            && let Some(e) = branch_error(b)
+        {
+            return (String::new(), Some(e));
+        }
         let name = sanitize_name(&match &pr {
             Some(spec) => format!("pr/{}", spec.number),
             None => b.to_string(),

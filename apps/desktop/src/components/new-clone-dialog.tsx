@@ -15,6 +15,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { branchSuggestion, cloneName, validBranch } from "@/lib/branch-name";
 import { since } from "@/lib/format";
 import { startOp } from "@/lib/ops";
 import { prSpec } from "@/lib/pr-spec";
@@ -25,10 +26,6 @@ import { CommandPicker } from "./command-picker";
 import { RepoMark } from "./repo-color";
 import { Shortcut } from "./shortcut";
 import { Tip, truncated } from "./tip";
-
-export function sanitize(branch: string) {
-  return branch.replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+|[-.]+$/g, "");
-}
 
 export function NewCloneDialog() {
   const newClone = useUi((s) => s.newClone);
@@ -88,6 +85,10 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
         .slice(0, 30),
     };
   }, [refs, candidates, q]);
+
+  // Git refuses names like "feat/ my idea": offer the closest valid one
+  // without rewriting what's typed.
+  const newBranch = validBranch(q) ? q : branchSuggestion(q);
 
   const exists = refs?.refs.some(
     (r) => (r.kind === "local" && r.name === q) || (r.kind === "remote" && r.name.endsWith(`/${q}`)),
@@ -173,7 +174,11 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
         )}
         {q && !exists && !pr && !prLike && (
           <CommandGroup>
-            <CommandItem value={`create:${q}`} onSelect={() => create({ branch: q, fresh: true })}>
+            <CommandItem
+              value={`create:${q}`}
+              disabled={!newBranch}
+              onSelect={() => create({ branch: newBranch, fresh: true })}
+            >
               <span className="flex size-6 items-center justify-center rounded-md bg-bottle-soft text-bottle">
                 <Plus className="!size-3.5 !text-bottle" />
               </span>
@@ -182,11 +187,18 @@ function NewCloneForm({ initialRoot, initialBranch }: { initialRoot: string | nu
                 <span className="text-muted-foreground"> from </span>
                 <span className="font-mono text-muted-foreground">{effectiveBase}</span>
               </span>
-              <Tip content={sanitize(q)} when={truncated}>
-                <span className="ml-auto max-w-[42%] truncate font-mono text-[11.5px] text-muted-foreground">
-                  → {sanitize(q)}
-                </span>
-              </Tip>
+              {!newBranch ? (
+                <span className="ml-auto shrink-0 text-[12px] text-muted-foreground">Not a valid branch name</span>
+              ) : (
+                <Tip
+                  content={newBranch === q ? cloneName(q) : `Git can't take "${q}". Creates ${newBranch}`}
+                  when={newBranch === q ? truncated : undefined}
+                >
+                  <span className="ml-auto max-w-[42%] truncate font-mono text-[11.5px] text-muted-foreground">
+                    {newBranch !== q && `branch: ${newBranch} `}→ {cloneName(newBranch)}
+                  </span>
+                </Tip>
+              )}
             </CommandItem>
           </CommandGroup>
         )}

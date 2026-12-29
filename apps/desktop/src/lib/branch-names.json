@@ -1,0 +1,33 @@
+[
+  { "raw": "feat/a", "valid": true, "suggestion": "feat/a", "name": "feat-a" },
+  { "raw": "pierre/feat-x", "valid": true, "suggestion": "pierre/feat-x", "name": "pierre-feat-x" },
+  { "raw": "café/thé", "valid": true, "suggestion": "café/thé", "name": "caf--th" },
+  { "raw": "a@b", "valid": true, "suggestion": "a@b", "name": "a-b" },
+  { "raw": "a/-x", "valid": true, "suggestion": "a/x", "name": "a-x" },
+  { "raw": "a.-b", "valid": true, "suggestion": "a-b", "name": "a-b" },
+  {
+    "raw": "feat/ this a cool new awsome feature. AI built it",
+    "valid": false,
+    "suggestion": "feat/this-a-cool-new-awsome-feature-AI-built-it",
+    "name": "feat-this-a-cool-new-awsome-feature-AI-built-it"
+  },
+  { "raw": "feat/ a b", "valid": false, "suggestion": "feat/a-b", "name": "feat-a-b" },
+  { "raw": "fix: crash on save", "valid": false, "suggestion": "fix-crash-on-save", "name": "fix-crash-on-save" },
+  { "raw": "what?*", "valid": false, "suggestion": "what", "name": "what" },
+  { "raw": "a..b", "valid": false, "suggestion": "a.b", "name": "a.b" },
+  { "raw": "release/v1.0.", "valid": false, "suggestion": "release/v1.0", "name": "release-v1.0" },
+  { "raw": ".hidden/x", "valid": false, "suggestion": "hidden/x", "name": "hidden-x" },
+  { "raw": "x.lock", "valid": false, "suggestion": "x", "name": "x" },
+  { "raw": "a/b.lock/c", "valid": false, "suggestion": "a/b/c", "name": "a-b-c" },
+  { "raw": "x.lock.lock", "valid": false, "suggestion": "x", "name": "x" },
+  { "raw": "-leading", "valid": false, "suggestion": "leading", "name": "leading" },
+  { "raw": "a//b/", "valid": false, "suggestion": "a/b", "name": "a-b" },
+  { "raw": "foo@{bar", "valid": false, "suggestion": "foo@bar", "name": "foo-bar" },
+  { "raw": "tab\there", "valid": false, "suggestion": "tab-here", "name": "tab-here" },
+  { "raw": "back\\slash", "valid": false, "suggestion": "backslash", "name": "backslash" },
+  { "raw": "[wip] new ~thing^", "valid": false, "suggestion": "wip]-new-thing", "name": "wip--new-thing" },
+  { "raw": "a -- b", "valid": false, "suggestion": "a-b", "name": "a-b" },
+  { "raw": "HEAD", "valid": false, "suggestion": "", "name": "" },
+  { "raw": "@", "valid": false, "suggestion": "", "name": "" },
+  { "raw": "~^:", "valid": false, "suggestion": "", "name": "" }
+]

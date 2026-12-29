@@ -1,4 +1,4 @@
-about: new (branch, --base, existing branch, generated name, --no-setup, --fetch/--no-fetch, --no-cd, -x), ls/status, ignored files, path, run, diff, setup, stats, mount/unmount.
+about: new (branch, invalid branch names, --base, existing branch, generated name, --no-setup, --fetch/--no-fetch, --no-cd, -x), ls/status, ignored files, path, run, diff, setup, stats, mount/unmount.
 fixture: basic
 steps:
   - run: clove init --yes --json
@@ -25,6 +25,9 @@ steps:
 
   - run: clove new feat/a --json
     expect: { exit: 1, json: { error: "*" } }
+  - name: an invalid branch name fails before any copy and names a valid one
+    run: clove new "feat/ a b" --json
+    expect: { exit: 1, json: { error: "~not a valid branch name; try `feat/a-b`" }, absent: ["${clones}/feat-a-b", "${clones}/feat--a-b"] }
 
   - name: --base starts the branch elsewhere; its lock.txt differs, so setup runs
     sh: git checkout -qb topic && echo t > topic.txt && echo v3 > lock.txt && git add topic.txt lock.txt && git commit -qm topic && git push -q origin topic && git checkout -q main
