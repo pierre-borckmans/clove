@@ -123,7 +123,7 @@ impl Clove {
         let wt = mount.join(&self.name);
         self.drop_registration(&wt)?;
         timed(r, &mut timings, "checkout", || {
-            git::run_ok(
+            git::run_hooked(
                 &self.root,
                 &[
                     "worktree",
@@ -133,8 +133,13 @@ impl Clove {
                     &wt.to_string_lossy(),
                     &self.config.base,
                 ],
+                "post-checkout",
+                r,
+                Some(&held.cancel.as_fn()),
             )
-        })?;
+        })
+        .inspect_err(|e| self.after_cancel(e, held))
+        .map_err(|e| self.cancel_message(e, None))?;
         git::run_ok(
             &self.root,
             &[
@@ -249,9 +254,12 @@ impl Clove {
             self.fetch_base(r, &mut timings, &self.config.base, Some(self.config.fetch))?;
             cancel.check()?;
             timed(r, &mut timings, "checkout", || {
-                git::run_ok(
+                git::run_hooked(
                     &wt,
                     &["checkout", "--quiet", "--force", "--detach", &self.config.base],
+                    "post-checkout",
+                    r,
+                    Some(&cancel.as_fn()),
                 )
             })?;
             let prev = if opts.full { None } else { prev.as_ref() };
@@ -537,6 +545,7 @@ impl Clove {
 
     /// Removes the golden image and clove's records. Refuses while clones exist.
     pub fn deinit(&self, r: &dyn Reporter) -> Result<()> {
+        self.stop_for_deinit(super::deinit::STOP_LIMIT)?;
         let _refresh = self.refresh_lock()?;
         if !self.clone_names()?.is_empty() {
             bail!(

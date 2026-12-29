@@ -69,6 +69,11 @@ pub fn output(cmd: &mut Command) -> Result<Output> {
     scrub_appimage_env(cmd);
     let desc = describe(cmd);
     let out = cmd.output().with_context(|| format!("running {desc}"))?;
+    checked(&desc, out)
+}
+
+/// `out`, or an error carrying its stderr (else stdout) when it failed.
+fn checked(desc: &str, out: Output) -> Result<Output> {
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr);
         let stdout = String::from_utf8_lossy(&out.stdout);
@@ -80,6 +85,152 @@ pub fn output(cmd: &mut Command) -> Result<Output> {
         bail!("{desc} failed ({}): {msg}", out.status);
     }
     Ok(out)
+}
+
+/// What [`output_watched`] does while its command runs.
+#[derive(Default)]
+pub(crate) struct Watch<'a> {
+    /// Polled while waiting. When it turns true the command's process group
+    /// is stopped (see [`stop_group`]) and the error is a cancel refusal.
+    pub cancel: Option<&'a dyn Fn() -> bool>,
+    /// Called once when the command is still running after this long.
+    pub slow: Option<(std::time::Duration, &'a dyn Fn())>,
+}
+
+/// How long a cancelled command's process group gets after SIGTERM before SIGKILL.
+pub(crate) const KILL_GRACE: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// [`output`] for a command that may run a git hook, or anything else that
+/// can leave a process behind. Output goes to files, not pipes, and only the
+/// command's own exit is waited for: a daemon or `cmd &` the hook started
+/// keeps the inherited descriptors open, and reading a pipe to its end would
+/// wait for that process too. The command gets its own process group, so a
+/// cancel stops all of it, and stdin is closed.
+pub(crate) fn output_watched(cmd: &mut Command, watch: Watch<'_>) -> Result<Output> {
+    use std::io::{Read, Seek};
+    use std::os::unix::process::CommandExt;
+    use std::process::Stdio;
+    use std::time::{Duration, Instant};
+    scrub_appimage_env(cmd);
+    let desc = describe(cmd);
+    let cancelled = || watch.cancel.is_some_and(|c| c());
+    if cancelled() {
+        return Err(crate::error::Refusal::Cancelled {
+            why: format!("{desc} cancelled"),
+        }
+        .into());
+    }
+    let mut out = tempfile::tempfile()?;
+    let mut err = tempfile::tempfile()?;
+    let mut child = cmd
+        .process_group(0)
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(out.try_clone()?))
+        .stderr(Stdio::from(err.try_clone()?))
+        .spawn()
+        .with_context(|| format!("running {desc}"))?;
+    let start = Instant::now();
+    let mut slow = watch.slow;
+    let mut wait = Duration::from_millis(5);
+    let status = loop {
+        if let Some(st) = child.try_wait()? {
+            break st;
+        }
+        if cancelled() {
+            stop_group(&mut child, KILL_GRACE);
+            return Err(crate::error::Refusal::Cancelled {
+                why: format!("{desc} cancelled"),
+            }
+            .into());
+        }
+        if let Some((after, f)) = slow
+            && start.elapsed() >= after
+        {
+            f();
+            slow = None;
+        }
+        std::thread::sleep(wait);
+        wait = (wait * 2).min(Duration::from_millis(100));
+    };
+    let read = |f: &mut std::fs::File| -> Result<Vec<u8>> {
+        let mut buf = vec![];
+        f.seek(std::io::SeekFrom::Start(0))?;
+        f.read_to_end(&mut buf)?;
+        Ok(buf)
+    };
+    let out = Output {
+        status,
+        stdout: read(&mut out)?,
+        stderr: read(&mut err)?,
+    };
+    checked(&desc, out)
+}
+
+/// SIGTERM to the child's process group (it must lead one), then SIGKILL
+/// once `grace` is up or the whole group is gone, then reaps the child.
+pub(crate) fn stop_group(child: &mut std::process::Child, grace: std::time::Duration) {
+    let pgid = child.id() as libc::pid_t;
+    // SAFETY: the group is the child's own (process_group(0)); not reaped yet.
+    unsafe { libc::killpg(pgid, libc::SIGTERM) };
+    let start = std::time::Instant::now();
+    while start.elapsed() < grace {
+        // SAFETY: signal 0 only checks that the group has members.
+        if matches!(child.try_wait(), Ok(Some(_))) && unsafe { libc::killpg(pgid, 0) } != 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    // Children that outlived their parent, or a parent ignoring SIGTERM.
+    unsafe { libc::killpg(pgid, libc::SIGKILL) };
+    let _ = child.wait();
+}
+
+/// How long a pipe stays read after the command that wrote it exited.
+pub(crate) const PIPE_GRACE: std::time::Duration = std::time::Duration::from_millis(300);
+
+/// Reads `src` into `f` until its end, or until `stop` is set: a process the
+/// command left behind (a daemon a hook started) can hold the pipe open
+/// forever. Polls, so `stop` is seen within 50 ms.
+pub(crate) fn pump(
+    mut src: impl std::io::Read + std::os::fd::AsRawFd,
+    stop: &std::sync::atomic::AtomicBool,
+    mut f: impl FnMut(&[u8]),
+) {
+    let mut buf = [0u8; 8192];
+    while !stop.load(std::sync::atomic::Ordering::SeqCst) {
+        let mut p = libc::pollfd {
+            fd: src.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: one valid pollfd for the duration of the call.
+        let n = unsafe { libc::poll(&mut p, 1, 50) };
+        if n == 0 || (n < 0 && std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted) {
+            continue;
+        }
+        if n < 0 {
+            return;
+        }
+        match src.read(&mut buf) {
+            Ok(0) => return,
+            Ok(k) => f(&buf[..k]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(_) => return,
+        }
+    }
+}
+
+/// Waits up to [`PIPE_GRACE`] for `readers` to reach the end of their pipes,
+/// then tells them to stop.
+pub(crate) fn finish_pumps<T>(
+    readers: &[std::thread::ScopedJoinHandle<'_, T>],
+    stop: &std::sync::atomic::AtomicBool,
+) {
+    let until = std::time::Instant::now() + PIPE_GRACE;
+    while std::time::Instant::now() < until && !readers.iter().all(|h| h.is_finished()) {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    stop.store(true, std::sync::atomic::Ordering::SeqCst);
 }
 
 /// A command that outlived its deadline and was stopped.
@@ -114,10 +265,10 @@ pub fn timed_out(e: &anyhow::Error) -> bool {
 }
 
 /// [`output`] with a deadline. Past `limit` the command is stopped (see
-/// [`stop`]) and the error is a [`TimedOut`].
+/// [`stop_child`]) and the error is a [`TimedOut`].
 pub(crate) fn output_within(cmd: &mut Command, limit: std::time::Duration) -> Result<Output> {
-    use std::io::Read;
     use std::process::Stdio;
+    use std::sync::atomic::AtomicBool;
     use std::time::{Duration, Instant};
     scrub_appimage_env(cmd);
     let desc = describe(cmd);
@@ -127,59 +278,67 @@ pub(crate) fn output_within(cmd: &mut Command, limit: std::time::Duration) -> Re
         .stderr(Stdio::piped())
         .spawn()
         .with_context(|| format!("running {desc}"))?;
-    // Read both pipes while waiting: a full pipe would stall the child.
-    let drain = |p: Option<Box<dyn Read + Send>>| {
-        std::thread::spawn(move || {
-            let mut buf = vec![];
-            if let Some(mut p) = p {
-                let _ = p.read_to_end(&mut buf);
-            }
-            buf
-        })
-    };
-    let out = drain(child.stdout.take().map(|p| Box::new(p) as _));
-    let err = drain(child.stderr.take().map(|p| Box::new(p) as _));
+    let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
+    let stop = AtomicBool::new(false);
     let deadline = Instant::now() + limit;
-    let mut wait = Duration::from_millis(5);
-    let status = loop {
-        if let Some(st) = child.try_wait()? {
-            break st;
-        }
-        if Instant::now() >= deadline {
-            stop(&mut child);
-            return Err(TimedOut {
-                command: desc,
-                after: limit,
-                hint: None,
-            }
-            .into());
-        }
-        std::thread::sleep(wait.min(deadline.saturating_duration_since(Instant::now())));
-        wait = (wait * 2).min(Duration::from_millis(100));
-    };
-    let out = Output {
-        status,
-        stdout: out.join().unwrap_or_default(),
-        stderr: err.join().unwrap_or_default(),
-    };
-    if !out.status.success() {
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        let msg = if stderr.trim().is_empty() {
-            stdout.trim().to_string()
-        } else {
-            stderr.trim().to_string()
+    // Read both pipes while waiting: a full pipe would stall the child.
+    let (status, stdout, stderr) = std::thread::scope(|s| -> Result<_> {
+        let stop = &stop;
+        let drain = |p: Option<std::fs::File>| {
+            s.spawn(move || {
+                let mut buf = vec![];
+                if let Some(p) = p {
+                    pump(p, stop, |b| buf.extend_from_slice(b));
+                }
+                buf
+            })
         };
-        bail!("{desc} failed ({}): {msg}", out.status);
-    }
-    Ok(out)
+        let readers = [
+            drain(stdout.map(|p| std::os::fd::OwnedFd::from(p).into())),
+            drain(stderr.map(|p| std::os::fd::OwnedFd::from(p).into())),
+        ];
+        let mut wait = Duration::from_millis(5);
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(st)) => break st,
+                Ok(None) => {}
+                Err(e) => {
+                    stop.store(true, std::sync::atomic::Ordering::SeqCst);
+                    return Err(e.into());
+                }
+            }
+            if Instant::now() >= deadline {
+                stop.store(true, std::sync::atomic::Ordering::SeqCst);
+                stop_child(&mut child);
+                return Err(TimedOut {
+                    command: desc.clone(),
+                    after: limit,
+                    hint: None,
+                }
+                .into());
+            }
+            std::thread::sleep(wait.min(deadline.saturating_duration_since(Instant::now())));
+            wait = (wait * 2).min(Duration::from_millis(100));
+        };
+        finish_pumps(&readers, stop);
+        let [o, e] = readers.map(|h| h.join().unwrap_or_default());
+        Ok((status, o, e))
+    })?;
+    checked(
+        &desc,
+        Output {
+            status,
+            stdout,
+            stderr,
+        },
+    )
 }
 
 /// SIGTERM (git removes its lock files on it), then SIGKILL after two
 /// seconds, then reaps it. Only the child: it stays in clove's process group
 /// so a Ctrl-C still reaches it. What it started (git's remote helper) ends
 /// when its pipes to the child close.
-fn stop(child: &mut std::process::Child) {
+fn stop_child(child: &mut std::process::Child) {
     // SAFETY: kill(2) on our own child, not reaped yet, so its pid is ours.
     unsafe { libc::kill(child.id() as libc::pid_t, libc::SIGTERM) };
     let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
@@ -710,6 +869,97 @@ mod tests {
         .unwrap_err();
         assert!(!timed_out(&e));
         assert!(format!("{e:#}").contains("no"), "{e:#}");
+    }
+
+    /// A pid the command wrote to `file`, and whether it still runs.
+    fn alive(file: &Path) -> (i32, bool) {
+        let pid: i32 = std::fs::read_to_string(file).unwrap().trim().parse().unwrap();
+        // SAFETY: signal 0 only checks that the pid exists.
+        (pid, unsafe { libc::kill(pid, 0) } == 0)
+    }
+
+    /// Runs `sh -c script pidfile`; the script leaves `sleep 30` running on
+    /// the command's stdout and stderr and writes its pid to the file.
+    fn leaves_a_sleep(script: &str) -> (Command, tempfile::NamedTempFile) {
+        let pidfile = tempfile::NamedTempFile::new().unwrap();
+        let mut cmd = command("sh");
+        cmd.args(["-c", script]).arg(pidfile.path());
+        (cmd, pidfile)
+    }
+
+    const LEAVE_SLEEP: &str = "sleep 30 & echo $! > \"$0\"; echo out; echo err >&2";
+
+    #[test]
+    fn a_watched_command_returns_when_it_exits_not_when_its_leftovers_do() {
+        let (mut cmd, pidfile) = leaves_a_sleep(LEAVE_SLEEP);
+        let started = std::time::Instant::now();
+        let out = output_watched(&mut cmd, Watch::default()).unwrap();
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "{:?}",
+            started.elapsed()
+        );
+        assert_eq!(out.stdout, b"out\n");
+        assert_eq!(out.stderr, b"err\n");
+        let (pid, running) = alive(pidfile.path());
+        // What a hook started on purpose (a watcher, a daemon) keeps running.
+        assert!(running);
+        unsafe { libc::kill(pid, libc::SIGKILL) };
+
+        let e = output_watched(
+            command("sh").args(["-c", "echo no >&2; exit 3"]),
+            Watch::default(),
+        )
+        .unwrap_err();
+        assert!(format!("{e:#}").contains("no"), "{e:#}");
+    }
+
+    #[test]
+    fn a_cancelled_watched_command_stops_with_its_process_group() {
+        let (mut cmd, pidfile) = leaves_a_sleep("sleep 30 & echo $! > \"$0\"; wait");
+        let started = std::time::Instant::now();
+        let cancel = || started.elapsed() > std::time::Duration::from_millis(300);
+        let slow_said = std::sync::atomic::AtomicBool::new(false);
+        let slow = || slow_said.store(true, std::sync::atomic::Ordering::SeqCst);
+        let e = output_watched(
+            &mut cmd,
+            Watch {
+                cancel: Some(&cancel),
+                slow: Some((std::time::Duration::from_millis(100), &slow)),
+            },
+        )
+        .unwrap_err();
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "{:?}",
+            started.elapsed()
+        );
+        assert!(
+            matches!(
+                crate::error::Refusal::of(&e),
+                Some(crate::error::Refusal::Cancelled { .. })
+            ),
+            "{e:#}"
+        );
+        assert!(slow_said.load(std::sync::atomic::Ordering::SeqCst));
+        let (_, running) = alive(pidfile.path());
+        assert!(!running, "the background sleep outlived the cancel");
+    }
+
+    #[test]
+    fn a_command_with_a_deadline_returns_when_it_exits_not_when_its_leftovers_do() {
+        let (mut cmd, pidfile) = leaves_a_sleep(LEAVE_SLEEP);
+        let started = std::time::Instant::now();
+        let out = output_within(&mut cmd, std::time::Duration::from_secs(20)).unwrap();
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "{:?}",
+            started.elapsed()
+        );
+        assert_eq!(out.stdout, b"out\n");
+        assert_eq!(out.stderr, b"err\n");
+        let (pid, _) = alive(pidfile.path());
+        unsafe { libc::kill(pid, libc::SIGKILL) };
     }
 
     #[test]
