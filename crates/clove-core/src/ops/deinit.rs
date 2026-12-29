@@ -9,8 +9,13 @@ use crate::backend;
 use crate::events::{Event, Reporter, timed};
 use crate::git;
 use crate::repo::Clove;
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
+use std::time::Duration;
+
+/// How long deinit waits for a golden image build, or a clone being made,
+/// to stop once asked.
+pub(crate) const STOP_LIMIT: Duration = Duration::from_secs(30);
 
 /// One clone as `deinit --all` would find it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -169,6 +174,7 @@ impl Clove {
     /// changes are deleted for good, commits stay on their branches, and
     /// busy volumes are unmounted from under their processes.
     pub fn deinit_all(&self, force: bool, r: &dyn Reporter) -> Result<DeinitAll> {
+        self.stop_for_deinit(STOP_LIMIT)?;
         let plan = self.deinit_clones()?;
         let risky = plan.needs_force();
         if !force && !risky.is_empty() {
@@ -220,5 +226,64 @@ impl Clove {
             trash_emptied,
             freed_bytes,
         })
+    }
+
+    /// Clones a `new` or `fork` is making right now. They have no
+    /// `meta.json` yet, so [`Clove::clone_names`] leaves them out.
+    fn clones_in_progress(&self) -> Vec<String> {
+        let Ok(rd) = std::fs::read_dir(self.state.join("clones")) else {
+            return vec![];
+        };
+        let mut names: Vec<String> = rd
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .filter(|n| self.clone_in_progress(n))
+            .collect();
+        names.sort();
+        names
+    }
+
+    /// Stops what writes into the repo's state before deinit deletes it: a
+    /// golden image build is cancelled, clones being made are asked to stop.
+    /// Fails, changing nothing, when one is still going after `limit`.
+    pub(crate) fn stop_for_deinit(&self, limit: Duration) -> Result<()> {
+        if self.refresh_progress().is_some() {
+            self.cancel_refresh().context("stop the golden image build")?;
+            if !self.wait_refresh_stopped(limit) {
+                bail!(
+                    "the golden image build didn't stop within {}s; try again once it has",
+                    limit.as_secs()
+                );
+            }
+        }
+        let making = self.clones_in_progress();
+        if making.is_empty() {
+            return Ok(());
+        }
+        let marker = |n: &str| self.clone_dir(n).join(super::create::CANCEL_CREATE);
+        for n in &making {
+            let _ = std::fs::write(marker(n), "");
+        }
+        let start = std::time::Instant::now();
+        while start.elapsed() < limit && making.iter().any(|n| self.clone_in_progress(n)) {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let still: Vec<&str> = making
+            .iter()
+            .filter(|n| self.clone_in_progress(n))
+            .map(String::as_str)
+            .collect();
+        // A clone that got made after all must not keep the request.
+        for n in &making {
+            let _ = std::fs::remove_file(marker(n));
+        }
+        if !still.is_empty() {
+            bail!(
+                "a clone is being made: {}; it didn't stop within {}s, try again once it is done",
+                still.join(", "),
+                limit.as_secs()
+            );
+        }
+        Ok(())
     }
 }

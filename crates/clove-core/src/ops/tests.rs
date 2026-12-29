@@ -252,3 +252,46 @@ fn a_lock_wait_names_the_holder() {
         "{message}"
     );
 }
+
+#[test]
+fn deinit_stops_a_clone_being_made_first() {
+    let (_t, c) = scratch();
+    let creating = {
+        let _lock = c.lock().unwrap();
+        c.reserve_clone("making", None).unwrap()
+    };
+    let dir = c.clone_dir("making");
+    // The creator: stops when asked, removing what it made, as `new` does.
+    let creator = std::thread::spawn({
+        let dir = dir.clone();
+        move || {
+            while !dir.join(create::CANCEL_CREATE).exists() {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            std::fs::remove_dir_all(&dir).unwrap();
+            drop(creating);
+        }
+    });
+    c.stop_for_deinit(std::time::Duration::from_secs(10)).unwrap();
+    creator.join().unwrap();
+    assert!(!dir.exists());
+}
+
+#[test]
+fn deinit_refuses_while_a_clone_being_made_doesnt_stop() {
+    let (_t, c) = scratch();
+    let _creating = {
+        let _lock = c.lock().unwrap();
+        c.reserve_clone("stuck", None).unwrap()
+    };
+    let err = c
+        .stop_for_deinit(std::time::Duration::from_millis(300))
+        .unwrap_err();
+    assert!(
+        format!("{err:#}").contains("a clone is being made: stuck"),
+        "{err:#}"
+    );
+    let dir = c.clone_dir("stuck");
+    assert!(dir.is_dir());
+    assert!(!dir.join(create::CANCEL_CREATE).exists());
+}

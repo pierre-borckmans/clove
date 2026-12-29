@@ -5,10 +5,11 @@ use crate::detect::wrap;
 use crate::events::{Event, Reporter};
 use anyhow::{Result, bail};
 use std::collections::{BTreeMap, VecDeque};
-use std::io::{BufRead, BufReader, Write};
+use std::io::Write;
 use std::path::Path;
 use std::process::Stdio;
 use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
 
 pub struct StepRun<'a> {
     pub label: &'a str,
@@ -24,8 +25,7 @@ pub struct StepRun<'a> {
     pub cancel: Option<&'a dyn Fn() -> bool>,
 }
 
-/// How long a cancelled step gets after SIGTERM before SIGKILL.
-const KILL_GRACE: std::time::Duration = std::time::Duration::from_secs(3);
+use crate::util::KILL_GRACE;
 
 /// Runs one step command. On failure the error carries the last lines of output
 /// and the log path.
@@ -64,15 +64,17 @@ pub fn run_step(r: &dyn Reporter, run: StepRun<'_>) -> Result<()> {
         .map_err(|e| anyhow::anyhow!("{}: cannot start {}: {e}", run.label, argv[0]))?;
 
     let tail = Mutex::new(VecDeque::<String>::new());
-    let streams: [Box<dyn std::io::Read + Send>; 2] = [
-        Box::new(child.stdout.take().expect("piped")),
-        Box::new(child.stderr.take().expect("piped")),
+    let streams: [std::fs::File; 2] = [
+        std::os::fd::OwnedFd::from(child.stdout.take().expect("piped")).into(),
+        std::os::fd::OwnedFd::from(child.stderr.take().expect("piped")).into(),
     ];
+    let stop = AtomicBool::new(false);
     let status = std::thread::scope(|s| {
-        for stream in streams {
-            let (log, tail) = (&log, &tail);
+        let readers = streams.map(|stream| {
+            let (log, tail, stop) = (&log, &tail, &stop);
             s.spawn(move || {
-                for line in BufReader::new(stream).lines().map_while(Result::ok) {
+                let line = |bytes: &[u8]| {
+                    let line = String::from_utf8_lossy(bytes).into_owned();
                     let _ = writeln!(log.lock().unwrap(), "{line}");
                     {
                         let mut t = tail.lock().unwrap();
@@ -85,10 +87,24 @@ pub fn run_step(r: &dyn Reporter, run: StepRun<'_>) -> Result<()> {
                         step: run.label.to_string(),
                         line,
                     });
+                };
+                let mut pending = vec![];
+                crate::util::pump(stream, stop, |chunk| {
+                    pending.extend_from_slice(chunk);
+                    while let Some(i) = pending.iter().position(|b| *b == b'\n') {
+                        line(&pending[..i]);
+                        pending.drain(..=i);
+                    }
+                });
+                if !pending.is_empty() {
+                    line(&pending);
                 }
-            });
-        }
-        wait(&mut child, run.cancel, run.label)
+            })
+        });
+        let status = wait(&mut child, run.cancel, run.label);
+        // A process the command left running may hold the pipes open.
+        crate::util::finish_pumps(&readers, &stop);
+        status
     })?;
 
     if !status.success() {
@@ -126,28 +142,11 @@ fn wait(
         }
         std::thread::sleep(poll);
     }
-    let pgid = child.id() as i32;
-    // SAFETY: the group is the step's own (process_group(0) above).
-    unsafe { libc::killpg(pgid, libc::SIGTERM) };
-    let start = std::time::Instant::now();
-    while start.elapsed() < KILL_GRACE {
-        if child.try_wait()?.is_some() && !group_alive(pgid) {
-            break;
-        }
-        std::thread::sleep(poll);
-    }
-    // Children that outlived their parent, or a parent ignoring SIGTERM.
-    unsafe { libc::killpg(pgid, libc::SIGKILL) };
-    let _ = child.wait();
+    crate::util::stop_group(child, KILL_GRACE);
     Err(crate::error::Refusal::Cancelled {
         why: format!("{label} cancelled"),
     }
     .into())
-}
-
-fn group_alive(pgid: i32) -> bool {
-    // SAFETY: signal 0 only checks that the group has members.
-    unsafe { libc::killpg(pgid, 0) == 0 }
 }
 
 #[cfg(test)]
@@ -185,5 +184,42 @@ mod tests {
         let outer = std::env::var("CI").ok();
         assert_eq!(ci_seen(None), outer.clone().unwrap_or("true".into()));
         assert_eq!(ci_seen(Some("cargo")), outer.unwrap_or("unset".into()));
+    }
+
+    #[test]
+    fn a_step_returns_when_its_command_exits_not_when_its_leftovers_do() {
+        let d = tempfile::tempdir().unwrap();
+        let pidfile = d.path().join("pid");
+        let command = format!("sleep 30 & echo $! > '{}'; echo done", pidfile.display());
+        let lines = Mutex::new(vec![]);
+        let r = |e: Event| {
+            if let Event::Output { line, .. } = e {
+                lines.lock().unwrap().push(line);
+            }
+        };
+        let started = std::time::Instant::now();
+        run_step(
+            &r,
+            StepRun {
+                label: "s",
+                command: &command,
+                cwd: d.path(),
+                exec: Exec::None,
+                step: &Step::default(),
+                env: &BTreeMap::new(),
+                log: &d.path().join("log"),
+                cancel: None,
+            },
+        )
+        .unwrap();
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "{:?}",
+            started.elapsed()
+        );
+        assert_eq!(*lines.lock().unwrap(), ["done"]);
+        let pid: i32 = std::fs::read_to_string(pidfile).unwrap().trim().parse().unwrap();
+        // SAFETY: the test's own background sleep.
+        unsafe { libc::kill(pid, libc::SIGKILL) };
     }
 }

@@ -1,0 +1,53 @@
+about: >
+  A post-checkout hook that leaves a process running on git's stdout and stderr
+  (a watcher, `cmd &` without redirects) doesn't hold up init, new or refresh:
+  clove waits for git, not for what the hook left behind. The hook still runs.
+  deinit stops a clone still being made (here, stuck in its hook) before it
+  deletes the repo's state.
+fixture: basic
+env: { HOOK_DIR: "${tmp}" }
+steps:
+  - name: a hook whose background sleep keeps git's output open; once $HOOK_DIR/slow exists it also hangs
+    sh: |
+      cat > .git/hooks/post-checkout <<'EOF'
+      #!/bin/sh
+      sleep 700 &
+      echo $! >> "$HOOK_DIR/hook-pids"
+      if [ -e "$HOOK_DIR/slow" ]; then
+        echo $$ > "$HOOK_DIR/slow-pid"
+        exec sleep 700
+      fi
+      EOF
+      chmod +x .git/hooks/post-checkout
+
+  - run: clove init --yes --json
+    expect: { json: { generation: 1 } }
+  - run: clove status --json
+    capture: { state: state }
+  - run: clove new feat/hooked --json
+    expect: { json: { name: feat-hooked } }
+  - run: clove refresh --json
+    expect: { json: { generation: 2 } }
+  - name: the hook ran for each checkout
+    run: test "$(wc -l < "$HOOK_DIR/hook-pids")" -ge 3 && echo ran
+    expect: { stdout: [ran] }
+  - name: stop what the hook left, so the clone can unmount
+    sh: kill $(cat "$HOOK_DIR/hook-pids") 2>/dev/null; true
+
+  - sh: touch "$HOOK_DIR/slow"
+  - spawn: clove new feat/slow --json
+    as: maker
+  - name: the new clone is stuck in its hook
+    run: test -s "$HOOK_DIR/slow-pid" && echo stuck
+    retry: 60
+    expect: { stdout: [stuck] }
+  - name: deinit stops it, then removes everything
+    run: clove deinit --all --json
+    expect:
+      json: { deinit: app, removed: [feat-hooked] }
+      absent: ["${state}", "${clones}"]
+  - name: the hook's process went with it
+    run: kill -0 "$(cat "$HOOK_DIR/slow-pid")" 2>/dev/null || echo gone
+    expect: { stdout: [gone] }
+  - kill: maker
+  - sh: kill $(cat "$HOOK_DIR/hook-pids") 2>/dev/null; true

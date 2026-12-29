@@ -101,12 +101,47 @@ pub(crate) fn any_changed(dir: &Path, a: &str, b: &str, paths: &[&str]) -> bool 
 
 /// Whether the repo runs a hook by this name (core.hooksPath respected).
 pub(crate) fn has_hook(dir: &Path, name: &str) -> bool {
+    hook_path(dir, name).is_some()
+}
+
+/// The hook by this name the repo runs, if any (core.hooksPath respected).
+pub(crate) fn hook_path(dir: &Path, name: &str) -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
-    out(dir, &["rev-parse", "--git-path", &format!("hooks/{name}")])
+    let p = dir.join(out(dir, &["rev-parse", "--git-path", &format!("hooks/{name}")]).ok()?);
+    p.metadata()
         .ok()
-        .map(|p| dir.join(p))
-        .and_then(|p| p.metadata().ok())
         .is_some_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+        .then_some(p)
+}
+
+/// When a git command whose hook still runs gets a word in the progress.
+pub(crate) const SLOW_HOOK: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// [`run_ok`] for a git command that runs the `hook` hook (checkout,
+/// switch, worktree add): it doesn't wait on what the hook leaves running
+/// (see [`crate::util::output_watched`]), stops when `cancel` says so, and
+/// says which hook it waits on once that takes [`SLOW_HOOK`]. No deadline:
+/// a big LFS checkout can take long and still be fine.
+pub(crate) fn run_hooked(
+    dir: &Path,
+    args: &[&str],
+    hook: &str,
+    r: &dyn crate::events::Reporter,
+    cancel: Option<&dyn Fn() -> bool>,
+) -> Result<()> {
+    let path = hook_path(dir, hook);
+    let note = || {
+        if let Some(p) = &path {
+            r.event(crate::events::Event::Warn {
+                message: format!("{hook} hook {} is still running", p.display()),
+            });
+        }
+    };
+    let watch = crate::util::Watch {
+        cancel,
+        slow: path.is_some().then_some((SLOW_HOOK, &note as &dyn Fn())),
+    };
+    crate::util::output_watched(cmd(dir).args(args), watch).map(|_| ())
 }
 
 pub(crate) fn current_branch(dir: &Path) -> Option<String> {

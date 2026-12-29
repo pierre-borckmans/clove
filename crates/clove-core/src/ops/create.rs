@@ -233,8 +233,16 @@ impl Clove {
                 crate::placed::exclude(&self.common_dir)?;
             }
             self.write_admin(&admin, &wt, &dir, &lock_reason(&name))?;
+            let cancel = || dir.join(CANCEL_CREATE).exists();
             timed(r, &mut timings, "checkout", || {
-                self.checkout(&wt, branch.as_deref(), &base, &golden.commit)
+                self.checkout(&wt, branch.as_deref(), &base, &golden.commit, r, &cancel)
+            })
+            .map_err(|e| {
+                if super::inflight::is_cancelled(&e) {
+                    super::inflight::cancelled(format!("making clone `{name}` was cancelled"))
+                } else {
+                    e
+                }
             })?;
             Ok(())
         })();
@@ -371,7 +379,18 @@ impl Clove {
         path.exists() && FileLock::try_acquire_existing(&path).is_err()
     }
 
-    fn checkout(&self, wt: &Path, branch: Option<&str>, base: &str, golden: &str) -> Result<()> {
+    fn checkout(
+        &self,
+        wt: &Path,
+        branch: Option<&str>,
+        base: &str,
+        golden: &str,
+        r: &dyn Reporter,
+        cancel: &dyn Fn() -> bool,
+    ) -> Result<()> {
+        if cancel() {
+            return Err(super::inflight::cancelled("cancelled"));
+        }
         let new_branch = branch.filter(|b| {
             !git::ref_exists(wt, &format!("refs/heads/{b}"))
                 && !git::ref_exists(wt, &format!("refs/remotes/origin/{b}"))
@@ -405,7 +424,7 @@ impl Clove {
         let switch = |args: &[&str]| {
             let mut all = vec!["-c", "core.preloadIndex=true", "switch", "--quiet"];
             all.extend(args);
-            git::run_ok(wt, &all)
+            git::run_hooked(wt, &all, "post-checkout", r, Some(cancel))
         };
         match (branch, new_branch) {
             (None, _) => switch(&["--detach", base]),
@@ -419,3 +438,6 @@ impl Clove {
 
 /// Inside a clone's state dir: locked by the process creating the clone.
 pub(crate) const CREATING_LOCK: &str = "creating.lock";
+/// Inside a clone's state dir while it is being created: asks the creator to
+/// stop (`deinit` does, before deleting the state).
+pub(crate) const CANCEL_CREATE: &str = "cancel";
