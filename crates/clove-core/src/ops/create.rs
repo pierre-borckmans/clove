@@ -290,7 +290,8 @@ impl Clove {
         drop(creating);
         let _ = std::fs::remove_file(dir.join(CREATING_LOCK));
         let _ = std::fs::remove_file(dir.join(PLACED_FILE));
-        let mut info = self.info(&name, false).map_err(cleanup)?;
+        // The clone is whole now: an error from here on leaves it in place.
+        let mut info = self.info(&name, false)?;
         // Up to the return, so stats show any time spent after the steps.
         meta.total_ms = started.elapsed().as_secs_f64() * 1000.0;
         info.total_ms = meta.total_ms;

@@ -189,6 +189,9 @@ pub(crate) trait Store: Sync {
     /// Deletes the clone's storage outside `clones/<name>` (if any).
     fn clone_delete(&self, l: &Layout, name: &str, mount: &Path) -> Result<()>;
     fn clone_attached(&self, l: &Layout, name: &str, mount: &Path) -> bool;
+    /// The clone's storage exists, attached or not. False only when it
+    /// surely doesn't: a `new` that died before making it left none.
+    fn clone_stored(&self, l: &Layout, name: &str, mount: &Path) -> bool;
     /// Moves a detached clone's storage that lives outside `clones/<name>`
     /// into trash entry `id` (the state folder moves separately). No copy.
     fn clone_trash(&self, _l: &Layout, _mount: &Path, _id: &str) -> Result<()> {

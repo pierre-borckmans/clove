@@ -1,11 +1,27 @@
 //! `gc`: finds and removes what interrupted operations and outside tools left.
 
+use super::registration::{admin_registration_matches, drop_admin_registration, remove_reservation_dir};
 use crate::backend;
 use crate::git;
-use crate::repo::{CloneMeta, Clove};
-use crate::util::FileLock;
-use anyhow::Result;
+use crate::repo::{CloneMeta, Clove, PLACED_FILE, write_json};
+use crate::util::{FileLock, now_unix};
+use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
+
+/// What a clone slot left without `meta.json` by a `new` or `fork` that died
+/// holds (see [`Clove::interrupted_clone`]).
+pub(super) enum Interrupted {
+    /// Nothing checked out in it: no registration for it, or no storage.
+    Bare,
+    /// Checked out, with nothing uncommitted.
+    Clean,
+    /// Checked out, with uncommitted changes.
+    Work,
+    /// Unmounted, and looking was not allowed to mount it.
+    Unchecked,
+    /// Could not be looked at safely.
+    Unsafe(anyhow::Error),
+}
 
 /// The leftover line for a clone marked to go once nothing uses it.
 pub(crate) fn pending_action(name: &str) -> String {
@@ -54,6 +70,84 @@ impl Clove {
         git::run_ok(&meta.path, &["read-tree", "HEAD"])
     }
 
+    /// Whether the slot `name`, which has no `meta.json` and no creator,
+    /// holds work. With `attach`, mounts its image to look.
+    pub(super) fn interrupted_clone(&self, name: &str, attach: bool) -> Interrupted {
+        let wt = self.worktree_of(name);
+        let admin = self.clone_admin(name);
+        // `new` and `fork` point the registration at the worktree before
+        // they check anything out in it.
+        if !admin_registration_matches(&admin, &wt) {
+            return Interrupted::Bare;
+        }
+        let look = || -> Result<Interrupted> {
+            let store = self.store()?;
+            let mount = self.mount_of(name);
+            if !store.clone_attached(&self.layout(), name, &mount) {
+                if !store.clone_stored(&self.layout(), name, &mount) {
+                    return Ok(Interrupted::Bare);
+                }
+                if !attach {
+                    return Ok(Interrupted::Unchecked);
+                }
+                store.clone_attach(&self.layout(), name, &mount)?;
+            }
+            match wt.join(".git").symlink_metadata() {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Interrupted::Bare),
+                r => r?,
+            };
+            let git_dir = git::out(&wt, &["rev-parse", "--git-dir"])?;
+            if wt.join(git_dir).canonicalize()? != admin.canonicalize()? {
+                bail!("its Git admin directory does not match its registration");
+            }
+            let top = git::out(&wt, &["rev-parse", "--show-toplevel"])?;
+            if Path::new(&top).canonicalize()? != wt.canonicalize()? {
+                bail!("its Git checkout root does not match the clone path");
+            }
+            Ok(if git::holds_work(&wt)? {
+                Interrupted::Work
+            } else {
+                Interrupted::Clean
+            })
+        };
+        look().unwrap_or_else(Interrupted::Unsafe)
+    }
+
+    /// Gives an interrupted clone that holds work the record `new` would
+    /// have written, so it lists, mounts and removes like any other. Its
+    /// setup is marked interrupted: `clove setup` finishes it.
+    fn adopt_interrupted(&self, name: &str) -> Result<()> {
+        let wt = self.worktree_of(name);
+        let golden = self.golden_meta().ok().flatten();
+        let golden_commit = match &golden {
+            Some(g) => g.commit.clone(),
+            None => git::head_commit(&wt).context("read the clone's HEAD")?,
+        };
+        let meta = CloneMeta {
+            name: name.to_string(),
+            branch: git::current_branch(&wt),
+            path: wt,
+            mount: self.mount_of(name),
+            base: self.config.base.clone(),
+            golden_commit,
+            golden_generation: golden.map_or(0, |g| g.generation),
+            created_at: now_unix(),
+            timings: vec![],
+            total_ms: 0.0,
+            failed_steps: vec!["setup (interrupted)".into()],
+            setup_commit: None,
+            forked_from: None,
+            past: vec![],
+            made_by: vec![],
+            group: None,
+        };
+        let dir = self.clone_dir(name);
+        write_json(&dir.join("meta.json"), &meta)?;
+        let _ = std::fs::remove_file(dir.join(super::CREATING_LOCK));
+        let _ = std::fs::remove_file(dir.join(PLACED_FILE));
+        Ok(())
+    }
+
     /// Finds leftovers from interrupted operations. With `apply`, removes them.
     /// Only `apply` takes the repo lock: a listing must not queue behind
     /// (or in front of) `new`, and the app asks for one often.
@@ -89,23 +183,61 @@ impl Clove {
                 || self.clone_dir(n).join("meta.json").exists()
         };
 
+        // Slots a dead `new` or `fork` left: removed when they hold no work,
+        // otherwise kept, and made clones again when that works.
+        let mut kept = vec![];
         if let Ok(rd) = std::fs::read_dir(self.state.join("clones")) {
             for e in rd.flatten() {
                 let n = e.file_name().to_string_lossy().to_string();
-                if !live(&n) {
-                    actions.push(format!("remove half-created clone {n}"));
-                    if apply {
-                        let mount = self.mount_of(&n);
-                        let _ = store.clone_detach(&self.layout(), &n, &mount, true);
-                        let _ = store.clone_delete(&self.layout(), &n, &mount);
-                        if mount != self.clone_mount(&n) {
-                            let _ = std::fs::remove_dir(&mount);
+                if live(&n) {
+                    continue;
+                }
+                match self.interrupted_clone(&n, apply) {
+                    Interrupted::Bare | Interrupted::Clean => {
+                        actions.push(format!("remove half-created clone {n}"));
+                        if apply {
+                            let (mount, wt) = (self.mount_of(&n), self.worktree_of(&n));
+                            let _ = store.clone_detach(&self.layout(), &n, &mount, true);
+                            let _ = store.clone_delete(&self.layout(), &n, &mount);
+                            let _ = drop_admin_registration(&self.clone_admin(&n), &wt);
+                            if mount != self.clone_mount(&n) {
+                                let _ = std::fs::remove_dir(&mount);
+                            }
+                            std::fs::remove_dir_all(e.path())?;
                         }
-                        std::fs::remove_dir_all(e.path())?;
+                    }
+                    Interrupted::Work if !apply => {
+                        actions.push(format!(
+                            "make half-created clone {n} a clone again: it has uncommitted changes"
+                        ));
+                        kept.push(n);
+                    }
+                    Interrupted::Work => {
+                        actions.push(match self.adopt_interrupted(&n) {
+                            Ok(()) => format!(
+                                "kept half-created clone {n}: it has uncommitted changes, so it's a clone again (`clove setup {n}` finishes its setup)"
+                            ),
+                            Err(e) => format!("kept half-created clone {n}: it has uncommitted changes ({e:#})"),
+                        });
+                        kept.push(n);
+                    }
+                    Interrupted::Unchecked => {
+                        actions.push(format!(
+                            "remove half-created clone {n}, unless it has uncommitted changes"
+                        ));
+                        kept.push(n);
+                    }
+                    Interrupted::Unsafe(e) => {
+                        let verb = if apply { "kept" } else { "keep" };
+                        actions.push(format!(
+                            "{verb} half-created clone {n}: cannot safely inspect it: {e:#}"
+                        ));
+                        kept.push(n);
                     }
                 }
             }
         }
+        let live = |n: &str| live(n) || kept.iter().any(|k| k == n);
         let pending = self.pending_removals();
         for n in &pending {
             actions.push(pending_action(n));
@@ -165,10 +297,11 @@ impl Clove {
                 let n = e.file_name().to_string_lossy().to_string();
                 if let Some(clone) = n.strip_prefix("clove-")
                     && !live(clone)
+                    && stale_registration(&e.path(), &self.worktree_of(clone))
                 {
                     actions.push(format!("remove git registration {n}"));
                     if apply {
-                        std::fs::remove_dir_all(e.path())?;
+                        remove_reservation_dir(&e.path())?;
                     }
                 }
             }
@@ -274,6 +407,18 @@ impl Clove {
             self.expire_trash();
         }
         Ok(actions)
+    }
+}
+
+/// A registration a clone with no record left: it names that clone's
+/// worktree, or none that exists. One naming another worktree is not ours.
+fn stale_registration(dir: &Path, wt: &Path) -> bool {
+    if admin_registration_matches(dir, wt) {
+        return true;
+    }
+    match std::fs::read_to_string(dir.join("gitdir")) {
+        Ok(gitdir) => Path::new(gitdir.trim()).symlink_metadata().is_err(),
+        Err(_) => true,
     }
 }
 

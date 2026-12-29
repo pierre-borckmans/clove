@@ -1,0 +1,38 @@
+about: >
+  A `clove new` killed during its setup steps leaves a checkout with no
+  record (#231). Once work is written in it, gc keeps it and makes it a clone
+  again instead of deleting it; doctor says so too.
+fixture: slow_setup
+steps:
+  - run: clove init --yes --json
+  - name: lock.txt changes on the base, so setup reruns the 20s step
+    sh: echo v2 > lock.txt && git commit -qam v2 && git push -q origin main
+    in: ${seed}
+
+  - spawn: clove new feature --fetch
+    as: creator
+  - name: setup has started
+    run: test -f ${home}/setup-started
+    retry: 30
+  - name: something with a time limit stops it
+    kill: creator
+  - write: { path: "${clones}/feature/app/work.txt", content: "hours of work\n" }
+  - run: clove ls --json
+    expect: { json: [] }
+
+  - run: clove doctor
+    expect:
+      stdout: ["make half-created clone feature a clone again: it has uncommitted changes"]
+      not_stdout: ["remove half-created clone feature", "remove git registration clove-feature"]
+  - run: clove gc --apply --json
+    expect:
+      json: { applied: true, actions: ["~kept half-created clone feature: it has uncommitted changes, so it's a clone again"] }
+      not_json: { actions: ["~remove"] }
+      contains: { "${clones}/feature/app/work.txt": hours of work }
+  - run: clove ls --json
+    expect: { json: [{ name: feature, branch: feature, mounted: true, dirty: true }] }
+  - run: git status --short
+    in: ${clones}/feature/app
+    expect: { stdout: ["?? work.txt"] }
+  - run: clove gc --json
+    expect: { json: { actions: [] } }
