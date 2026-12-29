@@ -1,5 +1,43 @@
 [
   {
+    "tag": "v0.1.70",
+    "published": "2026-12-29T18:06:32Z",
+    "title": "gc keeps your work, and no more hook hangs",
+    "summary": "`clove gc` no longer deletes a clone whose `clove new` was stopped mid-setup if it holds uncommitted changes: it makes it a clone again. Checkouts no longer hang when a git hook leaves a process running, invalid branch names are caught up front with a suggested fix, and `flat_worktree = true` puts each checkout directly at `<clone_root>/<name>`.",
+    "pulls": [
+      {
+        "author": "pierre-borckmans",
+        "commit": "34b467604b4419d839504dc9f732eee98e2d4a85",
+        "number": 236,
+        "title": "fix: don't hang when a git hook leaves a process running, and stop clone work when a repo is removed"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "4e963c01ee675fbbbb6690060f0a94a272d94c1d",
+        "number": 235,
+        "title": "fix: gc keeps a half-created clone that holds work, instead of deleting it"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "d5638638529cf2be404aac79887c8504bdf8a9bc",
+        "number": 234,
+        "title": "fix: check branch names before making a clone, and suggest a valid one"
+      },
+      {
+        "author": "championswimmer",
+        "commit": "88d76a946d042fcd498fe7dc47db67a83bca91e1",
+        "number": 233,
+        "title": "feat(core): let the clone folder be the worktree"
+      },
+      {
+        "author": "pierre-borckmans",
+        "commit": "c1bccedaa348cca6b5a1e30f41790663985a337c",
+        "number": 229,
+        "title": "docs(site): add v0.1.69 to the release notes"
+      }
+    ]
+  },
+  {
     "tag": "v0.1.69",
     "published": "2026-12-27T13:43:37Z",
     "title": "Autostash on update, and fixes for npm installs",
